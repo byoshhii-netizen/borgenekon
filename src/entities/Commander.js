@@ -163,7 +163,7 @@ export class Komutan {
     a.hiz.set(0, 0, 0);
     a.durum = 'bekliyor';
     a._animasyon(dt, baglam.zaman ?? 0);
-    a._canBariGuncelle({ ...baglam, kamera: baglam.kamera });
+    a._canBariGuncelle({ ...baglam, kamera: baglam.kamera }, dt);
   }
 
   yikim() { this.asker?.yikim(); }

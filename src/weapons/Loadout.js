@@ -1,6 +1,6 @@
 /* ============================================================
    BORGENEKON — envanter / teçhizat
-   4 yuva: 1 el · 2 birincil · 3 ikincil · 4 bıçak
+   4 yuva: 1 el · 2 birincil · 3 bıçak · 4 ikincil
    Sayı tuşları ve fare tekerleği ile geçiş.
    ============================================================ */
 
@@ -24,8 +24,8 @@ export class Tecizhat {
 
     this.yuvaKur(1, 'el');
     if (birincil) this.yuvaKur(2, birincil, tk[birincil] ?? []);
-    if (ikincil) this.yuvaKur(3, ikincil, tk[ikincil] ?? []);
-    this.yuvaKur(4, 'bicak');
+    this.yuvaKur(3, 'bicak');
+    if (ikincil) this.yuvaKur(4, ikincil, tk[ikincil] ?? []);
 
     this.aktif = this.yuvalar.get(2) ?? this.yuvalar.get(1);
     this.aktifYuva = this.aktif === this.yuvalar.get(2) ? 2 : 1;
@@ -85,10 +85,10 @@ export class Tecizhat {
 
   /** Hızlı bıçak: bıçağa geç, savur, eski silaha dön. */
   hizliBicak(baglam) {
-    const bicak = this.yuvalar.get(4);
+    const bicak = this.yuvalar.get(3);
     if (!bicak) return false;
     const geriDon = this.aktifYuva;
-    if (this.aktifYuva !== 4) this.gec(4, true);
+    if (this.aktifYuva !== 3) this.gec(3, true);
     bicak.tetikBasildi(baglam);
     this._hizliBicakGeri = { yuva: geriDon, sure: (bicak.tanim.savurmaSuresi ?? 0.45) + 0.12 };
     return true;

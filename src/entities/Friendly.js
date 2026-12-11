@@ -157,7 +157,7 @@ export class Asker extends Dusman {
       this.dostIsareti.visible = false;
       this.isimEtiketi.visible = false;
       this._olumAnimasyonu(dt);
-      this._canBariGuncelle(baglam);
+      this._canBariGuncelle(baglam, dt);
       return;
     }
 
@@ -313,11 +313,12 @@ export class Asker extends Dusman {
       ]));
     }
 
-    this._animasyon(dt, baglam.zaman ?? 0);
+    this._animasyonLOD(dt, baglam.zaman ?? 0,
+      this.konum.distanceTo(baglam.kamera?.position ?? this.konum));
     /* Selam duruşu animasyondan SONRA uygulanır: _animasyon
        kolları her karede silah tutuşuna göre yeniden kuruyor. */
     this._selamiIsle(dt);
-    this._canBariGuncelle(baglam);
+    this._canBariGuncelle(baglam, dt);
   }
 
   /** Sıkışan askeri çevresindeki en yakın açık noktaya taşır. */

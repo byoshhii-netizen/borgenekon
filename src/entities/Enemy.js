@@ -1239,14 +1239,14 @@ export class Dusman {
     }
 
     /* ---- animasyon ---- */
-    this._animasyon(dt, zaman);
+    this._animasyonLOD(dt, zaman, mesafe);
 
     /* ---- sahne güncelleme ---- */
     this.kok.position.copy(this.konum);
     this.kok.rotation.y = this.yaw;
 
     /* ---- can barı ---- */
-    this._canBariGuncelle(baglam);
+    this._canBariGuncelle(baglam, dt);
   }
 
   _atesEt(baglam, mesafe) {
@@ -1375,6 +1375,26 @@ export class Dusman {
     }
   }
 
+  _animasyonLOD(dt, zaman, mesafe) {
+    if (!this.kok.visible) {
+      this._animasyonBirikim = 0;
+      return;
+    }
+
+    const aralik = mesafe > 100 ? 1 / 12 : mesafe > 42 ? 1 / 20 : 0;
+    if (!aralik) {
+      this._animasyonBirikim = 0;
+      this._animasyon(dt, zaman);
+      return;
+    }
+
+    this._animasyonBirikim = (this._animasyonBirikim ?? 0) + dt;
+    if (this._animasyonBirikim >= aralik) {
+      this._animasyon(this._animasyonBirikim, zaman);
+      this._animasyonBirikim = 0;
+    }
+  }
+
   _olumAnimasyonu(dt) {
     this.olumZamani += dt;
     const t = Math.min(1, this.olumZamani / 0.9);
@@ -1399,7 +1419,11 @@ export class Dusman {
     }
   }
 
-  _canBariGuncelle(baglam) {
+  _canBariGuncelle(baglam, dt = 0) {
+    this._canBariSayac = (this._canBariSayac ?? 0) - dt;
+    if (this._canBariSayac > 0) return;
+    this._canBariSayac = 0.1;
+
     const mod = ayarlar.al('dusmanCanBari');
     if (mod === 'kapali') { this.canBariGrup.visible = false; return; }
 

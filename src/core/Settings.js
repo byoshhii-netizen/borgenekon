@@ -312,8 +312,8 @@ export const SEMA = {
         ayarlar: {
           yuva1: { etiket: 'El (yumruk)', tur: 'tus', varsayilan: 'Digit1' },
           yuva2: { etiket: 'Birincil silah', tur: 'tus', varsayilan: 'Digit2' },
-          yuva3: { etiket: 'İkincil silah', tur: 'tus', varsayilan: 'Digit3' },
-          yuva4: { etiket: 'Bıçak', tur: 'tus', varsayilan: 'Digit4' },
+          yuva3: { etiket: 'Bıçak', tur: 'tus', varsayilan: 'Digit3' },
+          yuva4: { etiket: 'İkincil silah', tur: 'tus', varsayilan: 'Digit4' },
           yuva5: { etiket: 'Sigara', tur: 'tus', varsayilan: 'Digit5' }
         }
       }

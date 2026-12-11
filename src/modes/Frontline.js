@@ -296,7 +296,9 @@ export class CepheModu {
 
     /* Düşman havuzunu brifingin arkasında ön ısıt: ilk temasta
        model kurulumu yüzünden oluşan donma kalkıyor. */
-    this.dalgalar.onIsit?.().catch(() => {});
+    this.dalgalar.onIsit(['sizici'], 8)
+      .then(() => this.dalgalar.onIsit(['kesif', 'agirSilah'], 2))
+      .catch((e) => console.error('Düşman havuzu ön ısıtılamadı:', e));
 
     /* --- yarıda kalan harekât var mı? --- */
     const kayit = (mod === 'cephe') ? oyun.devamEdenOturum : null;
@@ -412,6 +414,7 @@ export class CepheModu {
     }
     return {
       s: 2,
+      yuvaDuzeni: 2,
       dalga: this.dalgalar.dalga,
       kalan: this.dalgalar.dogacakKalan,
       sahnedeki: this.dalgalar.aktifDusmanlar.length,
@@ -440,6 +443,8 @@ export class CepheModu {
 
   _oturumUygula(k) {
     try {
+      const eskiYuvaDuzeni = k.yuvaDuzeni !== 2
+        || k.silahlar?.['4']?.anahtar === 'bicak';
       // dalga
       this.dalgalar.baslatDalgadan(k.dalga ?? 1, {
         oldurulen: k.oldurulen ?? 0, sizan: k.sizan ?? 0, kalan: k.kalan ?? null
@@ -457,7 +462,11 @@ export class CepheModu {
       this.havaSayaci = o.havaSayaci ?? 0;
       // silahlar
       for (const [no, v] of Object.entries(k.silahlar ?? {})) {
-        const yuvaNo = Number(no);
+        let yuvaNo = Number(no);
+        if (eskiYuvaDuzeni) {
+          if (yuvaNo === 3) yuvaNo = 4;
+          else if (yuvaNo === 4) yuvaNo = 3;
+        }
         let s = this.tecizhat.yuvalar.get(yuvaNo);
         if (!s || s.anahtar !== v.anahtar) {
           s = this.tecizhat.yuvaKur(yuvaNo, v.anahtar, oyun.kunye.takviyeler?.[v.anahtar] ?? []);
@@ -467,7 +476,11 @@ export class CepheModu {
           if (Number.isFinite(v.yedek)) s.yedek = v.yedek;
         }
       }
-      if (k.aktifYuva) this.tecizhat.gec(k.aktifYuva, true);
+      if (k.aktifYuva) {
+        const aktifYuva = !eskiYuvaDuzeni ? k.aktifYuva
+          : k.aktifYuva === 3 ? 4 : k.aktifYuva === 4 ? 3 : k.aktifYuva;
+        this.tecizhat.gec(aktifYuva, true);
+      }
       // saat / hava
       if (k.zaman) this.dunya.zaman.kayittanYukle?.(k.zaman);
       // oturum istatistikleri
