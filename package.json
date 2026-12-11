@@ -1,0 +1,22 @@
+{
+  "name": "borgenekon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BORGENEKON — sınır hattı nişancı oyunu. Hesap sistemi ve bulut kaydı ile.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "gelistirme": "node sunucu.js",
+    "dev": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.4",
+    "cookie-parser": "^1.4.6",
+    "express": "^4.19.2",
+    "pg": "^8.12.0"
+  }
+}

@@ -1,0 +1,501 @@
+/* ============================================================
+   BORGENEKON — ayar sistemi
+   Şema tabanlı: her ayarın türü, varsayılanı, açıklaması ve
+   performans etkisi burada tanımlıdır. Ayarlar menüsü bu
+   şemadan otomatik üretilir.
+   ============================================================ */
+
+import { OlayYayici, derinBirlestir, kistir } from './Utils.js';
+
+const KAYIT_ANAHTARI = 'borgenekon.ayarlar.v1';
+const KARE_SINIRI_GECIS_ANAHTARI = 'borgenekon.performans.kare-siniri.v1';
+
+/* ------------------------------------------------------------
+   Şema
+   tur: 'anahtar' | 'kaydirici' | 'secim' | 'tus'
+   perf: 'dusuk' | 'orta' | 'yuksek'  (performans maliyeti)
+   ------------------------------------------------------------ */
+export const SEMA = {
+  grafik: {
+    etiket: 'GRAFİK',
+    gruplar: [
+      {
+        ad: 'Görüntü',
+        ayarlar: {
+          cozunurlukOlcegi: {
+            etiket: 'Çözünürlük ölçeği', tur: 'kaydirici',
+            min: 0.5, max: 2, adim: 0.05,             varsayilan: 0.9,
+            birim: 'x', perf: 'yuksek',
+            aciklama: 'Oyunun hangi çözünürlükte çizildiğini belirler. 1.0 ekranının gerçek çözünürlüğüdür. Düşürmek performansı belirgin artırır; yükseltmek görüntüyü keskinleştirir (süper örnekleme).'
+          },
+          kareSiniri: {
+            etiket: 'Kare sınırı', tur: 'secim',
+            secenekler: [[0, 'SINIRSIZ'], [30, '30'], [60, '60'], [75, '75'], [120, '120'], [144, '144'], [240, '240']],
+            varsayilan: 60, perf: 'dusuk',
+            aciklama: 'Saniyedeki en fazla kare sayısını sınırlar. Sınırlamak ısınmayı ve güç tüketimini azaltır, kare süresini daha tutarlı hâle getirir.'
+          },
+          gorusAlani: {
+            etiket: 'Görüş alanı (FOV)', tur: 'kaydirici',
+            min: 60, max: 110, adim: 1, varsayilan: 85, birim: '°', perf: 'dusuk',
+            aciklama: 'Dikey görüş açısı. Geniş değerler çevreyi daha fazla gösterir ama silahı küçültür ve kenarlarda bozulma yapar.'
+          },
+          tamEkran: {
+            etiket: 'Tam ekran', tur: 'anahtar', varsayilan: false, perf: 'dusuk',
+            aciklama: 'Oyunu tam ekrana alır. F11 ile de değiştirilebilir.'
+          }
+        }
+      },
+      {
+        ad: 'Kalite',
+        ayarlar: {
+          hazirAyar: {
+            etiket: 'Hazır kalite ayarı', tur: 'secim',
+            secenekler: [['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
+            varsayilan: 'orta', perf: 'yuksek',
+            aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
+          },
+          otomatikKalite: {
+            etiket: 'Otomatik performans ayarı', tur: 'anahtar',
+            varsayilan: true, perf: 'yuksek',
+            aciklama: 'Kare hızı düşerse çözünürlük ölçeğini ve gölgeleri kendiliğinden kısar, '
+              + 'rahatladığında geri yükseltir. Takılmaları önler.'
+          },
+          golgeKalitesi: {
+            etiket: 'Gölge kalitesi', tur: 'secim',
+            secenekler: [['kapali', 'KAPALI'], ['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA']],
+            varsayilan: 'orta', perf: 'yuksek',
+            aciklama: 'Gölge haritasının çözünürlüğü ve yumuşatması. Gölgeler sahnedeki en pahalı hesaplamalardan biridir; performans sıkıntısında ilk burayı düşür.'
+          },
+          golgeMesafesi: {
+            etiket: 'Gölge mesafesi', tur: 'kaydirici',
+            min: 40, max: 400, adim: 10, varsayilan: 85, birim: ' m', perf: 'yuksek',
+            aciklama: 'Gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
+          },
+          dokuKalitesi: {
+            etiket: 'Doku kalitesi', tur: 'secim',
+            secenekler: [['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK']],
+            varsayilan: 'orta', perf: 'orta',
+            aciklama: 'Üretilen dokuların çözünürlüğü. Düşük değerler bellek kullanımını azaltır, zemin ve duvarlar bulanıklaşır.'
+          },
+          anizotropik: {
+            etiket: 'Anizotropik filtreleme', tur: 'secim',
+            secenekler: [[1, 'KAPALI'], [2, '2x'], [4, '4x'], [8, '8x'], [16, '16x']],
+            varsayilan: 2, perf: 'dusuk',
+            aciklama: 'Eğik açıyla bakılan yüzeylerin (zemin gibi) uzakta bulanıklaşmasını engeller. Maliyeti düşüktür, görsel kazancı yüksektir.'
+          },
+          kenarYumusatma: {
+            etiket: 'Kenar yumuşatma', tur: 'secim',
+            secenekler: [['kapali', 'KAPALI'], ['fxaa', 'FXAA'], ['msaa2', 'MSAA 2x'], ['msaa4', 'MSAA 4x']],
+            varsayilan: 'fxaa', perf: 'orta',
+            aciklama: 'Tırtıklı kenarları yumuşatır. FXAA hızlıdır ama hafif bulanıklık katar; MSAA daha keskin ama daha pahalıdır.'
+          },
+          gorusMesafesi: {
+            etiket: 'Görüş mesafesi', tur: 'kaydirici',
+            min: 200, max: 2000, adim: 50, varsayilan: 520, birim: ' m', perf: 'orta',
+            aciklama: 'Nesnelerin çizildiği en uzak mesafe. Kısaltmak performansı artırır ama ufukta nesneler aniden belirir.'
+          },
+          bitkiYogunlugu: {
+            etiket: 'Bitki yoğunluğu', tur: 'kaydirici',
+            min: 0, max: 1.5, adim: 0.05, varsayilan: 0.6, birim: 'x', perf: 'yuksek',
+            aciklama: 'Çalı, ot ve kaya gibi dekor nesnelerinin yoğunluğu. Çok sayıda küçük nesne çizim çağrısı maliyetini artırır.'
+          },
+          parcacikYogunlugu: {
+            etiket: 'Parçacık yoğunluğu', tur: 'kaydirici',
+            min: 0, max: 2, adim: 0.1, varsayilan: 0.8, birim: 'x', perf: 'orta',
+            aciklama: 'Toz, kıvılcım, namlu alevi ve isabet efektlerinin miktarı.'
+          }
+        }
+      },
+      {
+        ad: 'Efektler',
+        ayarlar: {
+          sinematikCubuk: {
+            etiket: 'Film tanecikleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Görüntüye ince bir film taneciği dokusu ekler, dijital görüntüyü yumuşatır.'
+          },
+          hareketBulanikligi: {
+            etiket: 'Hareket bulanıklığı', tur: 'anahtar', varsayilan: false, perf: 'orta',
+            aciklama: 'Hızlı kamera hareketlerinde hafif bulanıklık. Akıcılık hissini artırır, bazı oyuncularda baş dönmesi yapabilir.'
+          },
+          ekranSarsintisi: {
+            etiket: 'Ekran sarsıntısı', tur: 'kaydirici',
+            min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
+            aciklama: 'Ateş etme, patlama ve hasar anlarında kameranın sarsılma şiddeti.'
+          },
+          kanEfekti: {
+            etiket: 'Kan efektleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'İsabet anında kan sıçraması parçacıkları.'
+          },
+          kovanSayisi: {
+            etiket: 'Yerde kalan kovan', tur: 'secim',
+            secenekler: [[0, 'KAPALI'], [40, 'AZ'], [120, 'ORTA'], [300, 'ÇOK']],
+            varsayilan: 40, perf: 'orta',
+            aciklama: 'Ateş ettikçe yere düşen boş kovanların en fazla kaç tanesinin sahnede tutulacağı.'
+          },
+          izBirakma: {
+            etiket: 'Mermi izi', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Merminin havada bıraktığı ince ışık izi.'
+          },
+          isabetIzleri: {
+            etiket: 'İsabet izleri', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Mermilerin yüzeylerde bıraktığı delik ve çatlak izleri sahnede kalır.'
+          },
+          sisYogunlugu: {
+            etiket: 'Atmosferik sis', tur: 'kaydirici',
+            min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
+            aciklama: 'Uzaklığı okunur kılan hava perspektifi. Kapatmak ufku keskinleştirir ama mesafe hissini azaltır.'
+          },
+          parlaklik: {
+            etiket: 'Parlaklık', tur: 'kaydirici',
+            min: 0.5, max: 1.8, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk',
+            aciklama: 'Genel görüntü parlaklığı. Ekranın karanlık görünüyorsa yükselt.'
+          },
+          kontrast: {
+            etiket: 'Kontrast', tur: 'kaydirici',
+            min: 0.6, max: 1.6, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk',
+            aciklama: 'Açık ve koyu alanlar arasındaki fark.'
+          }
+        }
+      }
+    ]
+  },
+
+  ses: {
+    etiket: 'SES',
+    gruplar: [
+      {
+        ad: 'Ses seviyeleri',
+        ayarlar: {
+          anaSes: { etiket: 'Ana ses', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.8, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Oyunun tüm seslerini birlikte ayarlar.' },
+          efektSesi: { etiket: 'Efektler', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.9, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Silah, patlama, adım ve çevre sesleri.' },
+          muzikSesi: { etiket: 'Müzik', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.45, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü ve harekât müziği.' },
+          arayuzSesi: { etiket: 'Arayüz', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.7, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü tıklama, geçiş ve bildirim sesleri.' },
+          diyalogSesi: { etiket: 'Diyalog', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 1, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Komutan ve telsiz konuşmaları.' }
+        }
+      },
+      {
+        ad: 'Ses teknikleri',
+        ayarlar: {
+          dinamikAralik: {
+            etiket: 'Dinamik aralık', tur: 'secim',
+            secenekler: [['gece', 'GECE MODU'], ['tv', 'TELEVİZYON'], ['sinema', 'SİNEMA']],
+            varsayilan: 'tv', perf: 'dusuk',
+            aciklama: 'Yüksek ve kısık sesler arasındaki farkı belirler. Gece modu patlamaları bastırır, sinema modu en geniş aralığı verir.'
+          },
+          konumsalSes: {
+            etiket: 'Konumsal ses (HRTF)', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Sesin hangi yönden geldiğini kulaklıkta çok daha net ayırt etmeni sağlar.'
+          },
+          silahYankisi: {
+            etiket: 'Silah yankısı', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Atış sesinin açık arazide uzaktan geri dönen yankısı.'
+          }
+        }
+      }
+    ]
+  },
+
+  oynanis: {
+    etiket: 'OYNANIŞ',
+    gruplar: [
+      {
+        ad: 'Nişan alma',
+        ayarlar: {
+          fareHassasiyeti: { etiket: 'Fare hassasiyeti', tur: 'kaydirici', min: 0.05, max: 3, adim: 0.01, varsayilan: 1, birim: 'x', perf: 'dusuk', aciklama: 'Fareyi ne kadar hareket ettirdiğinde kameranın ne kadar döneceği.' },
+          durbunHassasiyeti: { etiket: 'Dürbün hassasiyeti çarpanı', tur: 'kaydirici', min: 0.1, max: 1.5, adim: 0.05, varsayilan: 0.55, birim: 'x', perf: 'dusuk', aciklama: 'Nişan alırken (sağ tık) hassasiyetin kaçla çarpılacağı. Düşük değer uzak hedeflerde daha kararlı nişan verir.' },
+          dikeyTers: { etiket: 'Dikey eksen ters', tur: 'anahtar', varsayilan: false, perf: 'dusuk', aciklama: 'Fareyi yukarı ittiğinde kamera aşağı baksın.' },
+          nisanTutma: { etiket: 'Nişan almayı basılı tut', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Açık: sağ tuşu basılı tuttuğun sürece nişan alırsın. Kapalı: bir kez bas, nişanda kalır.' },
+          egilmeTutma: { etiket: 'Eğilmeyi basılı tut', tur: 'anahtar', varsayilan: false, perf: 'dusuk', aciklama: 'Açık: Ctrl basılı olduğu sürece eğilirsin. Kapalı: bir kez bas, eğilmiş kalırsın.' },
+          kosmaTutma: { etiket: 'Koşmayı basılı tut', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Açık: Shift basılı olduğu sürece koşarsın.' }
+        }
+      },
+      {
+        ad: 'Yardımlar',
+        ayarlar: {
+          otomatikSarjor: { etiket: 'Şarjör bitince otomatik doldur', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Son mermi bittiğinde şarjör kendiliğinden değiştirilir.' },
+          isabetGostergesi: { etiket: 'İsabet göstergesi', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Vurduğunda nişangâhın ortasında kısa bir işaret çıkar.' },
+          hasarSayilari: { etiket: 'Hasar sayıları', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Vurduğun hasar miktarı hedefin üzerinde yazar.' },
+          dusmanCanBari: { etiket: 'Düşman can barı', tur: 'secim', secenekler: [['kapali', 'KAPALI'], ['nisanda', 'NİŞAN ALINCA'], ['hep', 'HER ZAMAN']], varsayilan: 'hep', perf: 'dusuk', aciklama: 'Düşmanların kafasının üstündeki can barının ne zaman görüneceği.' },
+          dusmanIsareti: { etiket: 'Düşman yön göstergesi', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Hasar aldığında saldırının hangi yönden geldiğini gösterir.' },
+          otomatikAtes: { etiket: 'Basılı tutarak ateş', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Otomatik silahlarda sol tuşu basılı tutmak ateşe devam eder.' }
+        }
+      },
+      {
+        ad: 'Zorluk',
+        ayarlar: {
+          zorluk: {
+            etiket: 'Zorluk seviyesi', tur: 'secim',
+            secenekler: [['er', 'ER'], ['onbasi', 'ONBAŞI'], ['uzman', 'UZMAN ÇAVUŞ'], ['komando', 'KOMANDO']],
+            varsayilan: 'onbasi', perf: 'dusuk',
+            aciklama: 'Düşman isabet oranı, hasarı, sayısı ve dalga hızını birlikte etkiler. Komando seviyesinde sızma payı yoktur.'
+          },
+          zamanHizi: {
+            etiket: 'Zaman akış hızı', tur: 'kaydirici',
+            min: 0.25, max: 3, adim: 0.25, varsayilan: 1, birim: '×', perf: 'dusuk',
+            aciklama: 'Oyun içi saatin akış hızı. 1× ≈ bir oyun günü 80 dakika.'
+          },
+          canYenilenme: { etiket: 'Can kendiliğinden dolsun', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Bir süre hasar almazsan canın yavaşça dolar.' },
+          dostAtesi: { etiket: 'Dost ateşi', tur: 'anahtar', varsayilan: false, perf: 'dusuk', aciklama: 'Kendi birliğine isabet ettirdiğinde ceza alırsın.' }
+        }
+      },
+      {
+        ad: 'Arayüz',
+        ayarlar: {
+          nisangahTuru: {
+            etiket: 'Nişangâh türü', tur: 'secim',
+            secenekler: [['artı', 'ARTI'], ['nokta', 'NOKTA'], ['daire', 'ÇEMBER'], ['kapali', 'KAPALI']],
+            varsayilan: 'artı', perf: 'dusuk',
+            aciklama: 'Ekran ortasındaki nişangâhın biçimi.'
+          },
+          nisangahRengi: {
+            etiket: 'Nişangâh rengi', tur: 'secim',
+            secenekler: [['#ffffff', 'BEYAZ'], ['#8bff6a', 'YEŞİL'], ['#ff5a3c', 'KIRMIZI'], ['#6ec8ff', 'MAVİ'], ['#e2b857', 'ALTIN']],
+            varsayilan: '#ffffff', perf: 'dusuk',
+            aciklama: 'Nişangâh rengi. Arazi rengine göre en görünür olanı seç.'
+          },
+          hudOlcegi: { etiket: 'Arayüz ölçeği', tur: 'kaydirici', min: 0.7, max: 1.4, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk', aciklama: 'Tüm oyun içi arayüzün boyutu.' },
+          minimapGoster: { etiket: 'Küçük haritayı göster', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Sağ alttaki küçük harita.' },
+          minimapDonsun: { etiket: 'Küçük harita seninle dönsün', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Açık: harita bakış yönüne göre döner. Kapalı: kuzey hep yukarıdadır.' },
+          fpsGoster: { etiket: 'Performans göstergesi', tur: 'anahtar', varsayilan: false, perf: 'dusuk', aciklama: 'FPS, kare süresi ve çizim çağrısı sayısını gösterir.' },
+          killAkisi: { etiket: 'Öldürme akışı', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Sağ üstte etkisiz hâle getirdiklerin ve kazandığın para listelenir.' },
+          diyalogHizi: {
+            etiket: 'Diyalog yazma hızı', tur: 'secim',
+            secenekler: [[12, 'YAVAŞ'], [24, 'NORMAL'], [45, 'HIZLI'], [999, 'ANINDA']],
+            varsayilan: 24, perf: 'dusuk',
+            aciklama: 'Komutan konuşmalarının harf harf yazılma hızı.'
+          }
+        }
+      }
+    ]
+  },
+
+  kontroller: {
+    etiket: 'KONTROLLER',
+    gruplar: [
+      {
+        ad: 'Hareket',
+        ayarlar: {
+          ileri: { etiket: 'İleri', tur: 'tus', varsayilan: 'KeyW' },
+          geri: { etiket: 'Geri', tur: 'tus', varsayilan: 'KeyS' },
+          sol: { etiket: 'Sola', tur: 'tus', varsayilan: 'KeyA' },
+          sag: { etiket: 'Sağa', tur: 'tus', varsayilan: 'KeyD' },
+          zipla: { etiket: 'Zıpla', tur: 'tus', varsayilan: 'Space' },
+          kos: { etiket: 'Koş', tur: 'tus', varsayilan: 'ShiftLeft' },
+          egil: { etiket: 'Eğil', tur: 'tus', varsayilan: 'ControlLeft' },
+          yat: { etiket: 'Yere yat / kalk', tur: 'tus', varsayilan: 'KeyZ' },
+          yanSol: { etiket: 'Sola yaslan', tur: 'tus', varsayilan: 'KeyQ' },
+          yanSag: { etiket: 'Sağa yaslan', tur: 'tus', varsayilan: 'KeyE' },
+          yatBekle: { etiket: 'Nefesini tut', tur: 'tus', varsayilan: 'AltLeft' }
+        }
+      },
+      {
+        ad: 'Savaş',
+        ayarlar: {
+          sarjorDegistir: { etiket: 'Şarjör değiştir', tur: 'tus', varsayilan: 'KeyR' },
+          atesModu: { etiket: 'Atış modu değiştir', tur: 'tus', varsayilan: 'KeyB' },
+          silahBirak: { etiket: 'Silahı incele', tur: 'tus', varsayilan: 'KeyY' },
+          bicakHizli: { etiket: 'Hızlı bıçak', tur: 'tus', varsayilan: 'KeyV' }
+        }
+      },
+      {
+        ad: 'Arayüz',
+        ayarlar: {
+          etkilesim: { etiket: 'Etkileşim', tur: 'tus', varsayilan: 'KeyF' },
+          harita: { etiket: 'Büyük harita', tur: 'tus', varsayilan: 'KeyH' },
+          gorevListesi: { etiket: 'Görev listesi', tur: 'tus', varsayilan: 'Tab' },
+          havaDestegi: { etiket: 'Hava desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
+          telsiz: { etiket: 'Birlik telsizi', tur: 'tus', varsayilan: 'Digit6' }
+        }
+      },
+      {
+        ad: 'Envanter',
+        ayarlar: {
+          yuva1: { etiket: 'El (yumruk)', tur: 'tus', varsayilan: 'Digit1' },
+          yuva2: { etiket: 'Birincil silah', tur: 'tus', varsayilan: 'Digit2' },
+          yuva3: { etiket: 'İkincil silah', tur: 'tus', varsayilan: 'Digit3' },
+          yuva4: { etiket: 'Bıçak', tur: 'tus', varsayilan: 'Digit4' },
+          yuva5: { etiket: 'Sigara', tur: 'tus', varsayilan: 'Digit5' }
+        }
+      }
+    ]
+  }
+};
+
+/* Hazır kalite ayarları */
+export const HAZIR_AYARLAR = {
+  dusuk: {
+    golgeKalitesi: 'kapali', golgeMesafesi: 60, dokuKalitesi: 'dusuk', anizotropik: 1,
+    kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3,
+    parcacikYogunlugu: 0.4, isabetIzleri: false, kovanSayisi: 40,
+    izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.75
+  },
+  orta: {
+    golgeKalitesi: 'orta', golgeMesafesi: 85, dokuKalitesi: 'orta', anizotropik: 2,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6,
+    parcacikYogunlugu: 0.8, isabetIzleri: true, kovanSayisi: 40,
+    izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 0.9
+  },
+  yuksek: {
+    golgeKalitesi: 'yuksek', golgeMesafesi: 130, dokuKalitesi: 'yuksek', anizotropik: 4,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 750, bitkiYogunlugu: 0.9,
+    parcacikYogunlugu: 1, isabetIzleri: true, kovanSayisi: 120,
+    izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1
+  },
+  ultra: {
+    golgeKalitesi: 'ultra', golgeMesafesi: 200, dokuKalitesi: 'yuksek', anizotropik: 16,
+    kenarYumusatma: 'msaa4', gorusMesafesi: 1100, bitkiYogunlugu: 1.3,
+    parcacikYogunlugu: 1.6, isabetIzleri: true, kovanSayisi: 300,
+    izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1.25
+  }
+};
+
+/* Zorluk katsayıları */
+export const ZORLUK_TABLOSU = {
+  er:       { ad: 'ER',            dusmanHasar: 0.55, dusmanIsabet: 0.42, dusmanCan: 0.8,  spawnCarpan: 0.75, sizmaSiniri: 8, oduCarpan: 0.85, canYenilenmeHiz: 1.4 },
+  onbasi:   { ad: 'ONBAŞI',        dusmanHasar: 0.95, dusmanIsabet: 0.66, dusmanCan: 1.0,  spawnCarpan: 1.0,  sizmaSiniri: 5, oduCarpan: 1.0,  canYenilenmeHiz: 1.0 },
+  uzman:    { ad: 'UZMAN ÇAVUŞ',   dusmanHasar: 1.15, dusmanIsabet: 0.72, dusmanCan: 1.25, spawnCarpan: 1.3,  sizmaSiniri: 3, oduCarpan: 1.25, canYenilenmeHiz: 0.6 },
+  komando:  { ad: 'KOMANDO',       dusmanHasar: 1.6,  dusmanIsabet: 0.86, dusmanCan: 1.55, spawnCarpan: 1.65, sizmaSiniri: 1, oduCarpan: 1.6,  canYenilenmeHiz: 0.25 }
+};
+
+/* Gölge haritası çözünürlükleri */
+export const GOLGE_COZUNURLUK = { kapali: 0, dusuk: 512, orta: 1024, yuksek: 2048, ultra: 4096 };
+export const DOKU_COZUNURLUK = { dusuk: 256, orta: 512, yuksek: 1024 };
+
+/* ------------------------------------------------------------ */
+
+export class Ayarlar extends OlayYayici {
+  constructor() {
+    super();
+    this.deger = {};
+    this._duzBakis = new Map();   // anahtar -> {bolum, tanim}
+    this._semaDuzlestir();
+    this.varsayilanlaraDon(false);
+    this.yukle();
+  }
+
+  _semaDuzlestir() {
+    for (const [bolumAdi, bolum] of Object.entries(SEMA)) {
+      for (const grup of bolum.gruplar) {
+        for (const [anahtar, tanim] of Object.entries(grup.ayarlar)) {
+          this._duzBakis.set(anahtar, { bolum: bolumAdi, grup: grup.ad, tanim });
+        }
+      }
+    }
+  }
+
+  tanim(anahtar) { return this._duzBakis.get(anahtar)?.tanim; }
+  bolumu(anahtar) { return this._duzBakis.get(anahtar)?.bolum; }
+
+  al(anahtar) { return this.deger[anahtar]; }
+
+  /** Tek bir ayarı değiştirir ve dinleyicilere bildirir. */
+  ayarla(anahtar, deger, sessiz = false) {
+    const t = this.tanim(anahtar);
+    if (!t) return;
+    if (t.tur === 'kaydirici') deger = kistir(Number(deger), t.min, t.max);
+    if (t.tur === 'anahtar') deger = !!deger;
+    if (this.deger[anahtar] === deger) return;
+    this.deger[anahtar] = deger;
+
+    // Hazır ayar uygulanması
+    if (anahtar === 'hazirAyar' && deger !== 'ozel' && HAZIR_AYARLAR[deger]) {
+      for (const [k, v] of Object.entries(HAZIR_AYARLAR[deger])) {
+        this.deger[k] = v;
+      }
+      if (!sessiz) this.yay('toplu', { anahtar });
+    } else if (this.bolumu(anahtar) === 'grafik' && anahtar !== 'hazirAyar' && this._kaliteAnahtari(anahtar)) {
+      // Elle kalite değiştirildi -> özel
+      if (this.deger.hazirAyar !== 'ozel') {
+        this.deger.hazirAyar = 'ozel';
+        if (!sessiz) this.yay('toplu', { anahtar });
+      }
+    }
+
+    if (!sessiz) this.yay('degisti', { anahtar, deger });
+  }
+
+  _kaliteAnahtari(a) {
+    return Object.prototype.hasOwnProperty.call(HAZIR_AYARLAR.yuksek, a);
+  }
+
+  varsayilanlaraDon(bildir = true, sadeceBolum = null) {
+    for (const [anahtar, { bolum, tanim }] of this._duzBakis) {
+      if (sadeceBolum && bolum !== sadeceBolum) continue;
+      this.deger[anahtar] = tanim.varsayilan;
+    }
+    if (bildir) { this.yay('toplu', { sifirlandi: sadeceBolum ?? 'hepsi' }); this.kaydet(); }
+  }
+
+  kaydet() {
+    let tamam = true;
+    try {
+      localStorage.setItem(KAYIT_ANAHTARI, JSON.stringify(this.deger));
+    } catch (e) {
+      console.warn('Ayarlar kaydedilemedi:', e);
+      tamam = false;
+    }
+    // giriş yapılmışsa ayarlar da buluta gider
+    this._bulut?.kaydetPlanla?.();
+    return tamam;
+  }
+
+  /** Bulut katmanını bağlar (main.js açılışta çağırır). */
+  bulutuBagla(bulut) { this._bulut = bulut; }
+
+  /** Buluta gönderilecek ayar kopyası. */
+  kopyasi() { return { ...this.deger }; }
+
+  /**
+   * Buluttan gelen ayarları uygular ve yerele yazar.
+   * Yalnızca bilinen anahtarlar alınır.
+   */
+  bulutuUygula(veri) {
+    if (!veri || typeof veri !== 'object') return;
+    for (const [k, v] of Object.entries(veri)) {
+      if (this._duzBakis.has(k)) this.deger[k] = v;
+    }
+    try { localStorage.setItem(KAYIT_ANAHTARI, JSON.stringify(this.deger)); }
+    catch (e) { console.warn('Ayarlar kaydedilemedi:', e); }
+    this.yay('toplu', { kaynak: 'bulut' });
+  }
+
+  yukle() {
+    try {
+      const ham = localStorage.getItem(KAYIT_ANAHTARI);
+      if (!ham) {
+        localStorage.setItem(KARE_SINIRI_GECIS_ANAHTARI, '1');
+        return;
+      }
+      const kayit = JSON.parse(ham);
+      // Sadece bilinen anahtarları al (eski sürüm kalıntıları gelmesin)
+      for (const [k, v] of Object.entries(kayit)) {
+        if (this._duzBakis.has(k)) this.deger[k] = v;
+      }
+      if (localStorage.getItem(KARE_SINIRI_GECIS_ANAHTARI) !== '1') {
+        if (kayit.kareSiniri === 0) {
+          this.deger.kareSiniri = 60;
+          this.kaydet();
+        }
+        localStorage.setItem(KARE_SINIRI_GECIS_ANAHTARI, '1');
+      }
+    } catch (e) {
+      console.warn('Ayar kaydı okunamadı:', e);
+    }
+  }
+
+  /** Hesaplanmış yardımcılar */
+  get zorluk() { return ZORLUK_TABLOSU[this.deger.zorluk] ?? ZORLUK_TABLOSU.onbasi; }
+  get golgeCozunurluk() { return GOLGE_COZUNURLUK[this.deger.golgeKalitesi] ?? 1024; }
+  get dokuCozunurluk() { return DOKU_COZUNURLUK[this.deger.dokuKalitesi] ?? 512; }
+  get msaaOrnek() {
+    const k = this.deger.kenarYumusatma;
+    return k === 'msaa4' ? 4 : (k === 'msaa2' ? 2 : 0);
+  }
+  sesSeviyesi(kanal) {
+    const ana = this.deger.anaSes ?? 1;
+    const harita = { efekt: 'efektSesi', muzik: 'muzikSesi', arayuz: 'arayuzSesi', diyalog: 'diyalogSesi' };
+    return ana * (this.deger[harita[kanal]] ?? 1);
+  }
+}
+
+export const ayarlar = new Ayarlar();

@@ -1,0 +1,1946 @@
+/* ============================================================
+   BORGENEKON — CEPHE MODU
+   Sınır hattını tut, sızmaları engelle, para kazan, ikmal yap.
+   ============================================================ */
+
+import * as THREE from 'three';
+import { ayarlar } from '../core/Settings.js';
+import { ses } from '../core/Audio.js';
+import { oyun, DURUM } from '../core/GameState.js';
+import { kistir, karistir, rastgele, rastgeleTam, rastgeleSec, sureBicim, sayiBicim, bekle, $ } from '../core/Utils.js';
+
+import { Oyuncu } from '../entities/Player.js';
+import { DalgaYoneticisi } from '../entities/Spawner.js';
+import { HavaDestegi, HAVA_TURLERI } from '../entities/AirSupport.js';
+import { Birlik } from '../entities/Friendly.js';
+import { EmirCarki } from '../ui/OrderWheel.js';
+import { CEVAP_SESLERI, CEVAP_METINLERI } from '../entities/Orders.js';
+import { SIGINAK_LISTESI } from '../world/BunkerAlanlari.js';
+import { DOLDURMA_SURESI } from '../world/AmmoCrates.js';
+
+/* Hava desteği artık satın alınmaz: kendi kendine dolan bir
+   bekleme süresi vardır. Süre dolunca G ile çağrılır. */
+const HAVA_BEKLEME = 95;
+import { Komutan } from '../entities/Commander.js';
+import { Tecizhat } from '../weapons/Loadout.js';
+import { Balistik } from '../weapons/Ballistics.js';
+import { KovanYoneticisi } from '../weapons/Casings.js';
+import { TelsizModeli } from '../weapons/RadioModel.js';
+import { bolgeHasari, TAKVIYELER } from '../weapons/WeaponRegistry.js';
+import { BOLGE, SIZMA_Z } from '../world/World.js';
+import { DUSMAN_TURLERI } from '../entities/Enemy.js';
+import { TelsizMenusu } from '../ui/Radio.js';
+
+export class CepheModu {
+  constructor({ motor, dunya, girdi, hud, harita, market, diyalog }) {
+    this.motor = motor;
+    this.dunya = dunya;
+    this.girdi = girdi;
+    this.hud = hud;
+    this.harita = harita;
+    this.market = market;
+    this.diyalog = diyalog;
+
+    this.aktif = false;
+    this.duraklatildi = false;
+    this.bitti = false;
+    this.zaman = 0;
+    this.olaylar = {};
+
+    this._ctrlWKapatmayiEngelle = (ev) => {
+      if (!this.aktif || this.bitti || !ev.ctrlKey || ev.code !== 'KeyW') return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      this.hud.bildirim('OYUN AÇIK', 'Oyundan çıkmak için ESC menüsünü kullan', 'uyari');
+    };
+    this._oyunKapanirkenUyar = (ev) => {
+      if (!this.aktif || this.bitti) return;
+      ev.preventDefault();
+      ev.returnValue = '';
+    };
+    window.addEventListener('keydown', this._ctrlWKapatmayiEngelle, true);
+    window.addEventListener('beforeunload', this._oyunKapanirkenUyar);
+
+    /* --- sistemler --- */
+    this.oyuncu = new Oyuncu(motor, dunya, girdi);
+    this.balistik = new Balistik(motor, dunya);
+    this.kovanlar = new KovanYoneticisi(motor, dunya);
+    this.dalgalar = new DalgaYoneticisi(dunya, motor);
+    this.havaDestegi = new HavaDestegi(motor, dunya, this.dalgalar);
+    this.telsiz = new TelsizMenusu();
+    this.telsizModeli = new TelsizModeli(motor.silahSahnesi);
+    this.tecizhat = new Tecizhat(motor, {
+      birincil: oyun.silahSahip('m416') ? 'm416' : null,
+      ikincil: oyun.silahSahip('glock19') ? 'glock19' : null
+    });
+    this._telsizElde = false;
+    this._havaRadyoKomutu = null;
+    this._silahUyanisBekliyor = false;
+
+    this._olaylariBagla();
+    this._geciciVektor = new THREE.Vector3();
+    this._geciciVektor2 = new THREE.Vector3();
+  }
+
+  /* ------------------------------------------------------------ */
+  _olaylariBagla() {
+    /* --- oyuncu --- */
+    this.oyuncu.olayHasar = ({ yon }) => {
+      this.hud.hasarAldi(yon);
+    };
+    this.oyuncu.olayOldu = () => this._oyuncuOldu();
+
+    /* --- birlik: dost askerler --- */
+    if (!this.birlik) {
+      this.birlik = new Birlik(this.dunya, { adet: 8 });
+      for (const a of this.birlik.askerler) this.dunya.isinHedefleri.push(a.kok);
+    }
+    /* --- komutan --- */
+    if (!this.komutan) {
+      this.komutan = new Komutan(this.dunya);
+      this.dunya.kok.add(this.komutan.nesne);
+      this.dunya.carpisanlar.push(...this.komutan.carpisanlar);
+      /* çarpışma ızgarası sonradan eklenen kutuları da bilsin,
+         yoksa komutanın içinden geçilir */
+      this.dunya.carpisanlariYenile?.();
+    }
+
+    /* --- dalgalar --- */
+    this.dalgalar.olaylar.dalgaHazirlaniyor = (dalga, sure, plan) => {
+      if (dalga > 1 && !this._dalgaKomutuylaAyarlandi) {
+        const dk = Math.floor(sure / 60), sn = Math.round(sure % 60);
+        const metin = dk > 0 ? `${dk} dk ${sn} sn sessizlik` : `${sn} saniye sessizlik`;
+        this.hud.bildirim(`DALGA ${dalga - 1} TEMİZLENDİ`, metin, 'basari');
+      }
+      // hava desteği hakkı kazanımı
+      if (dalga >= 5 && dalga % 3 === 0) {
+        this.havaSayaci = HAVA_BEKLEME;   // dalga bitti: sayaç dolsun
+        this.hud.bildirim('HAVA DESTEĞİ HAKKI KAZANILDI', 'G tuşu ile çağırabilirsin', 'basari');
+      }
+    };
+    this.dalgalar.olaylar.dalgaBasladi = (dalga, plan) => {
+      this.dunya.zaman.dalgaDegisti(dalga);
+      setTimeout(() => this._oturumKaydet(), 300);
+      // yüksek dalgalarda hava unsuru kendiliğinden devreye girer
+      /* Hava unsuru 3. dalgadan itibaren kendiliğinden devreye
+         girer; uçak da bu dalgadan sonra geçmeye başlar. */
+      if (dalga >= 3) {
+        const gecikme = dalga >= 14 ? 9 : 14;
+        clearTimeout(this._otoHavaZaman);
+        this._otoHavaZaman = setTimeout(() => {
+          if (!this.aktif || this.bitti || this.havaDestegi.aktif) return;
+          if (this.dalgalar.aktifDusmanlar.length < 3) return;
+          const tur = dalga >= 16 ? 'ucak'
+            : (dalga >= 12 ? (Math.random() < 0.55 ? 'ucak' : 'topcu')
+              : (dalga >= 9 ? (Math.random() < 0.5 ? 'topcu' : 'helikopter')
+                : (Math.random() < 0.45 ? 'ucak' : 'helikopter')));
+          /* Erken dalgalarda hava unsuru atmosfer içindir, dalgayı
+             tek başına bitirmesin: gücü dalga ile birlikte açılır. */
+          const guc = Math.min(1, 0.3 + (dalga - 3) * 0.08);
+          this.havaDestegi.cagir(tur, null, [], guc);
+          this.hud.bildirim('HAVA UNSURU GÖREVDE', HAVA_TURLERI[tur]?.ad ?? '', 'basari');
+        }, gecikme * 1000);
+      }
+      const tanitim = this._dalgaTanitimi(dalga, plan);
+      this.hud.dalgaDuyurusu(dalga, tanitim);
+      ses.yogunlukAyarla(0.7);
+      // projektörleri yak (alarm)
+      this.dunya.alarmAyarla(true);
+      // BASKIN SİRENİ — sınır kapısından çalar, uzaklaştıkça kısılır
+      this._sirenCal(dalga);
+    };
+    this.dalgalar.olaylar.dalgaBitti = (dalga) => {
+      this.dunya.alarmAyarla(false);
+      ses.yogunlukAyarla(0.2);
+      // hikâye modu hedefi
+      if (this.hedef?.dalga && dalga >= this.hedef.dalga) {
+        this._gorevBasarili();
+      }
+    };
+
+    /* --- hava desteği --- */
+    this.havaDestegi.olaylar.basladi = (tur) => {
+      this.hud.havaDestegiGoster(tur.ad + ' GÖREVDE', true);
+      this.hud.bildirim('HAVA DESTEĞİ GELDİ', tur.aciklama, 'basari');
+    };
+    this.havaDestegi.olaylar.vurus = (nokta, vurulanlar) => {
+      for (const v of vurulanlar) {
+        if (v.sonuc.oldurdu) this._dusmanOldu(v.dusman, 'hava', false);
+      }
+    };
+    this.havaDestegi.olaylar.bitti = () => {
+      this.hud.havaDestegiGoster('', false);
+    };
+
+    this.telsiz.olaylar.ac = () => {
+      if (!this.aktif || this.bitti || oyun.durum !== DURUM.OYUN) return;
+      this._telsizEldeAyarla(true);
+    };
+    this.telsiz.olaylar.cagir = (asker) => {
+      if (!this.birlik.yaninaCagir(asker)) return;
+      this.hud.altyazi(`${asker.ad}: Geliyorum komutanım.`, 1800);
+      this.telsiz.kapat();
+    };
+    this.telsiz.olaylar.kapandi = () => {
+      this.telsizModeli.konus(false);
+      if (this.aktif && !this.bitti && oyun.durum === DURUM.OYUN) this.girdi.kilitle();
+    };
+
+    /* --- market --- */
+    this.market.olaylar.kapandi = () => {
+      if (this.aktif && !this.bitti) {
+        oyun.durumaGec(DURUM.OYUN);
+        this.girdi.kilitle();
+      }
+    };
+    this.market.olaylar.etkiUygulandi = (esya) => {
+      this.hud.bildirim('SATIN ALINDI', esya.ad, 'basari');
+    };
+  }
+
+  _dalgaTanitimi(dalga, plan) {
+    const parcalar = [`${plan.adet} HEDEF`];
+    if (dalga >= 10) parcalar.push('HÜCRE SORUMLUSU TESPİT EDİLDİ');
+    else if (dalga >= 8) parcalar.push('KESKİN NİŞANCI UYARISI');
+    else if (dalga >= 6) parcalar.push('PATLAYICI KUŞANMIŞ UNSUR VAR');
+    else if (dalga >= 4) parcalar.push('AĞIR SİLAHLI UNSUR VAR');
+    return parcalar.join(' · ');
+  }
+
+  dalgaAyarla(dalga) {
+    this.dalgalar.temizle();
+    this._dalgaKomutuylaAyarlandi = true;
+    try {
+      this.dalgalar.baslatDalgadan(dalga);
+    } finally {
+      this._dalgaKomutuylaAyarlandi = false;
+    }
+    this.dalgalarAcik = true;
+  }
+
+  /* ------------------------------------------------------------
+     Başlatma
+     ------------------------------------------------------------ */
+  async basla({ sinematik = true, hedef = null, mod = 'cephe', bolum = null, baslik = null, dalgalarAcik = true, yataktanDogur = false } = {}) {
+    this.dalgalarAcik = dalgalarAcik;
+    this.aktif = true;
+    this.bitti = false;
+    this.sehitOldu = false;
+    this.duraklatildi = false;
+    this._silahUyanisBekliyor = true;
+    this._havaRadyoKomutunuBitir();
+    this._telsizEldeAyarla(false);
+    this.zaman = 0;
+    this.hedef = hedef;
+    this.bolum = bolum;
+    this.modAdi = mod;
+    $('#sehadet')?.classList.remove('aktif');
+    $('#uyku-perde')?.classList.remove('aktif');
+
+    oyun.gorevBasladi(mod);
+    this.hud.gorevBasligi(baslik ?? (hedef?.dalga
+      ? `${hedef.dalga} DALGA BOYUNCA HATTI TUT`
+      : 'HAT NÖBETİ'));
+    this.hud.temizle();
+
+    /* Şehadetten dönüşte sığınak yatağında, diğer başlangıçlarda depoda doğ. */
+    const baslangic = this.dunya.depo.baslangicNoktasi;
+    const yatakReferans = this.sehitKonumu ?? baslangic;
+    const yatak = yataktanDogur
+      ? this.dunya.yapilar.etkilesimler
+        .filter((e) => e.tur === 'yatak' && e.siginak)
+        .reduce((enYakin, e) => (
+          !enYakin || e.konum.distanceToSquared(yatakReferans) < enYakin.konum.distanceToSquared(yatakReferans)
+            ? e
+            : enYakin
+        ), null)
+      : null;
+    this.sehitKonumu = null;
+    const yatakYaw = yatak?.yaw ?? 0;
+    const dogusKonumu = yatak
+      ? yatak.konum.clone()
+      : baslangic;
+    const dogusYaw = yatak ? yatakYaw + Math.PI : 0;
+    this.oyuncu.dogur(dogusKonumu, dogusYaw);
+    if (yatak) {
+      this.oyuncu.konum.y = this.dunya.zemin(
+        yatak.konum.x, yatak.konum.y, yatak.konum.z
+      );
+      this.oyuncu.yerde = true;
+      this.oyuncu.uykuyaYat(this.oyuncu.konum.clone(), dogusYaw);
+    } else if (yataktanDogur) {
+      this.hud.bildirim('SIĞINAK BULUNAMADI', 'Harekât başlangıç noktasında yeniden doğuyorsun', 'uyari');
+    }
+    this.oyuncu.zirh = 0;
+    this.oyuncu.enFazlaZirh = 0;
+    this.havaSayaci = HAVA_BEKLEME * 0.55;   // göreve yarı dolu başla
+    this.oyuncu.olu = false;
+    this.oyuncu.cokme = null;
+    this.oyuncu.yatiyor = false;
+    this.oyuncu.yatmaOrani = 0;
+    this.oyuncu.egilmekIstiyor = false;
+    this.uyuyor = false;
+    this._uyuyor = false;
+    this._uykuKesildi = false;
+    $('#uyku-perde')?.classList.remove('aktif');
+    $('#sehadet')?.classList.remove('aktif');
+    this.tecizhat.yenidenKus();
+    this.motor.silahGoster = true;
+    this.oyuncu.zirhHareketCarpani = 1;
+    this.tecizhat.cephaneyiTamamla();
+    this.tecizhat.yenidenKus();
+    this.motor.silahGoster = true;
+
+    this.dunya.gorunurlukAyarla(true);
+    this.dunya.alarmAyarla(false);
+
+    /* Düşman havuzunu brifingin arkasında ön ısıt: ilk temasta
+       model kurulumu yüzünden oluşan donma kalkıyor. */
+    this.dalgalar.onIsit?.().catch(() => {});
+
+    /* --- yarıda kalan harekât var mı? --- */
+    const kayit = (mod === 'cephe') ? oyun.devamEdenOturum : null;
+
+    if (sinematik) {
+      if (!oyun.kunye.cepheBrifingiGoruldu) {
+        await this._girisSinematigi();
+        oyun.kunye.cepheBrifingiGoruldu = true;
+        oyun.kaydet();
+      } else {
+        await this._kisaBrifing(!!kayit);
+      }
+      if (!this.aktif) return;   // sinematik sırasında çıkıldı
+    }
+
+    this.hud.goster(true);
+    oyun.durumaGec(DURUM.OYUN);
+    await this.girdi.kilitle();
+    ses.muzik('cephe');
+    if (yatak) await this._yataktanUyan();
+    if (!this.aktif || this.bitti) {
+      /* Uyanış yarıda kesildi: girdi kilidi AÇIK kalmasın, yoksa
+         silah hiç kullanılamaz hâle geliyor ("tutukluk"). */
+      this._silahUyanisBekliyor = false;
+      return;
+    }
+    this.tecizhat.yenidenKus();
+    this.motor.silahGoster = true;
+    this.oyuncu.cokme = null;
+    this.oyuncu.olu = false;
+    this.oyuncu.uyku = null;
+    this.oyuncu.yatiyor = false;
+    this.oyuncu.yatmaOrani = 0;
+    this.oyuncu.egilmekIstiyor = false;
+    this.oyuncu.egilmeOrani = 0;
+    if (!this.tecizhat.aktif?.hazir) await bekle(500);
+    this._silahUyanisBekliyor = false;
+    /* Çekme animasyonu bir sebeple ilerlemediyse silahı zorla hazır
+       et: oyuncu ateş edemeyen bir silahla kalmasın. */
+    this._silahiHazirEt();
+    if (oyun.durum === DURUM.OYUN) this.girdi.kilitle();
+    if (this.dalgalarAcik !== false) {
+      if (kayit) this._oturumUygula(kayit);
+      else this.dalgalar.baslat();
+    } else {
+      this.hud.bildirim('ATIŞ POLİGONU', 'Serbest atış · düşman doğmuyor · ESC ile çık');
+    }
+  }
+
+  async _yataktanUyan() {
+    this.hud.goster(false);
+    this.motor.silahGoster = false;
+    this.oyuncu.cokme = null;
+    this.oyuncu.olu = false;
+    this.uyuyor = false;
+    this._uyuyor = false;
+    this._uykuKesildi = false;
+    this._telsizEldeAyarla(false);
+    this.tecizhat.aktif?.kaldir();
+    const perde = $('#uyku-perde');
+    const metin = $('#uyku-metin');
+    perde?.classList.remove('aktif');
+    metin && (metin.innerHTML = 'UYANIYORSUN<small>Sığınakta…</small>');
+    await bekle(1300);
+    if (!this.aktif || this.bitti) return;
+
+    if (metin) metin.innerHTML = `SIĞINAKTA DİNLENİYORSUN<small>${this.dunya.zaman.saatMetni} · Sabah olacak</small>`;
+    perde?.classList.add('aktif');
+    await bekle(1300);
+    if (!this.aktif || this.bitti) return;
+
+    this.dunya.zaman.uyu(8);
+    if (metin) metin.innerHTML = `UYANIYORSUN<small>${this.dunya.zaman.saatMetni} · ${this.dunya.zaman.dilimAdi}</small>`;
+    await bekle(650);
+    if (!this.aktif || this.bitti) return;
+
+    this.oyuncu.uykudanKalk();
+    perde?.classList.remove('aktif');
+    await bekle(1200);
+    if (!this.aktif || this.bitti) return;
+    this.tecizhat.yenidenKus();
+    this.motor.silahGoster = true;
+    this.hud.goster(true);
+    this.girdi.kilitle();
+  }
+
+  /* ------------------------------------------------------------
+     Kısa brifing — ikinci ve sonraki girişler
+     ------------------------------------------------------------ */
+  async _kisaBrifing(devam = false) {
+    const d = this.diyalog;
+    this.hud.goster(false);
+    oyun.durumaGec(DURUM.SINEMATIK);
+    this.girdi.kilidiBirak();
+    ses.muzik('gerilim');
+    d.ac({
+      yer: 'SINIR HATTI · İLERİ KARAKOL — ' + this.dunya.zaman.saatMetni,
+      portre: 'komutan'
+    });
+    await d.konus('KOMUTAN',
+      devam ? 'Merhaba asker, kaldığın yerden devam et.' : 'Merhaba asker, görevine başla.',
+      { otomatikSure: 1.0 });
+    this._sinematikBitir();
+  }
+
+  /* ------------------------------------------------------------
+     Harekât kaydı — çıkıp girince aynı yerden devam
+     ------------------------------------------------------------ */
+  _oturumVerisi() {
+    const silahlar = {};
+    for (const [no, s] of this.tecizhat.yuvalar) {
+      silahlar[no] = { anahtar: s.anahtar, sarjordaki: s.sarjordaki, yedek: s.yedek };
+    }
+    return {
+      s: 2,
+      dalga: this.dalgalar.dalga,
+      kalan: this.dalgalar.dogacakKalan,
+      sahnedeki: this.dalgalar.aktifDusmanlar.length,
+      oldurulen: this.dalgalar.oldurulen,
+      sizan: this.dalgalar.sizan,
+      oyuncu: {
+        x: this.oyuncu.konum.x, y: this.oyuncu.konum.y, z: this.oyuncu.konum.z,
+        yaw: this.oyuncu.bakis.yaw, pitch: this.oyuncu.bakis.pitch,
+        can: this.oyuncu.can, zirh: this.oyuncu.zirh,
+        enFazlaZirh: this.oyuncu.enFazlaZirh,
+        havaSayaci: this.havaSayaci ?? 0
+      },
+      aktifYuva: this.tecizhat.aktifYuva,
+      silahlar,
+      zaman: this.dunya.zaman.kayitVerisi?.() ?? null,
+      oturum: { ...oyun.oturum },
+      damga: Date.now()
+    };
+  }
+
+  _oturumKaydet() {
+    if (!this.aktif || this.bitti || this.modAdi !== 'cephe') return;
+    if (this.dalgalarAcik === false) return;
+    oyun.oturumKaydet(this._oturumVerisi());
+  }
+
+  _oturumUygula(k) {
+    try {
+      // dalga
+      this.dalgalar.baslatDalgadan(k.dalga ?? 1, {
+        oldurulen: k.oldurulen ?? 0, sizan: k.sizan ?? 0, kalan: k.kalan ?? null
+      });
+      // oyuncu
+      const o = k.oyuncu ?? {};
+      if (Number.isFinite(o.x)) {
+        this.oyuncu.konum.set(o.x, o.y, o.z);
+        this.oyuncu.bakis.yaw = o.yaw ?? 0;
+        this.oyuncu.bakis.pitch = o.pitch ?? 0;
+      }
+      if (Number.isFinite(o.can)) this.oyuncu.can = o.can;
+      this.oyuncu.enFazlaZirh = o.enFazlaZirh ?? 0;
+      this.oyuncu.zirh = o.zirh ?? 0;
+      this.havaSayaci = o.havaSayaci ?? 0;
+      // silahlar
+      for (const [no, v] of Object.entries(k.silahlar ?? {})) {
+        const yuvaNo = Number(no);
+        let s = this.tecizhat.yuvalar.get(yuvaNo);
+        if (!s || s.anahtar !== v.anahtar) {
+          s = this.tecizhat.yuvaKur(yuvaNo, v.anahtar, oyun.kunye.takviyeler?.[v.anahtar] ?? []);
+        }
+        if (s) {
+          if (Number.isFinite(v.sarjordaki)) s.sarjordaki = v.sarjordaki;
+          if (Number.isFinite(v.yedek)) s.yedek = v.yedek;
+        }
+      }
+      if (k.aktifYuva) this.tecizhat.gec(k.aktifYuva, true);
+      // saat / hava
+      if (k.zaman) this.dunya.zaman.kayittanYukle?.(k.zaman);
+      // oturum istatistikleri
+      if (k.oturum) Object.assign(oyun.oturum, k.oturum);
+
+      this.hud.bildirim('HAREKÂT SÜRDÜRÜLÜYOR',
+        `Dalga ${k.dalga} · kaldığın yerden devam`, 'basari');
+    } catch (e) {
+      console.warn('Oturum geri yüklenemedi', e);
+      this.dalgalar.baslat();
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Giriş sineması — komutan brifingi
+     ------------------------------------------------------------ */
+  async _girisSinematigi() {
+    const d = this.diyalog;
+    this.hud.goster(false);
+    oyun.durumaGec(DURUM.SINEMATIK);
+    this.girdi.kilidiBirak();
+    ses.muzik('gerilim');
+
+    d.ac({ yer: 'SINIR HATTI · İLERİ KARAKOL — 06:12', portre: 'komutan' });
+
+    let s = await d.konus('KOMUTAN', 'Merhaba asker!');
+    if (s === 'atla') return this._sinematikBitir();
+
+    const cevap1 = await d.cevapSor([
+      { metin: 'Sağol komutanım!', deger: 'sagol', onemli: true },
+      { metin: 'Emredersiniz. Durum nedir?', deger: 'durum' },
+      { metin: '(Selam dur)', deger: 'selam' }
+    ]);
+
+    if (cevap1 === 'selam') {
+      s = await d.konus('KOMUTAN', 'Rahat. Bu hattı tutmak için selamdan fazlası gerekecek.');
+      if (s === 'atla') return this._sinematikBitir();
+    } else if (cevap1 === 'durum') {
+      s = await d.konus('KOMUTAN', 'Durum iyi değil. Karşı tarafta hareketlilik var, gece boyunca telsiz trafiği arttı.');
+      if (s === 'atla') return this._sinematikBitir();
+    }
+
+    s = await d.konus('KOMUTAN',
+      'Cephede oldukça fazla terörist var. Sınırı geçip ülkemize sızmalarını istemiyor isen yok etmen gerekli.');
+    if (s === 'atla') return this._sinematikBitir();
+
+    s = await d.konus('KOMUTAN',
+      'Yok ettiğin terörist başına paranı alacaksın. Yok ettikçe yanıma gel. İhtiyaçlarını markete gidip karşıla.');
+    if (s === 'atla') return this._sinematikBitir();
+
+    const cevap2 = await d.cevapSor([
+      { metin: 'Emredersiniz komutanım.', deger: 'emir', onemli: true, etiket: 'GÖREVE BAŞLA' },
+      { metin: 'Hattı nasıl tutacağım komutanım?', deger: 'nasil' },
+      { metin: 'Silahım ve cephanem yeterli mi?', deger: 'silah' }
+    ]);
+
+    if (cevap2 === 'nasil') {
+      s = await d.konus('KOMUTAN',
+        'Haritada yeşil işaretli şerit sınır koruma bölgesidir. Orada duracaksın. Kırmızı kesikli hat ise sızma hattı. Oradan geçen her unsur ülkeye girmiş sayılır. Beş unsur geçerse harekât başarısız olur.');
+      if (s === 'atla') return this._sinematikBitir();
+      s = await d.konus('KOMUTAN', 'Geçit açık bir meskûn mahale bakıyor. Çoğu oradan geçmeye çalışır. Ama kenarlardan da tırmanırlar, gözünü dört aç.');
+      if (s === 'atla') return this._sinematikBitir();
+    } else if (cevap2 === 'silah') {
+      s = await d.konus('KOMUTAN',
+        'Elinde M416 var; standart piyade tüfeğimiz. Yedeğinde Glock 19 ve bir de kaman. Cephane deposu hemen arkanda. R ile şarjör değiştirirsin, mermi biterse kuru tetik sesi duyarsın.');
+      if (s === 'atla') return this._sinematikBitir();
+    }
+
+    if (cevap2 !== 'emir') {
+      const son = await d.cevapSor([
+        { metin: 'Emredersiniz komutanım.', deger: 'emir', onemli: true, etiket: 'GÖREVE BAŞLA' }
+      ]);
+    }
+
+    s = await d.konus('KOMUTAN',
+      'Hadi bakalım. Silah deposunun yanından başlayacaksın. Hattı tut asker — arkanda bir ülke var.');
+    if (s === 'atla') return this._sinematikBitir();
+
+    this._sinematikBitir();
+  }
+
+  _sinematikBitir() {
+    this.diyalog.kapat();
+    this.hud.goster(true);
+  }
+
+  /* ------------------------------------------------------------
+     Girdi
+     ------------------------------------------------------------ */
+  _girdiIsle(dt) {
+    const g = this.girdi;
+    const silah = this.tecizhat.aktif;
+    this._silahInceleTimer = Math.max(0, (this._silahInceleTimer ?? 0) - dt);
+    $('#silah-inceleme').classList.toggle('aktif', this._silahInceleTimer > 0);
+
+    /* --- duraklatma --- */
+    if (g.bubasildi.has('Escape')) {
+      if (this.telsiz.acik) { this.telsiz.kapat(); return; }
+      if (this._havaKomuta) {
+        this._havaKomutunuBitir(false);
+        return;
+      }
+      if (this._havaRadyoKomutu) {
+        this._havaRadyoKomutunuBitir();
+        return;
+      }
+      if (this.market.acik) { this.market.kapat(); return; }
+      if (this.harita.buyukAcik) {
+        this.harita.buyukKapat();
+        return;
+      }
+      this.olaylar.duraklat?.();
+      return;
+    }
+
+    if (this.duraklatildi || oyun.durum !== DURUM.OYUN) return;
+    if (this.uyuyor) return;
+
+    if (this.telsiz.acik) return;
+    if (this._havaRadyoKomutu || this._silahUyanisBekliyor) return;
+    if (this._havaDestegiGirdisi(dt, g)) return;
+    if (g.eylemBasildi('telsiz')) {
+      this._telsizEldeAyarla(true);
+      return;
+    }
+    if (this._telsizElde && g.bubasildi.has('Mouse0')) {
+      this.telsizModeli.konus(true);
+      this.telsiz.ac(this.birlik.yasayan);
+      this.girdi.kilidiBirak();
+      return;
+    }
+
+    /* --- harita --- */
+    if (g.eylemBasildi('harita')) {
+      const acik = this.harita.buyukDegistir();
+      if (acik) this.girdi.kilidiBirak();
+      return;
+    }
+    if (this.harita.buyukAcik) return;
+
+    /* --- envanter geçişleri --- */
+    if (this._telsizElde) {
+      const silahSecildi = ['yuva1', 'yuva2', 'yuva3', 'yuva4', 'yuva5']
+        .some((eylem) => g.eylemBasildi(eylem));
+      if (!silahSecildi) return;
+      this._telsizEldeAyarla(false);
+    }
+    for (const [eylem, yuva] of [['yuva1', 1], ['yuva2', 2], ['yuva3', 3], ['yuva4', 4], ['yuva5', 5]]) {
+      if (g.eylemBasildi(eylem)) this.tecizhat.gec(yuva);
+    }
+    if (g.fare.tekerlek !== 0) {
+      this.tecizhat.kaydir(g.fare.tekerlek > 0 ? 1 : -1);
+    }
+
+    /* --- hızlı bıçak --- */
+    if (g.eylemBasildi('bicakHizli')) {
+      this.tecizhat.hizliBicak(this.oyuncu.silahBaglami(this.zaman, this._baglamEk()));
+    }
+
+    /* --- şarjör / mod / denetleme --- */
+    if (g.eylemBasildi('sarjorDegistir')) {
+      if (!silah.sarjorDegistir() && !silah.tanim.sarjorsuz) {
+        if (!silah.yedekVar) this.hud.bildirim('CEPHANE YOK', 'Markete uğra', 'uyari');
+      }
+    }
+    if (g.eylemBasildi('atesModu')) {
+      const yeni = silah.atisModuDegistir();
+      if (yeni) this.hud.bildirim('ATIŞ MODU', yeni);
+    }
+    if (g.eylemBasildi('silahBirak') || g.bubasildi.has('KeyY')) {
+      silah.denetle();
+      this._silahInceleGoster(silah);
+    }
+
+    /* --- etkileşim: market, yatak, sığınak --- */
+    /* ---- cephane sandığı: F BASILI TUT ---- */
+    const sandik = this._etkilesimEylem?.tur === 'cephane' ? this._etkilesimEylem : null;
+    if (sandik && sandik.dolu && g.kodBasili(ayarlar.al('etkilesim'))) {
+      this._cephaneDolduruyor = (this._cephaneDolduruyor ?? 0) + dt;
+      if (this._cephaneDolduruyor >= DOLDURMA_SURESI) {
+        this._cephaneDolduruyor = 0;
+        this._cephaneAl(sandik);
+      }
+      this.hud.ilerlemeGoster?.('CEPHANE ALINIYOR',
+        this._cephaneDolduruyor / DOLDURMA_SURESI);
+      return;
+    }
+    if (this._cephaneDolduruyor) {
+      this._cephaneDolduruyor = 0;
+      this.hud.ilerlemeGizle?.();
+    }
+
+    if (this._etkilesimEylem && g.eylemBasildi('etkilesim')) {
+      if (this._etkilesimEylem.tur === 'cephane') return;   // basılı tutularak alınır
+      this._etkilesimUygula(this._etkilesimEylem);
+      return;
+    }
+    if (g.eylemBasildi('etkilesim') && silah.anahtar === 'bicak') {
+      silah.denetle();
+    }
+
+    /* --- ZARLEMENT: silah değil, sigara --- */
+    if (silah?.model?.sigara) {
+      const baglamS = this.oyuncu.silahBaglami(this.zaman, {
+        ...this._baglamEk(),
+        girdi: g,
+        atesBasili: g.fareTusu(0),
+        nisanBasili: g.fareTusu(2),
+        atesTetik: g.bubasildi.has('Mouse0')
+      });
+      const olay = silah.sigaraGuncelle(dt, baglamS);
+      if (olay) this._sigaraOlayi(olay);
+      return;
+    }
+
+    /* --- nişan alma --- */
+    const nisanTutma = ayarlar.al('nisanTutma');
+    if (nisanTutma) {
+      silah.nisanda = g.fareTusu(2);
+    } else if (g.bubasildi.has('Mouse2')) {
+      silah.nisanda = !silah.nisanda;
+    }
+
+    /* --- ateş --- */
+    const baglam = this.oyuncu.silahBaglami(this.zaman, this._baglamEk());
+    if (g.bubasildi.has('Mouse0')) silah.tetikBasildi(baglam);
+    else if (g.fareTusu(0)) silah.tetikTutuluyor(baglam);
+    if (g.bubirakildi.has('Mouse0')) silah.tetikBirakildi();
+  }
+
+  /* ------------------------------------------------------------
+     Sigara olayları
+     ------------------------------------------------------------ */
+  _sigaraOlayi(olay) {
+    const o = this.oyuncu;
+    switch (olay.tur) {
+      case 'dalCikti':
+        ses.arayuz('tik');
+        this.hud.bildirim('ZARLEMENT', `Pakette ${olay.kalan} dal kaldı`, '');
+        break;
+      case 'duman':
+        this._dumanUfle(olay.guc);
+        break;
+      case 'bogulma': {
+        // fazla kaçtı: öksürük, göz kararması, tepki
+        this._dumanUfle(1);
+        ses.oksuruk?.(o.konum);
+        o.sarsintiEkle(0.55);
+        this._gozKararmasi = 1.1;
+        this.hud.altyazi?.('— hay amk.', 2400);
+        ses.tepki?.('kotu', o.konum);
+        this.hud.bildirim('FAZLA KAÇTI', 'Öksürüyorsun', 'uyari');
+        this._izmaritBirak();
+        break;
+      }
+      case 'atildi':
+        this._izmaritBirak();
+        ses.arayuz('tik');
+        break;
+      case 'bitti':
+        this._izmaritBirak();
+        break;
+      default: break;
+    }
+  }
+
+  _dumanUfle(guc = 1) {
+    const o = this.oyuncu;
+    const agiz = o.kameraKonumu.clone()
+      .addScaledVector(o.ileriVektor, 0.42)
+      .addScaledVector(o.ustVektor, -0.12);
+    const adet = Math.round(8 + guc * 16);
+    for (let i = 0; i < adet; i++) {
+      this.balistik?.parcacikEkle({
+        konum: agiz.clone(),
+        hiz: o.ileriVektor.clone().multiplyScalar(rastgele(0.8, 2.4) * guc)
+          .add(new THREE.Vector3(rastgele(-0.3, 0.3), rastgele(0.25, 0.8), rastgele(-0.3, 0.3))),
+        renk: new THREE.Color(0xcfcac0),
+        boyut: rastgele(0.08, 0.2) * (0.7 + guc),
+        sure: rastgele(1.4, 3.0),
+        yercekimi: -0.12,
+        surukleme: 1.9,
+        saydam: 0.42
+      });
+    }
+    ses.nefes?.(o.konum);
+  }
+
+  /** Yere izmarit bırakır: ucu küllü, bir süre durur. */
+  _izmaritBirak() {
+    const o = this.oyuncu;
+    const yer = o.konum.clone()
+      .addScaledVector(o.ileriVektor, rastgele(0.8, 1.6));
+    yer.y = this.dunya.zemin(yer.x, yer.y, yer.z) + 0.012;
+
+    if (!this._izmaritler) { this._izmaritler = []; }
+    const g = new THREE.Group();
+    const kagit = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0042, 0.0042, 0.03, 7),
+      new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.95 })
+    );
+    kagit.rotation.z = Math.PI / 2;
+    g.add(kagit);
+    const kul = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0042, 0.0032, 0.011, 7),
+      new THREE.MeshStandardMaterial({ color: 0x3b3733, roughness: 1 })
+    );
+    kul.rotation.z = Math.PI / 2;
+    kul.position.x = 0.0205;
+    g.add(kul);
+    const baslangic = o.kameraKonumu.clone()
+      .addScaledVector(o.ileriVektor, 0.38)
+      .addScaledVector(o.ustVektor, -0.15);
+    g.position.copy(baslangic);
+    g.rotation.y = rastgele(0, 6.28);
+    g.rotation.x = 0.1;
+    this.dunya.kok.add(g);
+    const hiz = new THREE.Vector3(yer.x - baslangic.x, 0, yer.z - baslangic.z)
+      .multiplyScalar(1.8);
+    hiz.y = 2.8;
+    this._izmaritler.push({ nesne: g, omur: 0, hiz, zemin: yer.y, yerde: false });
+    // en fazla 24 izmarit
+    if (this._izmaritler.length > 24) {
+      const eski = this._izmaritler.shift();
+      eski.nesne.parent?.remove(eski.nesne);
+      eski.nesne.traverse((n) => {
+        n.geometry?.dispose?.();
+        if (Array.isArray(n.material)) n.material.forEach((m) => m.dispose?.());
+        else n.material?.dispose?.();
+      });
+    }
+  }
+
+  _izmaritleriGuncelle(dt) {
+    if (!this._izmaritler?.length) return;
+    for (let i = this._izmaritler.length - 1; i >= 0; i--) {
+      const izmarit = this._izmaritler[i];
+      izmarit.omur += dt;
+      if (!izmarit.yerde) {
+        izmarit.hiz.y -= 9.8 * dt;
+        izmarit.nesne.position.addScaledVector(izmarit.hiz, dt);
+        if (izmarit.nesne.position.y <= izmarit.zemin) {
+          izmarit.nesne.position.y = izmarit.zemin;
+          izmarit.hiz.set(0, 0, 0);
+          izmarit.yerde = true;
+          izmarit.nesne.rotation.x = Math.PI / 2;
+        }
+      } else if (izmarit.omur > 28) {
+        izmarit.nesne.parent?.remove(izmarit.nesne);
+        izmarit.nesne.traverse((n) => {
+          n.geometry?.dispose?.();
+          if (Array.isArray(n.material)) n.material.forEach((m) => m.dispose?.());
+          else n.material?.dispose?.();
+        });
+        this._izmaritler.splice(i, 1);
+      }
+    }
+  }
+
+  _baglamEk() {
+    return {
+      balistik: this.balistik,
+      kovanlar: this.kovanlar,
+      dusmanlar: this.dalgalar.dusmanlar,
+      atesSonucu: (veri) => this._atesSonucu(veri),
+      yakinVurus: (silah) => this._yakinVurus(silah)
+    };
+  }
+
+  /** Sandıktan elindeki silahın tüm cephanesini doldur. */
+  _cephaneAl(sandik) {
+    const silah = this.tecizhat.aktif;
+    this.hud.ilerlemeGizle?.();
+
+    if (!silah || silah.tanim.tur !== 'atesli') {
+      this.hud.bildirim('CEPHANE ALINAMADI', 'Elinde ateşli silah yok', 'uyari');
+      ses.arayuz('hata');
+      return;
+    }
+    const oncekiYedek = silah.yedek;
+    const oncekiSarjor = silah.sarjordaki;
+    silah.cephaneyiTamamla();
+    const kazanc = (silah.yedek - oncekiYedek) + (silah.sarjordaki - oncekiSarjor);
+
+    if (kazanc <= 0) {
+      this.hud.bildirim('CEPHANEN ZATEN DOLU', silah.tanim.ad, 'uyari');
+      ses.arayuz('hata');
+      return;
+    }
+    this.dunya.cephaneNoktalari.tuket(sandik);
+    ses.sarjor('tak');
+    this.hud.bildirim('CEPHANE ALINDI', `${silah.tanim.ad} · +${kazanc} mermi`, 'basari');
+  }
+
+  /* ============================================================
+     Asker emirleri
+     ============================================================ */
+  _emirCarkiniKur() {
+    if (this.emirCarki) return;
+    this.emirCarki = new EmirCarki();
+    this.emirCarki.olaylar.secildi = (emir, asker) => this._emriUygula(emir, asker);
+    this.emirCarki.olaylar.kapandi = () => {
+      if (this.aktif && !this.bitti && oyun.durum === DURUM.OYUN) this.girdi.kilitle();
+    };
+  }
+
+  _emirCarkiniAc(asker) {
+    this._emirCarkiniKur();
+    if (!asker?.canli) return;
+    if (this.emirCarki.ac(asker)) this.girdi.kilidiBirak();
+  }
+
+  /** Oyuncunun baktığı yerdeki zemin noktası (konumlandırma için). */
+  _bakilanNokta(enFazla = 34) {
+    const yon = this.oyuncu.ileriVektor;
+    const bas = this.oyuncu.konum;
+    const n = this._bakilanV ??= new THREE.Vector3();
+    for (let m = 2; m <= enFazla; m += 0.5) {
+      const x = bas.x + yon.x * m;
+      const y = bas.y + this.oyuncu.gozYuksekligi + yon.y * m;
+      const z = bas.z + yon.z * m;
+      if (y <= this.dunya.zemin(x, y, z) + 0.25) return n.set(x, 0, z);
+    }
+    return n.set(bas.x + yon.x * 10, 0, bas.z + yon.z * 10);
+  }
+
+  /** En yakın sığınak girişi. */
+  _enYakinSiginak(konum) {
+    let enIyi = null, enIyiM = Infinity;
+    for (const sg of SIGINAK_LISTESI) {
+      const m = (sg.x - konum.x) ** 2 + (sg.z - konum.z) ** 2;
+      if (m < enIyiM) { enIyiM = m; enIyi = sg; }
+    }
+    return enIyi ? new THREE.Vector3(enIyi.x, 0, enIyi.z) : null;
+  }
+
+  async _emriUygula(emir, asker) {
+    if (!asker?.canli || !this.birlik) return;
+
+    /* --- oyuncunun emri: altyazı + ses --- */
+    this.hud.altyazi('SEN: ' + emir.soz, 1800);
+    const sesVar = await ses.dosyaCal(emir.ses, { ses: 1, kanal: 'diyalog' });
+    if (!sesVar) ses.telsiz(true), setTimeout(() => ses.telsiz(false), 420);
+
+    /* --- emri işle --- */
+    let nokta = null;
+    if (emir.anahtar === 'siginak') nokta = this._enYakinSiginak(asker.konum);
+    else if (emir.anahtar === 'konumlan') nokta = this._bakilanNokta().clone();
+
+    const oldu = this.birlik.emirVer(asker, emir.anahtar, nokta);
+    if (!oldu) return;
+
+    if (emir.anahtar === 'selam') asker.selamDur?.();
+
+    /* --- askerin cevabı --- */
+    setTimeout(async () => {
+      if (!asker.canli) return;
+      const metin = CEVAP_METINLERI[Math.floor(Math.random() * CEVAP_METINLERI.length)];
+      this.hud.birlikSesi?.(asker.ad, metin);
+      const bulundu = await ses.rastgeleDosyaCal(CEVAP_SESLERI, { ses: 0.95 });
+      if (!bulundu) ses.arayuz('sec');
+    }, 700);
+
+    const bildirim = {
+      siginak: ['SIĞINAĞA GÖNDERİLDİ', 'En yakın sığınakta mevzilenecek'],
+      koruma: ['KORUMAYA ALINDI', 'Yanından ayrılmayacak'],
+      konumlan: ['KONUMLANDIRILDI', 'İşaretlenen noktayı tutacak'],
+      selam: ['SELAM DURDU', '']
+    }[emir.anahtar];
+    if (bildirim) this.hud.bildirim(bildirim[0], `${asker.ad} · ${bildirim[1]}`, 'basari');
+  }
+
+  /** Oyuncunun yakınındaki etkileşim noktasını belirler. */
+  _etkilesimKontrol() {
+    this._etkilesimMetni = null;
+    this._etkilesimEylem = null;
+    if (this.uyuyor) return;
+
+    if (this.komutan?.yakinMi(this.oyuncu.konum)) {
+      const h = oyun.bekleyenHesap;
+      this._etkilesimMetni = h.kill > 0
+        ? `KOMUTANA RAPOR VER · ${h.kill} hedef`
+        : 'KOMUTANLA KONUŞ';
+      this._etkilesimEylem = { tur: 'komutan' };
+      return;
+    }
+    if (this.dunya.dukkan?.yakinMi(this.oyuncu.konum)) {
+      this._etkilesimMetni = 'İKMAL BAKKALI';
+      this._etkilesimEylem = { tur: 'market' };
+      return;
+    }
+    if (this.dunya.depo.yakinMi(this.oyuncu.konum)) {
+      this._etkilesimMetni = 'CEPHANELİK · İKMAL AL';
+      this._etkilesimEylem = { tur: 'market' };
+      return;
+    }
+    /* Dost asker: emir ver */
+    const asker = this.birlik?.yakindakiAsker(this.oyuncu.konum, 4.2);
+    if (asker) {
+      this._etkilesimMetni = (asker.ad ?? 'ASKER').toUpperCase() + ' · EMİR VER';
+      this._etkilesimEylem = { tur: 'asker', asker };
+      return;
+    }
+
+    const et = this.dunya.etkilesimBul?.(this.oyuncu.konum);
+    if (et) {
+      this._etkilesimMetni = et.metin;
+      this._etkilesimEylem = et;
+    }
+  }
+
+  _etkilesimUygula(eylem) {
+    switch (eylem.tur) {
+      case 'market': this._marketAc(); break;
+      case 'komutan': this._komutanaRapor(); break;
+      case 'yatak': this._uyu(eylem); break;
+      case 'asker': this._emirCarkiniAc(eylem.asker); break;
+      default: break;
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Komutana rapor — biriken hesabı kapatır
+     Hızlı akar; Space / tıklama ile atlanır.
+     ------------------------------------------------------------ */
+  async _komutanaRapor() {
+    if (this._raporda || this.bitti) return;
+    this._raporda = true;
+    const d = this.diyalog;
+    const h = oyun.bekleyenHesap;
+
+    oyun.durumaGec(DURUM.SINEMATIK);
+    this.girdi.kilidiBirak();
+    this.motor.silahGoster = false;
+    this.hud.goster(false);
+    d.ac({ yer: 'İLERİ KARAKOL · KOMUTA ÇADIRI — ' + this.dunya.zaman.saatMetni, portre: 'komutan' });
+
+    if (h.kill <= 0) {
+      await d.konus('KOMUTAN', 'Hesabın temiz asker. Hattı tutmaya devam et.',
+        { otomatikSure: 1.6, atlanabilir: true });
+      this._raporuBitir();
+      return;
+    }
+
+    await d.konus('KOMUTAN', 'Kaç terörist hakladın bakalım asker.',
+      { otomatikSure: 1.5, atlanabilir: true });
+    if (!this._raporda) return;
+    await d.konus('SEN', `${h.kill} hedef komutanım.`,
+      { avatar: 'asker', otomatikSure: 1.1, atlanabilir: true });
+    if (!this._raporda) return;
+    await d.konus('KOMUTAN', 'Güzel, işte karşılığı.',
+      { otomatikSure: 1.3, atlanabilir: true });
+
+    const sonuc = oyun.hesabiKapat();
+    ses.arayuz('satinAlma');
+    this.hud.bildirim('HESAP KAPATILDI',
+      `${sonuc.kill} hedef · +${sayiBicim(sonuc.odul)} ₺`, 'basari');
+    this._raporuBitir();
+  }
+
+  _raporuBitir() {
+    this._raporda = false;
+    this.diyalog.kapat?.();
+    this.motor.silahGoster = true;
+    this.hud.goster(true);
+    oyun.durumaGec(DURUM.OYUN);
+    this.girdi.kilitle();
+  }
+
+  /* ------------------------------------------------------------
+     Uyku: saat ilerler, can dolar, dalgalar bekler
+     ------------------------------------------------------------ */
+  async _uyu(eylem) {
+    if (this.uyuyor || this.bitti) return;
+    this._havaRadyoKomutunuBitir();
+    this._telsizEldeAyarla(false);
+    this.uyuyor = true;
+    this._uyuyor = true;
+    this._uykuKesildi = false;
+    this.dalgalar.duraklatildi = true;
+    this.tecizhat.aktif?.kaldir();
+    this.motor.silahGoster = false;
+
+    const perde = $('#uyku-perde');
+    const metin = $('#uyku-metin');
+
+    /* 1) yatağa uzan — kamera alçalır, tavana bakar */
+    const yatakKonum = eylem?.konum
+      ? new THREE.Vector3(eylem.konum.x, this.oyuncu.konum.y, eylem.konum.z)
+      : null;
+    this.oyuncu.uykuyaYat(yatakKonum, eylem?.yaw);
+    this.hud.goster(false);
+    await bekle(1400);
+    if (this._uykuKesildi) return this._uykuBitir(false);
+
+    /* 2) ekran karararak zaman ilerler */
+    const baslangicSaat = this.dunya.zaman.saatMetni;
+    metin.innerHTML = `UYUYORSUN<small>${baslangicSaat} · saat ilerliyor…</small>`;
+    perde.classList.add('aktif');
+    ses.duraklat();
+    await bekle(1500);
+
+    const sure = rastgele(3, 8);
+    // uykuyu saat saat ilerlet: arada baskın olursa uyan
+    const adim = 0.5;
+    let gecen = 0;
+    while (gecen < sure) {
+      if (this._uykuKesildi) break;
+      const parca = Math.min(adim, sure - gecen);
+      this.dunya.zaman.uyu(parca);
+      gecen += parca;
+      metin.innerHTML = `UYUYORSUN<small>${this.dunya.zaman.saatMetni} · saat ilerliyor…</small>`;
+      // her oyun saatinde baskın ihtimali
+      if (!this._uykuKesildi && Math.random() < 0.12 * parca
+          && this.dalgalar.dalgaDurumu === 'ara' && this.dalgalar.araSuresi > 6) {
+        this.dalgalar.araSuresi = 0.1;      // baskın hemen başlasın
+      }
+      await bekle(170);
+    }
+
+    this.oyuncu.canVer(this._uykuKesildi ? 22 : 55);
+    const yeniSaat = this.dunya.zaman.saatMetni;
+
+    if (this._uykuKesildi) {
+      metin.innerHTML = `BASKIN!<small>${yeniSaat} · sirenle uyandın</small>`;
+      await bekle(900);
+    } else {
+      const saatTam = Math.floor(gecen);
+      const dk = Math.round((gecen - saatTam) * 60);
+      metin.innerHTML = `UYANDIN<small>${yeniSaat} · ${saatTam} saat ${dk} dakika uyudun</small>`;
+      await bekle(1500);
+    }
+
+    perde.classList.remove('aktif');
+    ses.devamEt();
+    await bekle(450);
+    await this._uykuBitir(true, yeniSaat);
+  }
+
+  /** Uykudan kalkış: ayağa kalkma animasyonu ve denetimlerin iadesi. */
+  async _uykuBitir(normal, yeniSaat = null) {
+    try {
+      await this._uykuBitirAkisi(normal, yeniSaat);
+    } finally {
+      /* Ne olursa olsun denetimler iade edilir. Buradan bir hata
+         kaçarsa _silahUyanisBekliyor açık kalıyor ve oyuncu hiç
+         ateş edemiyordu — "uyanınca silah tutukluk yapıyor" bu. */
+      this.uyuyor = false;
+      this._uyuyor = false;
+      this._uykuKesildi = false;
+      this._silahUyanisBekliyor = false;
+      this.dalgalar.duraklatildi = false;
+      this.motor.silahGoster = true;
+      this._silahiHazirEt();
+      if (oyun.durum === DURUM.OYUN) this.girdi.kilitle();
+    }
+  }
+
+  /** Aktif silahı anında kullanılabilir hâle getirir. */
+  _silahiHazirEt() {
+    const silah = this.tecizhat.aktif;
+    if (!silah) return;
+    silah.kok.visible = true;
+    silah.sarjorDegistiriyor = false;
+    silah.savuruyor = false;
+    silah.denetliyor = false;
+    silah.cekiliyor = false;
+    silah.cekmeIlerleme = 1;
+    silah.hazir = true;
+    silah.sonAtes = -1e9;
+    silah.durusuSifirla?.();
+  }
+
+  async _uykuBitirAkisi(normal, yeniSaat = null) {
+    $('#uyku-perde').classList.remove('aktif');
+    ses.devamEt();
+    this.oyuncu.uykudanKalk();
+    this.hud.goster(true);
+    this.motor.silahGoster = true;
+    this._silahUyanisBekliyor = true;
+    this.oyuncu.olu = false;
+    this._uykuKesildi = false;
+    this.tecizhat.yenidenKus();
+    await bekle(1200);
+    this.uyuyor = false;
+    this._uyuyor = false;
+    this.dalgalar.duraklatildi = false;
+    this.tecizhat.yenidenKus();
+    await bekle(450);
+    if (normal && !this._uykuKesildi) {
+      this.hud.bildirim('DİNLENDİN',
+        `Saat ${yeniSaat ?? this.dunya.zaman.saatMetni} · ${this.dunya.zaman.havaBilgisi.ad.toLowerCase()}`, 'basari');
+    } else {
+      this.hud.bildirim('MEVZİYE!', 'Baskın var, hatta dön', 'tehlike');
+    }
+    this._uykuKesildi = false;
+    this._silahUyanisBekliyor = false;
+  }
+
+  /** Uyku sırasında baskın: siren çalar, oyuncuyu kaldırır. */
+  _uykudanUyandir() {
+    if (!this._uyuyor || this._uykuKesildi) return;
+    this._uykuKesildi = true;
+    const metin = $('#uyku-metin');
+    if (metin) metin.innerHTML = 'UYAN ASKER!<small>Sınırdan siren geliyor</small>';
+  }
+
+  _marketAc() {
+    oyun.durumaGec(DURUM.MARKET);
+    this.girdi.kilidiBirak();
+    this.market.ac(this.tecizhat, this.oyuncu);
+  }
+
+  _havaDestegiGirdisi(dt, g) {
+    const kod = ayarlar.al('havaDestegi');
+    if (g.bubasildi.has(kod)) {
+      this._havaTusBasili = true;
+      this._havaTusSure = 0;
+      this._havaKomutaTetiklendi = false;
+    }
+
+    if (this._havaTusBasili && g.kodBasili(kod)) {
+      this._havaTusSure += dt;
+      if (this._havaTusSure >= 0.32 && !this._havaKomutaTetiklendi) {
+        this._havaKomutaTetiklendi = true;
+        this._havaKomutunuBaslat();
+      }
+      return true;
+    }
+
+    if (this._havaTusBasili && g.bubirakildi.has(kod)) {
+      this._havaTusBasili = false;
+      if (this._havaKomuta) this._havaKomutunuBitir(true);
+      else if (!this._havaKomutaTetiklendi) this._telsizleHavaDestegiCagir();
+      return true;
+    }
+    return this._havaKomuta;
+  }
+
+  _havaKomutunuBaslat() {
+    if (this.havaDestegi.aktif) {
+      this.hud.bildirim('HAVA DESTEĞİ GÖREVDE', 'Yeni görev için dönüşü bekle', 'uyari');
+      return;
+    }
+    if ((this.havaSayaci ?? 0) < HAVA_BEKLEME) {
+      const kalan = Math.ceil(HAVA_BEKLEME - (this.havaSayaci ?? 0));
+      this.hud.bildirim('HAVA DESTEĞİ HAZIR DEĞİL', `${kalan} saniye sonra hazır`, 'uyari');
+      ses.arayuz('hata');
+      return;
+    }
+
+    this._havaKomuta = true;
+    this._havaHaritaKendisiAcildi = !this.harita.buyukAcik;
+    this.harita.havaDestekModuAyarla(true);
+    if (this._havaHaritaKendisiAcildi) this.harita.buyukAc();
+    this.girdi.kilidiBirak();
+  }
+
+  _havaKomutunuBitir(cagir) {
+    const hedefler = cagir ? this.harita.havaHedefleriniAl() : [];
+    this.harita.havaDestekModuAyarla(false);
+    if (this._havaHaritaKendisiAcildi && this.harita.buyukAcik) this.harita.buyukKapat();
+    this._havaKomuta = false;
+
+    if (cagir && hedefler.length) this._telsizleHavaDestegiCagir(hedefler);
+    else if (cagir) this.hud.bildirim('HEDEF İŞARETLENMEDİ', "G'yi basılı tutup en az bir nokta seç", 'uyari');
+
+    if (this._havaHaritaKendisiAcildi && this.aktif && !this.bitti) this.girdi.kilitle();
+    this._havaHaritaKendisiAcildi = false;
+  }
+
+  _silahInceleGoster(silah) {
+    const panel = $('#silah-inceleme');
+    const takviyeler = oyun.kunye.takviyeler?.[silah.anahtar] ?? [];
+    $('#si-baslik').textContent = silah.tanim.tamAd ?? silah.tanim.ad;
+    $('#si-ozet').textContent = silah.tanim.sarjorsuz
+      ? 'YAKIN DÖVÜŞ · ' + silah.tanim.hasar + ' HASAR'
+      : `${silah.sarjordaki} / ${silah.yedek} MERMİ · ${silah.atisModu} · ${silah.tanim.atisHizi} RPM`;
+    const menzil = silah.tanim.menzil;
+    const menzilMetni = typeof menzil === 'number'
+      ? `${menzil} M`
+      : menzil ? `${menzil.tam}–${menzil.dusus} M` : 'YAKIN';
+    const detay = silah.tanim.sarjorsuz
+      ? `MENZİL · ${menzilMetni}`
+      : `HASAR · ${silah.tanim.hasar}  /  ETKİLİ MENZİL · ${menzilMetni}  /  ŞARJÖR · ${silah.tanim.sarjor}`;
+    $('#si-detay').textContent = detay;
+    $('#si-takviyeler').textContent = takviyeler.length
+      ? 'TAKVİYELER · ' + takviyeler.map((anahtar) => TAKVIYELER[anahtar]?.ad ?? anahtar).join(' · ') + ' · DEĞİŞTİR: SİLAH DEPOSU'
+      : 'TAKVİYE TAKILI DEĞİL · EKLEMEK İÇİN SİLAH DEPOSU';
+    panel.classList.add('aktif');
+    this._silahInceleTimer = 4;
+  }
+
+  _havaDestegiCagir(isaretliHedefler = []) {
+    if (this.havaDestegi.aktif) {
+      this.hud.bildirim('HAVA DESTEĞİ GÖREVDE', '', 'uyari');
+      return false;
+    }
+    if ((this.havaSayaci ?? 0) < HAVA_BEKLEME) {
+      const kalan = Math.ceil(HAVA_BEKLEME - (this.havaSayaci ?? 0));
+      this.hud.bildirim('HAVA DESTEĞİ HAZIR DEĞİL', `${kalan} saniye sonra hazır`, 'uyari');
+      ses.arayuz('hata');
+      return false;
+    }
+    this.havaSayaci = 0;
+
+    /* G'ye basınca HELİKOPTER kalkar — oyuncunun beklentisi bu.
+       Haritada hedef işaretlendiyse ve uçak açıldıysa (3. dalga)
+       noktasal füze geçişi yapılır. Topçu yalnızca kendiliğinden
+       gelen destekte kullanılır. */
+    const d = this.dalgalar.dalga;
+    const tur = (isaretliHedefler.length && d >= 3) ? 'ucak' : 'helikopter';
+    this.havaDestegi.cagir(tur, isaretliHedefler[0] ?? null, isaretliHedefler);
+    return true;
+  }
+
+  _telsizEldeAyarla(gorunur) {
+    if (this._telsizElde === gorunur) return;
+    this._telsizElde = gorunur;
+    this.telsizModeli.elde(gorunur);
+    $('#telsiz-kisayol')?.classList.toggle('aktif', gorunur);
+    if (gorunur) this.tecizhat.aktif?.kaldir();
+    else this.tecizhat.yenidenKus();
+  }
+
+  _telsizleHavaDestegiCagir(hedefler = []) {
+    if (this._havaRadyoKomutu) return;
+    if (this.havaDestegi.aktif || (this.havaSayaci ?? 0) < HAVA_BEKLEME) {
+      this._havaDestegiCagir(hedefler);
+      return;
+    }
+
+    const telsizSeciliydi = this._telsizElde;
+    if (!telsizSeciliydi) this._telsizEldeAyarla(true);
+    this.telsizModeli.konus(true);
+    ses.telsiz(true);
+    this.hud.altyazi('KOMUTA: Hava desteği, koordinatlar gönderiliyor.', 1200);
+    this._havaRadyoKomutu = { asama: 'konusma', kalan: 0.62, hedefler, telsizSeciliydi };
+  }
+
+  _havaRadyoKomutunuGuncelle(dt) {
+    const komut = this._havaRadyoKomutu;
+    if (!komut) return;
+    komut.kalan -= dt;
+    if (komut.kalan > 0) return;
+
+    if (komut.asama === 'konusma') {
+      ses.telsiz(false);
+      if (!this._havaDestegiCagir(komut.hedefler)) {
+        this._havaRadyoKomutunuBitir();
+        return;
+      }
+      komut.asama = 'kalkis';
+      komut.kalan = 0.9;
+      return;
+    }
+    this._havaRadyoKomutunuBitir();
+  }
+
+  _havaRadyoKomutunuBitir() {
+    const komut = this._havaRadyoKomutu;
+    if (!komut) return;
+    this._havaRadyoKomutu = null;
+    this.telsizModeli.konus(false);
+    ses.telsiz(false);
+    if (!komut.telsizSeciliydi) this._telsizEldeAyarla(false);
+  }
+
+  /* ------------------------------------------------------------
+     Ateş sonucu
+     ------------------------------------------------------------ */
+  _atesSonucu({ silah, yon, vurus, baslangic, namluDunya }) {
+    oyun.oturum.atilanMermi++;
+
+    const bitis = vurus
+      ? vurus.nokta.clone()
+      : baslangic.clone().addScaledVector(yon, 320);
+    this.balistik.izEkle(namluDunya ?? baslangic, bitis);
+
+    this.oyuncu.sarsintiEkle(0.055 * (silah.tanim.ses === 'tufek' ? 1 : 0.7));
+
+    if (!vurus) return;
+
+    if (vurus.tur === 'dunya') {
+      this.balistik.isabetEfekti(vurus.nokta, vurus.normal, vurus.yuzey);
+      return;
+    }
+
+    /* --- düşman isabeti --- */
+    const d = vurus.dusman;
+    const hasar = bolgeHasari(silah.tanim, vurus.bolge, vurus.mesafe);
+    const sonuc = d.hasarAl(hasar, vurus.bolge, yon.clone(), silah.anahtar);
+
+    oyun.oturum.isabet++;
+    oyun.oturum.hasarVerilen += sonuc.hasar;
+
+    const kafa = vurus.bolge === 'kafa';
+    this.balistik.kanEfekti(vurus.nokta, yon);
+    this.hud.isabetIsareti(sonuc.oldurdu, kafa);
+    this.hud.hasarSayisi(vurus.nokta, hasar, kafa);
+
+    if (sonuc.oldurdu) this._dusmanOldu(d, silah.anahtar, kafa);
+  }
+
+  /* ------------------------------------------------------------
+     Yakın dövüş
+     ------------------------------------------------------------ */
+  _yakinVurus(silah) {
+    const menzil = silah.tanim.menzil ?? 2.2;
+    const kamKonum = this.motor.kamera.position;
+    const ileri = this.oyuncu.ileriVektor;
+
+    let enIyi = null, enIyiMesafe = Infinity;
+    for (const d of this.dalgalar.dusmanlar) {
+      if (!d.canli) continue;
+      const hedef = this._geciciVektor.copy(d.konum).setY(d.konum.y + 1.1);
+      const fark = this._geciciVektor2.copy(hedef).sub(kamKonum);
+      const mesafe = fark.length();
+      if (mesafe > menzil + 0.6) continue;
+      fark.divideScalar(mesafe);
+      if (fark.dot(ileri) < 0.55) continue;
+      if (mesafe < enIyiMesafe) { enIyiMesafe = mesafe; enIyi = d; }
+    }
+
+    if (!enIyi) {
+      // boşa savurma
+      return;
+    }
+
+    /* arkadan vuruş kontrolü */
+    const dusmanIleri = this._geciciVektor.set(Math.sin(enIyi.yaw), 0, Math.cos(enIyi.yaw));
+    const oyuncuyaYon = this._geciciVektor2.copy(enIyi.konum).sub(this.oyuncu.konum).setY(0).normalize();
+    const arkadan = dusmanIleri.dot(oyuncuyaYon) > 0.45;
+
+    let hasar = silah.tanim.hasar;
+    let kafa = false;
+    if (arkadan && silah.tanim.arkadanOldur) {
+      hasar = 99999;
+      kafa = true;
+    }
+
+    const vurusNoktasi = this._geciciVektor.copy(enIyi.konum).setY(enIyi.konum.y + 1.2);
+    const sonuc = enIyi.hasarAl(hasar, arkadan ? 'govde' : 'govde', this.oyuncu.ileriVektor.clone(), silah.anahtar);
+
+    oyun.oturum.hasarVerilen += sonuc.hasar;
+    this.balistik.kanEfekti(vurusNoktasi, this.oyuncu.ileriVektor);
+    this.hud.isabetIsareti(sonuc.oldurdu, kafa);
+    this.hud.hasarSayisi(vurusNoktasi, Math.min(sonuc.hasar, 999), kafa);
+    ses.isabet('et', vurusNoktasi);
+
+    if (sonuc.oldurdu) this._dusmanOldu(enIyi, silah.anahtar, arkadan);
+  }
+
+  /* ------------------------------------------------------------
+     Öldürme
+     ------------------------------------------------------------ */
+  _dusmanOldu(dusman, silahAnahtari, kafa) {
+    this.dalgalar.oldurmeKaydet(dusman);
+
+    let odul = dusman.tur.odul * ayarlar.zorluk.oduCarpan;
+    if (kafa) odul *= 1.25;
+    if (silahAnahtari === 'bicak') odul *= 1.35;
+    if (silahAnahtari === 'el') odul *= 1.6;
+    odul = Math.round(odul);
+
+    oyun.oldurmeKaydet({ kafa, silah: silahAnahtari, odul });
+
+    this.hud.killAkisiEkle({
+      tur: dusman.tur.ad + (kafa ? (silahAnahtari === 'bicak' ? ' · ARKADAN' : ' · KAFA') : ''),
+      odul, kafa, silah: silahAnahtari
+    });
+
+    // elit düşman bildirimi
+    if (dusman.tur.elit) {
+      this.hud.bildirim('HÜCRE SORUMLUSU ETKİSİZ', `+${sayiBicim(odul)} ₺`, 'basari');
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Sızma
+     ------------------------------------------------------------ */
+  _sizmaOldu(dusman) {
+    this.dalgalar.sizmaKaydet();
+    oyun.oturum.sizan = this.dalgalar.sizan;
+    const sinir = ayarlar.zorluk.sizmaSiniri;
+    const kalan = sinir - this.dalgalar.sizan;
+    this.hud.bildirim('SINIR İHLALİ!', kalan > 0
+      ? `${dusman.tur.ad} sızdı · ${kalan} hakkın kaldı`
+      : 'Hat düştü', 'uyari');
+    this.oyuncu.sarsintiEkle(0.3);
+
+    if (this.dalgalar.sizan >= sinir) {
+      this._gorevBasarisiz('SINIR HATTI DÜŞTÜ', 'Çok fazla unsur ülkeye sızdı.');
+    }
+    // sızan düşmanı sahneden kaldır
+    dusman.can = 0;
+    dusman.canli = false;
+    dusman.kok.visible = false;
+    dusman.olumZamani = 20;
+  }
+
+  /* ------------------------------------------------------------
+     Bayrak baskını — düşman göndere ulaşırsa üs düşer
+     ------------------------------------------------------------ */
+  _bayrakKontrol(dt) {
+    const depo = this.dunya.depo;
+    if (!depo?.bayrakKonumu || this.bitti) return;
+    if (this._bayrakDustu) return;
+
+    const gonder = depo.bayrakKonumu;
+    // göndeye 4 m'den yakın, hayatta düşman var mı?
+    let saldiran = null;
+    for (const d of this.dalgalar.aktifDusmanlar) {
+      if (!d.canli) continue;
+      const m2 = (d.konum.x - gonder.x) ** 2 + (d.konum.z - gonder.z) ** 2;
+      if (m2 < 16) { saldiran = d; break; }
+    }
+
+    if (saldiran) {
+      this._bayrakSure = (this._bayrakSure ?? 0) + dt;
+      // 14 saniyede bayrağı indirir
+      const oran = kistir(this._bayrakSure / 14, 0, 1);
+      if (!depo.bayrakDusman) depo.bayrakSeviye = 1 - oran;
+
+      if (!this._bayrakUyari || this._bayrakSure - this._bayrakUyari > 4) {
+        this._bayrakUyari = this._bayrakSure;
+        this.hud.bildirim('BAYRAĞA SALDIRI VAR!',
+          `Göndere düşman ulaştı · ${Math.ceil(14 - this._bayrakSure)} sn`, 'tehlike');
+        ses.arayuz('hata');
+        if (!ses.sirenCaliyor) ses.siren(gonder, 6);
+      }
+
+      if (oran >= 1) this._bayragiKaybet(saldiran);
+    } else {
+      // düşman uzaklaştıysa bayrak yavaşça geri çekilir
+      if (!depo.bayrakDusman && depo.bayrakSeviye < 1) {
+        depo.bayrakSeviye = Math.min(1, depo.bayrakSeviye + dt * 0.22);
+        if (depo.bayrakSeviye >= 1 && (this._bayrakSure ?? 0) > 2) {
+          this.hud.bildirim('BAYRAK YENİDEN GÖNDERDE', 'Üs tutuldu', 'basari');
+        }
+      }
+      this._bayrakSure = 0;
+      this._bayrakUyari = 0;
+    }
+  }
+
+  async _bayragiKaybet(saldiran) {
+    if (this._bayrakDustu) return;
+    this._bayrakDustu = true;
+    const depo = this.dunya.depo;
+    depo.bayrakSeviye = 0;
+
+    this.hud.bildirim('BAYRAK İNDİRİLDİ', 'Düşman göndere kendi bayrağını çekiyor', 'tehlike');
+    ses.siren(depo.bayrakKonumu, 8);
+    await bekle(1600);
+
+    // düşman bayrağı çekilir
+    depo.dusmanBayragiCek?.();
+    depo.bayrakDusman = true;
+    for (let i = 0; i <= 30; i++) {
+      depo.bayrakSeviye = i / 30;
+      await bekle(70);
+    }
+    await bekle(900);
+
+    this._gorevBasarisiz('ÜS DÜŞTÜ',
+      'Düşman göndere ulaştı, bayrağımızı indirip kendi bayrağını çekti.');
+  }
+
+  /* ------------------------------------------------------------
+     Baskın sireni
+     ------------------------------------------------------------ */
+  _sirenCal(dalga) {
+    const nokta = this._sirenNokta ?? (this._sirenNokta = new THREE.Vector3());
+    this.dunya.gecisNoktasi(0, nokta);         // sınır kapısı
+    const sure = dalga >= 10 ? 11 : 8;
+    ses.siren(nokta, sure);
+
+    const mesafe = this.oyuncu.konum.distanceTo(nokta);
+    this.hud.bildirim('BASKIN',
+      mesafe > 140 ? 'Sınır kapısından siren duyuluyor' : 'Sınır kapısında hareketlilik var',
+      'tehlike');
+
+    // uyuyorsa uyandır
+    if (this._uyuyor) this._uykudanUyandir();
+  }
+
+  /* ------------------------------------------------------------
+     Firar: görev bölgesi dışında 5 dakika ya da harita kenarı
+     ------------------------------------------------------------ */
+  _firarKontrol(dt, bolgeDisinda) {
+    const FIRAR_SURE = 300;          // 5 dakika
+    const disarida = this.dunya.gorevBolgesiDisinda(this.oyuncu.konum);
+
+    // harita kenarı: anında firar
+    if (this.dunya.haritaKenarinda(this.oyuncu.konum)) {
+      this.firarDurumu = { aktif: true, kalan: 0, toplam: FIRAR_SURE };
+      this._gorevBasarisiz('FİRAR', 'Harekât bölgesini terk ettin. Birlikten firar etmiş sayıldın.');
+      return;
+    }
+
+    if (disarida) {
+      this._firarSayaci = (this._firarSayaci ?? FIRAR_SURE) - dt;
+      const kalan = Math.max(0, this._firarSayaci);
+      this.firarDurumu = { aktif: true, kalan, toplam: FIRAR_SURE };
+
+      // sesli uyarılar
+      const esikler = [240, 120, 60, 30, 10];
+      for (const e of esikler) {
+        if (kalan <= e && (this._firarSonEsik ?? 1e9) > e) {
+          this._firarSonEsik = e;
+          const dk = Math.floor(e / 60), sn = e % 60;
+          this.hud.bildirim('GÖREV YERİNİ TERK ETTİN',
+            `Firar sayılmasına ${dk > 0 ? dk + ' dakika' : sn + ' saniye'}`, 'uyari');
+          ses.arayuz('hata');
+        }
+      }
+      if (kalan <= 0) {
+        this._gorevBasarisiz('FİRAR', 'Görev yerini terk ettin. Beş dakika boyunca hatta dönmedin.');
+      }
+    } else {
+      if (this._firarSayaci !== undefined && this._firarSayaci < FIRAR_SURE) {
+        this.hud.bildirim('GÖREV BÖLGESİNE DÖNDÜN', 'Firar sayacı sıfırlandı', 'basari');
+      }
+      this._firarSayaci = FIRAR_SURE;
+      this._firarSonEsik = 1e9;
+      this.firarDurumu = { aktif: false, kalan: FIRAR_SURE, toplam: FIRAR_SURE };
+
+      // bölge içinde ama koruma şeridinin dışındaysa sadece hatırlat
+      if (bolgeDisinda) {
+        this._bolgeUyariSayaci = (this._bolgeUyariSayaci ?? 0) + dt;
+        if (this._bolgeUyariSayaci > 6) {
+          this._bolgeUyariSayaci = 0;
+          this.hud.bildirim('KORUMA BÖLGESİNİN DIŞINDASIN', 'Hatta dön asker', 'uyari');
+        }
+      } else {
+        this._bolgeUyariSayaci = 0;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Görev sonu
+     ------------------------------------------------------------ */
+  async _oyuncuOldu() {
+    if (this.bitti) return;
+    this.bitti = true;
+    this.sehitOldu = true;
+    this.sehitKonumu = this.oyuncu.konum.clone();
+    this.uyuyor = false;
+    this._uyuyor = false;
+    this._uykuKesildi = false;
+    this._havaRadyoKomutunuBitir();
+    this._telsizEldeAyarla(false);
+    this.tecizhat.aktif?.kaldir();
+    $('#uyku-perde')?.classList.remove('aktif');
+    $('#uyku-metin') && ($('#uyku-metin').textContent = '');
+    oyun.oturumTemizle();
+    oyun.gorevBitti(false);
+    this.girdi.kilidiBirak();
+    ses.muzik(null);
+    this.dunya.alarmAyarla(false);
+    this.motor.silahGoster = false;
+    this.hud.goster(false);
+    ses.sehadet?.();
+
+    // 1) yere yığılma oynasın (oyuncu.cokmeyeBasla zaten başladı)
+    await bekle(1500);
+    // 2) ekran kararır ve yazı gelir
+    const perde = $('#sehadet');
+    const alt = $('#sehadet-alt');
+    if (alt) {
+      alt.textContent = this.dalgalar.dalga > 1
+        ? `${this.dalgalar.dalga}. dalgada hattı tutarken düştün`
+        : 'Hat bir süre savunmasız kaldı';
+    }
+    perde?.classList.add('aktif');
+    await bekle(4200);
+    perde?.classList.remove('aktif');
+    await bekle(400);
+
+    oyun.durumaGec(DURUM.GOREV_SONU);
+    this.olaylar.gorevSonu?.({
+      basarili: false, baslik: 'ŞEHİT OLDUN', altBaslik: 'Hat bir süre savunmasız kaldı.',
+      yenidenMetni: 'SIĞINAKTA UYAN',
+      istatistikler: this._istatistikler()
+    });
+  }
+
+  _gorevBasarili() {
+    if (this.bitti) return;
+    this.bitti = true;
+    oyun.oturumTemizle();
+    oyun.gorevBitti(true);
+    this.girdi.kilidiBirak();
+    ses.muzik(null);
+    this.dunya.alarmAyarla(false);
+    if (this.bolum) this.olaylar.bolumTamamlandi?.(this.bolum.anahtar);
+    setTimeout(() => {
+      oyun.durumaGec(DURUM.GOREV_SONU);
+      this.olaylar.gorevSonu?.({
+        basarili: true,
+        baslik: 'HAREKÂT BAŞARILI',
+        altBaslik: this.bolum ? this.bolum.ad + ' tamamlandı' : 'Hat tutuldu',
+        istatistikler: this._istatistikler()
+      });
+    }, 1400);
+  }
+
+  _gorevBasarisiz(baslik, altBaslik) {
+    if (this.bitti) return;
+    this.bitti = true;
+    oyun.oturumTemizle();
+    oyun.gorevBitti(false);
+    this.girdi.kilidiBirak();
+    ses.muzik(null);
+    this.dunya.alarmAyarla(false);
+    setTimeout(() => {
+      oyun.durumaGec(DURUM.GOREV_SONU);
+      this.olaylar.gorevSonu?.({
+        basarili: false, baslik, altBaslik,
+        istatistikler: this._istatistikler()
+      });
+    }, 1700);
+  }
+
+  _istatistikler() {
+    const o = oyun.oturum;
+    return [
+      ['ULAŞILAN DALGA', this.dalgalar.dalga],
+      ['ETKİSİZ HÂLE GETİRİLEN', o.kill],
+      ['KAFADAN İSABET', o.kafa],
+      ['BIÇAK / YUMRUK', `${o.bicak} / ${o.yumruk}`],
+      ['SIZAN UNSUR', o.sizan],
+      ['İSABET ORANI', oyun.isabetOrani.toFixed(1) + '%'],
+      ['ATILAN MERMİ', o.atilanMermi],
+      ['KAZANILAN PARA', sayiBicim(o.para) + ' ₺'],
+      ['SÜRE', sureBicim((performance.now() - o.baslangic) / 1000)]
+    ];
+  }
+
+  /* ------------------------------------------------------------
+     Güncelleme
+     ------------------------------------------------------------ */
+  guncelle(dt, zamanToplam) {
+    if (!this.aktif) return;
+
+    const oyunda = oyun.durum === DURUM.OYUN && !this.duraklatildi && !this.bitti;
+
+    this._girdiIsle(dt);
+
+    if (!oyunda) {
+      // ölüm / uyku animasyonu bitene kadar oyuncu güncellenmeye devam eder
+      if (this.bitti && (this.oyuncu.cokme || this.oyuncu.uyku)) {
+        this.zaman += dt;
+        this.oyuncu.guncelle(dt, this.zaman);
+        this.hud.guncelle(dt, {
+          oyuncu: this.oyuncu, silah: null, tecizhat: this.tecizhat,
+          dalgalar: this.dalgalar, para: oyun.kunye.para,
+          zamanSistemi: this.dunya.zaman
+        });
+      }
+      this.dunya.guncelle(0, zamanToplam, this.motor.kamera.position);
+      return;
+    }
+
+    this.zaman += dt;
+
+    /* Girdi kilidi güvenlik sayacı.
+       _silahUyanisBekliyor uyanış/doğuş akışı sırasında girdiyi
+       kapatır. O akış herhangi bir sebeple yarıda kalırsa kilit
+       açık kalıyor ve oyuncu hiç ateş edemiyordu. Kilit hiçbir
+       koşulda birkaç saniyeden uzun sürmemeli. */
+    if (this._silahUyanisBekliyor) {
+      this._uyanisKilidiSuresi = (this._uyanisKilidiSuresi ?? 0) + dt;
+      if (this._uyanisKilidiSuresi > 6) {
+        this._silahUyanisBekliyor = false;
+        this._uyanisKilidiSuresi = 0;
+        this._silahiHazirEt();
+      }
+    } else {
+      this._uyanisKilidiSuresi = 0;
+    }
+
+    /* Hava desteği bekleme süresi dolar */
+    const oncekiHava = this.havaSayaci ?? 0;
+    if (!this.havaDestegi.aktif && oncekiHava < HAVA_BEKLEME) {
+      this.havaSayaci = Math.min(HAVA_BEKLEME, oncekiHava + dt);
+      if (oncekiHava < HAVA_BEKLEME && this.havaSayaci >= HAVA_BEKLEME) {
+        this.hud.bildirim('HAVA DESTEĞİ HAZIR', 'G ile helikopteri çağır', 'basari');
+        ses.arayuz('sec');
+      }
+    }
+    this.hud.havaSayaciGuncelle?.(
+      kistir((this.havaSayaci ?? 0) / HAVA_BEKLEME, 0, 1),
+      this.havaDestegi.aktif
+    );
+
+    this._havaRadyoKomutunuGuncelle(dt);
+
+    /* --- oyuncu --- */
+    this.oyuncu.aktifSilah = this._telsizElde ? null : this.tecizhat.aktif;
+    this.oyuncu.guncelle(dt, this.zaman);
+
+    /* --- silah --- */
+    const baglam = this.oyuncu.silahBaglami(this.zaman, this._baglamEk());
+    this.tecizhat.guncelle(dt, baglam);
+    /* telsiz de aynı bağlamla oynasın: yürüyüş sallanması, koşu
+       duruşu, nefes ve yatma silahla aynı hissi versin */
+    this.telsizModeli.guncelle(dt, baglam);
+
+    /* --- düşmanlar --- */
+    this.dalgalar.guncelle(dt, {
+      oyuncu: this.oyuncu,
+      kamera: this.motor.kamera,
+      zaman: this.zaman,
+      balistik: this.balistik,
+      sizmaOldu: (d) => this._sizmaOldu(d),
+      dusmanAtesi: (d, konum) => this._dusmanAtesi(d, konum),
+      iskaladi: (d) => this._iskalandi(d),
+      patlama: (konum, yaricap) => this._patlama(konum, yaricap)
+    });
+
+    /* --- hava desteği --- */
+    this.havaDestegi.guncelle(dt, {
+      oyuncu: this.oyuncu,
+      balistik: this.balistik
+    });
+
+    /* --- efektler --- */
+    this.balistik.guncelle(dt);
+    this.kovanlar.guncelle(dt);
+    this._izmaritleriGuncelle(dt);
+
+    /* --- dünya --- */
+    this.dunya.guncelle(dt, zamanToplam, this.motor.kamera.position);
+    this.motor.golgeTakip(this.oyuncu.konum);
+
+    /* --- etkileşim hedefi --- */
+    this._etkilesimKontrol();
+
+    /* --- harita --- */
+    this.harita.guncelle(dt, this.dalgalar.dusmanlar);
+
+    /* --- dost birlik --- */
+    this.birlik?.guncelle(dt, {
+      oyuncu: this.oyuncu,
+      dusmanlar: this.dalgalar.aktifDusmanlar,
+      kamera: this.motor.kamera,
+      zaman: this.zaman,
+      dostAtesi: (asker, namlu, hedef) => this.balistik.izEkle?.(namlu, hedef.konum, 0.55),
+      dostOldurdu: (asker, dusman) => {
+        this.hud.bildirim('BİRLİK TEMAS', `${asker.ad} bir hedefi etkisiz hâle getirdi`, 'basari');
+      },
+      dostKomut: (asker, metin) => this.hud.birlikSesi?.(asker.ad, metin),
+      dostCevap: (asker) => this.hud.altyazi(
+        `${asker.ad}: ${rastgeleSec(['Ne vardı komutanım?', 'Emrinizdeyim.', 'Söyle komutanım.', 'Bir emriniz mi var?'])}`,
+        2600
+      )
+    });
+
+    this.komutan?.guncelle(dt, {
+      oyuncu: this.oyuncu, kamera: this.motor.kamera, zaman: this.zaman
+    });
+
+    this.dunya._pistDurumu = this.havaDestegi.helikopterDurum ?? 'park';
+
+    /* --- HUD --- */
+    const bolgeDisinda = !this.dunya.bolgedeMi(this.oyuncu.konum);
+    this.hud.guncelle(dt, {
+      oyuncu: this.oyuncu,
+      silah: this.tecizhat.aktif,
+      tecizhat: this.tecizhat,
+      dalgalar: this.dalgalar,
+      para: oyun.kunye.para,
+      etkilesim: this._etkilesimMetni,
+      zaman: this.zaman,
+      zamanSistemi: this.dunya.zaman,
+      firar: this.firarDurumu
+    });
+
+    /* --- bölge uyarısı ve FİRAR sayacı --- */
+    this._firarKontrol(dt, bolgeDisinda);
+
+    /* --- bayrak baskını --- */
+    this._bayrakKontrol(dt);
+
+    /* --- harekât kaydı (10 sn'de bir) --- */
+    this._kayitSayaci = (this._kayitSayaci ?? 0) + dt;
+    if (this._kayitSayaci > 10) { this._kayitSayaci = 0; this._oturumKaydet(); }
+
+    /* --- müzik yoğunluğu --- */
+    this._muzikSayaci = (this._muzikSayaci ?? 0) + dt;
+    if (this._muzikSayaci > 4) {
+      this._muzikSayaci = 0;
+      ses.yogunlukAyarla(this.dalgalar.yogunluk);
+    }
+  }
+
+  _dusmanAtesi(dusman, namluKonumu) {
+    // namlu alevi parçacığı
+    this.balistik.parcacikEkle({
+      konum: namluKonumu,
+      hiz: new THREE.Vector3(rastgele(-0.4, 0.4), rastgele(0.2, 0.7), rastgele(-0.4, 0.4)),
+      renk: new THREE.Color(0xffc070),
+      boyut: 0.16, sure: 0.09, yercekimi: 0, surukleme: 1
+    });
+    // izleyici mermi (oyuncuya doğru)
+    const hedef = this.motor.kamera.position.clone();
+    hedef.x += rastgele(-1.2, 1.2);
+    hedef.y += rastgele(-1, 1);
+    hedef.z += rastgele(-1.2, 1.2);
+    this.balistik.izEkle(namluKonumu, hedef);
+  }
+
+  _iskalandi(dusman) {
+    // yakından geçen mermi sesi
+    const yon = this._geciciVektor.copy(this.oyuncu.konum).sub(dusman.konum).normalize();
+    const nokta = this._geciciVektor2.copy(this.oyuncu.konum).addScaledVector(yon, 1.6);
+    ses.isabet('toprak', nokta);
+  }
+
+  _patlama(konum, yaricap) {
+    for (let i = 0; i < 24; i++) {
+      this.balistik.parcacikEkle({
+        konum,
+        hiz: new THREE.Vector3(rastgele(-9, 9), rastgele(2, 11), rastgele(-9, 9)),
+        renk: new THREE.Color(i < 10 ? 0xffb050 : 0x6b5f49),
+        boyut: rastgele(0.3, 1.1), sure: rastgele(0.5, 1.6),
+        yercekimi: 0.6, surukleme: 1.2
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Duraklat / devam / bitir
+     ------------------------------------------------------------ */
+  duraklat() {
+    this._oturumKaydet();
+    this.duraklatildi = true;
+    this.girdi.kilidiBirak();
+    ses.duraklat();
+  }
+  devamEt() {
+    this.duraklatildi = false;
+    ses.devamEt();
+    this.girdi.kilitle();
+  }
+
+  bitirVeTemizle() {
+    this._havaRadyoKomutunuBitir();
+    this._telsizEldeAyarla(false);
+    this._oturumKaydet();
+    this.aktif = false;
+    this.duraklatildi = false;
+    this.dalgalar.temizle();
+    this.havaDestegi.bitir();
+    this.balistik.temizle();
+    this.kovanlar.temizle();
+    this.hud.temizle();
+    this.hud.goster(false);
+    this.hud.havaDestegiGoster('', false);
+    this.dunya.alarmAyarla(false);
+    this.girdi.kilidiBirak();
+    ses.muzik(null);
+  }
+
+  yikim() {
+    this.bitirVeTemizle();
+    this.telsizModeli.yikim();
+    this.tecizhat.yikim();
+    this.balistik.yikim();
+    this.kovanlar.yikim();
+    this.havaDestegi.yikim();
+  }
+}

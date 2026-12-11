@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BORGENEKON</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="stylesheet" href="styles/base.css" />
+<link rel="stylesheet" href="styles/menu.css" />
+<link rel="stylesheet" href="styles/hud.css" />
+<link rel="stylesheet" href="styles/dialogue.css" />
+<link rel="stylesheet" href="styles/hesap.css" />
+<link rel="stylesheet" href="styles/emir.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ============ 3B SAHNE ============ -->
+<div id="viewport">
+  <canvas id="sahne"></canvas>
+  <canvas id="minimap-canvas"></canvas>
+</div>
+
+<!-- ============ YÜKLEME EKRANI ============ -->
+<div id="yukleme-ekrani" class="katman aktif">
+  <div class="yukleme-arka"></div>
+  <div class="yukleme-govde">
+    <div class="marka">
+      <h1 class="marka-ad">BORGENEKON</h1>
+    </div>
+
+    <div class="yukleme-bar-kutu">
+      <div class="yukleme-bar"><div id="yukleme-dolgu"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ANA MENÜ ============ -->
+<div id="ana-menu" class="katman">
+  <div class="menu-arka-plan"></div>
+  <div class="menu-vinyet"></div>
+
+  <header class="menu-ust">
+    <div class="menu-logo">
+      <span class="menu-logo-ad">BORGENEKON</span>
+    </div>
+    <button class="menu-hesap-rozeti" id="menu-hesap-rozeti" type="button" title="Hesap">
+      <span class="mhr-ikon">◎</span>
+      <span class="mhr-metin">
+        <b id="mhr-ad">MİSAFİR</b>
+        <i id="mhr-alt">Giriş yap · ilerlemen buluta kaydedilsin</i>
+      </span>
+    </button>
+    <div class="menu-asker-kart">
+      <div class="asker-rutbe" id="menu-rutbe">ER</div>
+      <div class="asker-bilgi">
+        <div class="asker-ad">ASKER</div>
+        <div class="asker-detay"><span id="menu-para">0 ₺</span> · <span id="menu-rekor">Rekor: 0</span></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="menu-liste" id="menu-liste">
+    <button class="menu-ogesi" data-eylem="cephe">
+      <span class="oge-ikon">◈</span>
+      <span class="oge-metin"><b>CEPHE MODU</b><i>Sınır hattını tut, sızmaları engelle</i></span>
+    </button>
+    <button class="menu-ogesi" data-eylem="hikaye">
+      <span class="oge-ikon">❖</span>
+      <span class="oge-metin"><b>HİKÂYE MODU</b><i>Yakında · Harekât günlüğü hazırlanıyor</i></span>
+    </button>
+    <button class="menu-ogesi" data-eylem="egitim">
+      <span class="oge-ikon">⊹</span>
+      <span class="oge-metin"><b>ATIŞ POLİGONU</b><i>Silah ve nişan alma eğitimi</i></span>
+    </button>
+    <button class="menu-ogesi" data-eylem="hesap">
+      <span class="oge-ikon">◎</span>
+      <span class="oge-metin"><b>HESAP</b><i id="menu-hesap-alt">Giriş yap · ilerlemeni buluta kaydet</i></span>
+    </button>
+    <button class="menu-ogesi" data-eylem="ayarlar">
+      <span class="oge-ikon">⚙</span>
+      <span class="oge-metin"><b>AYARLAR</b><i>Grafik, ses, oynanış, kontroller</i></span>
+    </button>
+    <button class="menu-ogesi" data-eylem="kunye">
+      <span class="oge-ikon">✦</span>
+      <span class="oge-metin"><b>KÜNYE</b><i>Yapım ekibi ve sürüm notları</i></span>
+    </button>
+    <button class="menu-ogesi devre-disi" data-eylem="online">
+      <span class="oge-ikon">⌬</span>
+      <span class="oge-metin"><b>ÇOK OYUNCULU</b><i>Yakında · Altyapı hazırlanıyor</i></span>
+    </button>
+  </nav>
+
+  <footer class="menu-alt">
+    <span>© 2026 BORGENEKON · Bağımsız Yapım</span>
+    <span class="menu-alt-ipucu">Gezinmek için <kbd>↑</kbd><kbd>↓</kbd> · Seçmek için <kbd>Enter</kbd></span>
+  </footer>
+</div>
+
+<!-- ============ AYARLAR ============ -->
+<div id="ayarlar-ekrani" class="katman">
+  <div class="menu-arka-plan karartili"></div>
+  <div class="ayar-cerceve">
+    <header class="ayar-ust">
+      <h2>AYARLAR</h2>
+      <div class="ayar-sekmeler" id="ayar-sekmeler"></div>
+      <button class="ayar-kapat" id="ayar-kapat">GERİ ⟵</button>
+    </header>
+    <div class="ayar-govde">
+      <div class="ayar-panel" id="ayar-panel"></div>
+      <aside class="ayar-aciklama">
+        <div class="aciklama-baslik" id="aciklama-baslik">Bir ayarın üzerine gel</div>
+        <div class="aciklama-metin" id="aciklama-metin">Seçtiğin ayarın ne işe yaradığı burada görünür.</div>
+        <div class="aciklama-perf" id="aciklama-perf"></div>
+      </aside>
+    </div>
+    <footer class="ayar-alt">
+      <button class="dugme ikincil" id="ayar-sifirla">BÖLÜMÜ SIFIRLA</button>
+      <button class="dugme ikincil" id="ayar-hepsini-sifirla">TÜMÜNÜ SIFIRLA</button>
+      <div class="ayar-alt-bosluk"></div>
+      <button class="dugme birincil" id="ayar-uygula">UYGULA VE KAYDET</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ KÜNYE ============ -->
+<div id="kunye-ekrani" class="katman">
+  <div class="menu-arka-plan karartili"></div>
+  <div class="kunye-kutu">
+    <h2>KÜNYE</h2>
+    <div class="kunye-satir"><b>Yapım</b><span>Borgenekon Geliştirme Ekibi</span></div>
+    <div class="kunye-satir"><b>Sürüm</b><span>Beta</span></div>
+    <div class="kunye-satir"><b>Planlanan</b><span>Hikâyeli açık dünyaya sahip asker simülasyonu</span></div>
+    <button class="dugme birincil" id="kunye-kapat">GERİ</button>
+  </div>
+</div>
+
+<!-- ============ SİNEMATİK / KOMUTAN DİYALOĞU ============ -->
+<div id="sinematik" class="katman">
+  <div class="sinematik-bar ust"></div>
+  <div class="sinematik-bar alt"></div>
+  <div class="sinematik-sahne" id="sinematik-sahne"></div>
+  <div class="sinematik-yer" id="sinematik-yer">SINIR HATTI · İLERİ KARAKOL — 06:12</div>
+
+  <div class="konusma-kutusu" id="konusma-kutusu">
+    <div class="konusan">
+      <div class="konusan-avatar" id="konusan-avatar"></div>
+      <div class="konusan-ad" id="konusan-ad">KOMUTAN</div>
+    </div>
+    <div class="konusma-balonu">
+      <p id="konusma-metin"></p>
+      <div class="konusma-devam" id="konusma-devam">▼</div>
+    </div>
+    <div class="cevaplar" id="cevaplar"></div>
+  </div>
+  <button class="sinematik-atla" id="sinematik-atla">ATLA ⟶</button>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hud">
+  <!-- Nişangâh -->
+  <div id="nisangah">
+    <span class="n-cizgi ust"></span><span class="n-cizgi alt"></span>
+    <span class="n-cizgi sol"></span><span class="n-cizgi sag"></span>
+    <span class="n-nokta"></span>
+  </div>
+  <div id="isabet-isareti">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- Hasar vinyeti -->
+  <div id="hasar-vinyet"></div>
+  <div id="kan-katman"></div>
+
+  <!-- Sol üst: görev -->
+  <div class="hud-gorev">
+    <div class="gorev-baslik" id="gorev-baslik">HAT NÖBETİ</div>
+    <div class="gorev-satir"><span>Dalga</span><b id="gorev-dalga">1</b></div>
+    <div class="gorev-satir"><span>Etkisiz hâle getirilen</span><b id="gorev-kill">0</b></div>
+    <div class="gorev-satir"><span>Sızan</span><b id="gorev-sizan" class="kotu">0 / 5</b></div>
+    <div class="gorev-ilerleme"><div id="gorev-ilerleme-dolgu"></div></div>
+  </div>
+
+  <!-- Sağ üst: saat / hava / para / dalga uyarısı -->
+  <div class="hud-sag-ust">
+    <div class="zaman-kutu">
+      <div class="zk-saat" id="hud-saat">06:12</div>
+      <div class="zk-hava"><span id="hud-hava-ikon">☀</span><span id="hud-hava">AÇIK</span></div>
+    </div>
+    <div class="para-kutu"><span class="para-ikon">₺</span><b id="hud-para">0</b></div>
+    <div class="dalga-sayac gizli" id="dalga-sayac">YENİ DALGA: <b id="dalga-sure">0</b></div>
+  </div>
+
+  <!-- Firar uyarısı -->
+  <div class="firar-uyari gizli" id="firar-uyari">
+    <div class="fu-baslik">GÖREV BÖLGESİNİN DIŞINDASIN</div>
+    <div class="fu-sayac">FİRAR SAYILMASINA <b id="firar-sure">05:00</b></div>
+    <div class="fu-bar"><div id="firar-dolgu"></div></div>
+  </div>
+
+  <!-- Sol alt: can / silah -->
+  <div class="hud-sol-alt">
+    <div class="can-kutu">
+      <div class="can-ikon">✚</div>
+      <div class="can-bar"><div id="can-dolgu"></div><div id="can-gecikme"></div></div>
+      <div class="can-deger" id="can-deger">100</div>
+      <div class="zirh-bar"><div id="zirh-dolgu"></div></div>
+    </div>
+
+    <div class="silah-kutu" id="silah-kutu">
+      <div class="silah-silueti" id="silah-silueti"></div>
+      <div class="silah-bilgi">
+        <div class="silah-ad" id="silah-ad">M416</div>
+        <div class="silah-mermi">
+          <span id="silah-sarjor">30</span><i>/</i><span id="silah-yedek">120</span>
+          <em id="silah-atis-modu">OTOMATİK</em>
+        </div>
+      </div>
+      <div class="reload-gostergesi gizli" id="reload-gostergesi">
+        <span>ŞARJÖR DEĞİŞTİRİLİYOR</span><div class="reload-bar"><div id="reload-dolgu"></div></div>
+      </div>
+    </div>
+
+    <div class="envanter-seridi" id="envanter-seridi"></div>
+    <button class="telsiz-kisayol" id="telsiz-kisayol" type="button" aria-label="Telsizi kuşan">
+      <span>◉</span><b>TELSİZ</b><kbd>6</kbd>
+    </button>
+  </div>
+
+  <!-- Sağ alt: harita -->
+  <div class="hud-harita" id="hud-harita">
+    <div class="harita-cerceve">
+      <div class="harita-ust">
+        <span id="harita-bolge">SINIR KORUMA BÖLGESİ</span>
+        <span class="harita-ipucu"><kbd>H</kbd> Büyüt</span>
+      </div>
+      <div class="harita-pusula"><span>K</span></div>
+    </div>
+  </div>
+
+  <!-- Öldürme akışı -->
+  <div class="kill-akisi" id="kill-akisi"></div>
+  <!-- Bildirimler -->
+  <div class="bildirimler" id="bildirimler"></div>
+  <!-- Etkileşim ipucu -->
+  <!-- Karakter altyazısı -->
+  <div class="altyazi" id="altyazi"></div>
+  <!-- Sigara barı -->
+  <div class="sigara-bar gizli" id="sigara-bar">
+    <div class="sb-etiket" id="sigara-etiket">NEFES</div>
+    <div class="sb-yiv"><div class="sb-dolgu" id="sigara-dolgu"></div></div>
+  </div>
+  <div class="durus-kutu" id="durus-kutu">
+    <span class="dk-ikon" id="durus-ikon">&#9650;</span><span id="durus-metin">AYAKTA</span>
+  </div>
+  <div class="etkilesim gizli" id="etkilesim"><kbd>F</kbd> <span id="etkilesim-metin"></span></div>
+  <!-- Hava desteği şeridi -->
+  <!-- Basılı tutma ilerleme çubuğu (cephane alma vb.) -->
+  <div class="tut-ilerleme gizli" id="tut-ilerleme">
+    <span id="tut-ilerleme-metin">CEPHANE ALINIYOR</span>
+    <div class="ti-cubuk"><i id="tut-ilerleme-dolgu"></i></div>
+  </div>
+
+  <!-- Hava desteği hazırlık göstergesi -->
+  <div class="hava-sayac" id="hava-sayac">
+    <span class="hs-ikon">⛭</span>
+    <div class="hs-cubuk"><i id="hava-sayac-dolgu"></i></div>
+    <span class="hs-metin" id="hava-sayac-metin">HAVA DESTEĞİ</span>
+    <kbd>G</kbd>
+  </div>
+
+  <div class="hava-destek gizli" id="hava-destek">
+    <span class="hd-ikon">✈</span><span id="hava-destek-metin">HAVA DESTEĞİ YOLDA</span>
+  </div>
+  <div class="silah-inceleme" id="silah-inceleme" aria-live="polite">
+    <b id="si-baslik"></b>
+    <span id="si-ozet"></span>
+    <span id="si-detay"></span>
+    <small id="si-takviyeler"></small>
+  </div>
+</div>
+
+<!-- ============ BİRLİK TELSİZİ ============ -->
+<div id="telsiz-panel" class="katman">
+  <section class="telsiz-cerceve" aria-labelledby="telsiz-baslik">
+    <header>
+      <div><small>ŞİFRELİ HAT · BÖLÜK KOMUTASI</small><h2 id="telsiz-baslik">BİRLİK TELSİZİ</h2></div>
+      <button class="dugme ikincil" id="telsiz-kapat" type="button">KAPAT <kbd>ESC</kbd></button>
+    </header>
+    <p>6 ile telsizi kuşan. Sol tık asker listesini açar; çağırdığın asker bulunduğun konuma koşar.</p>
+    <div id="telsiz-liste" class="telsiz-liste"></div>
+    <footer><kbd>6</kbd> Telsizi kuşan · <kbd>Sol tık</kbd> Birlik menüsü · <kbd>G</kbd> Kısa bas: hava desteği · basılı tut: hedef işaretle</footer>
+  </section>
+</div>
+
+<!-- ============ BÜYÜK HARİTA ============ -->
+<div id="buyuk-harita" class="katman">
+  <div class="bh-cerceve">
+    <header class="bh-ust">
+      <div><h2>HAREKÂT HARİTASI</h2><p id="bh-hava-uyari"></p></div>
+      <div class="bh-arac-cubugu">
+        <button class="bh-arac aktif" data-arac="tasi" title="Kaydır">✥ KAYDIR</button>
+        <button class="bh-arac" data-arac="isaret" title="İşaretle">◎ İŞARETLE</button>
+        <button class="bh-arac" data-arac="sil" title="İşaretleri sil">⌫ TEMİZLE</button>
+        <span class="bh-zoom">YAKINLAŞTIRMA <b id="bh-zoom-deger">1.0x</b></span>
+      </div>
+      <button class="bh-kapat" id="bh-kapat">KAPAT <kbd>H</kbd></button>
+    </header>
+    <div class="bh-govde">
+      <canvas id="bh-canvas"></canvas>
+      <div class="bh-efsane">
+        <div><i class="nokta oyuncu"></i> Sen</div>
+        <div><i class="nokta dusman"></i> Düşman</div>
+        <div><i class="nokta sinir"></i> Sınır hattı</div>
+        <div><i class="nokta bolge"></i> Koruma bölgesi</div>
+        <div><i class="nokta depo"></i> Silah deposu / Market</div>
+        <div><i class="nokta isaret"></i> İşaretin</div>
+      </div>
+    </div>
+    <footer class="bh-alt">Sol tık sürükle: kaydır · Tekerlek: yakınlaştır · İşaretle aracı ile sol tık: hedef işaretle</footer>
+  </div>
+</div>
+
+<!-- ============ MARKET ============ -->
+<div id="market" class="katman">
+  <div class="menu-arka-plan karartili"></div>
+  <div class="market-cerceve">
+    <header class="market-ust">
+      <h2>CEPHANE VE İKMAL MARKETİ</h2>
+      <div class="market-para">BAKİYE <b id="market-para">0 ₺</b></div>
+      <button class="dugme ikincil" id="market-kapat">CEPHEYE DÖN <kbd>ESC</kbd></button>
+    </header>
+    <div class="market-sekmeler" id="market-sekmeler"></div>
+    <div class="market-govde" id="market-govde"></div>
+    <footer class="market-alt" id="market-alt">Komutanın notu: Cephane almadan hatta dönme asker.</footer>
+  </div>
+</div>
+
+<!-- ============ DURAKLATMA ============ -->
+<div id="duraklatma" class="katman">
+  <div class="menu-arka-plan karartili"></div>
+  <div class="duraklatma-kutu">
+    <div class="duraklatma-baslik">
+      <span class="dk-cizgi"></span>
+      <h2>DURDURULDU</h2>
+      <span class="dk-cizgi"></span>
+    </div>
+    <div class="duraklatma-ozet" id="duraklatma-ozet"></div>
+    <div class="duraklatma-dugmeler">
+      <button class="dugme birincil genis" data-eylem="devam">DEVAM ET</button>
+      <button class="dugme genis" data-eylem="hikaye">HİKÂYE MODUNA GEÇ</button>
+      <button class="dugme genis" data-eylem="ayarlar">AYARLAR</button>
+      <button class="dugme genis" data-eylem="yeniden">HAREKÂTI YENİDEN BAŞLAT</button>
+      <button class="dugme tehlike genis" data-eylem="anamenu">ANA MENÜ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GÖREV SONU ============ -->
+<div id="gorev-sonu" class="katman">
+  <div class="menu-arka-plan karartili"></div>
+  <div class="gs-kutu">
+    <h2 id="gs-baslik">HAREKÂT SONA ERDİ</h2>
+    <div class="gs-alt-baslik" id="gs-alt-baslik"></div>
+    <div class="gs-istatistik" id="gs-istatistik"></div>
+    <div class="gs-dugmeler">
+      <button class="dugme birincil" data-eylem="yeniden">TEKRAR DENE</button>
+      <button class="dugme" data-eylem="anamenu">ANA MENÜ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Şehadet ekranı -->
+<div id="sehadet" class="sehadet">
+  <div class="sh-ic">
+    <div class="sh-baslik">ŞEHİT OLDUN<span>…</span></div>
+    <div class="sh-alt" id="sehadet-alt">Hat bir süre savunmasız kaldı</div>
+  </div>
+</div>
+
+<div id="uyku-perde" class="uyku-perde">
+  <div class="uyku-metin" id="uyku-metin">UYUYORSUN<small>Saat ilerliyor…</small></div>
+</div>
+
+<!-- ============ ASKER EMİR ÇARKI ============ -->
+<div id="emir-carki" class="katman emir-katman">
+  <div class="emir-pencere" role="dialog" aria-modal="true">
+    <header class="emir-ust">
+      <span class="emir-rutbe">EMİR VER</span>
+      <b id="emir-asker-adi">ASKER</b>
+      <button class="emir-kapat" id="emir-kapat" type="button">ESC</button>
+    </header>
+    <div class="emir-liste" id="emir-liste"></div>
+    <footer class="emir-alt">Rakam tuşları ile seç · ESC ile vazgeç</footer>
+  </div>
+</div>
+
+<!-- ============ HESAP ============ -->
+<div id="hesap-ekrani" class="katman hesap-katman">
+  <div class="hesap-pencere" role="dialog" aria-modal="true" aria-labelledby="hesap-baslik">
+    <header class="hesap-ust">
+      <h2 id="hesap-baslik">HESAP</h2>
+      <button class="ayar-kapat" id="hesap-kapat" type="button">KAPAT ⟵</button>
+    </header>
+    <div class="hesap-govde" id="hesap-govde"></div>
+  </div>
+</div>
+
+<div id="uyari-katmani" class="uyari-katmani"></div>
+
+<script type="module" src="src/main.js"></script>
+<noscript><div style="color:#fff;padding:40px;font-family:sans-serif">Bu oyun için JavaScript gereklidir.</div></noscript>
+</body>
+</html>

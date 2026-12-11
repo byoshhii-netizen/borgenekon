@@ -1,0 +1,707 @@
+/* ============================================================
+   BORGENEKON — giriş noktası
+   Yükleme akışı, menü yönlendirmesi, mod yönetimi ve
+   ana oyun döngüsü.
+   ============================================================ */
+
+import * as THREE from 'three';
+
+import { ayarlar } from './core/Settings.js';
+import { ses } from './core/Audio.js';
+import { oyun, DURUM } from './core/GameState.js';
+import { Motor } from './core/Engine.js';
+import { Girdi } from './core/Input.js';
+import { varliklar } from './core/Assets.js';
+import { $, bekle, kareBekle, hataGoster, katmanGoster, sureBicim } from './core/Utils.js';
+
+import { Dunya } from './world/World.js';
+import { HUD } from './ui/HUD.js';
+import { Harita } from './ui/Minimap.js';
+import { Market } from './ui/Market.js';
+import { Diyalog } from './ui/Dialogue.js';
+import { AyarMenusu } from './ui/SettingsMenu.js';
+import { OyunKonsolu } from './ui/Console.js';
+import { YuklemeEkrani, AnaMenu, DuraklatmaMenusu, GorevSonu } from './ui/Menus.js';
+import { hesap, HESAP_DURUMU } from './core/Hesap.js';
+import { HesapMenusu } from './ui/HesapMenusu.js';
+import { CepheModu } from './modes/Frontline.js';
+import { HikayeModu } from './modes/Story.js';
+
+class Oyun {
+  constructor() {
+    this.motor = null;
+    this.dunya = null;
+    this.girdi = null;
+    this.cephe = null;
+    this.hikaye = null;
+    this.konsol = null;
+    this._hileParaYedek = null;
+    this._hileYenilmez = false;
+    this._konsolDevamEtsin = false;
+    this.zamanToplam = 0;
+  }
+
+  /* ============================================================
+     Yükleme
+     ============================================================ */
+  async baslat() {
+    this.yukleme = new YuklemeEkrani();
+
+    try {
+      await this.yukleme.ilerlemeAyarla(0.04);
+      await bekle(120);
+
+      /* --- motor --- */
+      await this.yukleme.ilerlemeAyarla(0.12);
+      this.motor = new Motor($('#sahne'));
+      await bekle(60);
+
+      /* --- girdi --- */
+      this.girdi = new Girdi($('#sahne'));
+      await this.yukleme.ilerlemeAyarla(0.2);
+
+      /* --- dokular --- */
+      await this.yukleme.ilerlemeAyarla(0.3);
+      varliklar.toprakDokusu();
+      await kareBekle();
+      varliklar.toprakNormal();
+      await kareBekle();
+      varliklar.kayaDokusu();
+      varliklar.betonDokusu();
+      await kareBekle();
+      varliklar.metalDokusu();
+      varliklar.telOrguDokusu();
+      varliklar.namluAlevi();
+      varliklar.dumanSprite();
+      varliklar.mermiDeligi();
+      varliklar.kanSprite();
+      await this.yukleme.ilerlemeAyarla(0.44);
+      await kareBekle();
+
+      /* --- dünya --- */
+      await this.yukleme.ilerlemeAyarla(0.5);
+      await kareBekle();
+      this.dunya = new Dunya(this.motor, { tohum: 20261205 });
+      await this.yukleme.ilerlemeAyarla(0.68);
+      await kareBekle();
+
+      /* --- arayüz --- */
+      await this.yukleme.ilerlemeAyarla(0.76);
+      this.hud = new HUD(this.motor);
+      this.diyalog = new Diyalog();
+      this.market = new Market();
+      this.ayarMenusu = new AyarMenusu(this.girdi);
+      this.anaMenu = new AnaMenu();
+      this.duraklatma = new DuraklatmaMenusu();
+      this.gorevSonu = new GorevSonu();
+      this.hesapMenusu = new HesapMenusu();
+      await kareBekle();
+
+      /* --- oynanış --- */
+      await this.yukleme.ilerlemeAyarla(0.86);
+      await kareBekle();
+      this.cephe = new CepheModu({
+        motor: this.motor, dunya: this.dunya, girdi: this.girdi,
+        hud: this.hud, harita: null, market: this.market, diyalog: this.diyalog
+      });
+      this.harita = new Harita(this.dunya, this.cephe.oyuncu);
+      this.cephe.harita = this.harita;
+
+      this.hikaye = new HikayeModu({
+        diyalog: this.diyalog, hud: this.hud, cephe: this.cephe
+      });
+      this.konsol = new OyunKonsolu({
+        kullanilabilir: () => this.cephe?.aktif && !this.cephe.bitti
+          && [DURUM.OYUN, DURUM.DURAKLATILDI].includes(oyun.durum),
+        komut: (komut) => this._hileKomutu(komut),
+        acildi: () => this._hileKonsoluAcildi(),
+        kapandi: () => this._hileKonsoluKapandi()
+      });
+
+      await this.yukleme.ilerlemeAyarla(0.94);
+      this._olaylariBagla();
+      await kareBekle();
+
+      await this.yukleme.ilerlemeAyarla(1);
+      await bekle(260);
+
+      /* --- kamerayı menü için konumlandır --- */
+      this._menuKamerasi();
+      this.motor.basla();
+      this.motor.guncelleyiciEkle((dt, zaman) => this.kare(dt, zaman));
+
+      this.yukleme.kapat();
+
+      /* --- hesap: sunucu var mı, oturum açık mı? --- */
+      this._hesabiKur();
+      hesap.baslat().then(() => this._hesapArayuzunuTazele())
+        .then(() => (hesap.girisliMi ? this._buluttanYukle() : null))
+        .catch((e) => console.warn('[hesap] başlatılamadı', e));
+
+      oyun.durumaGec(DURUM.ANA_MENU);
+      this.anaMenu.ac();
+      this._sesIzininiBagla();
+      oyun.kunye.ilkGirisYapildi = true;
+      oyun.kaydet();
+
+    } catch (e) {
+      hataGoster('Oyun başlatılamadı', e);
+      console.error(e);
+    }
+  }
+
+  /* ============================================================
+     Hesap ve bulut kaydı
+     ============================================================ */
+  _hesabiKur() {
+    /* Kayıt kaynağı: buluta ne gönderileceğini oyun belirler. */
+    hesap.kaynagiBagla(() => ({
+      kunye: oyun.kunyeKopyasi(),
+      ayarlar: ayarlar.kopyasi()
+    }));
+    oyun.bulutuBagla(hesap);
+    ayarlar.bulutuBagla(hesap);
+
+    hesap.dinle('degisti', () => this._hesapArayuzunuTazele());
+    hesap.dinle('oturum-dustu', () => {
+      this.anaMenu.yakindaBildir('OTURUM KAPANDI',
+        'Hesabından çıkış yapılmış. İlerlemen bu cihazda saklanmaya devam ediyor.');
+      this._hesapArayuzunuTazele();
+    });
+    hesap.dinle('cakisma', (sunucu) => {
+      /* Hesap başka bir cihazda oynanmış: buluttaki daha yeni
+         kayıt alınır, oyuncunun iki cihazdaki ilerlemesi
+         çakışıp kaybolmasın. */
+      if (!sunucu) return;
+      oyun.kunyeyiDegistir(sunucu.kunye);
+      if (sunucu.ayarlar) ayarlar.bulutuUygula(sunucu.ayarlar);
+      this.anaMenu.kunyeGuncelle();
+      this.anaMenu.yakindaBildir('BULUT KAYDI GÜNCELLENDİ',
+        'Bu hesap başka bir cihazda oynanmış; en güncel ilerleme yüklendi.');
+    });
+
+    /* giriş / çıkış sonrası akış */
+    this.hesapMenusu.olaylar.girisYapildi = async (yeniHesapMi) => {
+      await this._girisSonrasi(yeniHesapMi);
+    };
+    this.hesapMenusu.olaylar.cikisYapildi = async () => {
+      this._misafireDon();
+    };
+    this.hesapMenusu.olaylar.hesapSilindi = async () => {
+      this._misafireDon();
+      this.anaMenu.yakindaBildir('HESAP SİLİNDİ',
+        'Buluttaki ilerlemen kaldırıldı. Misafir kaydınla devam ediyorsun.');
+    };
+    this.hesapMenusu.olaylar.kapandi = () => {
+      this._hesapArayuzunuTazele();
+      this.anaMenu.kunyeGuncelle();
+    };
+
+    $('#menu-hesap-rozeti')?.addEventListener('click', () => {
+      if (!this.hesapMenusu.ac()) {
+        this.anaMenu.yakindaBildir('HESAP SİSTEMİ KAPALI',
+          'Oyun sunucuya bağlı değil. İlerlemen bu cihazda saklanıyor.');
+      }
+    });
+  }
+
+  /** Giriş veya kayıt sonrası: buluttaki kayıt mı, cihazdaki mi? */
+  async _girisSonrasi() {
+    /* Misafir ilerlemesi bir kenara alınır; çıkışta geri gelir. */
+    hesap.misafirYedegiAl(oyun.kunyeKopyasi(), ayarlar.kopyasi());
+
+    let bulut = null;
+    try { bulut = await hesap.ilerlemeyiGetir(); }
+    catch (e) { console.warn('[hesap] bulut kaydı okunamadı', e); }
+
+    if (bulut && !bulut.bos && bulut.kunye) {
+      /* Hesapta kayıt var: onu yükle. */
+      oyun.kunyeyiDegistir(bulut.kunye);
+      if (bulut.ayarlar) ayarlar.bulutuUygula(bulut.ayarlar);
+      this.anaMenu.yakindaBildir('HOŞ GELDİN, ' + (hesap.kullanici?.kullaniciAdi || '').toUpperCase(),
+        'Kaldığın yerden devam ediyorsun.');
+    } else {
+      /* Hesap boş: cihazdaki ilerleme hesaba aktarılır. */
+      await hesap.hemenKaydet();
+      this.anaMenu.yakindaBildir('HESABA BAĞLANDIN',
+        'Bu cihazdaki ilerlemen hesabına aktarıldı.');
+    }
+
+    this.anaMenu.kunyeGuncelle();
+    this._hesapArayuzunuTazele();
+    this._ayarlariYenidenUygula();
+  }
+
+  /** Çıkışta misafir kaydına dön. */
+  _misafireDon() {
+    const yedek = hesap.misafirYedeginiOku();
+    oyun.kunyeyiDegistir(yedek.kunye ?? {});
+    if (yedek.ayarlar) ayarlar.bulutuUygula(yedek.ayarlar);
+    hesap.misafirYedeginiSil();
+    this.anaMenu.kunyeGuncelle();
+    this._hesapArayuzunuTazele();
+    this._ayarlariYenidenUygula();
+  }
+
+  /** Buluttan gelen ayarları motora ve arayüze işler. */
+  _ayarlariYenidenUygula() {
+    try {
+      this.motor?.ayarlariUygula?.();
+      this.ayarMenusu?.tazele?.();
+    } catch (e) { console.warn('[hesap] ayarlar uygulanamadı', e); }
+  }
+
+  /** Açılışta oturum zaten açıksa buluttaki kaydı getir. */
+  async _buluttanYukle() {
+    try {
+      const bulut = await hesap.ilerlemeyiGetir();
+      if (bulut && !bulut.bos && bulut.kunye) {
+        oyun.kunyeyiDegistir(bulut.kunye);
+        if (bulut.ayarlar) ayarlar.bulutuUygula(bulut.ayarlar);
+        this._ayarlariYenidenUygula();
+      } else {
+        await hesap.hemenKaydet();
+      }
+      this.anaMenu.kunyeGuncelle();
+    } catch (e) {
+      console.warn('[hesap] bulut kaydı alınamadı', e);
+    }
+    this._hesapArayuzunuTazele();
+  }
+
+  /** Menüdeki hesap rozetini ve satırını günceller. */
+  _hesapArayuzunuTazele() {
+    const rozet = $('#menu-hesap-rozeti');
+    const ad = $('#mhr-ad');
+    const alt = $('#mhr-alt');
+    const menuAlt = $('#menu-hesap-alt');
+    if (!rozet) return;
+
+    const o = hesap.ozet();
+    rozet.classList.toggle('girisli', hesap.girisliMi);
+    rozet.classList.toggle('cevrimdisi', !hesap.hesapVarMi);
+
+    if (!hesap.hesapVarMi) {
+      ad && (ad.textContent = 'ÇEVRİMDIŞI');
+      alt && (alt.textContent = 'İlerleme bu cihazda saklanıyor');
+      menuAlt && (menuAlt.textContent = 'Sunucuya bağlı değil · ilerleme cihazda');
+      return;
+    }
+    if (hesap.girisliMi) {
+      const k = o.kullanici?.kullaniciAdi ?? '';
+      ad && (ad.textContent = k.toUpperCase());
+      const durumMetni = {
+        bekleme: 'Bulut kaydı açık',
+        yaziliyor: 'Kaydediliyor…',
+        hata: 'Bağlantı yok · cihazda tutuluyor',
+        kapali: 'Çevrimdışı'
+      }[o.senkronDurumu] || 'Bulut kaydı açık';
+      alt && (alt.textContent = durumMetni);
+      menuAlt && (menuAlt.textContent = k + ' · ' + durumMetni);
+    } else {
+      ad && (ad.textContent = 'MİSAFİR');
+      alt && (alt.textContent = 'Giriş yap · ilerlemen buluta kaydedilsin');
+      menuAlt && (menuAlt.textContent = 'Giriş yap · ilerlemeni buluta kaydet');
+    }
+  }
+
+  _sesIzininiBagla() {
+    const ilkEtkilesim = () => {
+      window.removeEventListener('pointerdown', ilkEtkilesim, true);
+      window.removeEventListener('keydown', ilkEtkilesim, true);
+      ses.baslat();
+      if (this.anaMenu.acik) ses.muzik('menu');
+      else if (oyun.durum === DURUM.OYUN) ses.muzik('cephe');
+    };
+    window.addEventListener('pointerdown', ilkEtkilesim, true);
+    window.addEventListener('keydown', ilkEtkilesim, true);
+  }
+
+  /* ============================================================
+     Olay bağlantıları
+     ============================================================ */
+  _olaylariBagla() {
+    /* --- ana menü --- */
+    this.anaMenu.olaylar.eylem = (eylem) => {
+      switch (eylem) {
+        case 'cephe': this.cepheBaslat(); break;
+        case 'hikaye':
+          this.anaMenu.yakindaBildir('HİKÂYE MODU YAKINDA',
+            'Harekât günlüğü bölümleri hazırlanıyor. Şimdilik cephe modu açık.');
+          break;
+        case 'egitim': this.egitimBaslat(); break;
+        case 'hesap':
+          if (!this.hesapMenusu.ac()) {
+            this.anaMenu.yakindaBildir('HESAP SİSTEMİ KAPALI',
+              'Oyun sunucuya bağlı değil. İlerlemen bu cihazda saklanıyor.');
+          }
+          break;
+        case 'ayarlar':
+          oyun.durumaGec(DURUM.AYARLAR);
+          this.ayarMenusu.ac();
+          break;
+        case 'kunye':
+          oyun.durumaGec(DURUM.KUNYE);
+          this.anaMenu.kunyeEkraniGoster();
+          break;
+      }
+    };
+
+    this.ayarMenusu.olaylar.kapandi = () => {
+      if (oyun.oncekiDurum === DURUM.DURAKLATILDI || this.cephe.duraklatildi) {
+        oyun.durumaGec(DURUM.DURAKLATILDI);
+        this.duraklatma.ac(this._duraklatmaBilgisi());
+      } else {
+        oyun.durumaGec(DURUM.ANA_MENU);
+      }
+    };
+
+    /* --- duraklatma --- */
+    this.cephe.olaylar.duraklat = () => this.duraklat();
+    this.duraklatma.olaylar.eylem = (eylem) => {
+      switch (eylem) {
+        case 'devam': this.devamEt(); break;
+        case 'hikaye':
+          this.duraklatma.kapat();
+          this.cephe.bitirVeTemizle();
+          this.hikayeBaslat();
+          break;
+        case 'ayarlar':
+          this.duraklatma.kapat();
+          oyun.durumaGec(DURUM.AYARLAR);
+          this.ayarMenusu.ac();
+          break;
+        case 'yeniden':
+          this.duraklatma.kapat();
+          this.cephe.bitirVeTemizle();
+          this.cepheBaslat(false);
+          break;
+        case 'anamenu':
+          this.duraklatma.kapat();
+          this.anaMenuyeDon();
+          break;
+      }
+    };
+
+    /* --- market kapanışı (duraklatmadan açıldıysa) --- */
+    const eskiKapandi = this.market.olaylar.kapandi;
+    this.market.olaylar.kapandi = () => {
+      if (this.cephe.duraklatildi) {
+        oyun.durumaGec(DURUM.DURAKLATILDI);
+        this.duraklatma.ac(this._duraklatmaBilgisi());
+      } else {
+        eskiKapandi?.();
+      }
+    };
+
+    /* --- görev sonu --- */
+    this.cephe.olaylar.gorevSonu = (veri) => {
+      this.gorevSonu.ac(veri);
+      this.anaMenu.kunyeGuncelle();
+    };
+    this.cephe.olaylar.bolumTamamlandi = (anahtar) => {
+      this.hikaye.bolumTamamlandi(anahtar);
+    };
+    this.gorevSonu.olaylar.eylem = (eylem) => {
+      this.gorevSonu.kapat();
+      const bolum = this.cephe.bolum;
+      const yataktanDogur = this.cephe.sehitOldu;
+      this.cephe.bitirVeTemizle();
+      if (eylem === 'yeniden') {
+        if (bolum) this.cephe.basla({
+          sinematik: false, hedef: bolum.hedef, mod: 'hikaye', bolum, yataktanDogur
+        });
+        else if (yataktanDogur) this.cephe.basla({ sinematik: false, yataktanDogur: true });
+        else this.cepheBaslat(false);
+      } else {
+        this.anaMenuyeDon();
+      }
+    };
+
+    /* --- hikâye --- */
+    this.hikaye.olaylar.anaMenu = () => this.anaMenuyeDon();
+    this.hikaye.olaylar.harekatBaslat = ({ hedef, bolum }) => {
+      this._menuGizle();
+      this._tamEkranSagla();
+      this.cephe.basla({ sinematik: false, hedef, mod: 'hikaye', bolum, baslik: bolum.ad });
+    };
+
+    /* --- genel tuşlar --- */
+    window.addEventListener('keydown', (ev) => {
+      if (ev.code === 'F11') {
+        ev.preventDefault();
+        ayarlar.ayarla('tamEkran', !ayarlar.al('tamEkran'));
+      }
+      /* menülerde ESC geri gider */
+      if (ev.code === 'Escape') {
+        if (this.ayarMenusu.acik) { this.ayarMenusu.kapat(); return; }
+        if (this.market.acik) { this.market.kapat(); return; }
+        if (oyun.durum === DURUM.KUNYE) {
+          katmanGoster('kunye-ekrani', false);
+          oyun.durumaGec(DURUM.ANA_MENU);
+          return;
+        }
+      }
+    });
+
+    /* --- fare kilidi kaybolursa duraklat --- */
+    this.girdi.dinle('kilit-degisti', (kilitli) => {
+      if (kilitli) return;
+      if (oyun.durum !== DURUM.OYUN) return;
+      if (!this.cephe.aktif || this.cephe.bitti) return;
+      if (this.harita.buyukAcik || this.market.acik || this.cephe.telsiz.acik) return;
+      this.duraklat();
+    });
+
+    /* --- kilit kurulamazsa veya kaybolursa: ekrana tıklayarak geri al --- */
+    this.girdi.dinle('kilit-hatasi', () => {
+      this.hud?.bildirim('OYUNA DÖNMEK İÇİN EKRANA TIKLA', '', 'uyari');
+    });
+    $('#sahne').addEventListener('click', () => {
+      if (oyun.durum === DURUM.OYUN && this.cephe?.aktif && !this.cephe.bitti
+          && !this.girdi.kilitli && !this.harita.buyukAcik) {
+        this._tamEkranSagla();
+        this.girdi.kilitle();
+      }
+    });
+
+    /* --- sekme değişiminde duraklat --- */
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && oyun.durum === DURUM.OYUN) this.duraklat();
+    });
+
+    /* --- ayar değişimi: silahları yenile --- */
+    ayarlar.dinle('degisti', ({ anahtar }) => {
+      if (anahtar === 'bitkiYogunlugu') {
+        // dekor yoğunluğu değişti — yeniden üretmek pahalı; bilgi ver
+        this.hud?.bildirim('BİTKİ YOĞUNLUĞU', 'Sonraki harekâtta uygulanacak');
+      }
+    });
+  }
+
+  _duraklatmaBilgisi() {
+    return {
+      dalga: this.cephe.dalgalar.dalga,
+      kill: oyun.oturum.kill,
+      sizan: oyun.oturum.sizan,
+      sure: (performance.now() - oyun.oturum.baslangic) / 1000
+    };
+  }
+
+  _hileKonsoluAcildi() {
+    this.girdi.basili.clear();
+    this.girdi.bubasildi.clear();
+    this.girdi.bubirakildi.clear();
+    this._konsolDevamEtsin = oyun.durum === DURUM.OYUN;
+    if (this._konsolDevamEtsin) {
+      oyun.durumaGec(DURUM.DURAKLATILDI);
+      this.cephe.duraklat();
+    }
+    this.girdi.kilidiBirak();
+  }
+
+  _hileKonsoluKapandi() {
+    if (!this._konsolDevamEtsin) return;
+    this._konsolDevamEtsin = false;
+    if (!this.cephe?.aktif || this.cephe.bitti) return;
+    oyun.durumaGec(DURUM.OYUN);
+    this.cephe.devamEt();
+  }
+
+  _hileBildir(komut, aktif) {
+    const durum = aktif ? 'aktif' : 'kapatıldı';
+    const mesaj = `"${komut}" hilesi ${durum}`;
+    this.konsol?.bildir(mesaj, aktif ? 'basari' : 'pasif');
+    this.cephe?.hud?.bildirim(
+      aktif ? 'HİLE AKTİF' : 'HİLE KAPATILDI',
+      mesaj,
+      aktif ? 'basari' : ''
+    );
+  }
+
+  _hileKomutu(girdi) {
+    const komut = girdi.trim().toLocaleLowerCase('tr-TR');
+    if (!komut) return;
+
+    if (komut === 'hoi4bokumuyesin') {
+      const aktif = this._hileParaYedek === null;
+      if (this._hileParaYedek === null) {
+        this._hileParaYedek = oyun.kunye.para;
+        oyun.kunye.para = 99999999;
+      } else {
+        oyun.kunye.para = this._hileParaYedek;
+        this._hileParaYedek = null;
+      }
+      oyun.kaydet();
+      this._hileBildir(komut, aktif);
+      return;
+    }
+
+    if (komut === 'aciktimciddenyahu') {
+      this._hileYenilmez = !this._hileYenilmez;
+      this.cephe.oyuncu.dokunulmaz = this._hileYenilmez;
+      this._hileBildir(komut, this._hileYenilmez);
+      return;
+    }
+
+    const dalgaKomutu = /^dalgagel(?:\s+(\d+))?$/i.exec(komut);
+    if (dalgaKomutu) {
+      const dalga = Number(dalgaKomutu[1]);
+      if (!Number.isInteger(dalga) || dalga < 1 || dalga > 100) {
+        return;
+      }
+      this.cephe.dalgaAyarla(dalga);
+      this._hileBildir(komut, true);
+      return;
+    }
+
+  }
+
+  /* ============================================================
+     Mod geçişleri
+     ============================================================ */
+  _menuGizle() {
+    this.anaMenu.kapat();
+    katmanGoster('kunye-ekrani', false);
+  }
+
+  async cepheBaslat(sinematik = true) {
+    this._menuGizle();
+    this._tamEkranSagla();
+    oyun.durumaGec(DURUM.SINEMATIK);
+    await this.cephe.basla({ sinematik, mod: 'cephe' });
+  }
+
+  async hikayeBaslat() {
+    this._menuGizle();
+    await this.hikaye.menuAc();
+  }
+
+  async egitimBaslat() {
+    this._menuGizle();
+    this._tamEkranSagla();
+    await this.cephe.basla({
+      sinematik: false, mod: 'egitim', dalgalarAcik: false,
+      baslik: 'ATIŞ POLİGONU'
+    });
+  }
+
+  duraklat() {
+    if (!this.cephe.aktif || this.cephe.bitti) return;
+    if (oyun.durum === DURUM.DURAKLATILDI) return;
+    this.cephe.duraklat();
+    oyun.durumaGec(DURUM.DURAKLATILDI);
+    this.duraklatma.ac(this._duraklatmaBilgisi());
+  }
+
+  /**
+   * Ayarda tam ekran açıksa ve tarayıcı tam ekrandan düşmüşse geri alır.
+   * (Keyboard Lock desteklemeyen tarayıcılarda ESC tam ekranı kapatır;
+   * oyuna dönüşte kullanıcı tıklaması olduğu için burada geri açılabilir.)
+   */
+  _tamEkranSagla() {
+    if (!ayarlar.al('tamEkran')) return;
+    if (document.fullscreenElement) {
+      this.motor.klavyeyiKilitle();
+      return;
+    }
+    document.documentElement.requestFullscreen?.()
+      .then(() => this.motor.klavyeyiKilitle())
+      .catch(() => {});
+  }
+
+  devamEt() {
+    this.duraklatma.kapat();
+    this._tamEkranSagla();
+    oyun.durumaGec(DURUM.OYUN);
+    this.cephe.devamEt();
+  }
+
+  anaMenuyeDon() {
+    this.cephe.bitirVeTemizle();
+    this.harita.buyukKapat();
+    this.market.kapat();
+    this.duraklatma.kapat();
+    this.gorevSonu.kapat();
+    this.diyalog.kapat();
+    this.hud.goster(false);
+    this._menuKamerasi();
+    oyun.durumaGec(DURUM.ANA_MENU);
+    this.anaMenu.ac();
+  }
+
+  /* ============================================================
+     Menü kamerası (yavaş süzülen manzara)
+     ============================================================ */
+  _menuKamerasi() {
+    this._menuKameraAcisi = 0;
+    const kam = this.motor.kamera;
+    kam.position.set(60, this.dunya.yukseklik(60, 90) + 14, 90);
+    kam.lookAt(0, this.dunya.yukseklik(0, 0) + 6, 0);
+  }
+
+  _menuKameraGuncelle(dt) {
+    this._menuKameraAcisi = (this._menuKameraAcisi ?? 0) + dt * 0.035;
+    const a = this._menuKameraAcisi;
+    const r = 96;
+    const x = Math.cos(a) * r * 0.9 + 18;
+    const z = Math.sin(a) * r * 0.5 + 72;
+    const kam = this.motor.kamera;
+    kam.position.set(x, this.dunya.yukseklik(x, z) + 15 + Math.sin(a * 2.2) * 2.2, z);
+    const hedefY = this.dunya.yukseklik(0, 0) + 5;
+    kam.lookAt(Math.sin(a * 0.6) * 24, hedefY, -22);
+    if (Math.abs(kam.fov - 62) > 0.1) {
+      kam.fov += (62 - kam.fov) * Math.min(1, dt * 3);
+      kam.updateProjectionMatrix();
+    }
+  }
+
+  /* ============================================================
+     Ana döngü
+     ============================================================ */
+  kare(dt, zaman) {
+    this.zamanToplam = zaman;
+
+    /* Silah ve dünya katmanları yalnızca sahada çizilir;
+       menü ve sinematikte GPU boşa çalışmasın. */
+    const sahada = oyun.oyunSahnesiAcikMi && this.cephe.aktif;
+    this.motor.silahGoster = sahada;
+    this.motor.dunyaGoster = sahada;
+
+    if (sahada) {
+      this.cephe.guncelle(dt, zaman);
+    } else {
+      this.motor.vinyet(0.42);
+      this.motor.kanDurumu(0);
+    }
+
+    /* kare sonunda girdi tamponunu temizle */
+    this.girdi.kareSonu();
+  }
+}
+
+/* ============================================================
+   Başlat
+   ============================================================ */
+const oyunMotoru = new Oyun();
+/* sekme kapanırken cephe harekâtını kaydet */
+window.addEventListener('beforeunload', () => {
+  try { oyunMotoru.cephe?._oturumKaydet?.(); } catch (e) { /* yok say */ }
+});
+window.addEventListener('pagehide', () => {
+  try { oyunMotoru.cephe?._oturumKaydet?.(); } catch (e) { /* yok say */ }
+});
+
+window.BORGENEKON = oyunMotoru;      // hata ayıklama için
+window.THREE_DBG = THREE;
+window.OYUN_DBG = oyun;
+import('./entities/Enemy.js').then((m) => { window.DUSMAN_SINIF = m.Dusman; });
+
+window.addEventListener('error', (ev) => {
+  hataGoster('Beklenmeyen hata', ev.error ?? ev.message);
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  hataGoster('İşlenmeyen hata', ev.reason);
+});
+
+oyunMotoru.baslat();

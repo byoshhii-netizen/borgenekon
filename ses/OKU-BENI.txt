@@ -1,0 +1,29 @@
+BORGENEKON — ses dosyaları
+==========================
+
+Bu klasöre ses dosyalarını eklediğinde oyun otomatik olarak
+onları kullanır. Dosya yoksa oyun sentezlenmiş sesle çalışır,
+hata vermez.
+
+  menu.mp3                       ana menü müziği (döngüye girer)
+  cephe.mp3     (isteğe bağlı)   cephe modu müziği
+  gerilim.mp3   (isteğe bağlı)   çatışma müziği
+
+  emir/siginaga-gonder.mp3       "Sığınağa çekil!"
+  emir/koruma-gorevlendir.mp3    "Yanımdan ayrılma, beni koru."
+  emir/konumlandir.mp3           "Burayı tut, buradan ayrılma."
+  emir/selam-dur.mp3             "Selam dur asker!"
+
+  emir/cevap-emredersiniz.mp3    askerin cevabı
+  emir/cevap-anlasildi.mp3       askerin cevabı
+  emir/cevap-basustune.mp3       askerin cevabı
+
+Notlar
+------
+· Dosya adlarında Türkçe karakter ve boşluk YOK. Railway'de
+  sunucu Linux ve dosya adları harfe duyarlı.
+· Cevap dosyalarından rastgele biri çalınır; üçü de olmak
+  zorunda değil, biri bile yeterli.
+· mp3 yerine ogg veya wav da kullanabilirsin; o zaman
+  src/entities/Orders.js içindeki uzantıları değiştir.
+· menu.mp3 YOKSA ana menü sessiz kalır (eski uğultu kaldırıldı).

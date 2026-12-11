@@ -1,0 +1,37 @@
+# ============================================================
+#  BORGENEKON — ortam değişkenleri şablonu
+#
+#  KULLANIM: Bu dosyanın içeriğini kopyalayıp proje kökünde
+#  ".env" adıyla yeni bir dosyaya yapıştır (yerel geliştirme).
+#  Railway'de bunlar panelden "Variables" sekmesine girilir.
+#
+#  Not: .env dosyası .gitignore'da; depoya gönderilmez.
+# ============================================================
+
+# PostgreSQL bağlantısı.
+# Railway'de Postgres eklediğinde ${{Postgres.DATABASE_URL}} ile bağlanır.
+# Boş bırakırsan oyun çalışır ama hesap sistemi kapalı olur.
+DATABASE_URL=postgres://postgres:sifre@127.0.0.1:5432/borgenekon
+
+# Railway PORT'u kendi verir; yerelde istersen değiştir.
+PORT=8731
+
+# Üretimde çerezlerin Secure olması için:
+NODE_ENV=production
+
+# Oturum ömrü (gün). Kullanıcı çıkış yapmadıkça bu süre
+# her istekte tazelenir.
+OTURUM_GUN=180
+
+# bcrypt maliyeti. 11 iyi bir denge; düşürmek güvenliği azaltır.
+BCRYPT_TUR=11
+
+# PostgreSQL TLS: Railway'in iç ağında "disable", dışarıdan
+# bağlanırken "require". Boş bırakırsan otomatik seçilir.
+# PGSSLMODE=require
+
+# Hız sınırları (IP başına). Paylaşımlı internet kullanan
+# oyuncular varsa yükseltebilirsin.
+# SINIR_GIRIS=40      # 10 dakikada en fazla giriş denemesi
+# SINIR_KAYIT=25      # saatte en fazla yeni hesap
+# SINIR_YAZMA=180     # dakikada en fazla bulut kaydı

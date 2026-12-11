@@ -1,0 +1,250 @@
+/* ============================================================
+   BORGENEKON — oyun durumu ve asker künyesi
+   Durum makinesi + kalıcı ilerleme (para, rütbe, envanter)
+   ============================================================ */
+
+import { OlayYayici, derinBirlestir } from './Utils.js';
+/* Hesap katmanı sonradan bağlanır (döngüsel içe aktarmayı
+   önlemek için doğrudan import edilmez). */
+let _bulut = null;
+
+const KAYIT = 'borgenekon.kunye.v1';
+
+export const DURUM = {
+  YUKLENIYOR: 'yukleniyor',
+  ANA_MENU: 'ana-menu',
+  AYARLAR: 'ayarlar',
+  KUNYE: 'kunye',
+  SINEMATIK: 'sinematik',
+  OYUN: 'oyun',
+  DURAKLATILDI: 'duraklatildi',
+  MARKET: 'market',
+  HARITA: 'harita',
+  GOREV_SONU: 'gorev-sonu'
+};
+
+export const RUTBELER = [
+  { ad: 'ER', esik: 0 },
+  { ad: 'ONBAŞI', esik: 25 },
+  { ad: 'ÇAVUŞ', esik: 70 },
+  { ad: 'ASTSUBAY', esik: 150 },
+  { ad: 'ÜSTEĞMEN', esik: 280 },
+  { ad: 'YÜZBAŞI', esik: 450 },
+  { ad: 'BİNBAŞI', esik: 700 },
+  { ad: 'ALBAY', esik: 1100 }
+];
+
+const VARSAYILAN_KUNYE = {
+  para: 0,
+  toplamKill: 0,
+  toplamKafa: 0,
+  rekorDalga: 0,
+  rekorKill: 0,
+  oynananGorev: 0,
+  toplamSure: 0,
+  sahipSilahlar: ['m416', 'glock19'],
+  sahipEsyalar: [],
+  takviyeler: {},           // silahAdi -> [eklenti anahtarları]
+  tamamlananBolumler: [],
+  egitimGorulduMu: false,
+  ilkGirisYapildi: false,
+  cepheBrifingiGoruldu: false,
+  cepheOturumu: null          // yarıda kalan cephe harekâtı
+};
+
+class OyunDurumu extends OlayYayici {
+  constructor() {
+    super();
+    this.durum = DURUM.YUKLENIYOR;
+    this.oncekiDurum = null;
+    this.kunye = structuredClone(VARSAYILAN_KUNYE);
+    this.aktifMod = null;        // 'cephe' | 'hikaye' | 'egitim'
+    this.oturum = this._yeniOturum();
+    this.yukle();
+  }
+
+  _yeniOturum() {
+    return {
+      kill: 0, kafa: 0, bicak: 0, yumruk: 0,
+      sizan: 0, dalga: 1, para: 0, hasarVerilen: 0, hasarAlinan: 0,
+      atilanMermi: 0, isabet: 0, baslangic: 0, sure: 0,
+      havaDestegi: 0
+    };
+  }
+
+  /* ---------------- durum geçişleri ---------------- */
+  durumaGec(yeni, veri = null) {
+    if (this.durum === yeni) return;
+    this.oncekiDurum = this.durum;
+    this.durum = yeni;
+    this.yay('durum', { yeni, onceki: this.oncekiDurum, veri });
+  }
+
+  get oyundaMi() {
+    return this.durum === DURUM.OYUN;
+  }
+  get oyunSahnesiAcikMi() {
+    return [DURUM.OYUN, DURUM.DURAKLATILDI, DURUM.MARKET, DURUM.HARITA, DURUM.GOREV_SONU].includes(this.durum);
+  }
+
+  /* ---------------- para ---------------- */
+  paraEkle(miktar, sebep = '') {
+    this.kunye.para += miktar;
+    this.oturum.para += miktar;
+    this.yay('para', { miktar, toplam: this.kunye.para, sebep });
+    this.kaydet();
+  }
+
+  paraHarca(miktar) {
+    if (this.kunye.para < miktar) return false;
+    this.kunye.para -= miktar;
+    this.yay('para', { miktar: -miktar, toplam: this.kunye.para });
+    this.kaydet();
+    return true;
+  }
+
+  /* ---------------- rütbe ---------------- */
+  get rutbe() {
+    let r = RUTBELER[0];
+    for (const x of RUTBELER) if (this.kunye.toplamKill >= x.esik) r = x;
+    return r;
+  }
+  get sonrakiRutbe() {
+    return RUTBELER.find((x) => this.kunye.toplamKill < x.esik) ?? null;
+  }
+
+  /* ---------------- envanter ---------------- */
+  silahSahip(ad) { return this.kunye.sahipSilahlar.includes(ad); }
+  silahAl(ad) {
+    if (!this.silahSahip(ad)) {
+      this.kunye.sahipSilahlar.push(ad);
+      this.yay('envanter', { tur: 'silah', ad });
+      this.kaydet();
+    }
+  }
+  esyaSahip(ad) { return this.kunye.sahipEsyalar.includes(ad); }
+  esyaAl(ad) {
+    if (!this.esyaSahip(ad)) {
+      this.kunye.sahipEsyalar.push(ad);
+      this.yay('envanter', { tur: 'esya', ad });
+      this.kaydet();
+    }
+  }
+  takviyeSahip(silah, ek) { return (this.kunye.takviyeler[silah] ?? []).includes(ek); }
+  takviyeAl(silah, ek) {
+    if (!this.kunye.takviyeler[silah]) this.kunye.takviyeler[silah] = [];
+    if (!this.kunye.takviyeler[silah].includes(ek)) {
+      this.kunye.takviyeler[silah].push(ek);
+      this.yay('envanter', { tur: 'takviye', silah, ek });
+      this.kaydet();
+    }
+  }
+
+  /* ---------------- oturum ---------------- */
+  gorevBasladi(mod) {
+    this.aktifMod = mod;
+    this.oturum = this._yeniOturum();
+    this.oturum.baslangic = performance.now();
+    this.kunye.oynananGorev++;
+    this.yay('gorev-basladi', { mod });
+  }
+
+  gorevBitti(basarili) {
+    const o = this.oturum;
+    o.sure = (performance.now() - o.baslangic) / 1000;
+    this.kunye.toplamSure += o.sure;
+    this.kunye.toplamKill += o.kill;
+    this.kunye.toplamKafa += o.kafa;
+    this.kunye.rekorDalga = Math.max(this.kunye.rekorDalga, o.dalga);
+    this.kunye.rekorKill = Math.max(this.kunye.rekorKill, o.kill);
+    this.kaydet();
+    this.yay('gorev-bitti', { basarili, oturum: { ...o } });
+  }
+
+  /**
+   * Para artık anında gelmiyor: komutana teslim edilene kadar
+   * "bekleyen hesap" olarak birikir.
+   */
+  oldurmeKaydet({ kafa = false, silah = 'm416', odul = 0 } = {}) {
+    this.oturum.kill++;
+    if (kafa) this.oturum.kafa++;
+    if (silah === 'bicak') this.oturum.bicak++;
+    if (silah === 'el') this.oturum.yumruk++;
+    this.bekleyenKill = (this.bekleyenKill ?? 0) + 1;
+    this.bekleyenOdul = (this.bekleyenOdul ?? 0) + odul;
+    this.yay('oldurme', { kafa, silah, odul, bekleyen: this.bekleyenOdul });
+  }
+
+  /** Komutana teslim: biriken hesabı öder ve sıfırlar. */
+  hesabiKapat() {
+    const kill = this.bekleyenKill ?? 0;
+    const odul = Math.round(this.bekleyenOdul ?? 0);
+    this.bekleyenKill = 0;
+    this.bekleyenOdul = 0;
+    if (odul > 0) this.paraEkle(odul, 'komutan');
+    return { kill, odul };
+  }
+
+  get bekleyenHesap() {
+    return { kill: this.bekleyenKill ?? 0, odul: Math.round(this.bekleyenOdul ?? 0) };
+  }
+
+  /* ---------------- kayıt ----------------
+     Yerel kayıt her zaman yapılır; giriş yapılmışsa bulut
+     kaydı ayrıca planlanır (gecikmeli, toplu). */
+  kaydet() {
+    try { localStorage.setItem(KAYIT, JSON.stringify(this.kunye)); }
+    catch (e) { console.warn('Künye kaydedilemedi', e); }
+    _bulut?.kaydetPlanla?.();
+  }
+  yukle() {
+    try {
+      const ham = localStorage.getItem(KAYIT);
+      if (ham) derinBirlestir(this.kunye, JSON.parse(ham));
+    } catch (e) { console.warn('Künye okunamadı', e); }
+  }
+
+  /** Bulut katmanını bağlar (main.js açılışta çağırır). */
+  bulutuBagla(bulut) { _bulut = bulut; }
+
+  /** Künyenin ham kopyası — buluta gönderilecek veri. */
+  kunyeKopyasi() { return structuredClone(this.kunye); }
+
+  /**
+   * Buluttan gelen künyeyi uygular. Yerel kayda da yazılır ama
+   * tekrar buluta gönderilmez (döngü olmasın).
+   * @param {object} veri
+   */
+  kunyeyiDegistir(veri) {
+    this.kunye = structuredClone(VARSAYILAN_KUNYE);
+    if (veri) derinBirlestir(this.kunye, veri);
+    try { localStorage.setItem(KAYIT, JSON.stringify(this.kunye)); }
+    catch (e) { console.warn('Künye kaydedilemedi', e); }
+    this.yay('kunye-degisti', { kaynak: 'bulut' });
+  }
+  /* ---------------- yarıda kalan cephe harekâtı ---------------- */
+  oturumKaydet(veri) {
+    this.kunye.cepheOturumu = veri;
+    this.kaydet();
+  }
+  oturumTemizle() {
+    if (!this.kunye.cepheOturumu) return;
+    this.kunye.cepheOturumu = null;
+    this.kaydet();
+  }
+  get devamEdenOturum() { return this.kunye.cepheOturumu; }
+
+  sifirla() {
+    this.kunye = structuredClone(VARSAYILAN_KUNYE);
+    this.kaydet();
+    this.yay('kunye-sifirlandi');
+  }
+
+  /** İsabet oranı yüzdesi. */
+  get isabetOrani() {
+    const o = this.oturum;
+    return o.atilanMermi > 0 ? (o.isabet / o.atilanMermi) * 100 : 0;
+  }
+}
+
+export const oyun = new OyunDurumu();

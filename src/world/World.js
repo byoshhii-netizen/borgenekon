@@ -1,0 +1,650 @@
+/* ============================================================
+   BORGENEKON — dünya birleştirici
+   Arazi, gökyüzü, sınır hattı, dekor ve depoyu tek bir
+   yönetilebilir dünyada toplar. Çarpışma, yerleştirme ve
+   koruma bölgesi mantığı burada yaşar.
+   ============================================================ */
+
+import * as THREE from 'three';
+import { Arazi } from './Terrain.js';
+import { Gokyuzu } from './Sky.js';
+import { ZamanSistemi } from '../core/Zaman.js';
+import { SinirHatti, SINIR_Z, HAT_UZUNLUK, GECIT_GENISLIK, SINIR_ACIKLIKLARI } from './BorderLine.js';
+import { CephaneNoktalari } from './AmmoCrates.js';
+import { Dekor } from './Props.js';
+import { siginakIcHacim } from './BunkerAlanlari.js';
+import { HelikopterPisti } from './Helipad.js';
+import { IkmalDukkani } from './Market.js';
+import { Karakollar } from './Outpost.js';
+import { Yapilar } from './Buildings.js';
+import { SilahDeposu } from './Depot.js';
+import { kistir } from '../core/Utils.js';
+
+/* Koruma bölgesi: oyuncunun tutması gereken şerit */
+export const BOLGE = {
+  xMin: -72, xMax: 72,
+  zMin: 4, zMax: 58
+};
+
+/* Sızma çizgisi: düşman bu z değerini geçerse sızmış sayılır */
+export const SIZMA_Z = 72;
+
+/* ============================================================
+   Çarpışma ızgarası (geniş aşama)
+
+   Çarpışma çözümü oyuncu + her düşman + her dost için her karede
+   çalışıyor. Yüzlerce kutunun tamamını taramak kare süresini
+   gözle görülür biçimde şişiriyordu. Kutular bir kez düzgün
+   ızgaraya yazılır, sorgu yalnızca ilgili hücrelere bakar.
+   ============================================================ */
+const IZGARA_HUCRE = 6;
+
+class CarpismaIzgarasi {
+  constructor(kutular) {
+    this.kutular = kutular;
+    this.hucreler = new Map();
+    this._damga = new Int32Array(kutular.length);
+    this._tur = 0;
+    this._sonuc = [];
+    for (let i = 0; i < kutular.length; i++) {
+      const k = kutular[i];
+      const x0 = Math.floor(k.min.x / IZGARA_HUCRE), x1 = Math.floor(k.max.x / IZGARA_HUCRE);
+      const z0 = Math.floor(k.min.z / IZGARA_HUCRE), z1 = Math.floor(k.max.z / IZGARA_HUCRE);
+      for (let x = x0; x <= x1; x++) {
+        for (let z = z0; z <= z1; z++) {
+          const a = x * 73856093 ^ z * 19349663;
+          let d = this.hucreler.get(a);
+          if (!d) { d = []; this.hucreler.set(a, d); }
+          d.push(i);
+        }
+      }
+    }
+  }
+
+  _anahtar(x, z) { return x * 73856093 ^ z * 19349663; }
+
+  /** Yarıçap r içindeki kutular (tekrarsız). Dönen dizi bir sonraki
+      çağrıda yeniden kullanılır — saklamayın. */
+  yakindakiler(x, z, r) {
+    const tur = ++this._tur;
+    const cik = this._sonuc;
+    cik.length = 0;
+    const x0 = Math.floor((x - r) / IZGARA_HUCRE), x1 = Math.floor((x + r) / IZGARA_HUCRE);
+    const z0 = Math.floor((z - r) / IZGARA_HUCRE), z1 = Math.floor((z + r) / IZGARA_HUCRE);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const d = this.hucreler.get(this._anahtar(cx, cz));
+        if (!d) continue;
+        for (let i = 0; i < d.length; i++) {
+          const n = d[i];
+          if (this._damga[n] === tur) continue;
+          this._damga[n] = tur;
+          cik.push(this.kutular[n]);
+        }
+      }
+    }
+    return cik;
+  }
+
+  /** (ax,az)-(bx,bz) doğru parçasının geçtiği hücrelerdeki kutular. */
+  dogruUzerindekiler(ax, az, bx, bz) {
+    const tur = ++this._tur;
+    const cik = this._sonuc;
+    cik.length = 0;
+    let cx = Math.floor(ax / IZGARA_HUCRE), cz = Math.floor(az / IZGARA_HUCRE);
+    const sx = Math.floor(bx / IZGARA_HUCRE), sz = Math.floor(bz / IZGARA_HUCRE);
+    const dx = bx - ax, dz = bz - az;
+    const adimX = dx > 0 ? 1 : -1, adimZ = dz > 0 ? 1 : -1;
+    const tDeltaX = dx !== 0 ? Math.abs(IZGARA_HUCRE / dx) : Infinity;
+    const tDeltaZ = dz !== 0 ? Math.abs(IZGARA_HUCRE / dz) : Infinity;
+    let tMaxX = dx !== 0
+      ? Math.abs(((dx > 0 ? (cx + 1) * IZGARA_HUCRE : cx * IZGARA_HUCRE) - ax) / dx)
+      : Infinity;
+    let tMaxZ = dz !== 0
+      ? Math.abs(((dz > 0 ? (cz + 1) * IZGARA_HUCRE : cz * IZGARA_HUCRE) - az) / dz)
+      : Infinity;
+
+    const ekle = () => {
+      // komşu hücreleri de al: kutular hücre sınırında olabilir
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const d = this.hucreler.get(this._anahtar(cx + ox, cz + oz));
+          if (!d) continue;
+          for (let i = 0; i < d.length; i++) {
+            const n = d[i];
+            if (this._damga[n] === tur) continue;
+            this._damga[n] = tur;
+            cik.push(this.kutular[n]);
+          }
+        }
+      }
+    };
+
+    let guvenlik = 0;
+    for (;;) {
+      ekle();
+      if (cx === sx && cz === sz) break;
+      if (tMaxX > 1 && tMaxZ > 1) break;
+      if (++guvenlik > 512) break;
+      if (tMaxX < tMaxZ) { cx += adimX; tMaxX += tDeltaX; }
+      else { cz += adimZ; tMaxZ += tDeltaZ; }
+    }
+    return cik;
+  }
+}
+
+/* Düşman doğma hattı */
+export const DOGMA_Z_MIN = -165;
+export const DOGMA_Z_MAX = -105;
+
+export class Dunya {
+  constructor(motor, { tohum = 20261205 } = {}) {
+    this.motor = motor;
+    this.kok = new THREE.Group();
+    this.kok.name = 'dunya';
+
+    this.arazi = new Arazi(tohum);
+    this.gokyuzu = new Gokyuzu(motor);
+    this.zaman = new ZamanSistemi(motor, this.gokyuzu);
+    this.sinir = new SinirHatti(this.arazi);
+    this.dekor = new Dekor(this.arazi, tohum + 17);
+    this.yapilar = new Yapilar(this.arazi, tohum + 41);
+    this.depo = new SilahDeposu(this.arazi);
+    this.pist = new HelikopterPisti(this);
+    this.dukkan = new IkmalDukkani(this);
+    this.karakollar = new Karakollar(this);
+    this.cephaneNoktalari = new CephaneNoktalari(this);
+
+    this.kok.add(this.arazi.nesne);
+    this.kok.add(this.gokyuzu.nesne);
+    this.kok.add(this.sinir.nesne);
+    this.kok.add(this.dekor.nesne);
+    this.kok.add(this.yapilar.nesne);
+    this.kok.add(this.depo.nesne);
+    this.kok.add(this.pist.nesne);
+    this.kok.add(this.dukkan.nesne);
+    this.kok.add(this.karakollar.nesne);
+    this.kok.add(this.cephaneNoktalari.nesne);
+
+    this._bolgeGostergesi();
+
+    this.carpisanlar = [
+      ...this.sinir.carpisanlar,
+      ...this.dekor.carpisanlar,
+      ...this.yapilar.carpisanlar,
+      ...this.depo.carpisanlar,
+      ...this.pist.carpisanlar,
+      ...this.dukkan.carpisanlar,
+      ...this.karakollar.carpisanlar,
+      ...this.cephaneNoktalari.carpisanlar
+    ];
+    this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler, ...this.karakollar.siperler];
+
+    // Işın atışı için hedef listesi (arazi + büyük nesneler)
+    this.carpisanlariYenile();
+
+    /* Mermi hedefleri: camlar gibi `mermiGecirir` işaretli
+       malzemeler listeye GİRMEZ; pencere bir açıklıktır ve her
+       yönden mermiyi geçirir (eskiden tek yüzlü düzlem olduğu için
+       yalnızca bir taraftan durduruyordu). */
+    const mermiGecer = (n) => {
+      const m = n.material;
+      if (!m) return false;
+      if (Array.isArray(m)) return m.every((x) => x?.userData?.mermiGecirir);
+      return !!m.userData?.mermiGecirir;
+    };
+    this.isinHedefleri = [this.arazi.nesne];
+    const topla = (kok) => kok.traverse((n) => {
+      if (n.isMesh && !mermiGecer(n)) this.isinHedefleri.push(n);
+    });
+    topla(this.dekor.nesne);
+    topla(this.yapilar.nesne);
+    topla(this.depo.nesne);
+    topla(this.sinir.nesne);
+
+    motor.sahne.add(this.kok);
+  }
+
+  /* ---------------- koruma bölgesi görseli ---------------- */
+  _bolgeGostergesi() {
+    const g = BOLGE;
+    // Dolgu yerine ince sınır çizgisi kullan; arazi dokusu görünür kalsın.
+    const noktalar = [];
+    const adim = 3;
+    for (let x = g.xMin; x <= g.xMax; x += adim) noktalar.push(new THREE.Vector3(x, this.arazi.yukseklik(x, g.zMin) + 0.1, g.zMin));
+    for (let z = g.zMin; z <= g.zMax; z += adim) noktalar.push(new THREE.Vector3(g.xMax, this.arazi.yukseklik(g.xMax, z) + 0.1, z));
+    for (let x = g.xMax; x >= g.xMin; x -= adim) noktalar.push(new THREE.Vector3(x, this.arazi.yukseklik(x, g.zMax) + 0.1, g.zMax));
+    for (let z = g.zMax; z >= g.zMin; z -= adim) noktalar.push(new THREE.Vector3(g.xMin, this.arazi.yukseklik(g.xMin, z) + 0.1, z));
+    noktalar.push(noktalar[0].clone());
+
+    const cGeo = new THREE.BufferGeometry().setFromPoints(noktalar);
+    this.bolgeCizgiMalzeme = new THREE.LineBasicMaterial({
+      color: 0xa69a7c, transparent: true, opacity: 0.22
+    });
+    const cizgi = new THREE.Line(cGeo, this.bolgeCizgiMalzeme);
+    this.kok.add(cizgi);
+    this.bolgeCizgi = cizgi;
+
+    // sızma çizgisi (kırmızı uyarı hattı)
+    const sNoktalar = [];
+    for (let x = -HAT_UZUNLUK / 2; x <= HAT_UZUNLUK / 2; x += 3) {
+      sNoktalar.push(new THREE.Vector3(x, this.arazi.yukseklik(x, SIZMA_Z) + 0.12, SIZMA_Z));
+    }
+    const sGeo = new THREE.BufferGeometry().setFromPoints(sNoktalar);
+    this.sizmaMalzeme = new THREE.LineDashedMaterial({
+      color: 0xd84a32, dashSize: 2.4, gapSize: 1.6, transparent: true, opacity: 0.55
+    });
+    const sCizgi = new THREE.Line(sGeo, this.sizmaMalzeme);
+    sCizgi.computeLineDistances();
+    this.kok.add(sCizgi);
+    this.sizmaCizgi = sCizgi;
+  }
+
+  /* ---------------- sorgular ---------------- */
+
+  /** Zemin yüksekliği (sığınak çukurları arazi içinde tanımlı). */
+  yukseklik(x, z) { return this.arazi.yukseklik(x, z); }
+
+  /**
+   * Oyuncunun/ajanın bastığı zemin. Sığınak içindeyse sığınak tabanı,
+   * değilse arazi yüksekliği döner.
+   */
+  zemin(x, y, z) {
+    const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
+    if (h && y < h.tavan - 0.05) return h.taban;
+    const yapininZemini = this.yapilar.zemin(x, y, z)
+      ?? this.karakollar.zemin(x, y, z);
+    if (yapininZemini !== null) return yapininZemini;
+    if (this.pist) {
+      const dx = x - this.pist.konum.x, dz = z - this.pist.konum.z;
+      if (dx * dx + dz * dz <= this.pist.yaricap ** 2) return this.pist.taban + 0.42;
+    }
+    return this.arazi.yukseklik(x, z);
+  }
+
+  /** Nokta bir sığınağın iç hacminde mi? */
+  siginaktaMi(x, y, z) {
+    const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
+    return !!(h && y < h.tavan - 0.05 && y > h.taban - 1.5);
+  }
+
+  akustikKapaliMi(x, y, z) {
+    if (this.siginaktaMi(x, y, z)) return true;
+    const binaZemini = this.yapilar.zemin(x, y, z);
+    if (binaZemini !== null && binaZemini !== undefined) return true;
+    const karakolZemini = this.karakollar.zemin(x, y, z);
+    return karakolZemini !== null && karakolZemini !== undefined;
+  }
+
+  /** Yakındaki etkileşim noktası (yatak, sığınak vb.). */
+  etkilesimBul(konum) {
+    return this.cephaneNoktalari.etkilesimBul(konum)
+      ?? this.yapilar.etkilesimBul(konum)
+      ?? this.karakollar.etkilesimBul(konum);
+  }
+
+  bolgedeMi(konum) {
+    return konum.x > BOLGE.xMin && konum.x < BOLGE.xMax
+        && konum.z > BOLGE.zMin && konum.z < BOLGE.zMax;
+  }
+
+  /** Düşman doğma noktası üretir (geçide doğru ağırlıklı). */
+  dogmaNoktasi(hedef = new THREE.Vector3()) {
+    // geçide yakın doğma daha olası
+    const r = Math.random();
+    let x;
+    if (r < 0.45) x = (Math.random() - 0.5) * GECIT_GENISLIK * 2.2;
+    else x = (Math.random() - 0.5) * HAT_UZUNLUK * 0.92;
+    const z = DOGMA_Z_MIN + Math.random() * (DOGMA_Z_MAX - DOGMA_Z_MIN);
+    return hedef.set(x, this.yukseklik(x, z), z);
+  }
+
+  /** Düşmanın geçmeye çalışacağı sınır geçiş noktası.
+      Duvar artık gerçek bir engel: yalnızca açıklıklardan geçilir.
+      Düşman kendine en yakın açıklığa yönelir, ana geçit biraz
+      daha cazip sayılır. */
+  gecisNoktasi(baslangicX, hedef = new THREE.Vector3()) {
+    let secilen = SINIR_ACIKLIKLARI[0];
+    let enYakin = Infinity;
+    for (const a of SINIR_ACIKLIKLARI) {
+      // geçit (meskûn kapı) biraz daha tercih edilir
+      const agirlik = a.tur === 'gecit' ? 0.78 : 1;
+      const d = Math.abs(baslangicX - a.x) * agirlik;
+      if (d < enYakin) { enYakin = d; secilen = a; }
+    }
+    // açıklığın içinde rastgele bir nokta (kenarlardan pay bırak)
+    const yari = Math.max(1.2, secilen.genislik / 2 - 2.2);
+    const x = kistir(
+      secilen.x + (Math.random() - 0.5) * 2 * yari,
+      -HAT_UZUNLUK / 2 + 2, HAT_UZUNLUK / 2 - 2
+    );
+    return hedef.set(x, this.yukseklik(x, SINIR_Z), SINIR_Z);
+  }
+
+  /** En yakın siper noktası (düşman AI). */
+  yakinSiper(konum, enAzMesafe = 6, enFazlaMesafe = 40) {
+    let enIyi = null, enIyiMesafe = Infinity;
+    for (const s of this.siperler) {
+      const m = konum.distanceTo(s.konum);
+      if (m < enAzMesafe || m > enFazlaMesafe) continue;
+      if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = s; }
+    }
+    return enIyi;
+  }
+
+  /**
+   * Yatay çarpışma çözümü (silindir -> AABB).
+   * Konumu yerinde düzeltir, düzeltme yapıldıysa true döner.
+   */
+  /**
+   * Çarpışma kutuları değiştiyse türetilmiş yapıları yeniden kurar:
+   * görüş hattı kutuları ve geniş aşama ızgaraları. Dünya kurulurken
+   * bir kez, sonradan kutu eklenirse (komutan gibi) yeniden çağrılır.
+   */
+  carpisanlariYenile() {
+    // görüş hattını gerçekten kesen (yeterince yüksek ve geniş) kutular
+    this._gorusKutulari = this.carpisanlar.filter(
+      (k) => (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
+    );
+    /* çarpışma ve görüş hattı ayrı tamponlar kullanır, böylece
+       bir sorgu diğerinin sonucunu bozmaz */
+    this._izgara = new CarpismaIzgarasi(this.carpisanlar);
+    this._gorusIzgarasi = new CarpismaIzgarasi(this._gorusKutulari);
+  }
+
+  /**
+   * İki nokta arasında kaba görüş hattı testi.
+   * Çarpışma kutularını ve arazi yüksekliğini örnekler.
+   * @returns {boolean} görüş açıksa true
+   */
+  gorusAcikMi(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    const uzunluk = Math.hypot(dx, dy, dz);
+    if (uzunluk < 0.001) return true;
+
+    // 1) çarpışma kutuları (AABB slab testi)
+    const ox = a.x, oy = a.y, oz = a.z;
+    const ix = dx / uzunluk, iy = dy / uzunluk, iz = dz / uzunluk;
+    const adaylar = this._gorusIzgarasi
+      ? this._gorusIzgarasi.dogruUzerindekiler(a.x, a.z, b.x, b.z)
+      : (this._gorusKutulari ?? this.carpisanlar);
+    for (const k of adaylar) {
+      let t0 = 0, t1 = uzunluk;
+      // x
+      if (Math.abs(ix) < 1e-6) { if (ox < k.min.x || ox > k.max.x) continue; }
+      else {
+        let ta = (k.min.x - ox) / ix, tb = (k.max.x - ox) / ix;
+        if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1) continue;
+      }
+      // y
+      if (Math.abs(iy) < 1e-6) { if (oy < k.min.y || oy > k.max.y) continue; }
+      else {
+        let ta = (k.min.y - oy) / iy, tb = (k.max.y - oy) / iy;
+        if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1) continue;
+      }
+      // z
+      if (Math.abs(iz) < 1e-6) { if (oz < k.min.z || oz > k.max.z) continue; }
+      else {
+        let ta = (k.min.z - oz) / iz, tb = (k.max.z - oz) / iz;
+        if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1) continue;
+      }
+      return false;
+    }
+
+    // 2) arazi tepeleri
+    const adim = Math.max(3, Math.min(10, Math.ceil(uzunluk / 6)));
+    for (let i = 1; i < adim; i++) {
+      const t = i / adim;
+      const x = a.x + dx * t, y = a.y + dy * t, z = a.z + dz * t;
+      if (this.arazi.yukseklik(x, z) > y + 0.25) return false;
+    }
+    return true;
+  }
+
+  /**
+   * @param {number} basamak  Bu yükseklikteki engellerin üstüne
+   *                          itilmek yerine ÇIKILIR (küçük engel aşma).
+   */
+  /**
+   * Verilen yarıçap içindeki en yüksek engelin tepe kotu.
+   * Hava araçları bina/kule içinden geçmesin diye kullanılır.
+   * @returns {number} dünya Y'si (engel yoksa -Infinity)
+   */
+  enYuksekEngel(x, z, yaricap = 8) {
+    let enUst = -Infinity;
+    const adaylar = this._izgara
+      ? this._izgara.yakindakiler(x, z, yaricap)
+      : this.carpisanlar;
+    for (const k of adaylar) {
+      if (x + yaricap <= k.min.x || x - yaricap >= k.max.x
+          || z + yaricap <= k.min.z || z - yaricap >= k.max.z) continue;
+      if (k.max.y > enUst) enUst = k.max.y;
+    }
+    return enUst;
+  }
+
+  /**
+   * Bir hava aracının o noktada uçabileceği en düşük güvenli kot:
+   * arazi + istenen yerden yükseklik, ama altındaki en yüksek
+   * engelin üstünden de en az `klerans` metre yukarıda.
+   */
+  guvenliUcusKotu(x, z, yerdenYukseklik = 24, klerans = 10, yaricap = 9) {
+    const zemin = this.yukseklik(x, z) + yerdenYukseklik;
+    const engel = this.enYuksekEngel(x, z, yaricap);
+    if (!Number.isFinite(engel)) return zemin;
+    return Math.max(zemin, engel + klerans);
+  }
+
+  carpismaCoz(konum, yaricap = 0.42, yukseklik = 1.75, basamak = 0) {
+    let degisti = false;
+    let cikilacak = -Infinity;   // 0 olursa deniz seviyesinin altında ışınlar
+    const altY = konum.y;
+    const ustY = konum.y + yukseklik;
+    const adaylar = this._izgara
+      ? this._izgara.yakindakiler(konum.x, konum.z, yaricap + 0.05)
+      : this.carpisanlar;
+    for (const k of adaylar) {
+      if (ustY <= k.min.y || altY >= k.max.y - 0.001) continue;
+      if (konum.x + yaricap <= k.min.x || konum.x - yaricap >= k.max.x
+          || konum.z + yaricap <= k.min.z || konum.z - yaricap >= k.max.z) continue;
+
+      /* ---- döndürülmüş kutu (OBB) ----
+         Y ekseninde dönmüş duvarlar daha önce dünya hizalı kutuya
+         (AABB) çevriliyordu. 20 derece dönmüş bir binada 0,4 m'lik
+         duvar 3,5 m'lik bir engele dönüşüyor, oda ve kapı boşlukları
+         görünmez duvarla doluyordu. Artık kutunun kendi ekseninde
+         çözülüyor. */
+      if (k.aciY !== undefined) {
+        const c = Math.cos(k.aciY), s = Math.sin(k.aciY);
+        const px = konum.x - k.mx, pz = konum.z - k.mz;
+        const lx = c * px - s * pz;
+        const lz = s * px + c * pz;
+        const qx = kistir(lx, -k.yx, k.yx);
+        const qz = kistir(lz, -k.yz, k.yz);
+        const ex = lx - qx, ez = lz - qz;
+        const e2 = ex * ex + ez * ez;
+        if (e2 > yaricap * yaricap) continue;
+
+        if (basamak > 0) {
+          const fark = k.max.y - konum.y;
+          if (fark > 0.02 && fark <= basamak) {
+            if (k.max.y > cikilacak) cikilacak = k.max.y;
+            continue;
+          }
+        }
+
+        let ilx, ilz;                           // yerel düzeltme
+        if (e2 > 1e-7) {
+          const e = Math.sqrt(e2);
+          const itme = (yaricap - e) / e;
+          ilx = ex * itme; ilz = ez * itme;
+        } else {
+          // kutunun içinde: en kısa yerel kenara it
+          const sagF = k.yx - lx, solF = lx + k.yx;
+          const onF = k.yz - lz, arkaF = lz + k.yz;
+          const en = Math.min(sagF, solF, onF, arkaF);
+          ilx = 0; ilz = 0;
+          if (en === sagF) ilx = sagF + yaricap;
+          else if (en === solF) ilx = -(solF + yaricap);
+          else if (en === onF) ilz = onF + yaricap;
+          else ilz = -(arkaF + yaricap);
+        }
+        // yerel düzeltmeyi dünyaya çevir (ters dönüş)
+        konum.x += c * ilx + s * ilz;
+        konum.z += -s * ilx + c * ilz;
+        degisti = true;
+        continue;
+      }
+
+      // en yakın nokta
+      const nx = kistir(konum.x, k.min.x, k.max.x);
+      const nz = kistir(konum.z, k.min.z, k.max.z);
+      const dx = konum.x - nx, dz = konum.z - nz;
+      const m2 = dx * dx + dz * dz;
+      if (k.yaricap !== undefined) {
+        const cx = konum.x - k.x, cz = konum.z - k.z;
+        const uzaklik = Math.hypot(cx, cz);
+        if (uzaklik > k.yaricap + yaricap) continue;
+        if (basamak > 0) {
+          const fark = k.max.y - konum.y;
+          if (fark > 0.02 && fark <= basamak) {
+            if (k.max.y > cikilacak) cikilacak = k.max.y;
+            continue;
+          }
+        }
+        if (uzaklik > 1e-5) {
+          const itme = (k.yaricap + yaricap - uzaklik) / uzaklik;
+          konum.x += cx * itme;
+          konum.z += cz * itme;
+        } else {
+          konum.x += k.yaricap + yaricap;
+        }
+        degisti = true;
+        continue;
+      }
+      if (m2 > yaricap * yaricap) continue;
+
+      // küçük engel: it değil, üstüne çık
+      if (basamak > 0) {
+        const fark = k.max.y - konum.y;
+        if (fark > 0.02 && fark <= basamak) {
+          if (k.max.y > cikilacak) cikilacak = k.max.y;
+          continue;
+        }
+      }
+
+      if (m2 > 1e-7) {
+        const m = Math.sqrt(m2);
+        const itme = (yaricap - m) / m;
+        konum.x += dx * itme;
+        konum.z += dz * itme;
+      } else {
+        // kutunun içinde: en kısa kenara doğru it
+        const sol = Math.abs(konum.x - k.min.x), sag = Math.abs(k.max.x - konum.x);
+        const on = Math.abs(konum.z - k.min.z), arka = Math.abs(k.max.z - konum.z);
+        const en = Math.min(sol, sag, on, arka);
+        if (en === sol) konum.x = k.min.x - yaricap;
+        else if (en === sag) konum.x = k.max.x + yaricap;
+        else if (en === on) konum.z = k.min.z - yaricap;
+        else konum.z = k.max.z + yaricap;
+      }
+      degisti = true;
+    }
+
+    if (cikilacak > -Infinity && cikilacak > konum.y) { konum.y = cikilacak; degisti = true; }
+
+    // dünya sınırı
+    const r = this.arazi.sinirYaricap;
+    if (konum.x < -r) { konum.x = -r; degisti = true; }
+    if (konum.x > r) { konum.x = r; degisti = true; }
+    if (konum.z < -r) { konum.z = -r; degisti = true; }
+    if (konum.z > r) { konum.z = r; degisti = true; }
+
+    return degisti;
+  }
+
+  /**
+   * Oyuncu artık sınırın dışına çıkabilir (firar kuralı işler).
+   * Yalnızca dünyanın fiziksel kenarı engeldir.
+   */
+  oyuncuSiniriUygula(konum) {
+    const r = this.arazi.sinirYaricap - 2;
+    let degisti = false;
+    if (konum.x < -r) { konum.x = -r; degisti = true; }
+    if (konum.x > r) { konum.x = r; degisti = true; }
+    if (konum.z < -r) { konum.z = -r; degisti = true; }
+    if (konum.z > r) { konum.z = r; degisti = true; }
+    return degisti;
+  }
+
+  /** Görev bölgesinin dışında mı (firar sayacı için)? */
+  gorevBolgesiDisinda(konum) {
+    const pay = 14;    // bölge çevresinde hoşgörü şeridi
+    return konum.x < BOLGE.xMin - pay || konum.x > BOLGE.xMax + pay
+        || konum.z < BOLGE.zMin - pay || konum.z > BOLGE.zMax + pay;
+  }
+
+  /** Harita kenarına ulaştı mı (anında firar)? */
+  haritaKenarinda(konum) {
+    const r = this.arazi.sinirYaricap - 6;
+    return Math.abs(konum.x) > r || Math.abs(konum.z) > r;
+  }
+
+  guncelle(dt, zaman, kameraKonumu) {
+    this.cephaneNoktalari?.guncelle(dt);
+    this.zaman.guncelle(dt, zaman, kameraKonumu);
+    this._projektorleriYonet();
+    if (kameraKonumu) this.yapilar.yakinIsiklariYonet(kameraKonumu, 4);
+    this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
+    this.dukkan.guncelle(dt, zaman, this.zaman.karanlikMi);
+    this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik);
+    this.sinir.guncelle(dt, zaman);
+    this.depo.guncelle(dt, zaman);
+    if (this.sizmaMalzeme) {
+      this.sizmaMalzeme.opacity = 0.35 + Math.sin(zaman * 1.8) * 0.2;
+    }
+  }
+
+  /** Karanlıkta ya da alarmda projektörler yansın. */
+  _projektorleriYonet() {
+    const gerekli = this.zaman.karanlikMi || this.alarmAcik === true;
+    if (this._projektorDurum === gerekli) return;
+    this._projektorDurum = gerekli;
+    this.sinir.projektorAyarla(gerekli, this.zaman.karanlikMi ? 3.0 : 2.2);
+    this.yapilar.isiklariAyarla(this.zaman.karanlikMi, 6.5);
+  }
+
+  /** Dalga başlangıcında alarm: projektörler yanar. */
+  alarmAyarla(acik) {
+    this.alarmAcik = acik;
+    this._projektorleriYonet();
+  }
+
+  gorunurlukAyarla(gorunur) {
+    this.bolgeCizgi.visible = gorunur;
+    this.sizmaCizgi.visible = gorunur;
+  }
+
+  yikim() {
+    this.motor.sahne.remove(this.kok);
+    this.arazi.yikim();
+    this.zaman.yikim();
+    this.gokyuzu.yikim();
+    this.sinir.yikim();
+    this.dekor.yikim();
+    this.yapilar.yikim();
+    this.depo.yikim();
+    this.bolgeCizgi.geometry.dispose();
+    this.bolgeCizgiMalzeme.dispose();
+    this.sizmaCizgi.geometry.dispose();
+    this.sizmaMalzeme.dispose();
+  }
+}
+
+export { SINIR_Z, HAT_UZUNLUK, GECIT_GENISLIK };

@@ -1,0 +1,200 @@
+# BORGENEKON — Sınır Harekât Simülasyonu
+
+Tarayıcıda çalışan, tamamen Türkçe, çok dosyalı 3B birinci şahıs nişancı oyunu.
+Three.js r180 (MIT) üzerine kurulu; tüm modeller, dokular ve sesler oyun
+çalışırken prosedürel olarak üretilir.
+
+---
+
+## Nasıl başlatılır?
+
+**`BORGENEKON.bat` dosyasına çift tıkla.** Hepsi bu.
+
+Başlatıcı bilgisayarında Python ya da Node.js arar, küçük bir yerel sunucu
+açar ve oyunu tarayıcında başlatır.
+
+> `index.html` dosyasına doğrudan çift tıklamak **çalışmaz**. Tarayıcılar
+> güvenlik gereği `file://` adresinden JavaScript modülü yüklemez. Yerel
+> sunucu şart; `.bat` bunu senin için hallediyor.
+
+İkisi de yoksa:
+- Python kur → https://www.python.org/downloads (kurulumda **Add to PATH** işaretli olsun)
+- veya Node.js kur → https://nodejs.org
+- veya VS Code + **Live Server** eklentisiyle `index.html`'i aç
+
+Oyun **internet gerektirmez**; Three.js `vendor/three/` klasöründe
+değiştirilmeden, orijinal hâliyle duruyor.
+
+---
+
+## Kontroller
+
+| Tuş | İşlev |
+|---|---|
+| `W A S D` | Hareket |
+| `Shift` | Koş |
+| `Ctrl` | Eğil |
+| `Boşluk` | Zıpla |
+| `Sol tık` | Ateş |
+| `Sağ tık` | Nişan al (ADS) |
+| `R` | Şarjör değiştir |
+| `B` | Atış modu (otomatik / üçlü / tek) |
+| `V` | Hızlı bıçak |
+| `Y` | Silahı incele (mermi ve takviyeleri gösterir) |
+| `Alt` | Nefesini tut (nişanda kamera sabitlenir) |
+| `1` | El (yumruk) |
+| `2` | Birincil silah — M416 |
+| `3` | İkincil silah — Glock 19 |
+| `4` | Bıçak |
+| `Tekerlek` | Silahlar arası geçiş (aynı sırayla) |
+| `E` | Market / etkileşim (silah deposunun yanında) |
+| `H` | Harekât haritası (büyük harita) |
+| `G` | Bas: otomatik hava desteği · Basılı tut: haritada en fazla 3 hedef işaretle |
+| `6` | Birlik telsizi: askerleri listele ve yanına çağır |
+| `ESC` | Duraklatma menüsü |
+| `F11` | Tam ekran |
+
+Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
+
+---
+
+## Oyun modları
+
+### Cephe Modu
+Komutan brifingiyle başlar. Sınır hattını tutarsın; sınırı geçip ülkeye
+sızmaya çalışan unsurları etkisiz hâle getirirsin. Her hedef için para
+kazanırsın, silah deposunun yanındaki ikmal masasından cephane, zırh,
+sıhhiye ve silah takviyesi alırsın.
+
+- Dalga ilerledikçe düşman **sayısı, türü, hızı ve isabeti** artar
+- 5. dalgadan sonra **hava desteği** hakkı kazanılır (`G`)
+- Zorluk seviyesine göre belirli sayıda sızmaya izin var; aşılırsa harekât düşer
+
+Düşman türleri: Sızıcı · Keşif Eri · Ağır Silahçı · Bombacı · Keskin Nişancı ·
+Hücre Sorumlusu. Hepsi benzer ama birbirinden ayrışan model, renk, başlık ve
+davranışa sahip.
+
+### Hikâye Modu
+Harekât günlüğü. Bölüm 1 (**İlk Nöbet**) oynanabilir: brifing sineması ve
+üç dalgalık hedef. Bölüm 2–4 yapı olarak hazır, içerikleri eklenecek.
+
+### Atış Poligonu
+Düşman doğmadan serbest atış; silah tanıma ve nişan alma pratiği.
+
+---
+
+## Proje yapısı
+
+```
+Borgenekon/
+├── index.html              Sayfa iskeleti ve tüm arayüz katmanları
+├── BORGENEKON.bat          Windows başlatıcı
+├── sunucu.js               Bağımsız yerel sunucu (Node.js)
+├── vendor/three/           Three.js r180 (MIT) — değiştirilmemiş
+│   └── addons/utils/       BufferGeometryUtils (geometri birleştirme)
+├── styles/
+│   ├── base.css            Renk sistemi, tipografi, düğmeler, yükleme ekranı
+│   ├── menu.css            Ana menü, ayarlar, market, harita, duraklatma
+│   ├── hud.css             Oyun içi arayüz
+│   └── dialogue.css        Sinematik diyalog ve bölüm kartları
+└── src/
+    ├── main.js             Giriş noktası, mod yönetimi, ana döngü
+    ├── core/
+    │   ├── Engine.js       Renderer, kameralar, ışık, son işlem, klavye kilidi
+    │   ├── Birlestir.js    Hareketsiz geometrileri birleştirip çizim çağrısını düşürür
+    │   ├── Settings.js     Şema tabanlı ayar sistemi + hazır kalite profilleri
+    │   ├── Input.js        Klavye/fare, fare kilidi, tuş atama
+    │   ├── Audio.js        Web Audio ile sentezlenen tüm sesler
+    │   ├── Assets.js       Prosedürel doku ve sprite üretimi
+    │   ├── GameState.js    Durum makinesi, asker künyesi, kalıcı ilerleme
+    │   └── Utils.js        Gürültü, havuz, olay yayıcı, DOM yardımcıları
+    ├── world/
+    │   ├── Terrain.js      Yükseklik alanı arazi
+    │   ├── Sky.js          Gölgelendirici tabanlı gökyüzü ve güneş
+    │   ├── BorderLine.js   Tel örgü, direkler, kuleler, tabelalar, projektörler
+    │   ├── Props.js        Kayalar, çalılar, ağaçlar, yıkık yapılar, mevziler
+    │   ├── Depot.js        Silah deposu ve market noktası
+    │   └── World.js        Birleştirme, çarpışma, koruma bölgesi
+    ├── weapons/
+    │   ├── WeaponRegistry.js  Tüm denge değerleri, takviyeler, market eşyaları
+    │   ├── ViewModel.js       Elle modellenmiş M416, Glock 19, bıçak, eller
+    │   ├── Weapon.js          Ateş, şarjör, nişan, geri tepme, animasyon
+    │   ├── Ballistics.js      Işın atışı, mermi izi, isabet, kan, namlu alevi
+    │   ├── Casings.js         Fırlayan ve yerde kalan boş kovanlar
+    │   ├── Loadout.js         4 yuvalı envanter ve geçişler
+    │   └── Icons.js           HUD ve market siluetleri (SVG)
+    ├── entities/
+    │   ├── Player.js       Hareket, kamera, can/zırh, etkileşim
+    │   ├── Enemy.js        Model, isabet bölgeleri, can barı, yapay zekâ
+    │   ├── Spawner.js      Dalga planı ve zorluk eğrisi
+    │   └── AirSupport.js   Helikopter ve topçu desteği
+    ├── ui/
+    │   ├── HUD.js          Can, silah kutusu, envanter, bildirim, hasar sayıları
+    │   ├── Minimap.js      Küçük harita + kaydırılıp işaretlenebilen büyük harita
+    │   ├── Market.js       Cephane, silah, takviye, teçhizat sekmeleri
+    │   ├── Dialogue.js     Komutan portresi, konuşma balonu, cevap seçenekleri
+    │   ├── SettingsMenu.js Şemadan üretilen ayar arayüzü
+    │   └── Menus.js        Yükleme, ana menü, duraklatma, görev sonu
+    └── modes/
+        ├── Frontline.js    Cephe modu oynanış döngüsü
+        └── Story.js        Hikâye modu ve bölüm yapısı
+```
+
+---
+
+## Ayarlar
+
+Dört bölüm, 50'den fazla ayar; hepsi kaydedilir.
+
+- **Grafik** — çözünürlük ölçeği, kare sınırı, FOV, gölge kalitesi/mesafesi,
+  doku kalitesi, anizotropik filtreleme, kenar yumuşatma (FXAA/MSAA),
+  görüş mesafesi, bitki ve parçacık yoğunluğu, film taneciği, ekran sarsıntısı,
+  kan efektleri, yerde kalan kovan sayısı, mermi izi, isabet izleri, sis,
+  parlaklık, kontrast, hazır kalite profilleri (Düşük/Orta/Yüksek/Ultra/Özel)
+- **Ses** — ana/efekt/müzik/arayüz/diyalog seviyeleri, dinamik aralık,
+  konumsal ses (HRTF), silah yankısı
+- **Oynanış** — fare hassasiyeti, dürbün çarpanı, dikey ters, basılı tut
+  tercihleri, otomatik şarjör, isabet göstergesi, hasar sayıları, düşman can
+  barı, yön göstergesi, zorluk (Er/Onbaşı/Uzman Çavuş/Komando), can yenilenmesi,
+  nişangâh türü ve rengi, arayüz ölçeği, küçük harita, FPS göstergesi,
+  diyalog hızı
+- **Kontroller** — tüm tuşlar yeniden atanabilir, çakışma otomatik çözülür
+
+Her ayarın yanında ne işe yaradığını ve performans maliyetini anlatan bir
+açıklama paneli var.
+
+---
+
+## Sonraki adımlar için hazır altyapı
+
+- `modes/Story.js` içindeki `BOLUMLER` dizisine yeni bölüm eklemek yeterli
+- `weapons/WeaponRegistry.js`'e yeni silah/takviye eklenince market ve
+  envanter kendiliğinden güncellenir
+- `entities/Enemy.js` içindeki `DUSMAN_TURLERI`'ne yeni tür eklemek yeterli
+- Oyuncu durumu `core/GameState.js`'te tek yerde toplandığı için çok oyunculu
+  katman buraya bağlanacak biçimde ayrılmış durumda
+- Ana menüdeki **ÇOK OYUNCULU** girişi yer tutucu olarak duruyor
+
+---
+
+## Notlar
+
+- **ESC ve tam ekran:** Tarayıcılar tam ekranda ESC'ye basıldığında tam ekranı
+  kendiliğinden kapatır. Oyun, Keyboard Lock API ile ESC'yi kendi üzerine alır;
+  böylece ESC duraklatma menüsünü açar, tam ekran bozulmaz. Desteklemeyen
+  tarayıcılarda oyuna dönerken tam ekran otomatik geri alınır.
+- **Sancak:** Oyundaki bayrak gerçek bir devlet bayrağı değildir; Borgenekon
+  için tasarlanmış özgün bir sancaktır.
+- **Performans:** Yapılar, ağaçlar, tel örgü ve depo gibi hareketsiz nesneler
+  tek ağda birleştirilir; aktif ışıklar kullanılmadıklarında sahneden düşer.
+  Takılma yaşarsan sırasıyla *Gölge kalitesi*, *Çözünürlük ölçeği* ve
+  *Bitki yoğunluğu* ayarlarını düşür.
+
+## Sürüm
+
+**s1.0.1** — Cephe modu, hikâye modu Bölüm 1, atış poligonu.
+Düzeltmeler: hareket yönleri, zemine oturan yapılar, kavrama animasyonu,
+içi görünen dürbünler, harekât haritası, çizim çağrısı optimizasyonu.
+
+Three.js, MIT lisansı altındadır; lisans metni `vendor/three/LICENSE`
+dosyasındadır.

@@ -1,0 +1,617 @@
+/* ============================================================
+   BORGENEKON — çizim motoru
+   Renderer, sahne, kameralar, ışıklar, son işlem (post-process)
+   ve ayarların uygulanması.
+   ============================================================ */
+
+import * as THREE from 'three';
+import { ayarlar, GOLGE_COZUNURLUK } from './Settings.js';
+import { varliklar } from './Assets.js';
+import { kistir, hataGoster } from './Utils.js';
+
+/* ---------- son işlem gölgelendiricisi ----------
+   FXAA + parlaklık/kontrast + film taneciği + vinyet
+   tek geçişte uygulanır.                              */
+const SON_ISLEM_VERTEX = /* glsl */`
+varying vec2 vUv;
+void main(){
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+const SON_ISLEM_FRAGMENT = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tKaynak;
+uniform vec2  uPiksel;      // 1/çözünürlük
+uniform float uZaman;
+uniform float uParlaklik;
+uniform float uKontrast;
+uniform float uTanecik;
+uniform float uVinyet;
+uniform float uFxaa;
+uniform float uKanDurumu;   // düşük canda kırmızı baskı
+
+vec3 fxaa(sampler2D tex, vec2 uv, vec2 piksel){
+  vec3 rgbNW = texture2D(tex, uv + vec2(-1.0,-1.0)*piksel).rgb;
+  vec3 rgbNE = texture2D(tex, uv + vec2( 1.0,-1.0)*piksel).rgb;
+  vec3 rgbSW = texture2D(tex, uv + vec2(-1.0, 1.0)*piksel).rgb;
+  vec3 rgbSE = texture2D(tex, uv + vec2( 1.0, 1.0)*piksel).rgb;
+  vec3 rgbM  = texture2D(tex, uv).rgb;
+  vec3 luma = vec3(0.299, 0.587, 0.114);
+  float lNW = dot(rgbNW, luma), lNE = dot(rgbNE, luma);
+  float lSW = dot(rgbSW, luma), lSE = dot(rgbSE, luma);
+  float lM  = dot(rgbM , luma);
+  float lMin = min(lM, min(min(lNW,lNE), min(lSW,lSE)));
+  float lMax = max(lM, max(max(lNW,lNE), max(lSW,lSE)));
+  vec2 dir = vec2(-((lNW+lNE)-(lSW+lSE)), ((lNW+lSW)-(lNE+lSE)));
+  float dirReduce = max((lNW+lNE+lSW+lSE)*0.25*0.05, 0.0078125);
+  float rcpDirMin = 1.0/(min(abs(dir.x),abs(dir.y))+dirReduce);
+  dir = clamp(dir*rcpDirMin, vec2(-8.0), vec2(8.0))*piksel;
+  vec3 rgbA = 0.5*(texture2D(tex, uv+dir*(1.0/3.0-0.5)).rgb +
+                   texture2D(tex, uv+dir*(2.0/3.0-0.5)).rgb);
+  vec3 rgbB = rgbA*0.5 + 0.25*(texture2D(tex, uv+dir*-0.5).rgb +
+                               texture2D(tex, uv+dir* 0.5).rgb);
+  float lB = dot(rgbB, luma);
+  return (lB < lMin || lB > lMax) ? rgbA : rgbB;
+}
+
+float rastgele(vec2 co){
+  return fract(sin(dot(co.xy, vec2(12.9898,78.233))) * 43758.5453);
+}
+
+/* Doğrusal ışık değerini ekranın sRGB aktarım eğrisine çevirir.
+   Sahne bir ara hedefe doğrusal yazıldığı için bu dönüşüm
+   burada, son adımda elle yapılmalıdır. */
+vec3 sRGBeCevir(vec3 d){
+  vec3 kesit = step(vec3(0.0031308), d);
+  vec3 dusuk = d * 12.92;
+  vec3 yuksek = 1.055 * pow(max(d, vec3(0.0)), vec3(1.0/2.4)) - 0.055;
+  return mix(dusuk, yuksek, kesit);
+}
+
+void main(){
+  vec3 renk = (uFxaa > 0.5)
+    ? fxaa(tKaynak, vUv, uPiksel)
+    : texture2D(tKaynak, vUv).rgb;
+
+  // parlaklık (doğrusal uzayda)
+  renk *= uParlaklik;
+
+  // doğrusal -> ekran (sRGB)
+  renk = sRGBeCevir(max(renk, vec3(0.0)));
+
+  // kontrast (ekran uzayında, orta griye göre)
+  renk = (renk - 0.5) * uKontrast + 0.5;
+
+  // düşük can: GÖZ KARARMASI — kenarlardan içeri kapanan karanlık,
+  // renk solması, hafif kırmızı baskı ve nabızla daralan görüş
+  if (uKanDurumu > 0.001){
+    float d = distance(vUv, vec2(0.5));
+    float gri = dot(renk, vec3(0.299,0.587,0.114));
+    renk = mix(renk, vec3(gri), uKanDurumu*0.62);
+    renk = mix(renk, vec3(0.34,0.025,0.015), uKanDurumu * smoothstep(0.22,0.78,d) * 0.5);
+    // nabız: can azaldıkça hızlanır ve derinleşir
+    float nabiz = 0.5 + 0.5*sin(uZaman * (5.0 + uKanDurumu*5.0));
+    float kapanma = mix(0.95, 0.20, uKanDurumu) - nabiz * uKanDurumu * 0.1;
+    float karart = 1.0 - smoothstep(kapanma*0.55, kapanma, d);
+    renk *= mix(1.0, karart, uKanDurumu);
+    renk *= mix(1.0, 0.55, uKanDurumu);
+  }
+
+  // film taneciği
+  if (uTanecik > 0.001){
+    float t = rastgele(vUv * (1.0 + fract(uZaman)*0.37)) - 0.5;
+    renk += t * uTanecik;
+  }
+
+  // vinyet
+  if (uVinyet > 0.001){
+    float d = distance(vUv, vec2(0.5)) * 1.414;
+    renk *= 1.0 - uVinyet * pow(d, 2.2);
+  }
+
+  gl_FragColor = vec4(clamp(renk, 0.0, 1.0), 1.0);
+}`;
+
+export class Motor {
+  constructor(tuval) {
+    this.tuval = tuval;
+    this.saat = new THREE.Clock();
+    this.calisiyor = false;
+    this.guncelleyiciler = new Set();
+    this.olcumler = { fps: 0, kareSuresi: 0, cizimCagri: 0, ucgen: 0 };
+    this._fpsBirikim = 0; this._fpsKare = 0;
+    this._kanDurumu = 0;
+    this.silahGoster = true;
+    this.dunyaGoster = true;
+    this._sonKare = 0;
+    this._hedefKareSuresi = 0;
+
+    this._renderOlustur();
+    this._sahneOlustur();
+    this._sonIslemOlustur();
+    this._olaylariBagla();
+    this.ayarlariUygula();
+  }
+
+  /* ------------------------------------------------------------ */
+  _renderOlustur() {
+    try {
+      this.render = new THREE.WebGLRenderer({
+        canvas: this.tuval,
+        antialias: false,          // MSAA render target üzerinden yapılır
+        powerPreference: 'high-performance',
+        stencil: false,
+        alpha: false
+      });
+    } catch (e) {
+      hataGoster('WebGL başlatılamadı', 'Tarayıcın WebGL 2 desteklemiyor ya da donanım hızlandırma kapalı olabilir.');
+      throw e;
+    }
+    this.render.setClearColor(0x0a0f13, 1);
+    // Bir karede birden fazla render() çağrısı var (dünya + silah
+    // katmanı). Kendiliğinden temizleme açık kalırsa ikinci çağrı
+    // dünyayı siler; temizlemeyi elle yönetiyoruz.
+    this.render.autoClear = false;
+    this.render.shadowMap.enabled = true;
+    this.render.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.render.toneMapping = THREE.ACESFilmicToneMapping;
+    this.render.toneMappingExposure = 1.05;
+    this.render.outputColorSpace = THREE.SRGBColorSpace;
+    this.render.info.autoReset = false;
+    varliklar.hazirla(this.render);
+
+    this.tuval.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.calisiyor = false;
+      hataGoster('Grafik bağlamı kayboldu', 'Sürücü sıfırlanmış olabilir. Sayfayı yenile.');
+    });
+  }
+
+  _sahneOlustur() {
+    // --- dünya sahnesi ---
+    this.sahne = new THREE.Scene();
+    this.sis = new THREE.FogExp2(0xa9b4bd, 0.0016);
+    this.sahne.fog = this.sis;
+
+    this.kamera = new THREE.PerspectiveCamera(85, 1, 0.06, 2000);
+    this.kamera.rotation.order = 'YXZ';
+
+    // --- silah (view model) sahnesi: dünyadan ayrı, üstte çizilir ---
+    this.silahSahnesi = new THREE.Scene();
+    this.silahKamerasi = new THREE.PerspectiveCamera(60, 1, 0.002, 12);
+
+    // --- ışıklar ---
+    this.gunes = new THREE.DirectionalLight(0xffe2b8, 3.0);
+    this.gunes.position.set(-120, 150, 90);
+    this.gunes.castShadow = true;
+    this.gunes.shadow.mapSize.set(2048, 2048);
+    this.gunes.shadow.bias = -0.0006;
+    this.gunes.shadow.normalBias = 0.035;
+    this.sahne.add(this.gunes);
+    this.sahne.add(this.gunes.target);
+
+    this.gokIsigi = new THREE.HemisphereLight(0x9fc0dd, 0x6b5a42, 1.25);
+    this.sahne.add(this.gokIsigi);
+
+    this.dolguIsigi = new THREE.DirectionalLight(0x8fb4d8, 0.4);
+    this.dolguIsigi.position.set(80, 60, -110);
+    this.sahne.add(this.dolguIsigi);
+
+    // Silah sahnesi ışıkları (dünyadan bağımsız, hep okunur dursun)
+    const sIsik = new THREE.DirectionalLight(0xffffff, 2.3);
+    sIsik.position.set(-0.6, 1.1, 1.4);
+    this.silahSahnesi.add(sIsik);
+    const sDolgu = new THREE.DirectionalLight(0xbcd4e8, 0.85);
+    sDolgu.position.set(1.1, -0.4, -0.8);
+    this.silahSahnesi.add(sDolgu);
+    this.silahSahnesi.add(new THREE.AmbientLight(0x8898a4, 1.15));
+  }
+
+  _sonIslemOlustur() {
+    this.hedef = new THREE.WebGLRenderTarget(2, 2, {
+      type: THREE.HalfFloatType,
+      depthBuffer: true,
+      samples: 0
+    });
+    // Ara hedef doğrusal tutulur; sRGB dönüşümü son işlem
+    // gölgelendiricisinde elle yapılır.
+    this.hedef.texture.colorSpace = THREE.LinearSRGBColorSpace;
+
+    this.sonIslemSahnesi = new THREE.Scene();
+    this.sonIslemKamerasi = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.sonIslemMalzemesi = new THREE.ShaderMaterial({
+      vertexShader: SON_ISLEM_VERTEX,
+      fragmentShader: SON_ISLEM_FRAGMENT,
+      depthTest: false, depthWrite: false,
+      uniforms: {
+        tKaynak: { value: this.hedef.texture },
+        uPiksel: { value: new THREE.Vector2(1 / 1920, 1 / 1080) },
+        uZaman: { value: 0 },
+        uParlaklik: { value: 1 },
+        uKontrast: { value: 1 },
+        uTanecik: { value: 0.03 },
+        uVinyet: { value: 0.32 },
+        uFxaa: { value: 1 },
+        uKanDurumu: { value: 0 }
+      }
+    });
+    const dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.sonIslemMalzemesi);
+    dortlu.frustumCulled = false;
+    this.sonIslemSahnesi.add(dortlu);
+  }
+
+  _olaylariBagla() {
+    this._boyutlandir = () => this.boyutGuncelle();
+    window.addEventListener('resize', this._boyutlandir);
+    window.addEventListener('orientationchange', this._boyutlandir);
+    ayarlar.dinle('degisti', ({ anahtar }) => this.ayarlariUygula(anahtar));
+    ayarlar.dinle('toplu', () => this.ayarlariUygula());
+    document.addEventListener('fullscreenchange', () => {
+      const tam = !!document.fullscreenElement;
+      if (ayarlar.al('tamEkran') !== tam) ayarlar.ayarla('tamEkran', tam, true);
+      tam ? this.klavyeyiKilitle() : this.klavyeKilidiniBirak();
+      this.boyutGuncelle();
+    });
+  }
+
+  /* ------------------------------------------------------------ */
+  ayarlariUygula(degisenAnahtar = null) {
+    const a = ayarlar.deger;
+
+    // Görüş alanı
+    this.kamera.fov = a.gorusAlani;
+    this.kamera.far = a.gorusMesafesi;
+    this.kamera.updateProjectionMatrix();
+
+    // Sis
+    const temelSis = 0.0014;
+    this.sis.density = temelSis * (a.sisYogunlugu ?? 1);
+    this.sahne.fog = (a.sisYogunlugu ?? 1) > 0.01 ? this.sis : null;
+
+    // Gölgeler
+    const coz = GOLGE_COZUNURLUK[a.golgeKalitesi] ?? 1024;
+    this.render.shadowMap.enabled = coz > 0;
+    // VSM yumuşak ama pahalı ve sızıntı yapıyor; ultra'da da
+    // PCFSoft kullanıp çözünürlükle kalite veriyoruz.
+    this.render.shadowMap.type = a.golgeKalitesi === 'dusuk'
+      ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    if (coz > 0 && this.gunes.shadow.mapSize.x !== coz) {
+      this.gunes.shadow.mapSize.set(coz, coz);
+      this.gunes.shadow.map?.dispose();
+      this.gunes.shadow.map = null;
+    }
+    this.gunes.castShadow = coz > 0;
+    const d = a.golgeMesafesi;
+    const kam = this.gunes.shadow.camera;
+    kam.left = -d * 0.5; kam.right = d * 0.5;
+    kam.top = d * 0.5; kam.bottom = -d * 0.5;
+    kam.near = 1; kam.far = d * 2.6;
+    kam.updateProjectionMatrix();
+    this.render.shadowMap.needsUpdate = true;
+
+    // Son işlem
+    const u = this.sonIslemMalzemesi.uniforms;
+    u.uParlaklik.value = a.parlaklik;
+    u.uKontrast.value = a.kontrast;
+    u.uTanecik.value = a.sinematikCubuk ? 0.035 : 0;
+    u.uFxaa.value = a.kenarYumusatma === 'fxaa' ? 1 : 0;
+
+    // MSAA
+    const ornek = ayarlar.msaaOrnek;
+    if (this.hedef.samples !== ornek) {
+      this.hedef.samples = ornek;
+      this.hedef.dispose();
+    }
+
+    // Kare sınırı
+    this._hedefKareSuresi = a.kareSiniri > 0 ? 1 / a.kareSiniri : 0;
+
+    // Tam ekran
+    if (degisenAnahtar === 'tamEkran') {
+      const istenen = a.tamEkran;
+      if (istenen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (!istenen && document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    // Arayüz ölçeği
+    document.documentElement.style.setProperty('--hud-olcek', a.hudOlcegi);
+    const hud = document.getElementById('hud');
+    if (hud) hud.style.transform = `scale(${a.hudOlcegi})`;
+    if (hud) hud.style.transformOrigin = 'center center';
+
+    // Nişangâh rengi
+    document.documentElement.style.setProperty('--nisangah-renk', a.nisangahRengi);
+
+    // Doku filtreleme
+    const anizo = Math.min(Number(a.anizotropik) || 1, this.render.capabilities.getMaxAnisotropy?.() ?? 1);
+    for (const dok of varliklar.dokular.values()) {
+      if (dok.anisotropy !== anizo) { dok.anisotropy = anizo; dok.needsUpdate = true; }
+    }
+
+    this.boyutGuncelle();
+  }
+
+  /* ------------------------------------------------------------
+     Klavye kilidi
+     Tarayıcı, tam ekranda ESC'ye basıldığında tam ekranı kendiliğinden
+     kapatır ve bunu engellemenin başka yolu yoktur. Keyboard Lock API
+     ESC tuşunu sayfaya yönlendirir; böylece ESC duraklatma menüsünü
+     açar, tam ekran bozulmaz. (Kullanıcı ESC'yi basılı tutarak yine
+     çıkabilir — tarayıcının güvenlik kuralı.)
+     ------------------------------------------------------------ */
+  async klavyeyiKilitle() {
+    try {
+      if (navigator.keyboard?.lock) {
+        await navigator.keyboard.lock(['Escape', 'F11']);
+        this._klavyeKilitli = true;
+      }
+    } catch (e) {
+      this._klavyeKilitli = false;   // desteklenmiyorsa sessizce geç
+    }
+  }
+
+  klavyeKilidiniBirak() {
+    try { navigator.keyboard?.unlock?.(); } catch {}
+    this._klavyeKilitli = false;
+  }
+
+  get klavyeKilitli() { return !!this._klavyeKilitli; }
+
+  boyutGuncelle() {
+    const g = window.innerWidth, y = window.innerHeight;
+    const olcek = kistir((ayarlar.al('cozunurlukOlcegi') ?? 1) * (this._okOlcek ?? 1), 0.4, 2);
+    const dpr = kistir(window.devicePixelRatio || 1, 1, 1.25);
+    const carpan = olcek * dpr;
+
+    const pg = Math.max(2, Math.floor(g * carpan));
+    const py = Math.max(2, Math.floor(y * carpan));
+
+    /* Aynı ölçüler yeniden uygulanmasın: setSize/ setSize + render
+       hedefi yeniden ayırmak GPU tamponlarını baştan yaratıyor ve
+       tek başına gözle görülür bir donma yapıyor. Ayarlar her
+       değiştiğinde buraya giriliyor, çoğu zaman boyut aynı. */
+    if (this._sonPg === pg && this._sonPy === py
+        && this._sonG === g && this._sonY === y) {
+      this.kamera.aspect = g / y;
+      this.kamera.updateProjectionMatrix();
+      this.silahKamerasi.aspect = g / y;
+      this.silahKamerasi.updateProjectionMatrix();
+      return;
+    }
+    this._sonPg = pg; this._sonPy = py;
+    this._sonG = g; this._sonY = y;
+
+    this.render.setPixelRatio(1);
+    this.tuval.style.width = g + 'px';
+    this.tuval.style.height = y + 'px';
+
+    this.render.setSize(pg, py, false);
+    this.hedef.setSize(pg, py);
+    this.sonIslemMalzemesi.uniforms.uPiksel.value.set(1 / pg, 1 / py);
+
+    this.kamera.aspect = g / y;
+    this.kamera.updateProjectionMatrix();
+    this.silahKamerasi.aspect = g / y;
+    this.silahKamerasi.updateProjectionMatrix();
+  }
+
+  /** Güncelleme geri çağrısı ekler: (dt, gecenSure) => void */
+  guncelleyiciEkle(fn) { this.guncelleyiciler.add(fn); return () => this.guncelleyiciler.delete(fn); }
+
+  /** Gölge kamerasını oyuncunun çevresine kaydırır. */
+  golgeTakip(konum) {
+    const d = ayarlar.al('golgeMesafesi');
+    this.gunes.target.position.copy(konum);
+    this.gunes.position.set(
+      konum.x - d * 0.55, konum.y + d * 0.72, konum.z + d * 0.42
+    );
+  }
+
+  kanDurumu(deger) { this._kanDurumu = kistir(deger, 0, 1); }
+  vinyet(deger) { this.sonIslemMalzemesi.uniforms.uVinyet.value = deger; }
+
+  basla() {
+    if (this.calisiyor) return;
+    this.calisiyor = true;
+    this.saat.getDelta();
+    this._sonKare = performance.now();
+    const dongu = (simdi) => {
+      if (!this.calisiyor) return;
+      this._cerceve = requestAnimationFrame(dongu);
+
+      // kare sınırı
+      if (this._hedefKareSuresi > 0) {
+        const gecen = (simdi - this._sonKare) / 1000;
+        if (gecen < this._hedefKareSuresi - 0.0012) return;
+      }
+      const dt = Math.min((simdi - this._sonKare) / 1000, 0.1);
+      this._sonKare = simdi;
+      this.kare(dt, simdi / 1000);
+    };
+    this._cerceve = requestAnimationFrame(dongu);
+  }
+
+  dur() {
+    this.calisiyor = false;
+    if (this._cerceve) cancelAnimationFrame(this._cerceve);
+  }
+
+  kare(dt, zaman) {
+    // güncellemeler
+    for (const fn of this.guncelleyiciler) {
+      try { fn(dt, zaman); } catch (e) { console.error('Güncelleyici hatası:', e); }
+    }
+
+    /* Gölge haritası pahalı: her karede değil, üç karede bir
+       yenilenir. Göze çarpmaz, kare süresini belirgin düşürür. */
+    this._golgeKare = (this._golgeKare ?? 0) + 1;
+    if (this.render.shadowMap.enabled) {
+      this.render.shadowMap.autoUpdate = false;
+      this.render.shadowMap.needsUpdate = (this._golgeKare % 3) === 0;
+    }
+
+    const u = this.sonIslemMalzemesi.uniforms;
+    u.uZaman.value = zaman;
+    u.uKanDurumu.value = this._kanDurumu;
+
+    // 1) dünyayı hedefe çiz
+    this.render.info.reset();
+    this.render.setRenderTarget(this.hedef);
+    this.render.clear(true, true, true);
+    // Ana menü arka planı tam kapatıyorsa 3B sahneyi çizmeye gerek yok.
+    if (this.dunyaGoster !== false) {
+      this.render.render(this.sahne, this.kamera);
+    }
+
+    // 2) silah katmanını üste çiz (derinlik temizlenerek)
+    //    Menüde ve sinematikte silah görünmez.
+    if (this.silahGoster !== false) {
+      this.render.clearDepth();
+      this.render.render(this.silahSahnesi, this.silahKamerasi);
+    }
+
+    // 3) son işlem -> ekran
+    this.render.setRenderTarget(null);
+    this.render.clear(true, true, true);
+    this.render.render(this.sonIslemSahnesi, this.sonIslemKamerasi);
+
+    this._otomatikKalite(dt);
+
+    // ölçümler
+    this._fpsBirikim += dt; this._fpsKare++;
+    if (this._fpsBirikim >= 0.5) {
+      this.olcumler.fps = Math.round(this._fpsKare / this._fpsBirikim);
+      this.olcumler.kareSuresi = (this._fpsBirikim / this._fpsKare) * 1000;
+      this.olcumler.cizimCagri = this.render.info.render.calls;
+      this.olcumler.ucgen = this.render.info.render.triangles;
+      this._fpsBirikim = 0; this._fpsKare = 0;
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Otomatik performans ayarı
+     Kare hızı düşerse kaliteyi kademe kademe kısar, rahatlayınca
+     geri yükseltir. Kullanıcı ayarlarını kalıcı olarak bozmaz.
+     ------------------------------------------------------------ */
+  /* ------------------------------------------------------------
+     Otomatik performans ayarı
+
+     DİKKAT — buranın kendisi takılma sebebiydi: kademe değişimi
+     render hedefini ve gölge haritasını yeniden ayırıyor, bu da
+     tek başına 100-300 ms'lik bir donma demek. Eski eşikler çok
+     hassastı (yarım saniye 30 FPS altı yetiyordu), her donma yeni
+     bir kademe değişimini, o da yeni bir donmayı tetikliyordu;
+     kademe 0 ile 4 arasında sürekli gidip geliyordu.
+
+     Yeni kurallar:
+      - Kademe değişiminden sonra 6 saniye SOĞUMA: zincir kırılır.
+      - Yükleme / sekme donması gibi sıçrama kareleri ölçüme
+        katılmaz (dt > 0,25 sn atılır).
+      - Acil düşüş gerçekten sürekli olmalı: 2,5 sn boyunca
+        kesintisiz 30 FPS altı.
+      - Yükseltme için uzun ve rahat bir süre beklenir, böylece
+        sınırda gidip gelme olmaz.
+     ------------------------------------------------------------ */
+  _otomatikKalite(dt) {
+    if (!ayarlar.al('otomatikKalite')) {
+      this._okAcilBirikim = 0;
+      if (this._okKademe) this._okKademeUygula(0);
+      return;
+    }
+
+    // soğuma: kademe değişiminden hemen sonra ölçüm yapma
+    if (this._okSoguma > 0) {
+      this._okSoguma -= dt;
+      this._okAcilBirikim = 0;
+      this._okSure = 0;
+      return;
+    }
+
+    // sıçrama karesi (yükleme, sekme arkaya alınması, GC) sayılmaz
+    if (dt > 0.25) {
+      this._okAcilBirikim = 0;
+      return;
+    }
+
+    const kademe = this._okKademe ?? 0;
+
+    // sürekli 30 FPS altı: 2,5 saniye kesintisiz olmalı
+    if (dt >= 1 / 30 && kademe < 4) {
+      this._okAcilBirikim = (this._okAcilBirikim ?? 0) + dt;
+      if (this._okAcilBirikim >= 2.5) {
+        this._okAcilBirikim = 0;
+        this._okDusme = 0;
+        this._okYukselme = 0;
+        this._okKademeUygula(kademe + 1);
+        return;
+      }
+    } else {
+      this._okAcilBirikim = 0;
+    }
+
+    const ort = this._okOrt = (this._okOrt ?? dt) * 0.94 + dt * 0.06;
+    this._okSure = (this._okSure ?? 0) + dt;
+    if (this._okSure < 1) return;
+    this._okSure = 0;
+
+    if (ort > 0.0215 && kademe < 4) {            // ~46 FPS altı
+      this._okDusme = (this._okDusme ?? 0) + 1;
+      this._okYukselme = 0;
+      if (this._okDusme >= 4) { this._okDusme = 0; this._okKademeUygula(kademe + 1); }
+    } else if (ort < 0.0125 && kademe > 0) {     // ~80 FPS üstü
+      this._okYukselme = (this._okYukselme ?? 0) + 1;
+      this._okDusme = 0;
+      if (this._okYukselme >= 12) { this._okYukselme = 0; this._okKademeUygula(kademe - 1); }
+    } else {
+      this._okDusme = 0; this._okYukselme = 0;
+    }
+  }
+
+  _okKademeUygula(kademe) {
+    const eski = this._okKademe ?? 0;
+    if (kademe === eski) return;
+    this._okKademe = kademe;
+    // kademeler: 0 = dokunma, 4 = en hafif
+    const olcek = [1, 0.9, 0.8, 0.72, 0.62][kademe] ?? 1;
+    const golgeDus = [0, 0, 1, 2, 3][kademe] ?? 0;
+    const sira = ['kapali', 'dusuk', 'orta', 'yuksek', 'ultra'];
+
+    /* Kademe değişimi render hedefini yeniden ayırır: pahalı.
+       Sonrasında bir süre ölçüm yapılmaz, ortalama da sıfırlanır;
+       aksi hâlde bu donma hemen bir sonraki kademeyi tetikler. */
+    this._okSoguma = 6;
+    this._okOrt = 1 / 60;
+    this._okAcilBirikim = 0;
+    this._okDusme = 0;
+    this._okYukselme = 0;
+
+    this._okOlcek = olcek;
+    this.boyutGuncelle();
+
+    const temel = sira.indexOf(ayarlar.al('golgeKalitesi'));
+    const yeni = sira[Math.max(0, (temel < 0 ? 3 : temel) - golgeDus)];
+    const coz = GOLGE_COZUNURLUK[yeni] ?? 1024;
+    this.gunes.castShadow = coz > 0;
+    if (coz > 0 && this.gunes.shadow.mapSize.x !== coz) {
+      this.gunes.shadow.mapSize.set(coz, coz);
+      this.gunes.shadow.map?.dispose();
+      this.gunes.shadow.map = null;
+    }
+    this.render.shadowMap.enabled = coz > 0;
+
+    this.olaylar?.emit?.('kaliteDegisti', kademe);
+    if (kademe > 0) console.info('[BORGENEKON] otomatik performans kademesi:', kademe);
+  }
+
+  yikim() {
+    this.dur();
+    window.removeEventListener('resize', this._boyutlandir);
+    this.hedef.dispose();
+    this.render.dispose();
+  }
+}
