@@ -1492,12 +1492,11 @@ export function sigaraYap() {
     hareketli: { paket, dal, kor, kul, govde },
     sigara: true,
     elTutuslari: {
-      /* Avuç yukarı bakar (avucAci.x = PI): paket avucun içinde
-         oturur, dal ise işaret-orta parmak ucunda sıkışır. */
+      /* Avuç aşağı bakar; dal işaret ve orta parmak arasında tutulur. */
       sag: {
         konum: new THREE.Vector3(-0.010, -0.028, 0),
         aci: new THREE.Euler(0, 0, 0),
-        avucAci: new THREE.Euler(Math.PI, 0, 0.10),
+        avucAci: new THREE.Euler(0, 0, 0.10),
         parmakBukumu: [0.72, 0.78, 0.98, 1.02],
         basparmakBukumu: 0.5,
         kavrama: 0.8, basKavrama: 0.5
@@ -1505,7 +1504,7 @@ export function sigaraYap() {
       paket: {
         konum: new THREE.Vector3(-0.016, -0.058, 0.006),
         aci: new THREE.Euler(0, 0, 0),
-        avucAci: new THREE.Euler(Math.PI, 0, 0.15),
+        avucAci: new THREE.Euler(0, 0, 0.15),
         parmakBukumu: [0.88, 0.92, 0.92, 0.88],
         basparmakBukumu: 1.0
       }

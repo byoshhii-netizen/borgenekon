@@ -88,32 +88,29 @@ export class EmirCarki {
   _tusIsle(ev) {
     if (!this.acik) return;
     const k = ev.code;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
     if (k === 'Escape' || k === 'KeyF') {
-      ev.preventDefault(); ev.stopPropagation();
       ses.arayuz('geri');
       this.kapat();
       return;
     }
     const rakam = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[k];
     if (rakam !== undefined) {
-      ev.preventDefault(); ev.stopPropagation();
       this._sec(rakam);
       return;
     }
     if (k === 'ArrowDown' || k === 'KeyS') {
-      ev.preventDefault(); ev.stopPropagation();
       this.secili = (this.secili + 1) % EMIRLER.length;
       this._vurgula(); ses.arayuz('gez');
       return;
     }
     if (k === 'ArrowUp' || k === 'KeyW') {
-      ev.preventDefault(); ev.stopPropagation();
       this.secili = (this.secili - 1 + EMIRLER.length) % EMIRLER.length;
       this._vurgula(); ses.arayuz('gez');
       return;
     }
     if (k === 'Enter' || k === 'Space') {
-      ev.preventDefault(); ev.stopPropagation();
       this._sec(this.secili);
     }
   }

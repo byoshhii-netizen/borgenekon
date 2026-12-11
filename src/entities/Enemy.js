@@ -725,6 +725,11 @@ export class Dusman {
     this._tersMatris = new THREE.Matrix4();
     this._yerelIsin = new THREE.Ray();
     this._kesisim = new THREE.Vector3();
+    this._kapsulAlt = new THREE.Vector3();
+    this._kapsulYon = new THREE.Vector3();
+    this._kapsulNokta = new THREE.Vector3();
+    this._isinNokta = new THREE.Vector3();
+    this._kapsulFark = new THREE.Vector3();
   }
 
   /**
@@ -744,7 +749,7 @@ export class Dusman {
     if (dik2 > kureR * kureR) return null;
 
     // model uzayına çevir
-    this.kok.updateMatrixWorld();
+    this.kok.updateWorldMatrix(true, false);
     this._tersMatris.copy(this.kok.matrixWorld).invert();
     this._yerelIsin.copy(isin.ray).applyMatrix4(this._tersMatris);
 
@@ -764,6 +769,37 @@ export class Dusman {
           nokta: dunyaNokta,
           normal: isin.ray.direction.clone().negate(),
           mesafe, bolge: bolgeAdi
+        };
+      }
+    }
+    if (!enIyi) {
+      const taban = this._kapsulAlt.set(
+        this.konum.x,
+        this.konum.y + 0.18 * this.boyCarpan,
+        this.konum.z
+      );
+      const uzunluk = 1.52 * this.boyCarpan;
+      const eksen = this._kapsulYon.set(0, uzunluk, 0);
+      const kaynakVektor = this._kapsulFark.subVectors(isin.ray.origin, taban);
+      const yon = isin.ray.direction;
+      const b = yon.dot(eksen);
+      const d = yon.dot(kaynakVektor);
+      const e = eksen.dot(kaynakVektor);
+      const payda = uzunluk * uzunluk - b * b;
+      let segmentOrani = payda > 1e-8
+        ? THREE.MathUtils.clamp((e - b * d) / payda, 0, 1)
+        : THREE.MathUtils.clamp(e / (uzunluk * uzunluk), 0, 1);
+      const segmentNoktasi = this._kapsulNokta.copy(taban).addScaledVector(eksen, segmentOrani);
+      const isinMesafesi = Math.max(0, yon.dot(this._kapsulFark.copy(segmentNoktasi).sub(isin.ray.origin)));
+      const isinNoktasi = this._isinNokta.copy(isin.ray.origin).addScaledVector(yon, isinMesafesi);
+      const yaricap = 0.31 * this.boyCarpan;
+      if (isinMesafesi <= isin.far && isinNoktasi.distanceToSquared(segmentNoktasi) <= yaricap * yaricap) {
+        const yukseklik = segmentOrani * 1.52;
+        enIyi = {
+          nokta: isinNoktasi.clone(),
+          normal: yon.clone().negate(),
+          mesafe: isinMesafesi,
+          bolge: yukseklik > 1.38 ? 'kafa' : yukseklik < 0.62 ? 'bacak' : 'govde'
         };
       }
     }
@@ -792,8 +828,9 @@ export class Dusman {
 
   hasarAl(miktar, bolge = 'govde', yon = null, kaynakSilah = 'm416') {
     if (!this.canli) return { oldurdu: false, hasar: 0 };
+    if (!Number.isFinite(miktar) || miktar <= 0) return { oldurdu: false, hasar: 0 };
     const uygulanan = Math.min(this.can, miktar);
-    this.can -= miktar;
+    this.can = Math.max(0, this.can - uygulanan);
     this.vuruldu = 0.18;
     this.sasirma = Math.min(1, this.sasirma + 0.3);
     this.sonGoruldu = 0;
