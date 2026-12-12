@@ -84,8 +84,25 @@ export class Tecizhat {
   }
 
   /** Belirli yuvaya geç. */
+  /** 5. yuvadaki sarf malzemeleri (sigara, sargı) arasında döner. */
+  sarfDongusu() {
+    const sira = (this.sarfSirasi ?? []).filter((a) => a);
+    if (sira.length < 2) return false;
+    const simdi = this.yuvalar.get(5)?.anahtar;
+    const i = sira.indexOf(simdi);
+    const sonraki = sira[(i + 1) % sira.length];
+    if (!sonraki || sonraki === simdi) return false;
+    this.yuvaKur(5, sonraki, []);
+    return this.gec(5, true);
+  }
+
   gec(no, zorla = false) {
     if (!this.yuvalar.has(no)) return false;
+    /* 5'e tekrar basmak sarf malzemesini değiştirir:
+       sigara ↔ sargı bezi. */
+    if (no === 5 && no === this.aktifYuva && !zorla && this.gecisKilidi <= 0) {
+      return this.sarfDongusu();
+    }
     if (no === this.aktifYuva && !zorla) return false;
     if (this.gecisKilidi > 0 && !zorla) return false;
 

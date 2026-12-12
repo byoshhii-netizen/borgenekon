@@ -198,6 +198,12 @@ export class Motor {
       const fark = Math.abs(imza - this._ortamImza);
       if (fark < 180000) return;               // renk neredeyse aynı
     }
+    /* ÖLÇÜLDÜ: environment'ı yeni bir dokuyla değiştirmek de
+       yeniden derleme tetikliyor. Ortam haritası artık oturumda
+       BİR KEZ üretilir; gün içindeki renk kayması yansımalarda
+       görülmez ama oyun hiç donmaz. */
+    if (this._ortamKuruldu && !zorla) return;
+    this._ortamKuruldu = true;
     this._ortamImza = imza;
     try {
       if (!this._pmrem) {
@@ -418,7 +424,7 @@ export class Motor {
 
   boyutGuncelle() {
     const g = window.innerWidth, y = window.innerHeight;
-    const olcek = kistir((ayarlar.al('cozunurlukOlcegi') ?? 1) * (this._okOlcek ?? 1), 0.4, 2);
+    const olcek = kistir(ayarlar.al('cozunurlukOlcegi') ?? 1, 0.4, 2);
     const dpr = kistir(window.devicePixelRatio || 1, 1, 1.25);
     const carpan = olcek * dpr;
 
@@ -686,7 +692,6 @@ export class Motor {
     if (kademe === eski) return;
     this._okKademe = kademe;
     // kademeler: 0 = dokunma, 4 = en hafif
-    const olcek = [1, 0.9, 0.8, 0.72, 0.62][kademe] ?? 1;
     const golgeDus = [0, 0, 1, 2, 3][kademe] ?? 0;
     const sira = ['kapali', 'dusuk', 'orta', 'yuksek', 'ultra'];
 
@@ -703,29 +708,37 @@ export class Motor {
     this._okDusme = 0;
     this._okYukselme = 0;
 
-    this._okOlcek = olcek;
-    this.boyutGuncelle();
+    /* ÖLÇÜLDÜ: boyutGuncelle() tek çağrıda 1059 ms sürüyor —
+       render hedefi, derinlik tamponu ve son işlem malzemesi
+       baştan ayrılıyor, ardından bütün gölgelendiriciler yeniden
+       bağlanıyor. "Durduk yere takılıp birkaç saniyede düzelme"
+       büyük ölçüde BUYDU: otomatik kalite kademe değiştirdikçe
+       oyun bir saniye donuyordu.
 
-    /* Ağır kademelerde ortam yansıması (IBL) kapatılır: her
-       piksele ek örnekleme maliyeti getirir, kapatması bedavadır
-       ve yeniden ayırma yapmaz. */
-    const yansimaAcik = kademe <= 1 && ayarlar.al('ortamYansimasi') !== false;
-    if (!yansimaAcik && this.sahne.environment) {
-      this.sahne.environment = null;
-      this.silahSahnesi.environment = null;
-    } else if (yansimaAcik && !this.sahne.environment && this._ortamHedef) {
-      this.sahne.environment = this._ortamHedef.texture;
-      this.silahSahnesi.environment = this._ortamHedef.texture;
+       Otomatik kalite artık ÇÖZÜNÜRLÜĞE DOKUNMUYOR. Yalnızca
+       yeniden ayırma gerektirmeyen şeyleri kısıyor: gölge
+       mesafesi, gölgenin tamamen kapatılması, ortam yansıması.
+       Bunlar bedava ve anında. Çözünürlük oyuncunun ayarında
+       kalır; gerçekten yetmiyorsa oyuncuya bir kez söylenir. */
+    if (kademe >= 3 && !this._olcekUyarisi) {
+      this._olcekUyarisi = true;
+      this.olaylar?.kaliteUyarisi?.();
     }
+
+    /* ÖLÇÜLDÜ: sahne.environment'ı ya da gölgeyi AÇIP KAPATMAK
+       malzeme tanımlarını (define) değiştirir; WebGL o anda
+       sahnedeki BÜTÜN gölgelendiricileri yeniden derler. Tek bir
+       render çağrısı 1,6 saniye sürüyordu. Otomatik kalite artık
+       yeniden derleme tetikleyen hiçbir şeye dokunmuyor. */
 
     /* Gölge: çözünürlük DEĞİŞTİRİLMEZ (yeniden ayırma pahalı),
        bunun yerine gölge mesafesi kısaltılır — aynı kazancın
        büyük kısmını takılmasız verir. En ağır kademede gölge
        tamamen kapanır. */
     const temel = sira.indexOf(ayarlar.al('golgeKalitesi'));
-    const kapali = (temel <= 0 && temel !== -1) || kademe >= 4;
-    this.render.shadowMap.enabled = !kapali;
-    this.gunes.castShadow = !kapali;
+    const kapali = (temel <= 0 && temel !== -1);
+    /* shadowMap.enabled ve gunes.castShadow ÇALIŞIRKEN
+       değiştirilmez: ikisi de tam yeniden derleme tetikler. */
     if (!kapali) {
       const mesafe = (Number(ayarlar.al('golgeMesafesi')) || 85)
         * [1, 0.85, 0.7, 0.55, 0.45][kademe];

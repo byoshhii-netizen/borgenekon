@@ -264,6 +264,56 @@ export class Silah {
 
   get sigaraDurum() { return this._sigaraDurum ?? null; }
 
+  /* ------------------------------------------------------------
+     SIHHİYE PAKETİ — sargı mekaniği
+     Sağ tık BASILI: yara sarılır, bar dolar. Bar dolunca can
+     gelir ve bir paket harcanır. Bar dolmadan bırakılırsa ya da
+     koşulursa sarma geri sarılır, paket harcanmaz.
+     ------------------------------------------------------------ */
+  sargiGuncelle(dt, baglam) {
+    const t = this.tanim;
+    const s = this._sr ?? (this._sr = { bar: 0, sariyor: false });
+    const sagBasili = !!baglam.nisanBasili;
+    const kosuyor = (baglam.hareketHizi ?? 0) > 3.4;
+    const kalan = (this.sarjordaki ?? 0) + (this.yedek ?? 0);
+    let olay = null;
+
+    if (sagBasili && kalan > 0 && !kosuyor
+        && (baglam.can ?? 100) < (baglam.enFazlaCan ?? 100) - 0.5) {
+      s.sariyor = true;
+      s.bar = Math.min(1, s.bar + dt / (t.sargiSure ?? 4.2));
+      if (s.bar >= 1) {
+        s.bar = 0;
+        s.sariyor = false;
+        if (this.sarjordaki > 0) this.sarjordaki--;
+        else this.yedek = Math.max(0, (this.yedek ?? 0) - 1);
+        olay = { tur: 'sarildi', can: t.sargiCan ?? 55, kalan: this.sarjordaki + (this.yedek ?? 0) };
+      }
+    } else {
+      if (s.sariyor && s.bar > 0.05) {
+        olay = { tur: 'yarida', sebep: kosuyor ? 'kosu' : 'birakildi' };
+      }
+      s.sariyor = false;
+      s.bar = Math.max(0, s.bar - dt * 1.9);
+    }
+    /* Görsel: sarma başlayınca kılıf iner, rulo çıkar. */
+    const h = this.model.hareketli ?? {};
+    if (h.kilif && h.rulo) {
+      const acik = s.bar > 0.01;
+      h.kilif.visible = !acik;
+      h.rulo.visible = acik;
+      if (acik) {
+        /* rulo dönerek sarılır */
+        h.rulo.rotation.y = s.bar * Math.PI * 5.2;
+        h.rulo.position.y = Math.sin(s.bar * Math.PI * 7) * 0.006;
+      }
+    }
+    this._sargiDurum = { bar: s.bar, sariyor: s.sariyor, kalan };
+    return olay;
+  }
+
+  get sargiDurum() { return this._sargiDurum ?? null; }
+
   /** Model uzayında silahın EN ARKA x'i (genelde negatif: dipçik). */
   _modelArkaUcu() {
     if (this._arkaUc !== undefined) return this._arkaUc;
@@ -1136,8 +1186,16 @@ export class Silah {
     /* Dürbün ekranı: 4x ve üstü her optikte açılır — eskiden
        yalnızca tek bir takviyeye bağlıydı, diğer dürbünlü
        silahlarda içinden bakılamıyordu. */
-    const durbunlu = this.tanim.durbunEkrani || (this.tanim.buyutme ?? 1) >= 4;
-    const durbunEkraniAcik = durbunlu && this.nisanOrani > 0.82;
+    /* HATA: dürbün ekranı yalnızca 4x ve üstünde, üstelik ancak
+       nişan oranı 0.82'yi geçince açılıyordu. Silah kamerası
+       nişan alırken dünya FOV'una kilitlendiği için 2x bir
+       nişangâhta (ya da tekerlekle yakınlaştırılmış herhangi bir
+       optikte) MODEL dev gibi büyüyor, ekranı kocaman siyah bir
+       halka kaplıyordu. Artık ETKİN büyütmeye bakılıyor ve eşik
+       düşürüldü: büyüten her optikte içinden bakılır. */
+    const etkinBuyutme = this.durbunBuyutmesi;
+    const durbunlu = this.tanim.durbunEkrani || etkinBuyutme >= 2.2;
+    const durbunEkraniAcik = durbunlu && this.nisanOrani > 0.6;
     this.modelKok.visible = !durbunEkraniAcik;
 
     if (this.model.sigara && this.eller?.sag) {
@@ -1277,8 +1335,8 @@ export class Silah {
       sarjorDegistiriyor: this.sarjorDegistiriyor,
       sarjorIlerleme: this.sarjorIlerleme,
       nisanOrani: this.nisanOrani,
-      durbunEkrani: (this.tanim.durbunEkrani || (this.tanim.buyutme ?? 1) >= 4)
-        && this.nisanOrani > 0.82,
+      durbunEkrani: (this.tanim.durbunEkrani || this.durbunBuyutmesi >= 2.2)
+        && this.nisanOrani > 0.6,
       buyutme: this.durbunBuyutmesi,
       durbunAyarlanabilir: (this.tanim.buyutme ?? 1) > 1.2,
       sacilma: Math.min(

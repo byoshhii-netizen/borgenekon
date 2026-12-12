@@ -777,6 +777,16 @@ export class HUD {
     if (dolgu) dolgu.style.width = Math.round(Math.max(0, Math.min(1, oran)) * 100) + '%';
   }
 
+  /** Sargı sarma çubuğu (sıhhiye paketi). */
+  sargiBari(durum) {
+    if (!durum || durum.bar <= 0.005) {
+      if (this._sargiAcik) { this._sargiAcik = false; this.ilerlemeGizle(); }
+      return;
+    }
+    this._sargiAcik = true;
+    this.ilerlemeGoster('YARA SARILIYOR', durum.bar);
+  }
+
   ilerlemeGizle() {
     const kok = this._tutKok ??= $('#tut-ilerleme');
     kok?.classList.add('gizli');

@@ -365,6 +365,11 @@ class Oyun {
 
     /* --- duraklatma --- */
     this.cephe.olaylar.duraklat = () => this.duraklat();
+    this.motor.olaylar = this.motor.olaylar ?? {};
+    this.motor.olaylar.kaliteUyarisi = () => {
+      this.hud?.bildirim('PERFORMANS DÜŞÜK',
+        'Ayarlar → Görüntü → Çözünürlük ölçeğini düşürmeyi dene', 'uyari', 6000, 'kalite');
+    };
     this.duraklatma.olaylar.eylem = (eylem) => {
       switch (eylem) {
         case 'devam': this.devamEt(); break;
@@ -460,10 +465,15 @@ class Oyun {
          duraklatma menüsü açılmamalı. Emir menüsü bu listede
          yoktu: askerin menüsünde bir şeye tıklayınca ESC menüsü
          de açılıyor, oyun "buga giriyordu". */
+      /* Silah atölyesi (Y) bu listede YOKTU: atölye fare kilidini
+         bilerek bırakıyor, bu dinleyici de hemen duraklatma
+         menüsünü açıyordu. */
       if (this.harita.buyukAcik || this.market.acik
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
+          || this.cephe.atolye?.acik
           || this.cephe.diyalog?.aktif
+          || this.cephe._isaretKipi
           || this.cephe._raporda) return;
       this.duraklat();
     });
@@ -476,6 +486,7 @@ class Oyun {
       if (oyun.durum === DURUM.OYUN && this.cephe?.aktif && !this.cephe.bitti
           && !this.girdi.kilitli && !this.harita.buyukAcik
           && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
+          && !this.cephe.atolye?.acik
           && !this.market.acik) {
         this._tamEkranSagla();
         this.girdi.kilitle();

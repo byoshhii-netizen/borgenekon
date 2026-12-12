@@ -411,6 +411,30 @@ export const SILAHLAR = {
     ses: 'tabanca'
   },
 
+  /* ---- sıhhiye paketi ----
+     Sağ tık BASILI tutulunca sarılır, can yavaş yavaş gelir.
+     Sigara gibi 5. yuvada durur; 5'e tekrar basınca sigarayla
+     yer değiştirir. */
+  sargi: {
+    ad: 'SIHHİYE PAKETİ',
+    tamAd: 'SIHHİYE PAKETİ · SARGI BEZİ',
+    sinif: 'sihhiye', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 0,
+    atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 8,
+    reloadSure: { dolu: 0.7, bos: 0.7 },
+    menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'],
+    nisanAlabilir: false,
+    hareketCarpan: 0.96,
+    sargiSure: 4.2,        // tam sarma süresi
+    sargiCan: 55,          // bir paketin verdiği can
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Sağ tık BASILI tut: yarayı sararsın. Sarma bitmeden bırakırsan paket harcanmaz. Koşarken sarılmaz.',
+    ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 0.96 },
+    ses: 'yok'
+  },
+
   sigara: {
     ad: 'ZARLEMENT',
     tamAd: 'ZARLEMENT · 20\'LİK PAKET',
@@ -679,6 +703,12 @@ export const ESYALAR = {
     aciklama: '45 adet 9 mm fişek. Tabanca yedeğine eklenir.',
     etki: { cephane: { glock19: 45, mp5: 90, magnum: 28 } }
   },
+  sihhiye_paketi: {
+    ad: 'SIHHİYE PAKETİ', ikon: 'sargi', fiyat: 320, tur: 'sarf',
+    aciklama: 'Sargı bezi, turnike ve antiseptik. 5. yuvaya girer; sağ tık basılı tutarak yarayı sararsın.',
+    etki: { sargi: 2 }
+  },
+
   sigara_paket: {
     ad: 'ZARLEMENT (20\'LİK)', ikon: 'sigara', fiyat: 95, tur: 'sarf',
     aciklama: 'Bir paket Zarlement. Yirmi dal. Nöbet uzun, sen bilirsin.',

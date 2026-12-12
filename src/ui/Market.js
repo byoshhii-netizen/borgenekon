@@ -300,10 +300,30 @@ export class Market {
     if (e.hareketCarpan && this.oyuncu) {
       this.oyuncu.zirhHareketCarpani = 1 + e.hareketCarpan;
     }
+    if (e.sargi) {
+      /* Sıhhiye paketi envantere girer: 5. yuva (sarf). */
+      let yuva = this.tecizhat?.yuvalar.get(5);
+      if (!yuva || yuva.anahtar !== 'sargi') {
+        yuva = this.tecizhat?.yuvaKur(5, 'sargi');
+        if (this.tecizhat) {
+          this.tecizhat.sarfSirasi = [...new Set([...(this.tecizhat.sarfSirasi ?? []), 'sargi', 'sigara'])];
+        }
+      }
+      if (yuva) {
+        yuva.sarjordaki = 1;
+        yuva.yedek = Math.min(yuva.tanim.enFazlaYedek, (yuva.yedek ?? 0) + e.sargi);
+      }
+      this.olaylar?.envanterDegisti?.();
+    }
     if (e.sigara) {
       // paket envantere girer; 5. yuvada Zarlement
       let yuva = this.tecizhat?.yuvalar.get(5);
-      if (!yuva) yuva = this.tecizhat?.yuvaKur(5, 'sigara');
+      if (!yuva || yuva.anahtar !== 'sigara') {
+        yuva = this.tecizhat?.yuvaKur(5, 'sigara');
+        if (this.tecizhat) {
+          this.tecizhat.sarfSirasi = [...new Set([...(this.tecizhat.sarfSirasi ?? []), 'sigara', 'sargi'])];
+        }
+      }
       if (yuva) {
         yuva.sarjordaki = Math.min(20, (yuva.sarjordaki ?? 0) + Math.min(20, e.sigara));
         yuva.yedek = Math.min(yuva.tanim.enFazlaYedek,

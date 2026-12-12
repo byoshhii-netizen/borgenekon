@@ -1952,6 +1952,92 @@ export const TUFEK_VARYANTLARI = {
    ZARLEMENT — sigara paketi ve tek dal
    +X ileri. Paket kapalıyken elde, dal çıkınca parmak arasında.
    ============================================================ */
+/* ============================================================
+   SIHHİYE PAKETİ — elde taşınan sargı seti
+   +X ileri. Sağ tık basılıyken sarma animasyonu oynar.
+   ============================================================ */
+export function sargiYap() {
+  const M = malzemeler();
+  const kok = new THREE.Group();
+  kok.name = 'sargi';
+
+  const bezMal = new THREE.MeshStandardMaterial({
+    color: 0xe6e0d2, roughness: 0.93, metalness: 0.01
+  });
+  const bezGolge = new THREE.MeshStandardMaterial({
+    color: 0xcfc7b4, roughness: 0.95, metalness: 0.01
+  });
+  const kilifMal = new THREE.MeshStandardMaterial({
+    color: 0x3c4436, roughness: 0.88, metalness: 0.04
+  });
+  const haciMal = new THREE.MeshBasicMaterial({ color: 0xc8302a });
+
+  /* ---- kılıf (kapalı hâl) ---- */
+  const kilif = new THREE.Group();
+  kilif.add(pahliKutu(0.088, 0.062, 0.034, kilifMal, 0, 0, 0, 0.006));
+  // kayış
+  kilif.add(pahliKutu(0.092, 0.012, 0.036, M.silahKoyu, 0, 0.018, 0, 0.003));
+  // kırmızı haç
+  const dikey = new THREE.Mesh(new THREE.PlaneGeometry(0.009, 0.03), haciMal);
+  dikey.position.set(0.004, 0, 0.0172);
+  kilif.add(dikey);
+  const yatay = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.009), haciMal);
+  yatay.position.set(0.004, 0, 0.0172);
+  kilif.add(yatay);
+  kok.add(kilif);
+
+  /* ---- sargı rulosu (sarma sırasında görünür) ---- */
+  const rulo = new THREE.Group();
+  const govde = torna([
+    [0, 0.0], [0.002, 0.021], [0.030, 0.021], [0.032, 0.0]
+  ], bezMal, -0.016, 0, 0, 16);
+  govde.rotation.z = Math.PI / 2;      // ekseni dikey dursun
+  rulo.add(govde);
+  /* sarım çizgileri */
+  for (let i = 0; i < 4; i++) {
+    const c = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0212, 0.0016, 5, 16), bezGolge);
+    c.rotation.x = Math.PI / 2;
+    c.position.set(0, -0.012 + i * 0.008, 0);
+    rulo.add(c);
+  }
+  /* açılmış uç */
+  const uc = pahliKutu(0.055, 0.0016, 0.026, bezMal, 0.03, -0.006, 0, 0.0006);
+  uc.rotation.z = -0.22;
+  rulo.add(uc);
+  rulo.visible = false;
+  kok.add(rulo);
+
+  const namluNoktasi = new THREE.Object3D();
+  namluNoktasi.position.set(0.05, 0, 0);
+  kok.add(namluNoktasi);
+
+  return {
+    grup: kok,
+    namluNoktasi,
+    kovanNoktasi: null,
+    nisanYuksekligi: 0.02,
+    durbunVar: false,
+    sargi: true,
+    hareketli: { kilif, rulo, tetik: null, surgu: null, sarjor: null,
+      kurmaKolu: null, nisanGrup: new THREE.Group(), durbunLensleri: [] },
+    elTutuslari: {
+      sag: {
+        konum: new THREE.Vector3(-0.012, -0.03, 0.012),
+        aci: new THREE.Euler(0, 0.9, 0.35),
+        parmakBukumu: [0.95, 1.0, 1.05, 1.05],
+        basparmakBukumu: 0.8
+      },
+      sol: {
+        konum: new THREE.Vector3(0.03, -0.028, -0.03),
+        aci: new THREE.Euler(0.2, -0.85, -0.3),
+        parmakBukumu: [0.9, 0.95, 1.0, 1.0],
+        basparmakBukumu: 0.75
+      }
+    }
+  };
+}
+
 export function sigaraYap() {
   const M = malzemeler();
   const kok = new THREE.Group();
@@ -2095,6 +2181,7 @@ export function modelYap(silahAnahtari, takviyeler = []) {
   switch (silahAnahtari) {
     case 'm416': return m416Yap(takviyeler);
     case 'glock19': return glock19Yap(takviyeler);
+    case 'sargi': return sargiYap();
     case 'sigara': return sigaraYap();
     case 'mpt76': case 'sar109t': case 'akm': case 'm24': case 'pompali':
     case 'mp5': case 'vektor': case 'scarH': case 'g3a7': case 'aug':

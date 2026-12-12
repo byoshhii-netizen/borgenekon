@@ -809,6 +809,27 @@ export class CepheModu {
       silah.denetle();
     }
 
+    /* --- SIHHİYE PAKETİ: sağ tık basılı tutarak sar --- */
+    if (silah?.anahtar === 'sargi') {
+      const baglamR = this.oyuncu.silahBaglami(this.zaman, {
+        ...this._baglamEk(),
+        nisanBasili: g.fareTusu(2),
+        can: this.oyuncu.can,
+        enFazlaCan: this.oyuncu.enFazlaCan
+      });
+      const olay = silah.sargiGuncelle(dt, baglamR);
+      if (olay?.tur === 'sarildi') {
+        this.oyuncu.canVer?.(olay.can);
+        ses.arayuz('bildirim');
+        this.hud.bildirim('YARA SARILDI', `+${olay.can} can · ${olay.kalan} paket kaldı`, 'basari');
+        this.hud.envanteriGuncelle(this.tecizhat.seritVerisi());
+      } else if (olay?.tur === 'yarida' && olay.sebep === 'kosu') {
+        this.hud.bildirim('SARGI YARIDA KALDI', 'Koşarken yara sarılmaz', 'uyari', 2000, 'sargi');
+      }
+      this.hud.sargiBari?.(silah.sargiDurum);
+      return;
+    }
+
     /* --- ZARLEMENT: silah değil, sigara --- */
     if (silah?.model?.sigara) {
       const baglamS = this.oyuncu.silahBaglami(this.zaman, {

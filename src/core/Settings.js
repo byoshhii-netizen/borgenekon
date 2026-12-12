@@ -87,6 +87,10 @@ export const SEMA = {
             min: 40, max: 400, adim: 10, varsayilan: 85, birim: ' m', perf: 'yuksek',
             aciklama: 'Gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
           },
+          haritadaDusman: {
+            etiket: 'Haritada düşman göster', tur: 'anahtar', varsayilan: false,
+            aciklama: 'Kapalıyken düşmanlar mini haritada ve büyük haritada görünmez; temas bilgisini gözünle ve telsizle edinirsin. Gerçekçi oynanış için kapalı önerilir.'
+          },
           ortamYansimasi: {
             etiket: 'Ortam yansıması (IBL)', tur: 'anahtar', varsayilan: true, perf: 'orta',
             aciklama: 'Metal, cam ve ıslak yüzeyler gökyüzünü yansıtır. Silahlara ve zırhlara belirgin derinlik katar; eski ekran kartlarında kare süresini bir miktar artırır.'

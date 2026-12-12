@@ -347,7 +347,11 @@ export class Oyuncu {
     const nisan = silah?.nisanOrani ?? 0;
     // Nişanda iki ayrı kamera aynı FOV'u kullanmalı; aksi halde dürbün
     // dünya görüntüsüne göre farklı ölçekte kalıp nişangâhtan kayar.
-    const silahHedefFov = karistir(60, this.motor.kamera.fov, nisan);
+    /* Silah kamerası dünya FOV'una kilitliydi; 10x dürbünde
+       model de 10 kat büyüyüp ekranı kaplıyordu. 26 derecenin
+       altına inmez — o noktadan sonra zaten dürbün ekranı
+       devreye girip model gizleniyor. */
+    const silahHedefFov = Math.max(26, karistir(60, this.motor.kamera.fov, nisan));
     if (silahKam.near !== 0.012) { silahKam.near = 0.012; silahKam.updateProjectionMatrix(); }
     if (Math.abs(silahKam.fov - silahHedefFov) > 0.01) {
       silahKam.fov = yaklas(silahKam.fov, silahHedefFov, 13, dt);

@@ -846,6 +846,10 @@ export class Harita {
 
   _birimleriCiz(g, olcek, dusmanlar, kalinlikCarpan = 1, dpr = 1) {
     if (!dusmanlar) return;
+    /* Düşmanlar haritada GÖSTERİLMEZ: nerede olduklarını
+       haritadan değil, gözünle ve telsizden öğreneceksin.
+       (Ayarlar → Oynanış'tan açılabilir.) */
+    if (ayarlar.al('haritadaDusman') !== true) return;
     const buyuk = kalinlikCarpan > 1;
     for (const d of dusmanlar) {
       if (!d.canli) continue;
