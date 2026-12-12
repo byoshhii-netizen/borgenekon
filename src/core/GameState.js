@@ -44,7 +44,8 @@ const VARSAYILAN_KUNYE = {
   toplamSure: 0,
   sahipSilahlar: ['m416', 'glock19'],
   sahipEsyalar: [],
-  takviyeler: {},           // silahAdi -> [eklenti anahtarları]
+  takviyeler: {},           // silahAdi -> SAHİP OLUNAN eklenti anahtarları
+  takili: {},               // silahAdi -> O AN TAKILI olanlar (yuva başına tek)
   tamamlananBolumler: [],
   egitimGorulduMu: false,
   ilkGirisYapildi: false,
@@ -133,6 +134,27 @@ class OyunDurumu extends OlayYayici {
     }
   }
   takviyeSahip(silah, ek) { return (this.kunye.takviyeler[silah] ?? []).includes(ek); }
+
+  /**
+   * O an silaha TAKILI parçalar (atölyede seçilenler).
+   * Eski kayıtlarda `takili` yoktu: sahip olunan parçalardan
+   * yuva başına birer tane seçilerek bir kerelik göç yapılır.
+   */
+  takiliAl(silah) {
+    if (!this.kunye.takili) this.kunye.takili = {};
+    if (this.kunye.takili[silah]) return this.kunye.takili[silah];
+    const sahip = this.kunye.takviyeler?.[silah] ?? [];
+    this.kunye.takili[silah] = [...sahip];
+    return this.kunye.takili[silah];
+  }
+
+  /** Takılı parça listesini ayarlar (yuva başına tek parça). */
+  takiliAyarla(silah, liste) {
+    if (!this.kunye.takili) this.kunye.takili = {};
+    this.kunye.takili[silah] = [...liste];
+    this.yay('envanter', { tur: 'takili', silah, liste });
+    this.kaydetPlanla();
+  }
   takviyeAl(silah, ek) {
     if (!this.kunye.takviyeler[silah]) this.kunye.takviyeler[silah] = [];
     if (!this.kunye.takviyeler[silah].includes(ek)) {

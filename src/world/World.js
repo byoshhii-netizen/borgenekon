@@ -368,6 +368,197 @@ export class Dunya {
    * Çarpışma kutularını ve arazi yüksekliğini örnekler.
    * @returns {boolean} görüş açıksa true
    */
+  /* ============================================================
+     Yol bulma (A*)
+
+     Kışladan sınıra giden asker 90 metrelik bir yolu kat ediyor;
+     bu yolda bina, kamyon, siper ve bariyer var. Yerel kaçınma
+     (bir yere sıkışınca yan noktaya sapma) bu mesafede yetmiyor,
+     askerler duvar diplerinde takılıp kalıyordu.
+
+     Burada dünya, çarpışma kutularından üretilen kaba bir ızgaraya
+     indirgenip A* ile gerçek bir rota çıkarılır. Rota bir kez
+     hesaplanır (emir verildiğinde), sonra asker ara noktaları
+     sırayla takip eder.
+     ============================================================ */
+  yolBul(baslangic, hedef, { hucre = 3, pay = 26, enFazlaHucre = 24000 } = {}) {
+    const minX = Math.min(baslangic.x, hedef.x) - pay;
+    const maxX = Math.max(baslangic.x, hedef.x) + pay;
+    const minZ = Math.min(baslangic.z, hedef.z) - pay;
+    const maxZ = Math.max(baslangic.z, hedef.z) + pay;
+    const gx = Math.ceil((maxX - minX) / hucre);
+    const gz = Math.ceil((maxZ - minZ) / hucre);
+    if (gx < 2 || gz < 2 || gx * gz > enFazlaHucre) return null;
+
+    const engel = new Uint8Array(gx * gz);
+    /* İkinci, ŞİŞİRİLMEMİŞ ızgara: binanın gerçek gövdesi.
+       Şişirme payı yüzünden kapı önünde duran asker "engelin
+       içinde" sayılıyordu; o zaman çevresini körlemesine açınca
+       rota DUVARIN İÇİNDEN geçiyor, asker duvara dayanıp
+       kalıyordu. Ham ızgara, askeri duvarın içine sokmadan
+       şişirme bölgesinden çıkarmak için kullanılır. */
+    const ham_ = new Uint8Array(gx * gz);
+    const sisme = hucre * 0.5 + 0.5;
+    const isaretle = (dizi, c, pay) => {
+      const x0 = Math.max(0, Math.floor((c.min.x - pay - minX) / hucre));
+      const x1 = Math.min(gx - 1, Math.floor((c.max.x + pay - minX) / hucre));
+      const z0 = Math.max(0, Math.floor((c.min.z - pay - minZ) / hucre));
+      const z1 = Math.min(gz - 1, Math.floor((c.max.z + pay - minZ) / hucre));
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) dizi[z * gx + x] = 1;
+      }
+    };
+    for (const c of this.carpisanlar) {
+      if (c.max.y - c.min.y < 0.9) continue;      // alçak: üstünden geçilir
+      isaretle(engel, c, sisme);
+      isaretle(ham_, c, 0);
+    }
+
+    const hucreX = (x) => Math.max(0, Math.min(gx - 1, Math.floor((x - minX) / hucre)));
+    const hucreZ = (z) => Math.max(0, Math.min(gz - 1, Math.floor((z - minZ) / hucre)));
+    const bas = hucreZ(baslangic.z) * gx + hucreX(baslangic.x);
+    const son = hucreZ(hedef.z) * gx + hucreX(hedef.x);
+    /* Başlangıç ya da varış bir kutunun içindeyse (kapı ağzı,
+       siper arkası) o hücreyi aç: yoksa rota hiç bulunamaz. */
+    /* Yalnız kendi hücresini açmak yetmiyordu: kışla kapısında
+       ya da siper arkasında duran asker 3x3 duvarla çevrili
+       kalıyor, A* daha ilk adımda tıkanıyor ve rota HİÇ
+       kurulamıyordu (acemiler oldukları yerde çakılıp
+       kalıyordu). Başlangıç ve varışın çevresi de açılır. */
+    /* Şişirme bölgesinde kalan uçları, DUVARIN İÇİNDEN geçmeden,
+       ham ızgarada genişleyerek en yakın serbest hücreye bağla. */
+    const sismeyiCoz = (kaynak) => {
+      if (!engel[kaynak]) return kaynak;
+      const gorulen = new Uint8Array(gx * gz);
+      const kuyruk = [kaynak];
+      gorulen[kaynak] = 1;
+      const yol = [];
+      for (let bas_ = 0; bas_ < kuyruk.length && bas_ < 900; bas_++) {
+        const i = kuyruk[bas_];
+        yol.push(i);
+        if (!engel[i] && i !== kaynak) {
+          // kaynaktan buraya kadar gezilen ham-serbest hücreleri aç
+          for (const k of yol) engel[k] = 0;
+          return i;
+        }
+        const cx = i % gx, cz = (i / gx) | 0;
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dz) continue;
+            const nx = cx + dx, nz = cz + dz;
+            if (nx < 0 || nz < 0 || nx >= gx || nz >= gz) continue;
+            const n = nz * gx + nx;
+            if (gorulen[n] || ham_[n]) continue;   // gerçek duvarı DELME
+            gorulen[n] = 1;
+            kuyruk.push(n);
+          }
+        }
+      }
+      engel[kaynak] = 0;
+      return kaynak;
+    };
+    const bas2 = sismeyiCoz(bas);
+    const son2 = sismeyiCoz(son);
+    if (bas2 === son2) return null;
+
+    const g = new Float32Array(gx * gz).fill(Infinity);
+    const geldi = new Int32Array(gx * gz).fill(-1);
+    const kapali = new Uint8Array(gx * gz);
+    g[bas2] = 0;
+
+    /* Bu boyuttaki bir ızgara için basit "en iyiyi tara" kuyruğu
+       yeterli; ikili yığının ek karmaşıklığına değmez. */
+    const acik = [bas2];
+    const sx = son2 % gx, sz = (son2 / gx) | 0;
+    const sezgi = (i) => {
+      const dx = Math.abs((i % gx) - sx), dz = Math.abs(((i / gx) | 0) - sz);
+      return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
+    };
+
+    let bulundu = false;
+    let adim = 0;
+    while (acik.length && adim++ < enFazlaHucre) {
+      let enIyi = 0, enIyiPuan = Infinity;
+      for (let k = 0; k < acik.length; k++) {
+        const puan = g[acik[k]] + sezgi(acik[k]);
+        if (puan < enIyiPuan) { enIyiPuan = puan; enIyi = k; }
+      }
+      const simdi = acik.splice(enIyi, 1)[0];
+      if (simdi === son2) { bulundu = true; break; }
+      kapali[simdi] = 1;
+      const cx = simdi % gx, cz = (simdi / gx) | 0;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dz) continue;
+          const nx = cx + dx, nz = cz + dz;
+          if (nx < 0 || nz < 0 || nx >= gx || nz >= gz) continue;
+          const n = nz * gx + nx;
+          if (engel[n] || kapali[n]) continue;
+          /* Köşeden sızmayı engelle: çapraz geçişte iki yan
+             hücre de açık olmalı. */
+          if (dx && dz && (engel[cz * gx + nx] || engel[nz * gx + cx])) continue;
+          const yeni = g[simdi] + ((dx && dz) ? Math.SQRT2 : 1);
+          if (yeni >= g[n]) continue;
+          g[n] = yeni;
+          geldi[n] = simdi;
+          if (!acik.includes(n)) acik.push(n);
+        }
+      }
+    }
+    /* Varışa hiç ulaşılamadıysa (kapalı avlu, tamamen çevrili
+       hedef) en çok yaklaşılan hücreye kadar olan KISMİ rota
+       verilir: asker hiç kıpırdamamaktansa yaklaşsın. */
+    let varisHucre = son2;
+    if (!bulundu) {
+      let enYakin = -1, enYakinPuan = Infinity;
+      for (let i = 0; i < kapali.length; i++) {
+        if (!kapali[i]) continue;
+        const puan = sezgi(i);
+        if (puan < enYakinPuan) { enYakinPuan = puan; enYakin = i; }
+      }
+      if (enYakin < 0 || enYakin === bas2 || enYakinPuan > sezgi(bas2) - 2) return null;
+      varisHucre = enYakin;
+    }
+
+    /* --- rotayı geri çöz --- */
+    const ham = [];
+    for (let i = varisHucre; i !== -1; i = geldi[i]) {
+      ham.push(i);
+      if (i === bas2) break;
+    }
+    ham.reverse();
+
+    /* --- düzleştir: aradaki hücreler engelsizse ara noktayı at --- */
+    const acikMi = (a, b) => {
+      const ax = a % gx, az = (a / gx) | 0, bx = b % gx, bz = (b / gx) | 0;
+      const n = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+      for (let k = 1; k < n; k++) {
+        const x = Math.round(ax + ((bx - ax) * k) / n);
+        const z = Math.round(az + ((bz - az) * k) / n);
+        if (engel[z * gx + x]) return false;
+      }
+      return true;
+    };
+    const sade = [ham[0]];
+    let i = 0;
+    while (i < ham.length - 1) {
+      let j = ham.length - 1;
+      while (j > i + 1 && !acikMi(ham[i], ham[j])) j--;
+      sade.push(ham[j]);
+      i = j;
+    }
+
+    const yol = sade.map((idx) => {
+      const x = minX + ((idx % gx) + 0.5) * hucre;
+      const z = minZ + (((idx / gx) | 0) + 0.5) * hucre;
+      return new THREE.Vector3(x, this.yukseklik(x, z), z);
+    });
+    // kısmî rotada son hücre hedef DEĞİLDİR; üzerine yazma
+    if (bulundu) yol[yol.length - 1] = hedef.clone();
+    if (yol.length > 1) yol.shift();       // ilki zaten ayağının altı
+    return yol;
+  }
+
   gorusAcikMi(a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const uzunluk = Math.hypot(dx, dy, dz);

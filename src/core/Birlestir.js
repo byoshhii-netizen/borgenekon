@@ -80,7 +80,9 @@ function uygunMu(n) {
  *            birleşir; alt gruplar (kemikler) olduğu gibi kalır.
  * @returns {{once:number, sonra:number}} çizim nesnesi sayıları
  */
-export function grubuBirlestir(kok, { koru = [], golge = null, derin = true } = {}) {
+export function grubuBirlestir(kok, {
+  koru = [], golge = null, derin = true, geometrileriAt = true
+} = {}) {
   kok.updateMatrixWorld(true);
   const tersKok = new THREE.Matrix4().copy(kok.matrixWorld).invert();
 
@@ -165,11 +167,50 @@ export function grubuBirlestir(kok, { koru = [], golge = null, derin = true } = 
     // Yalnızca BU kümenin asılları kaldırılır.
     for (const n of k.kaynaklar) {
       n.parent?.remove(n);
-      n.geometry?.dispose?.();
+      /* Karakter modelleri geometrilerini ORTAK bir önbellekten
+         alır (her düşman aynı BufferGeometry örneğini kullanır).
+         Böyle bir durumda kaynağı atmak bütün diğer düşmanları
+         bozar; o yüzden atma isteğe bağlı. */
+      if (geometrileriAt) n.geometry?.dispose?.();
     }
   }
 
   kok.updateMatrixWorld(true);
+  return { once, sonra };
+}
+
+/**
+ * İskeletli (kemik hiyerarşisi olan) bir modeli birleştirir.
+ *
+ * Karakterler onlarca küçük kutudan kuruluyor: tek bir asker 77
+ * ayrı çizim nesnesi demekti. Sekiz dost, yirmi düşman ve
+ * gölgeleriyle birlikte kare başına 1500'ün üzerinde çizim
+ * çağrısı çıkıyor, bu da düzenli takılmanın asıl sebebi oluyordu.
+ *
+ * Burada hiyerarşi KORUNUR (animasyon çalışmaya devam eder):
+ * her kemiğin yalnızca kendi doğrudan mesh çocukları, malzemeye
+ * göre tek bir ağda toplanır.
+ *
+ * @param {THREE.Object3D} kok Karakterin kökü
+ * @param {string[]} atla Birleştirilmeyecek düğüm adları
+ */
+export function iskeletiBirlestir(kok, { atla = [] } = {}) {
+  const dugumler = [];
+  kok.traverse((n) => {
+    if (n.isMesh || n.isSprite || n.isLight) return;
+    if (atla.includes(n.name)) return;
+    dugumler.push(n);
+  });
+  let once = 0, sonra = 0;
+  for (const d of dugumler) {
+    /* Doğrudan mesh çocuğu ikiden azsa birleştirmenin faydası yok. */
+    let mesh = 0;
+    for (const c of d.children) if (c.isMesh) mesh++;
+    if (mesh < 2) { once += mesh; sonra += mesh; continue; }
+    const r = grubuBirlestir(d, { derin: false, geometrileriAt: false });
+    once += r.once;
+    sonra += r.sonra;
+  }
   return { once, sonra };
 }
 

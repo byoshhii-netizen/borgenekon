@@ -20,12 +20,12 @@ export class Tecizhat {
     this.gecisKilidi = 0;
     this.oncekiYuva = 2;
 
-    const tk = oyun.kunye.takviyeler ?? {};
-
+    /* Silaha TAKILI parçalar (sahip olunanların hepsi değil:
+       atölyede yuva yuva seçilenler). */
     this.yuvaKur(1, 'el');
-    if (birincil) this.yuvaKur(2, birincil, tk[birincil] ?? []);
+    if (birincil) this.yuvaKur(2, birincil, oyun.takiliAl(birincil));
     this.yuvaKur(3, 'bicak');
-    if (ikincil) this.yuvaKur(4, ikincil, tk[ikincil] ?? []);
+    if (ikincil) this.yuvaKur(4, ikincil, oyun.takiliAl(ikincil));
 
     this.aktif = this.yuvalar.get(2) ?? this.yuvalar.get(1);
     this.aktifYuva = this.aktif === this.yuvalar.get(2) ? 2 : 1;
@@ -39,6 +39,35 @@ export class Tecizhat {
     const s = new Silah(silahAnahtari, this.motor, { takviyeler });
     this.yuvalar.set(no, s);
     return s;
+  }
+
+  /**
+   * Bir silahın takviyelerini anında değiştirir ve silahı
+   * yeniden kurar. Atölyeden (Y) çağrılır.
+   * @returns {Silah|null} yeni silah örneği
+   */
+  takviyeleriUygula(silahAnahtari, takviyeler) {
+    let hedefYuva = null;
+    for (const [no, s] of this.yuvalar) {
+      if (s.anahtar === silahAnahtari) { hedefYuva = no; break; }
+    }
+    if (hedefYuva === null) return null;
+    const eski = this.yuvalar.get(hedefYuva);
+    /* Mermi durumu korunsun: parça takmak şarjörü doldurmasın. */
+    const mermi = { sarjor: eski.sarjordaki, yedek: eski.yedek };
+    const aktifti = this.aktif === eski;
+    const yeni = this.yuvaKur(hedefYuva, silahAnahtari, takviyeler);
+    if (!yeni) return null;
+    yeni.sarjordaki = Math.min(mermi.sarjor, yeni.tanim.sarjor);
+    yeni.yedek = mermi.yedek;
+    if (aktifti) {
+      this.aktif = yeni;
+      this.aktifYuva = hedefYuva;
+      yeni.cek();
+    } else {
+      yeni.kaldir();
+    }
+    return yeni;
   }
 
   /** Yuvayı boşalt. */

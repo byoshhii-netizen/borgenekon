@@ -213,6 +213,204 @@ export const SILAHLAR = {
     ses: 'pompali'
   },
 
+  /* ============================================================
+     YENİ SİLAHLAR
+     Her biri kendi sınıfıyla farklı bir muharebe rolünü doldurur;
+     takviye uyumu `sinif` üzerinden otomatik çalışır.
+     ============================================================ */
+
+  mp5: {
+    ad: 'MP5A3',
+    tamAd: 'MP5A3 · 9×19 MM',
+    sinif: 'hafifMakineli', tur: 'atesli', yuva: 2, ikon: 'sar109t', fiyat: 1750,
+    hasar: 24,
+    carpanlar: { kafa: 2.1, govde: 1, kol: 0.82, bacak: 0.76 },
+    atisHizi: 800, sarjor: 30, yedekSarjor: 270, enFazlaYedek: 540,
+    reloadSure: { dolu: 1.65, bos: 2.15 },
+    menzil: { tam: 34, dusus: 120, enAz: 0.4 },
+    mermiHizi: 400,
+    atisModlari: ['OTOMATIK', 'PATLAMALI', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 58, nisanSuresi: 0.14, nisanMesafe: 0.31,
+    geriTepme: { dikey: 0.62, yatay: 0.3, toparlanma: 10.5, kick: 0.016 },
+    sacilma: { bel: 2.4, nisan: 0.4, hareket: 1.7, atesBuyume: 0.26, enFazla: 5.4, soguma: 6.2 },
+    kovan: { boy: 0.019, cap: 0.0095, renk: 0xbf9a3a },
+    namluAlev: 0.7,
+    aciklama: 'Hafif makineli tabanca. Dar alanda eşsiz: neredeyse geri tepmesiz, çok hızlı.',
+    ozellikler: { hasar: 0.4, atisHizi: 0.88, isabet: 0.72, geriTepme: 0.9, hareket: 0.95 },
+    ses: 'tufek'
+  },
+
+  vektor: {
+    ad: 'VEKTÖR PDW',
+    tamAd: 'VEKTÖR PDW · 4.6×30 MM',
+    sinif: 'hafifMakineli', tur: 'atesli', yuva: 2, ikon: 'sar109t', fiyat: 2600,
+    hasar: 21,
+    carpanlar: { kafa: 2.3, govde: 1, kol: 0.84, bacak: 0.78 },
+    atisHizi: 1100, sarjor: 40, yedekSarjor: 320, enFazlaYedek: 640,
+    reloadSure: { dolu: 1.55, bos: 2.0 },
+    menzil: { tam: 30, dusus: 110, enAz: 0.42 },
+    mermiHizi: 690,
+    atisModlari: ['OTOMATIK', 'PATLAMALI', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 58, nisanSuresi: 0.13, nisanMesafe: 0.3,
+    geriTepme: { dikey: 0.5, yatay: 0.26, toparlanma: 12, kick: 0.013 },
+    sacilma: { bel: 2.2, nisan: 0.36, hareket: 1.5, atesBuyume: 0.2, enFazla: 5.0, soguma: 7.0 },
+    kovan: { boy: 0.03, cap: 0.0066, renk: 0xc9a227 },
+    namluAlev: 0.6,
+    aciklama: 'Zırh delici küçük kalibre, çılgın atış hızı. Yakın mesafede hiçbir şey dayanmaz.',
+    ozellikler: { hasar: 0.34, atisHizi: 1.0, isabet: 0.76, geriTepme: 0.95, hareket: 0.98 },
+    ses: 'tufek'
+  },
+
+  scarH: {
+    ad: 'SCAR-H',
+    tamAd: 'SCAR-H · 7.62×51 MM',
+    sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'mpt76', fiyat: 4100,
+    hasar: 48,
+    carpanlar: { kafa: 2.45, govde: 1, kol: 0.86, bacak: 0.8 },
+    atisHizi: 600, sarjor: 20, yedekSarjor: 160, enFazlaYedek: 380,
+    reloadSure: { dolu: 2.1, bos: 2.7 },
+    menzil: { tam: 110, dusus: 330, enAz: 0.62 },
+    mermiHizi: 870,
+    atisModlari: ['OTOMATIK', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 46, nisanSuresi: 0.24, nisanMesafe: 0.33,
+    geriTepme: { dikey: 1.5, yatay: 0.5, toparlanma: 6.8, kick: 0.038 },
+    sacilma: { bel: 2.8, nisan: 0.3, hareket: 2.3, atesBuyume: 0.42, enFazla: 6.4, soguma: 4.6 },
+    kovan: { boy: 0.051, cap: 0.0118, renk: 0xc9a227 },
+    namluAlev: 1.2,
+    aciklama: 'Muharebe tüfeği. MPT-76 kadar sert vurur ama daha kolay toparlanır.',
+    ozellikler: { hasar: 0.86, atisHizi: 0.64, isabet: 0.84, geriTepme: 0.5, hareket: 0.62 },
+    ses: 'tufek'
+  },
+
+  g3a7: {
+    ad: 'G3A7',
+    tamAd: 'G3A7 · 7.62×51 MM',
+    sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'mpt76', fiyat: 2400,
+    hasar: 52,
+    carpanlar: { kafa: 2.4, govde: 1, kol: 0.86, bacak: 0.8 },
+    atisHizi: 550, sarjor: 20, yedekSarjor: 140, enFazlaYedek: 320,
+    reloadSure: { dolu: 2.5, bos: 3.15 },
+    menzil: { tam: 120, dusus: 360, enAz: 0.64 },
+    mermiHizi: 800,
+    atisModlari: ['OTOMATIK', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 46, nisanSuresi: 0.3, nisanMesafe: 0.34,
+    geriTepme: { dikey: 2.1, yatay: 0.78, toparlanma: 5.2, kick: 0.052 },
+    sacilma: { bel: 3.4, nisan: 0.36, hareket: 3.2, atesBuyume: 0.62, enFazla: 8.6, soguma: 3.6 },
+    kovan: { boy: 0.051, cap: 0.0118, renk: 0xc9a227 },
+    namluAlev: 1.4,
+    aciklama: 'Eski ama ölümcül. Ağır tepmesine katlanabilene uzun menzilde tek atışta iş bitirir.',
+    ozellikler: { hasar: 0.92, atisHizi: 0.56, isabet: 0.8, geriTepme: 0.26, hareket: 0.5 },
+    ses: 'tufek'
+  },
+
+  aug: {
+    ad: 'AUG A3',
+    tamAd: 'AUG A3 · 5.56×45 MM (BULLPUP)',
+    sinif: 'karabina', tur: 'atesli', yuva: 2, ikon: 'sar109t', fiyat: 3300,
+    hasar: 31,
+    carpanlar: { kafa: 2.35, govde: 1, kol: 0.82, bacak: 0.76 },
+    atisHizi: 700, sarjor: 30, yedekSarjor: 240, enFazlaYedek: 480,
+    reloadSure: { dolu: 1.9, bos: 2.4 },
+    menzil: { tam: 78, dusus: 250, enAz: 0.54 },
+    mermiHizi: 940,
+    atisModlari: ['OTOMATIK', 'PATLAMALI', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 44, nisanSuresi: 0.19, nisanMesafe: 0.3,
+    geriTepme: { dikey: 0.82, yatay: 0.32, toparlanma: 8.8, kick: 0.024 },
+    sacilma: { bel: 2.5, nisan: 0.24, hareket: 1.9, atesBuyume: 0.28, enFazla: 5.8, soguma: 5.4 },
+    kovan: { boy: 0.045, cap: 0.0095, renk: 0xc9a227 },
+    namluAlev: 1.0,
+    aciklama: 'Bullpup yerleşim: uzun namlu, kısa silah. Dengeli, isabetli, entegre optikli.',
+    ozellikler: { hasar: 0.58, atisHizi: 0.74, isabet: 0.9, geriTepme: 0.78, hareket: 0.8 },
+    ses: 'tufek'
+  },
+
+  m249: {
+    ad: 'M249 PARA',
+    tamAd: 'M249 PARA · 5.56×45 MM (MAKİNELİ)',
+    sinif: 'makineli', tur: 'atesli', yuva: 2, ikon: 'mpt76', fiyat: 5600,
+    hasar: 32,
+    carpanlar: { kafa: 2.1, govde: 1, kol: 0.84, bacak: 0.8 },
+    atisHizi: 800, sarjor: 100, yedekSarjor: 400, enFazlaYedek: 800,
+    reloadSure: { dolu: 5.2, bos: 6.4 },
+    menzil: { tam: 85, dusus: 280, enAz: 0.55 },
+    mermiHizi: 900,
+    atisModlari: ['OTOMATIK'],
+    nisanAlabilir: true, nisanFov: 52, nisanSuresi: 0.42, nisanMesafe: 0.3,
+    geriTepme: { dikey: 1.05, yatay: 0.72, toparlanma: 6.0, kick: 0.03 },
+    sacilma: { bel: 5.2, nisan: 0.9, hareket: 5.6, atesBuyume: 0.22, enFazla: 7.8, soguma: 3.4 },
+    kovan: { boy: 0.045, cap: 0.0095, renk: 0xc9a227 },
+    namluAlev: 1.45,
+    aciklama: 'Hafif makineli. Yüz fişeklik kutu şarjör, bitmeyen bastırma ateşi. Yere yatınca sabitlenir.',
+    ozellikler: { hasar: 0.6, atisHizi: 0.88, isabet: 0.4, geriTepme: 0.6, hareket: 0.3 },
+    ses: 'tufek'
+  },
+
+  barrett: {
+    ad: 'BARRETT M82',
+    tamAd: 'BARRETT M82 · 12.7×99 MM',
+    sinif: 'keskinNisanci', tur: 'atesli', yuva: 2, ikon: 'm24', fiyat: 9200,
+    hasar: 210,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 1.0, bacak: 0.95 },
+    atisHizi: 55, sarjor: 10, yedekSarjor: 50, enFazlaYedek: 110,
+    reloadSure: { dolu: 3.6, bos: 4.4 },
+    menzil: { tam: 600, dusus: 1400, enAz: 0.9 },
+    mermiHizi: 860,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 10, nisanSuresi: 0.55, nisanMesafe: 0.18,
+    durbunEkrani: true,
+    delici: true,
+    geriTepme: { dikey: 5.2, yatay: 1.1, toparlanma: 2.6, kick: 0.14 },
+    sacilma: { bel: 9.0, nisan: 0.05, hareket: 9.5, atesBuyume: 3.4, enFazla: 14, soguma: 1.8 },
+    kovan: { boy: 0.099, cap: 0.0206, renk: 0xc9a227 },
+    namluAlev: 2.1,
+    aciklama: 'Ağır nişancı tüfeği. Yarı otomatik, duvar deler, isabet ettiği yerde iş bitirir. Taşıması ağır.',
+    ozellikler: { hasar: 1.0, atisHizi: 0.1, isabet: 1.0, geriTepme: 0.05, hareket: 0.2 },
+    ses: 'nisanci'
+  },
+
+  knt76: {
+    ad: 'KNT-76',
+    tamAd: 'KNT-76 · 7.62×51 MM (NİŞANCI)',
+    sinif: 'nisanciTufegi', tur: 'atesli', yuva: 2, ikon: 'm24', fiyat: 5400,
+    hasar: 78,
+    carpanlar: { kafa: 2.55, govde: 1, kol: 0.88, bacak: 0.82 },
+    atisHizi: 220, sarjor: 10, yedekSarjor: 90, enFazlaYedek: 200,
+    reloadSure: { dolu: 2.3, bos: 2.95 },
+    menzil: { tam: 260, dusus: 700, enAz: 0.78 },
+    mermiHizi: 900,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 22, nisanSuresi: 0.32, nisanMesafe: 0.24,
+    durbunEkrani: true,
+    geriTepme: { dikey: 2.4, yatay: 0.52, toparlanma: 4.6, kick: 0.062 },
+    sacilma: { bel: 5.0, nisan: 0.08, hareket: 4.6, atesBuyume: 1.1, enFazla: 9.5, soguma: 3.0 },
+    kovan: { boy: 0.051, cap: 0.0118, renk: 0xc9a227 },
+    namluAlev: 1.3,
+    aciklama: 'Yarı otomatik nişancı tüfeği. M24 kadar vurmaz ama arka arkaya atar; hat tutmanın en temiz yolu.',
+    ozellikler: { hasar: 0.95, atisHizi: 0.3, isabet: 0.96, geriTepme: 0.3, hareket: 0.48 },
+    ses: 'nisanci'
+  },
+
+  magnum: {
+    ad: 'MAGNUM .50',
+    tamAd: 'ÇÖL KARTALI · .50 AE',
+    sinif: 'tabanca', tur: 'atesli', yuva: 4, ikon: 'glock19', fiyat: 3100,
+    hasar: 68,
+    carpanlar: { kafa: 2.4, govde: 1, kol: 0.88, bacak: 0.82 },
+    atisHizi: 200, sarjor: 7, yedekSarjor: 56, enFazlaYedek: 140,
+    reloadSure: { dolu: 1.9, bos: 2.5 },
+    menzil: { tam: 45, dusus: 140, enAz: 0.55 },
+    mermiHizi: 470,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 54, nisanSuresi: 0.22, nisanMesafe: 0.3,
+    geriTepme: { dikey: 3.8, yatay: 0.95, toparlanma: 5.0, kick: 0.1 },
+    sacilma: { bel: 4.2, nisan: 0.5, hareket: 3.6, atesBuyume: 1.5, enFazla: 9.0, soguma: 4.0 },
+    kovan: { boy: 0.033, cap: 0.0127, renk: 0xc9a227 },
+    namluAlev: 1.8,
+    aciklama: 'Elde taşınan top. İki el yeter, bileğin dayanırsa.',
+    ozellikler: { hasar: 0.88, atisHizi: 0.24, isabet: 0.62, geriTepme: 0.12, hareket: 0.86 },
+    ses: 'tabanca'
+  },
+
   sigara: {
     ad: 'ZARLEMENT',
     tamAd: 'ZARLEMENT · 20\'LİK PAKET',
@@ -260,51 +458,212 @@ export const SILAHLAR = {
 /* ------------------------------------------------------------
    TAKVİYELER (silaha takılan eklentiler)
    ------------------------------------------------------------ */
+/* ============================================================
+   TAKVİYELER — yuva tabanlı parça sistemi
+
+   Her takviye bir YUVAYA takılır; bir yuvada aynı anda tek parça
+   bulunur. Uyumluluk tek tek silah adıyla değil SINIFLA belirlenir,
+   böylece yeni bir silah eklendiğinde bütün parçalar kendiliğinden
+   uyumlu olur.
+
+   etki alanları (hepsi isteğe bağlı):
+     hasar, hasarCarpan            · gövde hasarı
+     nisanFov, nisanSuresi         · nişan alma
+     sacilmaNisan, sacilmaBel, sacilmaHareket
+     geriTepmeDikey, geriTepmeYatay, toparlanma   (oransal)
+     sarjor (oran), reloadSure (oran)
+     menzilTam (metre), mermiHizi (oran)
+     sesCarpan, alevCarpan, fark   · gizlilik
+     hareketCarpan                 · koşu hızı (oransal)
+     durbunEkrani, buyutme         · optik
+     zirhDelme                     · zırh/siper delme
+   ============================================================ */
+
+/** Takviye yuvaları — atölyede bu sırayla listelenir. */
+export const TAKVIYE_YUVALARI = [
+  { anahtar: 'optik',  ad: 'OPTİK',       ikon: 'durbun' },
+  { anahtar: 'namlu',  ad: 'NAMLU UCU',   ikon: 'susturucu' },
+  { anahtar: 'altray', ad: 'ALT RAY',     ikon: 'kabza' },
+  { anahtar: 'sarjor', ad: 'ŞARJÖR',      ikon: 'sarjor' },
+  { anahtar: 'dipcik', ad: 'DİPÇİK',      ikon: 'kabza' },
+  { anahtar: 'mermi',  ad: 'FİŞEK',       ikon: 'cephane' }
+];
+
+const TUFEKLER = ['tufek', 'karabina', 'hafifMakineli', 'makineli', 'nisanciTufegi', 'keskinNisanci', 'pompali'];
+const UZUNLAR = ['tufek', 'karabina', 'hafifMakineli', 'makineli', 'nisanciTufegi', 'keskinNisanci'];
+
 export const TAKVIYELER = {
+  /* ---------------- OPTİK ---------------- */
+  kirmiziNokta: {
+    ad: 'KIRMIZI NOKTA', yuva: 'optik', ikon: 'durbun', fiyat: 850,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Büyütmesiz refleks nişangâh. Hedefi hızlı bulur, görüş alanını daraltmaz.',
+    etki: { nisanFov: -4, nisanSuresi: -0.015, sacilmaNisan: -0.06, buyutme: 1 }
+  },
+  holografik: {
+    ad: 'HOLOGRAFİK NİŞANGÂH', yuva: 'optik', ikon: 'durbun', fiyat: 1450,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Geniş pencereli holografik nişangâh. Hem hızlı hem net; iki gözle nişan alınır.',
+    etki: { nisanFov: -8, nisanSuresi: -0.01, sacilmaNisan: -0.1, buyutme: 1 }
+  },
   durbun2x: {
-    ad: '2x NİŞANGÂH', ikon: 'durbun', fiyat: 950,
-    uyar: ['m416'],
-    aciklama: 'Kısa menzilli büyütmeli nişangâh. Nişan alırken görüşü yakınlaştırır.',
-    etki: { nisanFov: -14, nisanSuresi: 0.03, sacilmaNisan: -0.08 }
+    ad: '2x NİŞANGÂH', yuva: 'optik', ikon: 'durbun', fiyat: 1100,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Kısa menzilli büyütmeli nişangâh. Orta mesafede hedef ayırt etmeyi kolaylaştırır.',
+    etki: { nisanFov: -14, nisanSuresi: 0.03, sacilmaNisan: -0.12, buyutme: 2 }
   },
   durbun4x: {
-    ad: '4x DÜRBÜN', ikon: 'durbun', fiyat: 2200,
-    uyar: ['m416'],
-    gerekli: 'durbun2x',
-    aciklama: 'Uzun menzil dürbünü. Nişan alırken ekran dürbün görüntüsüne geçer.',
-    etki: { nisanFov: -30, nisanSuresi: 0.09, sacilmaNisan: -0.16, durbunEkrani: true }
+    ad: '4x DÜRBÜN', yuva: 'optik', ikon: 'durbun', fiyat: 2200,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Uzun menzil dürbünü. Nişan alınca ekran dürbün görüntüsüne geçer.',
+    etki: { nisanFov: -28, nisanSuresi: 0.09, sacilmaNisan: -0.18, durbunEkrani: true, buyutme: 4 }
   },
+  durbun8x: {
+    ad: '8x KESKİN NİŞANCI DÜRBÜNÜ', yuva: 'optik', ikon: 'durbun', fiyat: 3900,
+    uyarSinif: ['nisanciTufegi', 'keskinNisanci', 'tufek'],
+    aciklama: 'Yüksek büyütmeli dürbün. Uzaktan tek atışta iş bitirir, yakında kullanışsızdır.',
+    etki: { nisanFov: -36, nisanSuresi: 0.2, sacilmaNisan: -0.22, sacilmaHareket: 1.4,
+            durbunEkrani: true, buyutme: 8 }
+  },
+
+  /* ---------------- NAMLU UCU ---------------- */
   susturucu: {
-    ad: 'SES BASTIRICI', ikon: 'susturucu', fiyat: 1800,
-    uyar: ['m416', 'glock19'],
+    ad: 'SES BASTIRICI', yuva: 'namlu', ikon: 'susturucu', fiyat: 1800,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
     aciklama: 'Atış sesini ve namlu alevini azaltır; düşmanların seni fark etme mesafesini kısaltır.',
-    etki: { sesCarpan: 0.45, alevCarpan: 0.3, fark: -0.45, hasar: -2 }
+    etki: { sesCarpan: 0.45, alevCarpan: 0.25, fark: -0.45, hasarCarpan: -0.06, mermiHizi: -0.05 }
   },
+  alevGizleyen: {
+    ad: 'ALEV GİZLEYEN', yuva: 'namlu', ikon: 'susturucu', fiyat: 700,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Namlu alevini kırar. Gece atışında ekranı kör etmez, geri tepmeyi hafifçe azaltır.',
+    etki: { alevCarpan: 0.35, geriTepmeDikey: -0.07, fark: -0.1 }
+  },
+  frenNamlu: {
+    ad: 'NAMLU FRENİ', yuva: 'namlu', ikon: 'susturucu', fiyat: 1250,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Gazı yanlara yönlendirir: dikey tepme belirgin düşer, ses ve alev artar.',
+    etki: { geriTepmeDikey: -0.26, toparlanma: 0.18, sesCarpan: 1.3, alevCarpan: 1.4, fark: 0.25 }
+  },
+  agirNamlu: {
+    ad: 'AĞIR NAMLU', yuva: 'namlu', ikon: 'susturucu', fiyat: 1600,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Uzun ve kalın namlu: hasar ve etkili menzil artar, silah ağırlaşır.',
+    etki: { hasar: 5, menzilTam: 30, mermiHizi: 0.1, nisanSuresi: 0.06, hareketCarpan: -0.06 }
+  },
+
+  /* ---------------- ALT RAY ---------------- */
   dikeyKabza: {
-    ad: 'DİKEY KABZA', ikon: 'kabza', fiyat: 1150,
-    uyar: ['m416'],
+    ad: 'DİKEY KABZA', yuva: 'altray', ikon: 'kabza', fiyat: 1150,
+    uyarSinif: UZUNLAR,
     aciklama: 'Dikey geri tepmeyi belirgin azaltır, yatayda hafif artış yapar.',
     etki: { geriTepmeDikey: -0.3, geriTepmeYatay: 0.05, sacilmaBel: -0.3 }
   },
+  acililKabza: {
+    ad: 'AÇILI KABZA', yuva: 'altray', ikon: 'kabza', fiyat: 980,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Silahı daha hızlı omuzlarsın; hareket hâlindeki saçılma düşer.',
+    etki: { nisanSuresi: -0.04, sacilmaHareket: -0.5, geriTepmeYatay: -0.12 }
+  },
+  lazer: {
+    ad: 'LAZER İŞARETLEYİCİ', yuva: 'altray', ikon: 'kabza', fiyat: 1300,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Belden atışta isabeti belirgin artırır. Karanlıkta yerini de belli eder.',
+    etki: { sacilmaBel: -0.9, fark: 0.2, lazer: true }
+  },
+  bipod: {
+    ad: 'BİPOD', yuva: 'altray', ikon: 'kabza', fiyat: 1500,
+    uyarSinif: ['makineli', 'nisanciTufegi', 'keskinNisanci', 'tufek'],
+    aciklama: 'Yere yatıldığında silahı sabitler: tepme neredeyse yok olur.',
+    etki: { geriTepmeDikey: -0.12, yatmaBonusu: 0.65, hareketCarpan: -0.04 }
+  },
+  elFeneri: {
+    ad: 'SİLAH FENERİ', yuva: 'altray', ikon: 'kabza', fiyat: 600,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Gece ve bina içinde önünü aydınlatır. Düşmanlar da seni görür.',
+    etki: { fener: true, fark: 0.35 }
+  },
+
+  /* ---------------- ŞARJÖR ---------------- */
   genisSarjor: {
-    ad: 'GENİŞ ŞARJÖR', ikon: 'sarjor', fiyat: 1400,
-    uyar: ['m416', 'glock19'],
-    aciklama: 'Şarjör kapasitesini artırır, değiştirme süresini biraz uzatır.',
-    etki: { sarjor: 0.6, reloadSure: 0.22 }
+    ad: 'GENİŞ ŞARJÖR', yuva: 'sarjor', ikon: 'sarjor', fiyat: 1400,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Şarjör kapasitesini artırır, değiştirmeyi biraz yavaşlatır.',
+    etki: { sarjor: 0.6, reloadSure: 0.2, hareketCarpan: -0.02 }
   },
-  hizliReload: {
-    ad: 'HIZLI ÇEKİM KOLU', ikon: 'sarjor', fiyat: 900,
-    uyar: ['m416', 'glock19'],
-    aciklama: 'Şarjör değiştirme süresini kısaltır.',
-    etki: { reloadSure: -0.3 }
+  davulSarjor: {
+    ad: 'DAVUL ŞARJÖR', yuva: 'sarjor', ikon: 'sarjor', fiyat: 2600,
+    uyarSinif: ['tufek', 'karabina', 'hafifMakineli', 'pompali'],
+    aciklama: 'Kapasiteyi ikiye katlar. Ağırdır, değiştirmesi uzun sürer.',
+    etki: { sarjor: 1.4, reloadSure: 0.55, hareketCarpan: -0.07, nisanSuresi: 0.04 }
   },
-  agirNamlu: {
-    ad: 'AĞIR NAMLU', ikon: 'susturucu', fiyat: 1600,
-    uyar: ['m416'],
-    aciklama: 'Hasarı ve etkili menzili artırır; silahı ağırlaştırır.',
-    etki: { hasar: 4, menzilTam: 25, nisanSuresi: 0.05, hareketCarpan: -0.05 }
+  hizliSarjor: {
+    ad: 'HIZLI ÇEKİM KOLU', yuva: 'sarjor', ikon: 'sarjor', fiyat: 900,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Şarjör değiştirme süresini belirgin kısaltır.',
+    etki: { reloadSure: -0.32 }
+  },
+
+  /* ---------------- DİPÇİK ---------------- */
+  hafifDipcik: {
+    ad: 'HAFİF DİPÇİK', yuva: 'dipcik', ikon: 'kabza', fiyat: 850,
+    uyarSinif: UZUNLAR,
+    aciklama: 'İskelet dipçik: daha hızlı koşar, daha hızlı omuzlarsın. Tepme artar.',
+    etki: { hareketCarpan: 0.08, nisanSuresi: -0.05, geriTepmeDikey: 0.14 }
+  },
+  agirDipcik: {
+    ad: 'AĞIR DİPÇİK', yuva: 'dipcik', ikon: 'kabza', fiyat: 1050,
+    uyarSinif: UZUNLAR,
+    aciklama: 'Dolgulu dipçik: tepme emilir, toparlanma hızlanır. Ağırlaşırsın.',
+    etki: { geriTepmeDikey: -0.22, toparlanma: 0.25, hareketCarpan: -0.07, nisanSuresi: 0.04 }
+  },
+  katlanirDipcik: {
+    ad: 'KATLANIR DİPÇİK', yuva: 'dipcik', ikon: 'kabza', fiyat: 1200,
+    uyarSinif: ['karabina', 'hafifMakineli', 'tufek'],
+    aciklama: 'Dar alanda çevik: hareket ve nişan hızı artar, uzun menzilde dağılırsın.',
+    etki: { hareketCarpan: 0.12, nisanSuresi: -0.07, sacilmaBel: 0.4, geriTepmeYatay: 0.1 }
+  },
+
+  /* ---------------- FİŞEK ---------------- */
+  zirhDelici: {
+    ad: 'ZIRH DELİCİ FİŞEK', yuva: 'mermi', ikon: 'cephane', fiyat: 2000,
+    uyarSinif: TUFEKLER,
+    aciklama: 'Çelik çekirdekli fişek. Yelekli düşmanlara ve ince siperlere işler.',
+    etki: { zirhDelme: 0.55, mermiHizi: 0.12, hasarCarpan: -0.04 }
+  },
+  agirMermi: {
+    ad: 'AĞIR FİŞEK', yuva: 'mermi', ikon: 'cephane', fiyat: 1700,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Ağır çekirdek: hasar ve menzil artar, tepme de artar.',
+    etki: { hasarCarpan: 0.14, menzilTam: 20, geriTepmeDikey: 0.16, mermiHizi: -0.06 }
+  },
+  sessizMermi: {
+    ad: 'SES ALTI FİŞEK', yuva: 'mermi', ikon: 'cephane', fiyat: 1500,
+    uyarSinif: [...TUFEKLER, 'tabanca'],
+    aciklama: 'Ses altı hızda fişek. Susturucuyla birlikte neredeyse duyulmazsın; hasar düşer.',
+    etki: { hasarCarpan: -0.18, sesCarpan: 0.55, fark: -0.3, mermiHizi: -0.3, menzilTam: -15 }
   }
 };
+
+/** Bir silaha hangi takviyelerin takılabileceğini verir. */
+export function uyumluTakviyeler(silahAnahtari) {
+  const s = SILAHLAR[silahAnahtari];
+  if (!s || s.sarjorsuz || s.tur !== 'atesli') return [];
+  return Object.entries(TAKVIYELER)
+    .filter(([, t]) => (t.uyarSinif ?? []).includes(s.sinif))
+    .map(([anahtar, t]) => ({ anahtar, ...t }));
+}
+
+/** Takviye listesini yuvalara dağıtır (yuva başına tek parça). */
+export function yuvalaraDagit(takviyeler = []) {
+  const yuvalar = {};
+  for (const a of takviyeler) {
+    const t = TAKVIYELER[a];
+    if (!t) continue;
+    yuvalar[t.yuva ?? 'diger'] = a;
+  }
+  return yuvalar;
+}
 
 /* ------------------------------------------------------------
    MARKET SATIRLARI (silah dışı)
@@ -313,12 +672,12 @@ export const ESYALAR = {
   cephane_tufek: {
     ad: 'TÜFEK CEPHANESİ', ikon: 'cephane', fiyat: 180, tur: 'sarf',
     aciklama: '90 adet 5.56 mm fişek. Tüfek yedeğine eklenir.',
-    etki: { cephane: { m416: 90 } }
+    etki: { cephane: { m416: 90, sar109t: 90, aug: 90, m249: 120 } }
   },
   cephane_tabanca: {
     ad: 'TABANCA CEPHANESİ', ikon: 'cephane', fiyat: 110, tur: 'sarf',
     aciklama: '45 adet 9 mm fişek. Tabanca yedeğine eklenir.',
-    etki: { cephane: { glock19: 45 } }
+    etki: { cephane: { glock19: 45, mp5: 90, magnum: 28 } }
   },
   sigara_paket: {
     ad: 'ZARLEMENT (20\'LİK)', ikon: 'sigara', fiyat: 95, tur: 'sarf',
@@ -328,7 +687,17 @@ export const ESYALAR = {
   cephane_762: {
     ad: '7.62 MM CEPHANE', ikon: 'cephane', fiyat: 240, tur: 'sarf',
     aciklama: '80 adet 7.62 mm fişek. MPT-76, AKM ve M24 yedeğine eklenir.',
-    etki: { cephane: { mpt76: 80, akm: 80, m24: 25 } }
+    etki: { cephane: { mpt76: 80, akm: 80, m24: 25, scarH: 80, g3a7: 80, knt76: 50 } }
+  },
+  cephane_pdw: {
+    ad: '4.6 MM PDW CEPHANESİ', ikon: 'cephane', fiyat: 210, tur: 'sarf',
+    aciklama: '120 adet 4.6×30 mm fişek. Vektör PDW yedeğine eklenir.',
+    etki: { cephane: { vektor: 120 } }
+  },
+  cephane_50: {
+    ad: '.50 KALİBRE CEPHANE', ikon: 'cephane', fiyat: 520, tur: 'sarf',
+    aciklama: '20 adet 12.7×99 mm fişek. Barrett yedeğine eklenir.',
+    etki: { cephane: { barrett: 20 } }
   },
   cephane_fisek: {
     ad: '12 KALİBRE FİŞEK', ikon: 'cephane', fiyat: 190, tur: 'sarf',
@@ -367,37 +736,66 @@ export function silahiHesapla(silahAdi, takviyeler = []) {
   if (!temel) return null;
   const s = structuredClone(temel);
   s.anahtar = silahAdi;
-  s.takviyeler = [...takviyeler];
-  s.durbunEkrani = false;
+  /* Yuva başına tek parça: aynı yuvadan iki takviye verilirse
+     sonuncusu geçerli olur. */
+  const yuvalar = yuvalaraDagit(takviyeler);
+  s.takviyeYuvalari = yuvalar;
+  s.takviyeler = Object.values(yuvalar);
+
+  s.durbunEkrani = temel.durbunEkrani ?? false;
+  s.buyutme = temel.buyutme ?? (temel.durbunEkrani ? 6 : 1);
   s.sesCarpan = 1;
   s.alevCarpan = 1;
   s.farkDegisim = 0;
-  s.hareketCarpan = 1;
+  s.hareketCarpan = temel.hareketCarpan ?? 1;
+  s.zirhDelme = temel.zirhDelme ?? 0;
+  s.yatmaBonusu = 0;
+  s.lazer = false;
+  s.fener = false;
 
-  for (const t of takviyeler) {
+  let hasarCarpan = 1;
+
+  for (const t of s.takviyeler) {
     const tk = TAKVIYELER[t];
     if (!tk) continue;
     const e = tk.etki ?? {};
     if (e.hasar) s.hasar += e.hasar;
-    if (e.nisanFov) s.nisanFov = Math.max(8, (s.nisanFov ?? 55) + e.nisanFov);
-    if (e.nisanSuresi) s.nisanSuresi = Math.max(0.06, (s.nisanSuresi ?? 0.2) + e.nisanSuresi);
-    if (e.sacilmaNisan) s.sacilma.nisan = Math.max(0.05, s.sacilma.nisan + e.sacilmaNisan);
-    if (e.sacilmaBel) s.sacilma.bel = Math.max(0.3, s.sacilma.bel + e.sacilmaBel);
-    if (e.geriTepmeDikey) s.geriTepme.dikey = Math.max(0.2, s.geriTepme.dikey * (1 + e.geriTepmeDikey));
-    if (e.geriTepmeYatay) s.geriTepme.yatay = s.geriTepme.yatay * (1 + e.geriTepmeYatay);
-    if (e.sarjor) s.sarjor = Math.round(s.sarjor * (1 + e.sarjor));
+    if (e.hasarCarpan) hasarCarpan *= (1 + e.hasarCarpan);
+    if (e.nisanFov) s.nisanFov = Math.max(6, (s.nisanFov ?? 55) + e.nisanFov);
+    if (e.nisanSuresi) s.nisanSuresi = Math.max(0.05, (s.nisanSuresi ?? 0.2) + e.nisanSuresi);
+    if (e.sacilmaNisan) s.sacilma.nisan = Math.max(0.03, s.sacilma.nisan + e.sacilmaNisan);
+    if (e.sacilmaBel) s.sacilma.bel = Math.max(0.25, s.sacilma.bel + e.sacilmaBel);
+    if (e.sacilmaHareket) s.sacilma.hareket = Math.max(0.2, s.sacilma.hareket + e.sacilmaHareket);
+    if (e.geriTepmeDikey) s.geriTepme.dikey = Math.max(0.15, s.geriTepme.dikey * (1 + e.geriTepmeDikey));
+    if (e.geriTepmeYatay) s.geriTepme.yatay = Math.max(0.05, s.geriTepme.yatay * (1 + e.geriTepmeYatay));
+    if (e.toparlanma) s.geriTepme.toparlanma *= (1 + e.toparlanma);
+    if (e.sarjor) s.sarjor = Math.max(1, Math.round(s.sarjor * (1 + e.sarjor)));
     if (e.reloadSure && s.reloadSure) {
       s.reloadSure.dolu *= (1 + e.reloadSure);
       s.reloadSure.bos *= (1 + e.reloadSure);
     }
-    if (e.menzilTam && s.menzil) s.menzil.tam += e.menzilTam;
+    if (e.menzilTam && s.menzil && typeof s.menzil === 'object') {
+      s.menzil.tam = Math.max(5, s.menzil.tam + e.menzilTam);
+    }
+    if (e.mermiHizi) s.mermiHizi = Math.round((s.mermiHizi ?? 800) * (1 + e.mermiHizi));
     if (e.sesCarpan) s.sesCarpan *= e.sesCarpan;
     if (e.alevCarpan) s.alevCarpan *= e.alevCarpan;
     if (e.fark) s.farkDegisim += e.fark;
     if (e.hareketCarpan) s.hareketCarpan *= (1 + e.hareketCarpan);
     if (e.durbunEkrani) s.durbunEkrani = true;
+    if (e.buyutme) s.buyutme = Math.max(s.buyutme, e.buyutme);
+    if (e.zirhDelme) s.zirhDelme = Math.max(s.zirhDelme, e.zirhDelme);
+    if (e.yatmaBonusu) s.yatmaBonusu = Math.max(s.yatmaBonusu, e.yatmaBonusu);
+    if (e.lazer) s.lazer = true;
+    if (e.fener) s.fener = true;
   }
+
+  s.hasar = Math.max(1, s.hasar * hasarCarpan);
   s.atisAraligi = 60 / s.atisHizi;
+
+  /* Dürbünle tekerlek büyütmesi için alt/üst sınır. */
+  s.nisanFovEnAz = Math.max(5, (s.nisanFov ?? 55) / Math.max(1, s.buyutme * 0.55));
+  s.nisanFovEnCok = Math.min(70, s.nisanFov ?? 55);
   return s;
 }
 

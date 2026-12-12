@@ -144,6 +144,15 @@
 .hava-sayac.gorevde{ border-color:var(--uyarı); }
 .hava-sayac.gorevde .hs-metin{ color:var(--uyarı); }
 
+/* Taarruz uçağı göstergesi: helikopterin bir satır üstünde */
+.hava-sayac.ucak{ bottom:124px; }
+.hava-sayac.ucak .hs-cubuk i{ background:linear-gradient(90deg,#2e6a8a,#5fc8e0); }
+.hava-sayac.ucak.hazir{ border-color:#5fc8e0; }
+.hava-sayac.ucak.hazir .hs-ikon,
+.hava-sayac.ucak.hazir .hs-metin,
+.hava-sayac.ucak.hazir kbd{ color:#5fc8e0; }
+.hava-sayac.ucak.gorevde .hs-cubuk i{ background:linear-gradient(90deg,#8a4a2e,#e08a3c); }
+
 /* ============================================================
    Basılı tutma ilerleme çubuğu
    ============================================================ */

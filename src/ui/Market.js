@@ -7,7 +7,7 @@ import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { $, el, katmanGoster, sayiBicim, kistir, buyukTR } from '../core/Utils.js';
-import { SILAHLAR, TAKVIYELER, ESYALAR } from '../weapons/WeaponRegistry.js';
+import { SILAHLAR, TAKVIYELER, ESYALAR, uyumluTakviyeler } from '../weapons/WeaponRegistry.js';
 import { ESYA_IKONLARI, KUCUK } from '../weapons/Icons.js';
 
 const SEKMELER = [
@@ -23,6 +23,9 @@ const SINIF_ADI = {
   karabina: 'KARABİNA',
   tabanca: 'TABANCA',
   keskinNisanci: 'KESKİN NİŞANCI',
+  nisanciTufegi: 'NİŞANCI TÜFEĞİ',
+  hafifMakineli: 'HAFİF MAKİNELİ',
+  makineli: 'MAKİNELİ TÜFEK',
   pompali: 'POMPALI TÜFEK',
   yakin: 'YAKIN DÖVÜŞ'
 };
@@ -32,9 +35,18 @@ const SATILIK_SILAHLAR = {
   glock19: { fiyat: 0, aciklama: 'Yedek tabancan. Zaten senin.' },
   akm: {},
   sar109t: {},
+  mp5: {},
   pompali: {},
   mpt76: {},
-  m24: {}
+  aug: {},
+  scarH: {},
+  g3a7: {},
+  vektor: {},
+  magnum: {},
+  knt76: {},
+  m24: {},
+  m249: {},
+  barrett: {}
 };
 
 export class Market {
@@ -216,7 +228,7 @@ export class Market {
           oyun.silahAl(anahtar);
           // satın alınan silahı hemen kuşan
           const yuva = SILAHLAR[anahtar].yuva;
-          this.tecizhat?.yuvaKur(yuva, anahtar, oyun.kunye.takviyeler?.[anahtar] ?? []);
+          this.tecizhat?.yuvaKur(yuva, anahtar, oyun.takiliAl(anahtar));
           this.tecizhat?.gec(yuva, true);
         }
       }));
@@ -227,28 +239,24 @@ export class Market {
   _takviyeKartlari() {
     const liste = [];
     const sahipSilahlar = oyun.kunye.sahipSilahlar;
-    for (const [anahtar, t] of Object.entries(TAKVIYELER)) {
-      for (const silahAd of t.uyar) {
-        if (!sahipSilahlar.includes(silahAd)) continue;
-        const sahip = oyun.takviyeSahip(silahAd, anahtar);
-        const kilitli = t.gerekli && !oyun.takviyeSahip(silahAd, t.gerekli);
+    /* Markette parça SATIN ALINIR; takıp çıkarma Y atölyesinde
+       yapılır (bir yuvada aynı anda tek parça durur). */
+    for (const silahAd of sahipSilahlar) {
+      for (const t of uyumluTakviyeler(silahAd)) {
+        const sahip = oyun.takviyeSahip(silahAd, t.anahtar);
         liste.push(this._kart({
           ad: t.ad,
           tur: (SILAHLAR[silahAd]?.ad ?? '') + ' İÇİN',
           ikonHtml: ESYA_IKONLARI[t.ikon],
-          aciklama: t.aciklama,
+          aciklama: t.aciklama + '  ·  Takmak için Y atölyesini aç.',
           fiyat: t.fiyat,
-          durum: sahip ? 'sahip' : (kilitli ? 'kilitli' : null),
-          dugmeMetin: 'TAK',
+          durum: sahip ? 'sahip' : null,
+          dugmeMetin: 'SATIN AL',
           satinAl: () => {
-            oyun.takviyeAl(silahAd, anahtar);
-            // silahı yeniden kur (takviye modeli görünsün)
+            oyun.takviyeAl(silahAd, t.anahtar);
             const yuva = SILAHLAR[silahAd]?.yuva;
             if (yuva && this.tecizhat) {
-              const eskiAktif = this.tecizhat.aktifYuva;
-              this.tecizhat.yuvaKur(yuva, silahAd, oyun.kunye.takviyeler[silahAd]);
-              this.tecizhat.gec(yuva, true);
-              if (eskiAktif !== yuva) this.tecizhat.gec(eskiAktif, true);
+              this.tecizhat.takviyeleriUygula(silahAd, oyun.takiliAl(silahAd));
             }
           }
         }));

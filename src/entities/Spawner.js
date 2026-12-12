@@ -5,7 +5,8 @@
 
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
-import { Dusman, DUSMAN_TURLERI } from './Enemy.js';
+import { Dusman, DUSMAN_TURLERI, karakterMalzemeleriniUret } from './Enemy.js';
+import { ASKER_TURLERI } from './Friendly.js';
 import { kistir, rastgele, rastgeleSec } from '../core/Utils.js';
 
 /* Dalga bileşimi: hangi dalgadan sonra hangi tür görünür */
@@ -77,10 +78,13 @@ export class DalgaYoneticisi {
     const enCok = kistir(30 - dalga * 0.9, 14, 30);
     const araSure = rastgele(enAz, enCok);
     const dogmaAraligi = kistir(2.4 - dalga * 0.105, 0.28, 2.4);
-    /* Zorluk gerçekten tırmansın: can, isabet ve hasar dalga ile
-       birlikte belirgin artar; 15. dalgadan sonra ayrı bir basamak. */
-    const temelCarpan = 1 + (dalga - 1) * 0.085 + Math.pow(Math.max(0, dalga - 10), 1.45) * 0.03;
-    const zorlukCarpan = Math.min(temelCarpan, 7.5);
+    /* Zorluk tırmanışı artık CAN ÜZERİNDEN DEĞİL.
+       Düşmanların canı her dalgada aynı kalır (ilk dalga değeri);
+       dalga ilerledikçe sayıları, isabetleri ve hasarları artar.
+       Eskiden can da 7,5 katına kadar çıkıyordu ve ileri
+       dalgalarda düşmanlar pratikte öldürülemez oluyordu. */
+    const temelCarpan = 1 + (dalga - 1) * 0.05 + Math.pow(Math.max(0, dalga - 10), 1.3) * 0.02;
+    const zorlukCarpan = Math.min(temelCarpan, 3.2);
     return { adet, araSure, dogmaAraligi, zorlukCarpan };
   }
 
@@ -154,11 +158,39 @@ export class DalgaYoneticisi {
       }
       this._havuz.set(tur, dizi);
     }
-    /* Havuzdaki düşmanların gölgelendiricilerini şimdiden derle;
-       ilk temasta yaşanan donma böylece kalkıyor. */
+    /* ---- gölgelendirici ön derlemesi ----
+       Havuzdaki düşmanlara ek olarak, oyun içinde ilk kez
+       görünebilecek BÜTÜN karakter malzemeleri (her tür × her
+       renk varyantı) minik kutulara takılıp bir kez çizdirilir.
+       Böylece 7. dalgada ilk kez beliren bir renk varyantı ya da
+       kışladan çıkan yeni bir asker, ortada gölgelendirici
+       derlemesi yüzünden saniyelerce süren donmaya yol açmaz. */
     const koklar = [];
     for (const dizi of this._havuz.values()) for (const d of dizi) koklar.push(d.kok);
+
+    const isitmaGrubu = new THREE.Group();
+    isitmaGrubu.name = 'malzeme-isitma';
+    try {
+      const malzemeler = karakterMalzemeleriniUret([DUSMAN_TURLERI, ASKER_TURLERI]);
+      const kucukKutu = new THREE.BoxGeometry(0.02, 0.02, 0.02);
+      for (let i = 0; i < malzemeler.length; i++) {
+        const m = new THREE.Mesh(kucukKutu, malzemeler[i]);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        /* Kameranın önünde ama göz hizasının çok altında:
+           görünür sayılır, oyuncuya görünmez. */
+        m.position.set((i % 24) * 0.03 - 0.36, -40, -2);
+        isitmaGrubu.add(m);
+      }
+      this.dunya.motor?.sahne.add(isitmaGrubu);
+      koklar.push(isitmaGrubu);
+    } catch (e) {
+      console.warn('[havuz] malzeme ön ısıtması yapılamadı', e);
+    }
+
     await this.motor?.onDerle?.(koklar);
+    isitmaGrubu.parent?.remove(isitmaGrubu);
+    isitmaGrubu.traverse((n) => { if (n.isMesh) n.geometry?.dispose?.(); });
   }
 
   _dusmanDogur() {

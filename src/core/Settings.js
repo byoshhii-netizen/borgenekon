@@ -299,7 +299,11 @@ export const SEMA = {
           hasarSayilari: { etiket: 'Hasar sayıları', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Vurduğun hasar miktarı hedefin üzerinde yazar.' },
           dusmanCanBari: { etiket: 'Düşman can barı', tur: 'secim', secenekler: [['kapali', 'KAPALI'], ['nisanda', 'NİŞAN ALINCA'], ['hep', 'HER ZAMAN']], varsayilan: 'hep', perf: 'dusuk', aciklama: 'Düşmanların kafasının üstündeki can barının ne zaman görüneceği.' },
           dusmanIsareti: { etiket: 'Düşman yön göstergesi', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Hasar aldığında saldırının hangi yönden geldiğini gösterir.' },
-          otomatikAtes: { etiket: 'Basılı tutarak ateş', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Otomatik silahlarda sol tuşu basılı tutmak ateşe devam eder.' }
+          otomatikAtes: { etiket: 'Basılı tutarak ateş', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Otomatik silahlarda sol tuşu basılı tutmak ateşe devam eder.' },
+          durbunTekerlek: {
+            etiket: 'Dürbünde tekerlekle büyütme', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Nişan alırken fare tekerleği silah değiştirmek yerine dürbün büyütmesini ayarlar. Kapatırsan tekerlek her zaman silah değiştirir.'
+          }
         }
       },
       {
@@ -313,7 +317,7 @@ export const SEMA = {
           },
           emirBeklemeSuresi: {
             etiket: 'Emir menüsü bekleme süresi', tur: 'kaydirici',
-            min: 0, max: 2, adim: 0.1, varsayilan: 0.7, birim: ' sn', perf: 'dusuk',
+            min: 0, max: 2, adim: 0.1, varsayilan: 0.35, birim: ' sn', perf: 'dusuk',
             aciklama: 'Bir askerin yanında kaç saniye durduktan sonra F emir menüsünü açsın. Cephane sandığı gibi başka etkileşimlerle karışmasını engeller.'
           },
           sehitSistemi: {
@@ -415,7 +419,7 @@ export const SEMA = {
         ayarlar: {
           sarjorDegistir: { etiket: 'Şarjör değiştir', tur: 'tus', varsayilan: 'KeyR' },
           atesModu: { etiket: 'Atış modu değiştir', tur: 'tus', varsayilan: 'KeyB' },
-          silahBirak: { etiket: 'Silahı incele', tur: 'tus', varsayilan: 'KeyY' },
+          silahBirak: { etiket: 'Silah atölyesi (parça tak/çıkar)', tur: 'tus', varsayilan: 'KeyY' },
           bicakHizli: { etiket: 'Hızlı bıçak', tur: 'tus', varsayilan: 'KeyV' }
         }
       },
@@ -425,7 +429,8 @@ export const SEMA = {
           etkilesim: { etiket: 'Etkileşim', tur: 'tus', varsayilan: 'KeyF' },
           harita: { etiket: 'Büyük harita', tur: 'tus', varsayilan: 'KeyH' },
           gorevListesi: { etiket: 'Görev listesi', tur: 'tus', varsayilan: 'Tab' },
-          havaDestegi: { etiket: 'Hava desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
+          havaDestegi: { etiket: 'Helikopter desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
+          ucakDestegi: { etiket: 'Taarruz uçağı çağır', tur: 'tus', varsayilan: 'KeyU' },
           telsiz: { etiket: 'Birlik telsizi', tur: 'tus', varsayilan: 'Digit6' }
         }
       },

@@ -264,6 +264,23 @@ export class Silah {
 
   get sigaraDurum() { return this._sigaraDurum ?? null; }
 
+  /** Model uzayında silahın EN ARKA x'i (genelde negatif: dipçik). */
+  _modelArkaUcu() {
+    if (this._arkaUc !== undefined) return this._arkaUc;
+    this._arkaUc = NaN;
+    const g = this.model?.grup;
+    if (!g) return NaN;
+    const ebeveyn = g.parent;
+    try {
+      if (ebeveyn) ebeveyn.remove(g);
+      g.updateMatrixWorld(true);
+      const kutu = new THREE.Box3().setFromObject(g);
+      if (!kutu.isEmpty() && Number.isFinite(kutu.min.x)) this._arkaUc = kutu.min.x;
+    } catch { /* ölçülemedi: eski sabit mesafe kullanılır */ }
+    if (ebeveyn) ebeveyn.add(g);
+    return this._arkaUc;
+  }
+
   _konumlariHesapla() {
     this.belKonum = BEL_KONUM.clone();
     this.belAci = BEL_ACI.clone();
@@ -274,8 +291,8 @@ export class Silah {
       /* Sigara elde tutulur: el, ekranın sağ alt üçte birinde
          rahatça görünsün. Eskiden çok aşağıdaydı, parmaklar
          kadrajın dışına taşıyordu. */
-      this.belKonum.set(0.13, -0.105, -0.30);
-      this.belAci.set(-0.26, 0.52, 0.14);
+      this.belKonum.set(0.040, -0.052, -0.315);
+      this.belAci.set(-0.34, 0.70, 0.24);
       this.nisanKonum = this.belKonum.clone();
       this.nisanAci = this.belAci.clone();
       this.tasiyici.position.copy(this.belKonum);
@@ -293,7 +310,19 @@ export class Silah {
       const h = (this.model.nisanYuksekligi ?? 0.08) * this.gorselOlcek;
       // Dürbünde göz merceğe daha yakın durur; sight picture
       // ekranda yeterince büyük görünsün.
-      const mesafe = this.model.durbunVar ? 0.22 : (this.tanim.nisanMesafe ?? 0.22);
+      let mesafe = this.model.durbunVar ? 0.22 : (this.tanim.nisanMesafe ?? 0.22);
+      /* HATA: nişan mesafesi her silahta sabitti. Dipçiği kısa
+         silahlarda (MP5, Vektor, SCAR-H, AUG) dipçiğin ucu tam
+         kameranın üstüne geliyor, yakın düzlemde kesilip ekranı
+         siyah bir kütle hâlinde kaplıyordu: ne gez ne de kırmızı
+         nokta görünüyordu. Artık modelin en arka noktası ölçülüp
+         silah, dipçik kameranın GERİSİNDE kalacak kadar geri
+         çekiliyor (nişan mesafesi küçülüyor). */
+      const arka = this._modelArkaUcu();
+      if (Number.isFinite(arka)) {
+        const ustSinir = -arka * this.gorselOlcek - 0.062;
+        mesafe = kistir(Math.min(mesafe, ustSinir), 0.14, 0.34);
+      }
       this.nisanKonum = new THREE.Vector3(0, -h, -mesafe);
       this.nisanAci = new THREE.Euler(0, 0, 0);
     } else {
@@ -645,6 +674,12 @@ export class Silah {
     return ATIS_MODU[this.atisModu]?.ad ?? this.atisModu;
   }
 
+  /** Atölye duruşunu açar/kapatır. */
+  atolyeDurusu(acik) {
+    this.atolyede = !!acik;
+    if (acik) { this.denetliyor = false; this.denetleIlerleme = 0; }
+  }
+
   denetle() {
     if (this.denetliyor || (this.tanim.tur !== 'atesli' && this.anahtar !== 'bicak'
         && this.anahtar !== 'el')) return;
@@ -890,6 +925,25 @@ export class Silah {
       hedefAci.z += 0.4 * e;
     }
 
+    /* ---- atölye duruşu ----
+       Y atölyesi açıkken silah ekranın ortasına kaldırılır ve
+       yan profilden gösterilir: taktığın parçaları görebilesin. */
+    if (this.atolyede) {
+      this._atolyeOran = Math.min(1, (this._atolyeOran ?? 0) + dt * 4);
+    } else if (this._atolyeOran) {
+      this._atolyeOran = Math.max(0, this._atolyeOran - dt * 4);
+    }
+    if (this._atolyeOran > 0.001) {
+      const a = this._atolyeOran;
+      /* Hedefi tamamen değiştir: nefes/yürüme salınımı karışmasın. */
+      hedefKonum.x = karistir(hedefKonum.x, -0.01, a);
+      hedefKonum.y = karistir(hedefKonum.y, -0.03, a);
+      hedefKonum.z = karistir(hedefKonum.z, -0.98, a);   // kameradan uzak
+      hedefAci.x = karistir(hedefAci.x, 0.05, a);
+      hedefAci.y = karistir(hedefAci.y, -1.30, a);       // yan profil
+      hedefAci.z = karistir(hedefAci.z, 0.03, a);
+    }
+
     // denetleme animasyonu
     if (this.denetliyor) {
       const p = this.denetleIlerleme;
@@ -1020,10 +1074,43 @@ export class Silah {
     }
   }
 
+  /* ------------------------------------------------------------
+     Dürbün büyütmesi (nişan alırken fare tekerleği)
+
+     Oyuncu nişandayken tekerlek silah değiştirmez, büyütmeyi
+     ayarlar. Değişken büyütmeli optiklerde (2x ve üstü) gerçek
+     dürbünlerdeki gibi kademesiz yakınlaşma sağlar.
+     ------------------------------------------------------------ */
+  durbunZoomYapabilir() {
+    return this.nisanOrani > 0.45 && (this.tanim.buyutme ?? 1) > 1.2;
+  }
+
+  /** @param {number} yon +1 yakınlaş, -1 uzaklaş */
+  durbunZoomDegistir(yon) {
+    const enAz = this.tanim.nisanFovEnAz ?? 8;
+    const enCok = this.tanim.nisanFovEnCok ?? 55;
+    const simdi = this._durbunFov ?? this.tanim.nisanFov ?? enCok;
+    /* Oransal adım: yüksek büyütmede ince, düşükte kaba. */
+    const yeni = kistir(simdi * (yon > 0 ? 0.85 : 1 / 0.85), enAz, enCok);
+    this._durbunFov = yeni;
+    this.tanim.nisanFov = yeni;
+    return enCok / yeni;      // etkin büyütme
+  }
+
+  /** Etkin büyütme (HUD için). */
+  get durbunBuyutmesi() {
+    const enCok = this.tanim.nisanFovEnCok ?? 55;
+    return enCok / (this.tanim.nisanFov ?? enCok);
+  }
+
   _parcaAnimasyonu(dt, baglam) {
     this._bicakCevir(dt);
     const h = this.model.hareketli ?? {};
-    const durbunEkraniAcik = this.tanim.durbunEkrani && this.nisanOrani > 0.82;
+    /* Dürbün ekranı: 4x ve üstü her optikte açılır — eskiden
+       yalnızca tek bir takviyeye bağlıydı, diğer dürbünlü
+       silahlarda içinden bakılamıyordu. */
+    const durbunlu = this.tanim.durbunEkrani || (this.tanim.buyutme ?? 1) >= 4;
+    const durbunEkraniAcik = durbunlu && this.nisanOrani > 0.82;
     this.modelKok.visible = !durbunEkraniAcik;
 
     if (this.model.sigara && this.eller?.sag) {
@@ -1163,7 +1250,10 @@ export class Silah {
       sarjorDegistiriyor: this.sarjorDegistiriyor,
       sarjorIlerleme: this.sarjorIlerleme,
       nisanOrani: this.nisanOrani,
-      durbunEkrani: this.tanim.durbunEkrani && this.nisanOrani > 0.82,
+      durbunEkrani: (this.tanim.durbunEkrani || (this.tanim.buyutme ?? 1) >= 4)
+        && this.nisanOrani > 0.82,
+      buyutme: this.durbunBuyutmesi,
+      durbunAyarlanabilir: (this.tanim.buyutme ?? 1) > 1.2,
       sacilma: Math.min(
         karistir(this.tanim.sacilma.bel, this.tanim.sacilma.nisan, this.nisanOrani)
         + (this.sacilmaBirikimi ?? 0),

@@ -10,6 +10,7 @@ import { ses } from '../core/Audio.js';
 import { varliklar } from '../core/Assets.js';
 import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliRastgele, gauss } from '../core/Utils.js';
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
+import { iskeletiBirlestir } from '../core/Birlestir.js';
 
 /* Ölüm animasyonunda paylaşılan sabit eksen (ayırma yapmamak için). */
 const OLUM_Y_EKSEN = new THREE.Vector3(0, 1, 0);
@@ -139,6 +140,59 @@ function malzeme(renk, puruz = 0.86, metal = 0.03) {
   return m;
 }
 
+/* ============================================================
+   Gölgelendirici ön ısıtma
+
+   Her düşman/asker modeli, türüne VE rastgele seçilen renk
+   varyantına göre kendi malzemelerini önbellekten alır. Bir
+   malzeme sahnede İLK KEZ çizildiğinde WebGL onun gölgelendirici
+   programını o anda derler: ana iş parçacığı yüzlerce milisaniye
+   kilitlenir. Oyunun ortasında ilk kez 4. varyant bir asker ya da
+   yeni bir düşman türü göründüğünde yaşanan "durduk yere takılma"
+   tam olarak budur ve toparlaması birkaç saniye sürer.
+
+   Aşağıdaki işlev bütün tür × varyant birleşimlerinin
+   malzemelerini önceden üretir; Spawner yükleme sırasında bunları
+   minik kutulara takıp bir kez derletir.
+   ============================================================ */
+export function karakterMalzemeleriniUret(turHaritalari = []) {
+  const hepsi = new Set();
+  const uret = (hex, V, puruz, metal) => {
+    const anahtar = hex + '|' + V.a;
+    let r = RENK_ONBELLEK.get(anahtar);
+    if (r === undefined) {
+      const c = new THREE.Color(hex);
+      c.offsetHSL(V.h, V.s, V.l);
+      r = '#' + c.getHexString();
+      RENK_ONBELLEK.set(anahtar, r);
+    }
+    hepsi.add(malzeme(r, puruz, metal));
+  };
+
+  /* Renge bağlı OLMAYAN ortak malzemeler */
+  for (const [renk, p, m] of [
+    ['#1d1b17', 0.92, 0.03], ['#232628', 0.44, 0.78], ['#15181a', 0.5, 0.65],
+    ['#4a2f1c', 0.86, 0.02], ['#241f19', 0.9, 0.03],
+    ['#1b1611', 0.95, 0.03], ['#15110d', 0.6, 0.03]
+  ]) hepsi.add(malzeme(renk, p, m));
+
+  for (const harita of turHaritalari) {
+    for (const tur of Object.values(harita ?? {})) {
+      const r = tur?.renkler;
+      if (!r) continue;
+      for (const V of RENK_VARYANTLARI) {
+        uret(r.ust, V, 0.9, 0.03);
+        uret(r.alt, V, 0.9, 0.03);
+        uret(r.yelek, V, 0.82, 0.08);
+        uret(r.bas, V, 0.78, 0.03);
+        uret('#2b2a22', V, 0.95, 0.03);
+        uret('#232219', V, 0.95, 0.03);
+      }
+    }
+  }
+  return [...hepsi];
+}
+
 /* ============================================================ */
 export class Dusman {
   constructor(turAnahtari, dunya, { zorlukCarpan = 1, dalga = 1, turTanimi = null, taraf = 'dusman' } = {}) {
@@ -149,7 +203,8 @@ export class Dusman {
     this.dalga = dalga;
 
     const z = ayarlar.zorluk;
-    this.enFazlaCan = this.tur.can * z.dusmanCan * zorlukCarpan;
+    /* Can DALGA İLE ARTMAZ (bkz. zorluguAyarla). */
+    this.enFazlaCan = this.tur.can * z.dusmanCan;
     this.can = this.enFazlaCan;
     this.canli = true;
     this.olumZamani = 0;
@@ -516,6 +571,14 @@ export class Dusman {
       this.namluNoktasi = namlu;
     }
 
+    /* ---------------- çizim çağrısı birleştirme ----------------
+       Karakter 77 ayrı ağdan oluşuyordu; sahnede 30 karakterle
+       bu tek başına 2000'in üzerinde çizim nesnesi demek. Her
+       kemiğin kendi parçaları tek ağda toplanır — animasyon
+       hiyerarşisi bozulmaz, görüntü aynı kalır. */
+    if (this.ikazIsigi) this.ikazIsigi.userData.birlestirme = false;
+    iskeletiBirlestir(this.kok, { atla: ['can-bari'] });
+
     // uzaktaki düşmanlar gölge üretmesin (gölge geçişi pahalı)
     this._golgeAglar = [];
     this.kok.traverse((n) => { if (n.isMesh && n.castShadow) this._golgeAglar.push(n); });
@@ -674,6 +737,7 @@ export class Dusman {
      ------------------------------------------------------------ */
   _canBariKur() {
     this.canBariGrup = new THREE.Group();
+    this.canBariGrup.name = 'can-bari';
     this.canBariGrup.position.y = 2.05;
 
     const arkaMal = new THREE.MeshBasicMaterial({
@@ -1491,7 +1555,11 @@ export class Dusman {
   zorluguAyarla(zorlukCarpan, dalga) {
     const z = ayarlar.zorluk;
     this.dalga = dalga;
-    this.enFazlaCan = this.tur.can * z.dusmanCan * zorlukCarpan;
+    /* Can DALGA İLE ARTMAZ: ilk dalgadaki değerde kalır.
+       Zorluk tırmanışı artık yalnızca sayı, isabet ve hasarla
+       sağlanıyor — yoksa ileri dalgalarda düşmanlar şarjör
+       boşaltsan bile ölmüyordu. */
+    this.enFazlaCan = this.tur.can * z.dusmanCan;
     this.can = this.enFazlaCan;
     this.olumZamani = 0;
     this.sizdi = false;

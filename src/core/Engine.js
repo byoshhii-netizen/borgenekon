@@ -283,13 +283,7 @@ export class Motor {
       this.gunes.shadow.map = null;
     }
     this.gunes.castShadow = coz > 0;
-    const d = a.golgeMesafesi;
-    const kam = this.gunes.shadow.camera;
-    kam.left = -d * 0.5; kam.right = d * 0.5;
-    kam.top = d * 0.5; kam.bottom = -d * 0.5;
-    kam.near = 1; kam.far = d * 2.6;
-    kam.updateProjectionMatrix();
-    this.render.shadowMap.needsUpdate = true;
+    this.golgeMesafesiAyarla(a.golgeMesafesi);
 
     // Son işlem
     const u = this.sonIslemMalzemesi.uniforms;
@@ -439,9 +433,24 @@ export class Motor {
   /** Güncelleme geri çağrısı ekler: (dt, gecenSure) => void */
   guncelleyiciEkle(fn) { this.guncelleyiciler.add(fn); return () => this.guncelleyiciler.delete(fn); }
 
+  /**
+   * Gölge kamerasının kapsadığı mesafeyi değiştirir.
+   * Gölge haritasının ÇÖZÜNÜRLÜĞÜNE dokunmaz: yalnızca izdüşüm
+   * kutusunu daraltır. Bu yüzden ucuzdur ve takılma yapmaz.
+   */
+  golgeMesafesiAyarla(d) {
+    this._golgeMesafesi = Math.max(20, d);
+    const kam = this.gunes.shadow.camera;
+    kam.left = -this._golgeMesafesi * 0.5; kam.right = this._golgeMesafesi * 0.5;
+    kam.top = this._golgeMesafesi * 0.5; kam.bottom = -this._golgeMesafesi * 0.5;
+    kam.near = 1; kam.far = this._golgeMesafesi * 2.6;
+    kam.updateProjectionMatrix();
+    this.render.shadowMap.needsUpdate = true;
+  }
+
   /** Gölge kamerasını oyuncunun çevresine kaydırır. */
   golgeTakip(konum) {
-    const d = ayarlar.al('golgeMesafesi');
+    const d = this._golgeMesafesi ?? ayarlar.al('golgeMesafesi');
     this.gunes.target.position.copy(konum);
     this.gunes.position.set(
       konum.x - d * 0.55, konum.y + d * 0.72, konum.z + d * 0.42
@@ -624,10 +633,14 @@ export class Motor {
     const golgeDus = [0, 0, 1, 2, 3][kademe] ?? 0;
     const sira = ['kapali', 'dusuk', 'orta', 'yuksek', 'ultra'];
 
-    /* Kademe değişimi render hedefini yeniden ayırır: pahalı.
-       Sonrasında bir süre ölçüm yapılmaz, ortalama da sıfırlanır;
-       aksi hâlde bu donma hemen bir sonraki kademeyi tetikler. */
-    this._okSoguma = 6;
+    /* Kademe değişimi render hedefini yeniden ayırır: PAHALI
+       (birkaç yüz milisaniye). Eskiden soğuma 6 saniyeydi ve
+       sistem bir aşağı bir yukarı gidip her seferinde yeniden
+       ayırma yapıyordu; oyuncunun gördüğü "durduk yere takılıp
+       birkaç saniyede düzelme" büyük ölçüde buydu. Soğuma
+       uzatıldı ve gölge haritası ARTIK YENİDEN BOYUTLANDIRILMIYOR
+       (depth texture'ı yeniden ayırmak en pahalı adımdı). */
+    this._okSoguma = 14;
     this._okOrt = 1 / 60;
     this._okAcilBirikim = 0;
     this._okDusme = 0;
@@ -636,16 +649,19 @@ export class Motor {
     this._okOlcek = olcek;
     this.boyutGuncelle();
 
+    /* Gölge: çözünürlük DEĞİŞTİRİLMEZ (yeniden ayırma pahalı),
+       bunun yerine gölge mesafesi kısaltılır — aynı kazancın
+       büyük kısmını takılmasız verir. En ağır kademede gölge
+       tamamen kapanır. */
     const temel = sira.indexOf(ayarlar.al('golgeKalitesi'));
-    const yeni = sira[Math.max(0, (temel < 0 ? 3 : temel) - golgeDus)];
-    const coz = GOLGE_COZUNURLUK[yeni] ?? 1024;
-    this.gunes.castShadow = coz > 0;
-    if (coz > 0 && this.gunes.shadow.mapSize.x !== coz) {
-      this.gunes.shadow.mapSize.set(coz, coz);
-      this.gunes.shadow.map?.dispose();
-      this.gunes.shadow.map = null;
+    const kapali = (temel <= 0 && temel !== -1) || kademe >= 4;
+    this.render.shadowMap.enabled = !kapali;
+    this.gunes.castShadow = !kapali;
+    if (!kapali) {
+      const mesafe = (Number(ayarlar.al('golgeMesafesi')) || 85)
+        * [1, 0.85, 0.7, 0.55, 0.45][kademe];
+      this.golgeMesafesiAyarla?.(mesafe);
     }
-    this.render.shadowMap.enabled = coz > 0;
 
     this.olaylar?.emit?.('kaliteDegisti', kademe);
     if (kademe > 0) console.info('[BORGENEKON] otomatik performans kademesi:', kademe);

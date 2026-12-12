@@ -796,10 +796,10 @@ export function m416Yap(takviyeler = []) {
 /* ============================================================
    GLOCK 19
    ============================================================ */
-export function glock19Yap(takviyeler = []) {
+export function glock19Yap(takviyeler = [], { buyuk = false } = {}) {
   const M = malzemeler();
   const kok = new THREE.Group();
-  kok.name = 'glock19';
+  kok.name = buyuk ? 'magnum' : 'glock19';
   const susturucu = takviyeler.includes('susturucu');
   const genisSarjor = takviyeler.includes('genisSarjor');
 
@@ -809,6 +809,9 @@ export function glock19Yap(takviyeler = []) {
      üst kısım namlu altında, dipçik ARKADA kalır. */
   const KABZA_ACI = -0.37;              // +Y'yi +X'e yatırır → üst ön, dip arka
   const bore = 0.030;
+  /* Magnum, Glock gövdesinin büyütülmüş ve ağırlaştırılmış hâli:
+     aynı iskelet, daha iri ölçek ve paslanmaz çelik görünümü. */
+  if (buyuk) kok.scale.set(1.22, 1.18, 1.15);
 
   /* ---------- çerçeve (polimer alt gövde) ---------- */
   const cerceve = new THREE.Group();
@@ -1135,6 +1138,31 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     ? new THREE.MeshStandardMaterial({ color: renk ?? 0x6b4423, roughness: 0.8, metalness: 0.03 })
     : (govdeMal === 'polimer' ? M.polimerHaki : M.silahCelik);
 
+  /* ---------- takviyeler ----------
+     Her parça modelde de görünür: atölyede (Y) taktığın şey
+     silahın üstünde anında belirir. */
+  const t = new Set(takviyeler);
+  const ekOptik = t.has('durbun8x') ? { tur: 'durbun', b: 8 }
+    : t.has('durbun4x') ? { tur: 'durbun', b: 4 }
+    : t.has('durbun2x') ? { tur: 'durbun', b: 2 }
+    : t.has('holografik') ? { tur: 'holo', b: 1 }
+    : t.has('kirmiziNokta') ? { tur: 'nokta', b: 1 }
+    : null;
+  const ekSusturucu = t.has('susturucu');
+  const ekAlevGizleyen = t.has('alevGizleyen');
+  const ekFren = t.has('frenNamlu');
+  const ekAgirNamlu = t.has('agirNamlu');
+  const ekKabza = t.has('dikeyKabza');
+  const ekAciliKabza = t.has('acililKabza');
+  const ekLazer = t.has('lazer');
+  const ekFener = t.has('elFeneri');
+  const ekBipod = t.has('bipod') || bipod;
+  const ekDavul = t.has('davulSarjor');
+  const ekGenisSarjor = t.has('genisSarjor');
+  const ekHafifDipcik = t.has('hafifDipcik');
+  const ekAgirDipcik = t.has('agirDipcik');
+  const ekKatlanir = t.has('katlanirDipcik');
+
   const aliciX = 0;
 
   /* ---------- alıcı ---------- */
@@ -1206,16 +1234,88 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
 
   /* ---------- namlu ---------- */
   const namluX = aliciBoy / 2 + kundakBoy;
-  const namluBoru = silindir(0.0105, 0.0115, namluBoy, M.namlu, 10);
+  const gercekNamluBoy = namluBoy * (ekAgirNamlu ? 1.3 : 1);
+  const namluBoru = silindir(
+    ekAgirNamlu ? 0.0135 : 0.0105, ekAgirNamlu ? 0.0145 : 0.0115, gercekNamluBoy, M.namlu, 10);
   namluBoru.rotation.z = Math.PI / 2;
-  namluBoru.position.set(namluX + namluBoy / 2, 0.005, 0);
+  namluBoru.position.set(namluX + gercekNamluBoy / 2, 0.005, 0);
   kok.add(namluBoru);
-  const agizlik = silindir(0.017, 0.015, 0.05, M.silahKoyu, 10);
-  agizlik.rotation.z = Math.PI / 2;
-  agizlik.position.set(namluX + namluBoy + 0.02, 0.005, 0);
-  kok.add(agizlik);
-  for (let i = 0; i < 3; i++) {
-    kok.add(kutu(0.006, 0.02, 0.018, M.silahKoyu, namluX + namluBoy + 0.005 + i * 0.014, 0.017, 0));
+
+  /* ---------- namlu ucu takviyesi ---------- */
+  const namluUcu = namluX + gercekNamluBoy;
+  if (ekSusturucu) {
+    const sus = silindir(0.024, 0.024, 0.19, M.silahKoyu, 12);
+    sus.rotation.z = Math.PI / 2;
+    sus.position.set(namluUcu + 0.095, 0.005, 0);
+    kok.add(sus);
+    for (let i = 0; i < 7; i++) {
+      const halka = new THREE.Mesh(new THREE.TorusGeometry(0.0245, 0.0022, 5, 14), M.silahCelik);
+      halka.rotation.y = Math.PI / 2;
+      halka.position.set(namluUcu + 0.02 + i * 0.025, 0.005, 0);
+      kok.add(halka);
+    }
+  } else if (ekFren) {
+    const fren = silindir(0.021, 0.021, 0.07, M.silahCelik, 10);
+    fren.rotation.z = Math.PI / 2;
+    fren.position.set(namluUcu + 0.035, 0.005, 0);
+    kok.add(fren);
+    for (let i = 0; i < 3; i++) {
+      for (const zz of [0.019, -0.019]) {
+        kok.add(kutu(0.008, 0.026, 0.006, M.silahKoyu, namluUcu + 0.014 + i * 0.019, 0.005, zz));
+      }
+    }
+  } else if (ekAlevGizleyen) {
+    const ag = silindir(0.019, 0.016, 0.062, M.silahKoyu, 10);
+    ag.rotation.z = Math.PI / 2;
+    ag.position.set(namluUcu + 0.031, 0.005, 0);
+    kok.add(ag);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      kok.add(kutu(0.05, 0.004, 0.004, M.silahCelik,
+        namluUcu + 0.034, 0.005 + Math.sin(a) * 0.016, Math.cos(a) * 0.016));
+    }
+  } else {
+    const agizlik = silindir(0.017, 0.015, 0.05, M.silahKoyu, 10);
+    agizlik.rotation.z = Math.PI / 2;
+    agizlik.position.set(namluUcu + 0.02, 0.005, 0);
+    kok.add(agizlik);
+    for (let i = 0; i < 3; i++) {
+      kok.add(kutu(0.006, 0.02, 0.018, M.silahKoyu, namluUcu + 0.005 + i * 0.014, 0.017, 0));
+    }
+  }
+
+  /* ---------- alt ray takviyeleri ---------- */
+  if (ekKabza) {
+    const kb = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.085, 8), M.polimerHaki);
+    kb.position.set(kundakX + kundakBoy * 0.12, -0.062, 0);
+    kok.add(kb);
+    kok.add(kutu(0.04, 0.016, 0.03, M.silahKoyu, kundakX + kundakBoy * 0.12, -0.022, 0));
+  } else if (ekAciliKabza) {
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.016, 0.028), M.polimerHaki);
+    kb.position.set(kundakX + kundakBoy * 0.1, -0.038, 0);
+    kb.rotation.z = -0.55;
+    kok.add(kb);
+    kok.add(kutu(0.04, 0.014, 0.03, M.silahKoyu, kundakX + kundakBoy * 0.12, -0.022, 0));
+  }
+  if (ekLazer) {
+    const kutuL = kutu(0.05, 0.022, 0.022, M.silahKoyu, kundakX - kundakBoy * 0.1, -0.012, 0.035);
+    kok.add(kutuL);
+    const goz = new THREE.Mesh(new THREE.CircleGeometry(0.0055, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff2a1a }));
+    goz.rotation.y = Math.PI / 2;
+    goz.position.set(kundakX - kundakBoy * 0.1 + 0.026, -0.012, 0.035);
+    kok.add(goz);
+  }
+  if (ekFener) {
+    const f = silindir(0.016, 0.016, 0.07, M.silahKoyu, 10);
+    f.rotation.z = Math.PI / 2;
+    f.position.set(kundakX + kundakBoy * 0.2, -0.004, -0.038);
+    kok.add(f);
+    const cam = new THREE.Mesh(new THREE.CircleGeometry(0.014, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff0c0 }));
+    cam.rotation.y = Math.PI / 2;
+    cam.position.set(kundakX + kundakBoy * 0.2 + 0.036, -0.004, -0.038);
+    kok.add(cam);
   }
 
   /* ---------- gaz borusu / pompa ---------- */
@@ -1239,7 +1339,13 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
 
   /* ---------- dipçik ---------- */
   const dipX = -aliciBoy / 2;
-  if (dipcik === 'teleskopik') {
+  const dipcikTip = ekKatlanir ? 'katlanir'
+    : ekHafifDipcik ? 'teleskopik'
+    : ekAgirDipcik ? 'sabit' : dipcik;
+  if (ekAgirDipcik) {
+    kok.add(kutu(0.05, 0.095, 0.056, M.polimer, dipX - 0.2, -0.01, 0));
+  }
+  if (dipcikTip === 'teleskopik') {
     const boru = silindir(0.014, 0.014, 0.13, M.silahCelik, 8);
     boru.rotation.z = Math.PI / 2;
     boru.position.set(dipX - 0.06, 0.012, 0);
@@ -1250,12 +1356,16 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     kok.add(kutu(0.022, 0.1, 0.05, M.silahKoyu, dipX - 0.148, -0.004, 0));
     // yanak dayama
     kok.add(kutu(0.1, 0.022, 0.04, M.polimer, dipX - 0.09, 0.04, 0));
-  } else if (dipcik === 'katlanir') {
+  } else if (dipcikTip === 'katlanir') {
     for (const zz of [0.018, -0.018]) {
       const c = kutu(0.15, 0.012, 0.01, M.silahCelik, dipX - 0.075, 0.01, zz);
       kok.add(c);
     }
     kok.add(kutu(0.02, 0.085, 0.05, M.polimer, dipX - 0.148, 0.005, 0));
+  } else if (dipcikTip === 'yok') {
+    /* Bullpup: dipçik alıcının kendisidir; sadece omuz pedi. */
+    kok.add(kutu(0.03, 0.095, 0.05, M.polimer, dipX - 0.012, 0.0, 0));
+    kok.add(kutu(0.1, 0.028, 0.044, M.polimerHaki, dipX + 0.05, 0.072, 0));
   } else {
     // sabit / ahşap
     const govde = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.085, 0.048), anaMal);
@@ -1276,17 +1386,47 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
       dilim.rotation.z = -0.1 - t * 0.18;
       sarjor.add(dilim);
     }
+  } else if (sarjorTip === 'kutu') {
+    /* Makineli tüfek: 100 fişeklik kutu şarjör ve fişek şeridi. */
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.085), M.polimerHaki);
+    k.position.set(aliciX + 0.03, -0.102, 0);
+    sarjor.add(k);
+    sarjor.add(kutu(0.136, 0.012, 0.09, M.silahKoyu, aliciX + 0.03, -0.158, 0));
+    for (let i = 0; i < 6; i++) {
+      sarjor.add(kutu(0.012, 0.016, 0.008, M.pirinc ?? M.silahCelik,
+        aliciX - 0.02 + i * 0.013, -0.046, 0.018));
+    }
   } else if (sarjorTip === 'tup') {
     const t = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, kundakBoy + 0.1, 10), M.silahCelik);
     t.rotation.z = Math.PI / 2;
     t.position.set(kundakX + 0.02, -0.03, 0);
     sarjor.add(t);
+  } else if (ayar.bullpup) {
+    /* Bullpup: şarjör kabzanın ARKASINDA. */
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, sarjorBoy, 0.044), M.polimerHaki);
+    g.position.set(aliciX - aliciBoy * 0.34, -0.05 - sarjorBoy / 2, 0);
+    sarjor.add(g);
+    sarjor.add(kutu(0.054, 0.012, 0.048, M.silahKoyu,
+      aliciX - aliciBoy * 0.34, -0.056 - sarjorBoy, 0));
+  } else if (ekDavul) {
+    /* davul şarjör */
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.05, 16), M.polimerHaki);
+    d.rotation.x = Math.PI / 2;
+    d.position.set(aliciX + 0.024, -0.13, 0);
+    sarjor.add(d);
+    sarjor.add(kutu(0.05, 0.07, 0.046, M.polimerHaki, aliciX + 0.02, -0.085, 0));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      sarjor.add(kutu(0.012, 0.012, 0.052, M.silahKoyu,
+        aliciX + 0.024 + Math.cos(a) * 0.05, -0.13 + Math.sin(a) * 0.05, 0));
+    }
   } else if (sarjorTip !== 'yok') {
-    const g = new THREE.Mesh(new THREE.BoxGeometry(0.052, sarjorBoy, 0.046), M.polimerHaki);
-    g.position.set(aliciX + 0.02, -0.052 - sarjorBoy / 2, 0);
+    const uzun = sarjorBoy * (ekGenisSarjor ? 1.45 : 1);
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.052, uzun, 0.046), M.polimerHaki);
+    g.position.set(aliciX + 0.02, -0.052 - uzun / 2, 0);
     g.rotation.z = -0.08;
     sarjor.add(g);
-    sarjor.add(kutu(0.056, 0.012, 0.05, M.silahKoyu, aliciX + 0.026, -0.058 - sarjorBoy, 0));
+    sarjor.add(kutu(0.056, 0.012, 0.05, M.silahKoyu, aliciX + 0.026, -0.058 - uzun, 0));
   }
   kok.add(sarjor);
 
@@ -1294,19 +1434,93 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
   let nisanGrup = new THREE.Group();
   let durbunVar = false;
   let nisanYuksekligi = 0.098;
-  if (optik === 'durbun') {
+  const durbunLensleri = [];
+  const etkinOptik = ekOptik ? ekOptik.tur : (optik === 'durbun' ? 'durbun' : null);
+  const etkinBuyutme = ekOptik ? ekOptik.b : optikBuyutme;
+
+  if (etkinOptik === 'nokta' || etkinOptik === 'holo') {
+    /* Refleks / holografik nişangâh: büyütmesiz, geniş pencere. */
     durbunVar = true;
-    const buyuk = optikBuyutme >= 6;
+    const yuk = 0.118;
+    const x = aliciX + 0.01;
+    const genis = etkinOptik === 'holo';
+    /* HATA: gövde DOLU bir kutuydu. Nişan alınca kameranın tam
+       önünde duran bu kutu ekranı siyah kaplıyordu — pencereden
+       hiçbir şey görünmüyordu. Gerçek bir refleks nişangâhı gibi
+       AÇIK bir çerçeve olarak kuruluyor: üst/alt/iki yan çıta,
+       ortası boş. */
+    const uzun = genis ? 0.085 : 0.055;   // ileri-geri derinlik
+    const genW = genis ? 0.050 : 0.042;   // pencere genişliği
+    const cerceve = 0.007;
+    // üst ve alt çıta
+    nisanGrup.add(kutu(uzun, cerceve, genW + cerceve * 2, M.silahKoyu, x, yuk + 0.026, 0));
+    nisanGrup.add(kutu(uzun, cerceve, genW + cerceve * 2, M.silahKoyu, x, yuk - 0.026, 0));
+    // iki yan çıta
+    for (const zz of [1, -1]) {
+      nisanGrup.add(kutu(uzun, 0.052, cerceve, M.silahKoyu,
+        x, yuk, zz * (genW / 2 + cerceve / 2)));
+    }
+    // kaide
+    nisanGrup.add(kutu(uzun, 0.022, genW + cerceve * 2, M.silahKoyu, x, yuk - 0.040, 0));
+    // ayar tamburu
+    const tambur = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.012, 8), M.silahCelik ?? M.silahKoyu);
+    tambur.rotation.x = Math.PI / 2;
+    tambur.position.set(x + uzun * 0.2, yuk + 0.016, genW / 2 + 0.010);
+    nisanGrup.add(tambur);
+    /* pencere camı */
+    const camMal = new THREE.MeshStandardMaterial({
+      color: 0x9fd8e8, roughness: 0.05, metalness: 0.1,
+      transparent: true, opacity: 0.22, depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    camMal.userData.tekillestirme = false;
+    const cam = new THREE.Mesh(
+      new THREE.PlaneGeometry(genW, 0.046), camMal);
+    cam.rotation.y = Math.PI / 2;
+    cam.position.set(x - uzun * 0.5 + 0.004, yuk, 0);
+    cam.userData.birlestirme = false;
+    nisanGrup.add(cam);
+    durbunLensleri.push(cam);
+    /* kırmızı nokta / holo retikül */
+    const nokMal = new THREE.MeshBasicMaterial({
+      color: etkinOptik === 'holo' ? 0xff5533 : 0xff3322,
+      transparent: true, opacity: 0.98, depthTest: false,
+      side: THREE.DoubleSide, toneMapped: false
+    });
+    nokMal.userData.tekillestirme = false;
+    const nok = new THREE.Mesh(new THREE.CircleGeometry(etkinOptik === 'holo' ? 0.0026 : 0.0022, 12), nokMal);
+    nok.rotation.y = Math.PI / 2;
+    nok.position.set(x - uzun * 0.5 + 0.003, yuk, 0);
+    nok.renderOrder = 6;
+    nok.userData.birlestirme = false;
+    nisanGrup.add(nok);
+    if (genis) {
+      const halkaMal = nokMal.clone();
+      halkaMal.userData.tekillestirme = false;
+      const halka = new THREE.Mesh(new THREE.RingGeometry(0.0082, 0.0096, 24), halkaMal);
+      halka.rotation.y = Math.PI / 2;
+      halka.position.copy(nok.position);
+      halka.renderOrder = 6;
+      halka.userData.birlestirme = false;
+      nisanGrup.add(halka);
+    }
+    nisanYuksekligi = yuk;
+  } else if (etkinOptik === 'durbun') {
+    durbunVar = true;
+    const optikBuyutmeGercek = etkinBuyutme;
+    const buyuk = optikBuyutmeGercek >= 6;
     const d = durbunYap({
       x: aliciX + 0.015,
       y: 0.126,
       boy: buyuk ? 0.215 : 0.175,
       r: buyuk ? 0.0225 : 0.019,
-      buyutme: optikBuyutme,
+      buyutme: optikBuyutmeGercek,
       kaideYuksek: 0.024,
       artiGoster: true
     });
     nisanGrup.add(d.grup);
+    if (d.lensler) durbunLensleri.push(...d.lensler);
     nisanYuksekligi = d.merkezY;
   } else {
     // demir nişangâh: arka diyopter + ön arpacık
@@ -1332,7 +1546,7 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     }
   }
 
-  if (bipod) {
+  if (ekBipod) {
     for (const yon of [-1, 1]) {
       const ayak = silindir(0.005, 0.005, 0.1, M.silahCelik, 6);
       ayak.position.set(kundakX + kundakBoy * 0.3, -0.055, yon * 0.02);
@@ -1343,7 +1557,8 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
   }
 
   const namluNoktasi = new THREE.Object3D();
-  namluNoktasi.position.set(namluX + namluBoy + 0.05, 0.005, 0);
+  namluNoktasi.position.set(
+    namluUcu + (ekSusturucu ? 0.20 : (ekFren ? 0.08 : 0.05)), 0.005, 0);
   kok.add(namluNoktasi);
   const kovanNoktasi = new THREE.Object3D();
   kovanNoktasi.position.set(aliciX + aliciBoy * 0.16, 0.038, 0.03);
@@ -1355,7 +1570,7 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     grup: kok,
     namluNoktasi,
     kovanNoktasi,
-    hareketli: { tetik, surgu: tozKapak, sarjor, kurmaKolu, nisanGrup },
+    hareketli: { tetik, surgu: tozKapak, sarjor, kurmaKolu, nisanGrup, durbunLensleri },
     elTutuslari: {
       sag: {
         konum: new THREE.Vector3(aliciX - aliciBoy * 0.2, -0.088, 0.013),
@@ -1387,7 +1602,29 @@ export const TUFEK_VARYANTLARI = {
          govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.07, optik: 'durbun',
          optikBuyutme: 8, bipod: true },
   pompali: { aliciBoy: 0.24, namluBoy: 0.26, kundakBoy: 0.22, dipcik: 'sabit',
-             govdeMal: 'celik', sarjorTip: 'tup', optik: null, pompa: true }
+             govdeMal: 'celik', sarjorTip: 'tup', optik: null, pompa: true },
+
+  /* ---- yeni silahlar ---- */
+  mp5: { aliciBoy: 0.24, namluBoy: 0.12, kundakBoy: 0.15, dipcik: 'teleskopik',
+         govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.16, optik: null },
+  vektor: { aliciBoy: 0.22, namluBoy: 0.10, kundakBoy: 0.14, dipcik: 'katlanir',
+            govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.175, optik: null },
+  scarH: { aliciBoy: 0.30, namluBoy: 0.24, kundakBoy: 0.21, dipcik: 'katlanir',
+           govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.14, optik: null },
+  g3a7: { aliciBoy: 0.32, namluBoy: 0.28, kundakBoy: 0.20, dipcik: 'sabit',
+          govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.15, optik: null },
+  aug: { aliciBoy: 0.34, namluBoy: 0.22, kundakBoy: 0.10, dipcik: 'yok',
+         govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.13, optik: 'durbun',
+         optikBuyutme: 2, bullpup: true },
+  m249: { aliciBoy: 0.34, namluBoy: 0.30, kundakBoy: 0.20, dipcik: 'sabit',
+          govdeMal: 'celik', sarjorTip: 'kutu', sarjorBoy: 0.14, optik: null,
+          bipod: true, kulp: true },
+  barrett: { aliciBoy: 0.46, namluBoy: 0.46, kundakBoy: 0.16, dipcik: 'sabit',
+             govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.12, optik: 'durbun',
+             optikBuyutme: 10, bipod: true },
+  knt76: { aliciBoy: 0.32, namluBoy: 0.32, kundakBoy: 0.20, dipcik: 'sabit',
+           govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.13, optik: 'durbun',
+           optikBuyutme: 6 }
 };
 
 /* ============================================================
@@ -1487,9 +1724,12 @@ export function sigaraYap() {
   /* y, parmak yarıçapının (11 mm) altında kalırsa sigara
      parmağın İÇİNDE kalıyor ve görünmüyordu: avuç tarafına
      15 mm indirildi, iki parmağın tam arasına oturuyor. */
-  dal.position.set(0.030, -0.015, 0);
-  dal.rotation.set(0, 0, 0);
-  dal.scale.setScalar(0.92);
+  /* Sigara iki parmağın ARASINA, parmak sırtı hizasına oturur:
+     y=0 iken parmakların içinde kalıp görünmüyordu, y=-0.015 iken
+     avucun altına düşüp "havada" duruyordu. +y, sırt tarafı. */
+  dal.position.set(0.046, 0.005, 0);
+  dal.rotation.set(0, 0, -0.06);
+  dal.scale.setScalar(1.0);
   dal.visible = false;
   /* Grafta görünmesi için bir yere eklenmeli; el bulunana kadar
      kökte durur, Silah onu parmağa taşır. */
@@ -1512,8 +1752,8 @@ export function sigaraYap() {
         konum: new THREE.Vector3(-0.004, -0.018, 0),
         aci: new THREE.Euler(0, 1.05, 0.5),
         avucAci: new THREE.Euler(0.10, 0, 0.05),
-        parmakBukumu: [0.30, 0.36, 1.12, 1.18],
-        basparmakBukumu: 0.30,
+        parmakBukumu: [0.46, 0.52, 1.14, 1.20],
+        basparmakBukumu: 0.34,
         kavrama: 0.8, basKavrama: 0.4
       },
       /* Paket tutuşu: dört parmak kutunun arkasından sarar,
@@ -1536,7 +1776,10 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'glock19': return glock19Yap(takviyeler);
     case 'sigara': return sigaraYap();
     case 'mpt76': case 'sar109t': case 'akm': case 'm24': case 'pompali':
+    case 'mp5': case 'vektor': case 'scarH': case 'g3a7': case 'aug':
+    case 'm249': case 'barrett': case 'knt76':
       return tufekVaryantiYap(silahAnahtari, TUFEK_VARYANTLARI[silahAnahtari], takviyeler);
+    case 'magnum': return glock19Yap(takviyeler, { buyuk: true });
     case 'bicak': return bicakYap();
     case 'el': return yumrukYap();
     default: return yumrukYap();

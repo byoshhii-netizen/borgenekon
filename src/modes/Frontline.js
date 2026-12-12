@@ -14,6 +14,7 @@ import { DalgaYoneticisi } from '../entities/Spawner.js';
 import { HavaDestegi, HAVA_TURLERI } from '../entities/AirSupport.js';
 import { Birlik } from '../entities/Friendly.js';
 import { EmirCarki } from '../ui/OrderWheel.js';
+import { SilahAtolyesi } from '../ui/Workshop.js';
 import { CEVAP_SESLERI, CEVAP_METINLERI } from '../entities/Orders.js';
 import { SIGINAK_LISTESI } from '../world/BunkerAlanlari.js';
 import { DOLDURMA_SURESI } from '../world/AmmoCrates.js';
@@ -21,6 +22,9 @@ import { DOLDURMA_SURESI } from '../world/AmmoCrates.js';
 /* Hava desteği artık satın alınmaz: kendi kendine dolan bir
    bekleme süresi vardır. Süre dolunca G ile çağrılır. */
 const HAVA_BEKLEME = 95;
+/* Taarruz uçağı (U) ayrı ve daha uzun bir bekleme ister:
+   helikopterden sert vurur, o yüzden daha seyrek çağrılır. */
+const UCAK_BEKLEME = 210;
 import { Komutan } from '../entities/Commander.js';
 import { Tecizhat } from '../weapons/Loadout.js';
 import { Balistik } from '../weapons/Ballistics.js';
@@ -73,6 +77,7 @@ export class CepheModu {
       birincil: oyun.silahSahip('m416') ? 'm416' : null,
       ikincil: oyun.silahSahip('glock19') ? 'glock19' : null
     });
+    this.atolye = new SilahAtolyesi();
     this._telsizElde = false;
     this._havaRadyoKomutu = null;
     this._silahUyanisBekliyor = false;
@@ -178,7 +183,7 @@ export class CepheModu {
       this._telsizEldeAyarla(true);
     };
     this.telsiz.olaylar.cagir = (asker) => {
-      if (!this.birlik.yaninaCagir(asker)) {
+      if (!this.birlik.yaninaCagir(asker, this.oyuncu.konum)) {
         this.hud.bildirim('ÇAĞRILAMADI', `${asker.ad} · ${asker.durumMetni}`, 'uyari');
         return;
       }
@@ -186,6 +191,17 @@ export class CepheModu {
       this.hud.bildirim('TELSİZ ÇAĞRISI', `${asker.ad} yola çıktı`, 'basari');
       this.telsiz.kapat();
     };
+    this.atolye.olaylar.kapandi = () => {
+      this.tecizhat?.aktif?.atolyeDurusu?.(false);
+      if (this.aktif && !this.bitti) this.hud.goster(true);
+      if (this.aktif && !this.bitti && oyun.durum === DURUM.OYUN) this.girdi.kilitle();
+    };
+    this.atolye.olaylar.degisti = () => {
+      this.hud.envanteriGuncelle(this.tecizhat.seritVerisi());
+      /* Yeni silah örneği oluştu: duruşu ona aktar. */
+      this.tecizhat?.aktif?.atolyeDurusu?.(this.atolye.acik);
+    };
+
     this.telsiz.olaylar.kapandi = () => {
       this.telsizModeli.konus(false);
       if (this.aktif && !this.bitti && oyun.durum === DURUM.OYUN) this.girdi.kilitle();
@@ -328,6 +344,7 @@ export class CepheModu {
     this.oyuncu.zirh = 0;
     this.oyuncu.enFazlaZirh = 0;
     this.havaSayaci = HAVA_BEKLEME * 0.55;   // göreve yarı dolu başla
+    this.ucakSayaci = UCAK_BEKLEME * 0.4;    // uçak biraz daha geç hazır
     this.oyuncu.olu = false;
     this.oyuncu.cokme = null;
     this.oyuncu.yatiyor = false;
@@ -492,7 +509,8 @@ export class CepheModu {
         yaw: this.oyuncu.bakis.yaw, pitch: this.oyuncu.bakis.pitch,
         can: this.oyuncu.can, zirh: this.oyuncu.zirh,
         enFazlaZirh: this.oyuncu.enFazlaZirh,
-        havaSayaci: this.havaSayaci ?? 0
+        havaSayaci: this.havaSayaci ?? 0,
+        ucakSayaci: this.ucakSayaci ?? 0
       },
       aktifYuva: this.tecizhat.aktifYuva,
       silahlar,
@@ -532,6 +550,7 @@ export class CepheModu {
       this.oyuncu.enFazlaZirh = o.enFazlaZirh ?? 0;
       this.oyuncu.zirh = o.zirh ?? 0;
       this.havaSayaci = o.havaSayaci ?? 0;
+      this.ucakSayaci = o.ucakSayaci ?? 0;
       // silahlar
       for (const [no, v] of Object.entries(k.silahlar ?? {})) {
         let yuvaNo = Number(no);
@@ -653,6 +672,7 @@ export class CepheModu {
 
     /* --- duraklatma --- */
     if (g.bubasildi.has('Escape')) {
+      if (this.atolye?.acik) { this.atolye.kapat(); return; }
       if (this._isaretKipi) { this._isaretKipiniBitir(true); return; }
       if (this.telsiz.acik) { this.telsiz.kapat(); return; }
       if (this._havaKomuta) {
@@ -677,6 +697,7 @@ export class CepheModu {
 
     if (this.telsiz.acik) return;
     if (this.emirCarki?.acik) return;
+    if (this.atolye?.acik) return;
 
     /* --- nokta işaretleme kipi: yalnızca sol tık ve ESC işler --- */
     if (this._isaretKipi) {
@@ -686,6 +707,7 @@ export class CepheModu {
 
     if (this._havaRadyoKomutu || this._silahUyanisBekliyor) return;
     if (this._havaDestegiGirdisi(dt, g)) return;
+    if (this._ucakGirdisi(g)) return;
     if (g.eylemBasildi('telsiz')) {
       this._telsizEldeAyarla(true);
       return;
@@ -716,7 +738,14 @@ export class CepheModu {
       if (g.eylemBasildi(eylem)) this.tecizhat.gec(yuva);
     }
     if (g.fare.tekerlek !== 0) {
-      this.tecizhat.kaydir(g.fare.tekerlek > 0 ? 1 : -1);
+      /* Nişan alırken tekerlek silah DEĞİŞTİRMEZ, dürbün
+         büyütmesini ayarlar. */
+      if (silah?.durbunZoomYapabilir?.() && ayarlar.al('durbunTekerlek') !== false) {
+        const yeni = silah.durbunZoomDegistir(g.fare.tekerlek > 0 ? 1 : -1);
+        this.hud.bildirim('BÜYÜTME', yeni.toFixed(1) + 'x', '', 900);
+      } else {
+        this.tecizhat.kaydir(g.fare.tekerlek > 0 ? 1 : -1);
+      }
     }
 
     /* --- hızlı bıçak --- */
@@ -734,9 +763,18 @@ export class CepheModu {
       const yeni = silah.atisModuDegistir();
       if (yeni) this.hud.bildirim('ATIŞ MODU', yeni);
     }
-    if (g.eylemBasildi('silahBirak') || g.bubasildi.has('KeyY')) {
-      silah.denetle();
-      this._silahInceleGoster(silah);
+    /* --- Y: silah atölyesi --- */
+    if (g.eylemBasildi('silahBirak')) {
+      if (this.atolye?.ac(silah, this.tecizhat)) {
+        silah.atolyeDurusu(true);
+        this.hud.goster(false);
+        this.girdi.kilidiBirak();
+      } else {
+        /* Atölyesi olmayan şeyler (bıçak, el, sigara): sadece incele */
+        silah.denetle();
+        this._silahInceleGoster(silah);
+      }
+      return;
     }
 
     /* --- etkileşim: market, yatak, sığınak --- */
@@ -1137,8 +1175,13 @@ export class CepheModu {
    *     geçerken basılan F artık menüyü açmaz.
    */
   _etkilesimKontrol(dt = 0) {
-    const oncekiAsker = this._etkilesimEylem?.tur === 'asker'
-      ? this._etkilesimEylem.asker : null;
+    /* HATA: önceki asker yalnızca tur === 'asker' iken okunuyordu.
+       Bekleme sırasında tur 'askerBekliyor' olduğu için önceki
+       asker hep null çıkıyor, sayaç her turda sıfırlanıyor ve
+       bekleme süresi ASLA dolmuyordu — F menüyü hiç açmıyordu. */
+    const onceki = this._etkilesimEylem;
+    const oncekiAsker = (onceki?.tur === 'asker' || onceki?.tur === 'askerBekliyor')
+      ? onceki.asker : null;
     this._etkilesimMetni = null;
     this._etkilesimEylem = null;
     if (this.uyuyor) return;
@@ -1478,6 +1521,48 @@ export class CepheModu {
       return true;
     }
     return this._havaKomuta;
+  }
+
+  /* ------------------------------------------------------------
+     U — TAARRUZ UÇAĞI
+
+     Helikopterden (G) ayrı bir destek: daha uzun bekleme, daha
+     sert vuruş. Uçak alçak geçiş yapıp güdümlü füze bırakır;
+     görev süresi boyunca HUD'da sayaç işler.
+     ------------------------------------------------------------ */
+  _ucakGirdisi(g) {
+    const kod = ayarlar.al('ucakDestegi') ?? 'KeyU';
+    if (!g.bubasildi.has(kod)) return false;
+    this._ucagiCagir();
+    return true;
+  }
+
+  _ucagiCagir() {
+    if (this.havaDestegi.aktif) {
+      this.hud.bildirim('HAVA SAHASI MEŞGUL',
+        'Görevdeki unsur dönmeden yeni uçak kalkamaz', 'uyari');
+      ses.arayuz('hata');
+      return false;
+    }
+    const bekleme = UCAK_BEKLEME;
+    if ((this.ucakSayaci ?? 0) < bekleme) {
+      const kalan = Math.ceil(bekleme - (this.ucakSayaci ?? 0));
+      const dk = Math.floor(kalan / 60), sn = kalan % 60;
+      this.hud.bildirim('UÇAK HAZIR DEĞİL',
+        dk > 0 ? `${dk} dk ${sn} sn sonra havalanır` : `${sn} saniye sonra havalanır`, 'uyari');
+      ses.arayuz('hata');
+      return false;
+    }
+    this.ucakSayaci = 0;
+
+    /* Haritada işaretlenmiş hedefler varsa onlara, yoksa en
+       yoğun düşman kümesine gider. */
+    const hedefler = this.harita.havaHedefleriniAl?.() ?? [];
+    this.havaDestegi.cagir('ucak', hedefler[0] ?? null, hedefler);
+    this.hud.bildirim('TAARRUZ UÇAĞI KALKTI',
+      `${HAVA_TURLERI.ucak.sure} saniyelik görev · hedef bölgeye iniyor`, 'basari');
+    this.hud.altyazi('SEN: Hava unsuru, hedef bölgeyi vur!', 2200);
+    return true;
   }
 
   _havaKomutunuBaslat() {
@@ -2036,9 +2121,26 @@ export class CepheModu {
         ses.arayuz('sec');
       }
     }
+    /* Taarruz uçağı bekleme süresi */
+    const oncekiUcak = this.ucakSayaci ?? 0;
+    if (!this.havaDestegi.aktif && oncekiUcak < UCAK_BEKLEME) {
+      this.ucakSayaci = Math.min(UCAK_BEKLEME, oncekiUcak + dt);
+      if (oncekiUcak < UCAK_BEKLEME && this.ucakSayaci >= UCAK_BEKLEME) {
+        this.hud.bildirim('TAARRUZ UÇAĞI HAZIR', 'U ile hava taarruzu iste', 'basari');
+        ses.arayuz('sec');
+      }
+    }
+
     this.hud.havaSayaciGuncelle?.(
       kistir((this.havaSayaci ?? 0) / HAVA_BEKLEME, 0, 1),
       this.havaDestegi.aktif
+    );
+    this.hud.ucakSayaciGuncelle?.(
+      kistir((this.ucakSayaci ?? 0) / UCAK_BEKLEME, 0, 1),
+      this.havaDestegi.aktif && this.havaDestegi.turAnahtari === 'ucak',
+      this.havaDestegi.aktif && this.havaDestegi.turAnahtari === 'ucak'
+        ? Math.max(0, (this.havaDestegi.tur?.sure ?? 0) - (this.havaDestegi.gecenSure ?? 0))
+        : 0
     );
 
     this._havaRadyoKomutunuGuncelle(dt);
@@ -2208,6 +2310,7 @@ export class CepheModu {
   }
 
   bitirVeTemizle() {
+    this.atolye?.kapat?.();
     this._isaretKipiniBitir(true);
     this.emirCarki?.kapat?.();
     this._havaRadyoKomutunuBitir();

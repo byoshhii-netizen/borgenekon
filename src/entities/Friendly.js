@@ -727,6 +727,51 @@ export class Asker extends Dusman {
     this.isimEtiketi.visible = dx * dx + dz * dz < 400;   // 20 m
   }
 
+  /* ------------------------------------------------------------
+     Rota takibi
+
+     Uzun mesafeler (kışladan sınıra gitmek gibi) yerel kaçınmayla
+     yürünemiyor; asker ilk duvarda takılıp kalıyordu. Uzun bir
+     hedef verildiğinde dünyadan A* ile gerçek bir rota istenir ve
+     ara noktalar sırayla takip edilir.
+     ------------------------------------------------------------ */
+  rotaKur(hedef) {
+    this.rota = null;
+    this.rotaIndis = 0;
+    this._rotaYenileme = 0;
+    if (!hedef) return false;
+    if (this.konum.distanceTo(hedef) < 14) return false;   // kısa yol: düz git
+    /* Dar arama kutusu (pay 26) kışlanın arkasındaki acemileri
+       kapana kıstırıyordu: binanın etrafından dolaşan koridor
+       kutunun DIŞINDA kalıyor, A* "yol yok" diyor ve acemi
+       olduğu yerde takılıyordu. Kutu genişletildi. */
+    const yol = this.dunya.yolBul?.(this.konum, hedef,
+      { hucre: 3, pay: 62, enFazlaHucre: 40000 });
+    if (!yol || !yol.length) return false;
+    this.rota = yol;
+    this.rotaIndis = 0;
+    return true;
+  }
+
+  rotayiTemizle() { this.rota = null; this.rotaIndis = 0; }
+
+  /** Rotadaki sıradaki ara nokta; rota bittiyse null. */
+  _rotaNoktasi(sonHedef) {
+    if (!this.rota) return null;
+    if (sonHedef && this.rota[this.rota.length - 1].distanceToSquared(sonHedef) > 9) {
+      this.rotayiTemizle();
+      return null;
+    }
+    while (this.rotaIndis < this.rota.length) {
+      const n = this.rota[this.rotaIndis];
+      const dx = n.x - this.konum.x, dz = n.z - this.konum.z;
+      if (dx * dx + dz * dz > 2.6 * 2.6) return n;
+      this.rotaIndis++;
+    }
+    this.rotayiTemizle();
+    return null;
+  }
+
   _takilmayiCoz(dt, baglam) {
     const ilerleme = Math.hypot(this.konum.x - (this._sonX ?? this.konum.x),
       this.konum.z - (this._sonZ ?? this.konum.z));
@@ -740,6 +785,22 @@ export class Asker extends Dusman {
     const takilabilir = this.gorev === GOREV.DEVRIYE || this.gorev === GOREV.YANINA
       || this.gorev === GOREV.KORUMA || this.gorev === GOREV.SIGINAK
       || this.gorev === GOREV.KONUMLAN || this.gorev === GOREV.HATTA_KOS;
+    /* Üst üste takılıyorsa rotayı baştan hesapla: başka bir
+       asker ya da araç yolu kapatmış olabilir. */
+    /* Rotası OLMAYAN ama takılan asker de yeniden rota istesin:
+       eskiden yalnız rotası olanlar yeniden hesaplıyordu, rotasız
+       kalan acemi duvara dayanıp hiç kurtulamıyordu. */
+    if (this._takiliSure > 1.0 && takilabilir) {
+      this._rotaYenileme = (this._rotaYenileme ?? 0) + 1;
+      if (this._rotaYenileme <= 4) {
+        const varis = this.emirNoktasi ?? this.nobetNoktasi;
+        this.rotayiTemizle();
+        if (varis && this.rotaKur(varis)) {
+          this._takiliSure = 0;
+          return;
+        }
+      }
+    }
     if (this._takiliSure > 1.2 && takilabilir) {
       if ((this.gorev === GOREV.YANINA || this.gorev === GOREV.KORUMA) && baglam.oyuncu) {
         this._takilmaNoktasi = this._engeldenGecisNoktasi(baglam.oyuncu.konum);
@@ -931,6 +992,15 @@ export class Asker extends Dusman {
           this._takilmaNoktasi = null;
         }
         const varis = this.emirNoktasi ?? this.nobetNoktasi ?? this.konum;
+        /* Rota kurulamadıysa ısrarla yeniden dene; yoksa asker
+           duvarın dibinde hiç yola çıkamadan kalıyordu. */
+        if (!this.rota && this.konum.distanceTo(varis) > 16) {
+          this._rotaDeneme = (this._rotaDeneme ?? 0) - dt;
+          if (this._rotaDeneme <= 0) { this._rotaDeneme = 1.5; this.rotaKur(varis); }
+        }
+        /* Uzun yol: A* rotasını takip et. */
+        const ara = this._rotaNoktasi(varis);
+        if (ara) return h.copy(ara);
         const esik = this._adayYerlesiyor ? 1.2 : 2.4;
         if (this.konum.distanceTo(varis) < esik) {
           if (this._adayYerlesiyor) {
@@ -957,6 +1027,13 @@ export class Asker extends Dusman {
         }
         const oyuncu = baglam.oyuncu?.konum;
         if (!oyuncu) return h.copy(this.konum);
+        /* Oyuncu uzaktaysa (telsizle kışladan çağrıldı) rota kur. */
+        if (!this.rota && this.konum.distanceTo(oyuncu) > 26) this.rotaKur(oyuncu);
+        if (this.rota) {
+          const ara = this._rotaNoktasi(null);
+          if (ara && this.konum.distanceTo(oyuncu) > 12) return h.copy(ara);
+          this.rotayiTemizle();
+        }
         const aci = Math.atan2(this.konum.x - oyuncu.x, this.konum.z - oyuncu.z);
         return h.set(oyuncu.x + Math.sin(aci) * 2.2, 0, oyuncu.z + Math.cos(aci) * 2.2);
       }
@@ -1019,7 +1096,10 @@ export class Asker extends Dusman {
             this.konum.z - this._takilmaNoktasi.z) > 0.8) return h.copy(this._takilmaNoktasi);
           this._takilmaNoktasi = null;
         }
-        return h.copy(this.emirNoktasi ?? this.konum);
+        const varis = this.emirNoktasi ?? this.konum;
+        const ara = this._rotaNoktasi(varis);
+        if (ara) return h.copy(ara);
+        return h.copy(varis);
       }
 
       case GOREV.SELAM:
@@ -1413,6 +1493,10 @@ export class Birlik {
     aday.gorev = GOREV.HATTA_KOS;
     aday.gorevSure = 0;
     aday._adayYerlesiyor = false;
+    aday._takilmaNoktasi = null;
+    aday._takiliSure = 0;
+    /* Kışladan sınıra 90 metre var: gerçek rota çıkar. */
+    aday.rotaKur(nobet);
     aday._etiketiTazele();
 
     this.askerler.push(aday);
@@ -1473,6 +1557,7 @@ export class Birlik {
       a.gorevaDon();
       a.emirNoktasi = this._bosNobetNoktasi();
       a.nobetNoktasi = a.emirNoktasi.clone();
+      a.rotaKur(a.emirNoktasi);
       this.olaylar.tedaviBitti?.(a);
     }
   }
@@ -1585,6 +1670,7 @@ export class Birlik {
         asker.gorev = GOREV.SIGINAK;
         asker.emirNoktasi = (nokta ?? asker.konum).clone();
         asker.bekleNoktasi = null;
+        asker.rotaKur(asker.emirNoktasi);
         break;
       case 'koruma':
         asker.selamiBoz();
@@ -1600,6 +1686,7 @@ export class Birlik {
         asker.emirNoktasi = (nokta ?? asker.konum).clone();
         asker.emirBakisi = (bakis === null || bakis === undefined) ? undefined : bakis;
         asker.bekleNoktasi = null;
+        asker.rotaKur(asker.emirNoktasi);
         break;
       case 'selam':
         asker._selamOncesi = asker.gorev;
@@ -1622,6 +1709,7 @@ export class Birlik {
   /** Emri kaldır, askeri günlük düzenine döndür. */
   emriKaldir(asker) {
     if (!asker) return;
+    asker.rotayiTemizle();
     asker.selamiBoz();
     asker.emir = null;
     asker.emirNoktasi = null;
@@ -1647,7 +1735,7 @@ export class Birlik {
    * Telsizle çağır. Çatışmada olsa bile gelir; geldiğinde
    * komutanın karşısında selam durur.
    */
-  yaninaCagir(asker) {
+  yaninaCagir(asker, oyuncuKonumu = null) {
     if (!asker?.cagirilabilir) return false;
     asker.selamiBoz();
     asker.hedefDusman = null;
@@ -1659,6 +1747,9 @@ export class Birlik {
     asker._takilmaNoktasi = null;
     asker._takiliSure = 0;
     asker.hiz.set(0, 0, 0);
+    asker.rotayiTemizle();
+    /* Uzaktaysa (kışlada, hastanede) rota çıkar. */
+    if (oyuncuKonumu) asker.rotaKur(oyuncuKonumu);
     return true;
   }
 

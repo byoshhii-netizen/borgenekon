@@ -800,7 +800,43 @@ export class HUD {
     }
   }
 
-  bildirim(metin, altMetin = '', tur = '') {
+  /**
+   * Taarruz uçağı (U) göstergesi.
+   * @param {number} oran hazırlık oranı 0-1
+   * @param {boolean} gorevde uçak şu an havada mı
+   * @param {number} kalanSure görevdeyse kalan saniye
+   */
+  ucakSayaciGuncelle(oran, gorevde = false, kalanSure = 0) {
+    const kok = this._ucakKok ??= $('#ucak-sayac');
+    if (!kok) return;
+    const dolgu = this._ucakDolgu ??= $('#ucak-sayac-dolgu');
+    const metin = this._ucakMetin ??= $('#ucak-sayac-metin');
+
+    /* Görevdeyken çubuk KALAN SÜREYİ gösterir: uçağın daha ne
+       kadar sahada olduğu görünsün. */
+    const toplamGorev = 15;
+    const yuzde = gorevde
+      ? Math.round(Math.max(0, Math.min(1, kalanSure / toplamGorev)) * 100)
+      : Math.round(Math.max(0, Math.min(1, oran)) * 100);
+    if (dolgu && this._sonUcakYuzde !== yuzde) {
+      dolgu.style.width = yuzde + '%';
+      this._sonUcakYuzde = yuzde;
+    }
+    const hazir = yuzde >= 100 && !gorevde;
+    const anahtar = gorevde ? 'gorevde:' + Math.ceil(kalanSure)
+      : (hazir ? 'hazir' : 'dolu');
+    if (this._sonUcakDurum === anahtar) return;
+    this._sonUcakDurum = anahtar;
+    kok.classList.toggle('hazir', hazir);
+    kok.classList.toggle('gorevde', gorevde);
+    if (metin) {
+      metin.textContent = gorevde
+        ? `UÇAK GÖREVDE · ${Math.ceil(kalanSure)} sn`
+        : (hazir ? 'TAARRUZ UÇAĞI HAZIR' : 'TAARRUZ UÇAĞI');
+    }
+  }
+
+  bildirim(metin, altMetin = '', tur = '', sure = 2600) {
     const n = el('div', { class: 'bildirim ' + tur },
       metin,
       altMetin ? el('small', { metin: altMetin }) : null
@@ -810,7 +846,7 @@ export class HUD {
     setTimeout(() => {
       n.classList.add('cikis');
       setTimeout(() => n.remove(), 320);
-    }, 2600);
+    }, sure);
     return n;
   }
 
