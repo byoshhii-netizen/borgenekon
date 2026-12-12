@@ -13,6 +13,7 @@ import { Oyuncu } from '../entities/Player.js';
 import { DalgaYoneticisi } from '../entities/Spawner.js';
 import { HavaDestegi, HAVA_TURLERI } from '../entities/AirSupport.js';
 import { Birlik } from '../entities/Friendly.js';
+import { Halk } from '../entities/Civilian.js';
 import { EmirCarki } from '../ui/OrderWheel.js';
 import { SilahAtolyesi } from '../ui/Workshop.js';
 import { CEVAP_SESLERI, CEVAP_METINLERI } from '../entities/Orders.js';
@@ -100,6 +101,10 @@ export class CepheModu {
       this.birlik = new Birlik(this.dunya, { adet: 8 });
       for (const a of this.birlik.askerler) this.dunya.isinHedefleri.push(a.kok);
       this._birlikOlaylariniBagla();
+    }
+    /* --- kasaba halkı --- */
+    if (!this.halk && this.dunya.kasaba) {
+      this.halk = new Halk(this.dunya, { sayi: 14 });
     }
     /* --- komutan --- */
     if (!this.komutan) {
@@ -1243,6 +1248,15 @@ export class CepheModu {
       return;
     }
 
+    /* --- kasaba halkı: sohbet --- */
+    const sivil = this.halk?.yakindaki?.(this.oyuncu.konum, 2.9);
+    if (sivil) {
+      this._etkilesimMetni = `${sivil.ad} · KONUŞ`;
+      this._etkilesimEylem = { tur: 'sivil', sivil };
+      this._askerBekleme = 0;
+      return;
+    }
+
     /* --- kışla: orduya katılmayı bekleyen aday --- */
     const aday = this.birlik?.yakindakiAday?.(this.oyuncu.konum, 4.0);
     if (aday) {
@@ -1291,9 +1305,57 @@ export class CepheModu {
       case 'asker': this._emirCarkiniAc(eylem.asker); break;
       case 'aday': this._askeriOrduyaKat(eylem.asker); break;
       case 'hasta': this._halHatirSor(eylem.asker); break;
+      case 'sivil': this._sivilleKonus(eylem.sivil); break;
+      case 'cay': this._cayIc(eylem); break;
+      case 'cesme': this._suIc(eylem); break;
       case 'askerBekliyor': break;     // bekleme süresi dolmadı
       default: break;
     }
+  }
+
+  /* ------------------------------------------------------------
+     Kasaba halkıyla sohbet
+
+     Her sivilin bir mizacı var (geveze, suskun, şikâyetçi,
+     babacan, esnaf, çocuk); cümleler oradan seçilir. Aynı kişiyle
+     tekrar konuşunca farklı şey söyler.
+     ------------------------------------------------------------ */
+  async _sivilleKonus(sivil) {
+    if (!sivil || this.diyalog?.aktif) return;
+    this._etkilesimMetni = null;
+    this._etkilesimEylem = null;
+    sivil.konusmayaBasla(this.oyuncu.konum);
+    this.girdi.kilidiBirak();
+    this.diyalog.ac({ yer: 'KÖZLÜPINAR · HUDUT KASABASI', portre: 'yok' });
+    try {
+      await this.diyalog.konus(sivil.ad, sivil.soz('selam'), { avatar: 'sivil' });
+      await this.diyalog.konus(sivil.ad, sivil.soz('sohbet'), { avatar: 'sivil' });
+      const secim = await this.diyalog.cevapSor([
+        { metin: 'Başka bir şey var mı?', deger: 'devam' },
+        { metin: 'Kolay gelsin, ben kaçtım.', deger: 'bitir' }
+      ]);
+      if (secim === 'devam') {
+        await this.diyalog.konus(sivil.ad, sivil.soz('sohbet'), { avatar: 'sivil' });
+      }
+      await this.diyalog.konus(sivil.ad, sivil.soz('veda'), { avatar: 'sivil' });
+    } catch { /* atlandı */ }
+    this.diyalog.kapat();
+    sivil.konusmayiBitir();
+    if (this.aktif && !this.bitti && oyun.durum === DURUM.OYUN) this.girdi.kilitle();
+  }
+
+  /** Çay ocağında çay içmek: kısa dinlenme, can tazeler. */
+  _cayIc(eylem) {
+    this.oyuncu.canVer?.(12);
+    ses.arayuz('bildirim');
+    this.hud.bildirim('ÇAY İÇİLDİ', (eylem.ad ?? 'ÇAY OCAĞI') + ' · +12 can', 'basari');
+  }
+
+  /** Meydandaki çeşmeden su. */
+  _suIc(eylem) {
+    this.oyuncu.canVer?.(6);
+    ses.arayuz('bildirim');
+    this.hud.bildirim('SU İÇİLDİ', 'Meydan çeşmesi · +6 can', 'basari');
   }
 
   /* ------------------------------------------------------------
@@ -2193,6 +2255,7 @@ export class CepheModu {
     this.harita.guncelle(dt, this.dalgalar.dusmanlar);
 
     /* --- dost birlik --- */
+    this.halk?.guncelle(dt, { zaman: this.zaman, oyuncu: this.oyuncu });
     this.birlik?.guncelle(dt, {
       oyuncu: this.oyuncu,
       dusmanlar: this.dalgalar.aktifDusmanlar,

@@ -171,6 +171,15 @@ export class ZamanSistemi extends OlayYayici {
   }
 
   get geceMi() { return this.saat < 5.6 || this.saat > 19.8; }
+
+  /** 0 = tam gündüz, 1 = tam gece. Sokak lambaları buna bakar. */
+  get geceOrani() {
+    const s = this.saat;
+    if (s >= 7 && s <= 18.4) return 0;
+    if (s <= 4.8 || s >= 20.6) return 1;
+    if (s < 7) return Math.min(1, (7 - s) / 2.2);
+    return Math.min(1, (s - 18.4) / 2.2);
+  }
   get karanlikMi() { return this.saat < 6.6 || this.saat > 19.2; }
 
   get dilimAdi() {

@@ -231,6 +231,123 @@ export class Motor {
     }
   }
 
+  /* ------------------------------------------------------------
+     IŞIK BÜTÇESİ
+     ------------------------------------------------------------
+     ÖLÇÜLDÜ: sahnede 64 nokta ışığı vardı (sığınak, karakol,
+     kışla, hastane, sokak lambaları, dükkân içleri...). three.js
+     ileri (forward) çizim yapar: HER PİKSEL, sahnedeki BÜTÜN
+     ışıkları tek tek hesaplar. 64 ışık, ekrandaki her piksel için
+     64 aydınlatma hesabı demektir — oyunun asıl kasma sebebi
+     buydu, ışıkların hiçbiri gözükmese bile.
+
+     Çözüm: gerçek ışıklar sahneden toplanıp "sanal kaynak"
+     listesine alınır. Sahnede SABİT SAYIDA (varsayılan 6) gerçek
+     ışık kalır; bunlar her çeyrek saniyede kameraya en yakın
+     kaynaklara atanır. Sayı sabit kaldığı için gölgelendirici
+     yeniden derlenmez; maliyet 64 ışıktan 6 ışığa iner.
+     ------------------------------------------------------------ */
+  isikButcesiKur(kok, { adet = 6 } = {}) {
+    const toplanan = [];
+    kok.traverse((n) => {
+      if (n.isPointLight && !n.userData.butceDisi) toplanan.push(n);
+    });
+    if (!toplanan.length) return;
+
+    this._sanalIsiklar = this._sanalIsiklar ?? [];
+    for (const l of toplanan) {
+      const dunya = new THREE.Vector3();
+      l.getWorldPosition(dunya);
+      this._sanalIsiklar.push({
+        konum: dunya,
+        renk: l.color.clone(),
+        guc: l.intensity,
+        mesafe: l.distance || 14,
+        sonum: l.decay ?? 2,
+        dis: !!l.userData.dis,          // sokak lambası: gündüz sönük
+        kaynak: l
+      });
+      l.parent?.remove(l);
+    }
+
+    if (!this._isikHavuzu) {
+      this._isikHavuzu = [];
+      for (let i = 0; i < adet; i++) {
+        const l = new THREE.PointLight(0xffffff, 0, 14, 2);
+        l.userData.butceDisi = true;
+        l.visible = true;               // sayı SABİT: görünürlük kapatılmaz
+        this.sahne.add(l);
+        this._isikHavuzu.push(l);
+      }
+    }
+    this._isikSayac = 0;
+  }
+
+  /** Kameraya en yakın kaynakları havuzdaki gerçek ışıklara atar. */
+  isiklariTazele(dt, kameraKonumu, geceOrani = 1) {
+    if (!this._isikHavuzu || !this._sanalIsiklar?.length) return;
+    this._isikSayac = (this._isikSayac ?? 0) - dt;
+    if (this._isikSayac > 0) return;
+    this._isikSayac = 0.25;
+
+    const k = kameraKonumu ?? this.kamera.position;
+    const adaylar = [];
+    for (const v of this._sanalIsiklar) {
+      const guc = v.dis ? v.guc * geceOrani : v.guc;
+      if (guc < 0.02) continue;
+      const dx = v.konum.x - k.x, dy = v.konum.y - k.y, dz = v.konum.z - k.z;
+      const u2 = dx * dx + dy * dy + dz * dz;
+      /* menzilinin dışındaysa zaten hiç katkı vermez */
+      const menzil = v.mesafe + 4;
+      if (u2 > menzil * menzil) continue;
+      adaylar.push({ v, u2, guc });
+    }
+    adaylar.sort((a, b) => a.u2 - b.u2);
+
+    for (let i = 0; i < this._isikHavuzu.length; i++) {
+      const l = this._isikHavuzu[i];
+      const a = adaylar[i];
+      if (!a) { l.intensity = 0; continue; }
+      l.position.copy(a.v.konum);
+      l.color.copy(a.v.renk);
+      l.distance = a.v.mesafe;
+      l.decay = a.v.sonum;
+      /* uzaklaştıkça yumuşakça sön: ışık "patlayarak" girip çıkmasın */
+      const u = Math.sqrt(a.u2);
+      const solma = 1 - Math.max(0, (u - (a.v.mesafe - 3)) / 4);
+      l.intensity = a.guc * Math.max(0, Math.min(1, solma));
+    }
+  }
+
+  /* ------------------------------------------------------------
+     GÖLGE BÜTÇESİ
+     Küçük parçalar (korkuluk, bardak, tabela, mobilya) gölge
+     haritasına yazılıyordu: 1240 gölge veren nesne, her karede
+     ikinci bir tam geçiş demek. Gözle görülür katkısı olmayan
+     küçük nesneler gölge vermez.
+     ------------------------------------------------------------ */
+  golgeButcesiKur(kok, { enAzBoy = 1.1 } = {}) {
+    const kutu = new THREE.Box3();
+    const boy = new THREE.Vector3();
+    let kapatilan = 0, kalan = 0;
+    /* Nokta/spot ışıkların gölgesi ayrı birer gölge haritası
+       demektir; güneşin gölgesi zaten var. Kapatılır. */
+    kok.traverse((n) => {
+      if ((n.isPointLight || n.isSpotLight) && n.castShadow) n.castShadow = false;
+    });
+    kok.traverse((n) => {
+      if (!n.isMesh || !n.castShadow) return;
+      if (n.userData.golgeKorumali) { kalan++; return; }
+      kutu.setFromObject(n);
+      if (kutu.isEmpty()) { n.castShadow = false; kapatilan++; return; }
+      kutu.getSize(boy);
+      const enBuyuk = Math.max(boy.x, boy.y, boy.z);
+      if (enBuyuk < enAzBoy) { n.castShadow = false; kapatilan++; }
+      else kalan++;
+    });
+    return { kapatilan, kalan };
+  }
+
   _sahneOlustur() {
     // --- dünya sahnesi ---
     this.sahne = new THREE.Scene();

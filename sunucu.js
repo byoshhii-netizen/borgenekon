@@ -26,9 +26,55 @@ const TURLER = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
+
+/* src/ altındaki en yeni değişiklik zamanı: hangi dosyayı
+   güncellersek güncelleyelim damga değişsin. Eskiden yalnız
+   main.js'e bakıyordu; şehir eklendiğinde damga değişmedi ve
+   "hiçbir şey gelmemiş" sanıldı. */
+function enYeniKaynak(kok) {
+  const fs = require('fs');
+  const path = require('path');
+  let enYeni = 0;
+  const gez = (dizin, derinlik) => {
+    if (derinlik > 4) return;
+    let liste;
+    try { liste = fs.readdirSync(dizin, { withFileTypes: true }); } catch { return; }
+    for (const g of liste) {
+      const tam = path.join(dizin, g.name);
+      if (g.isDirectory()) gez(tam, derinlik + 1);
+      else if (/\.(js|css|html)$/i.test(g.name)) {
+        try { const t = fs.statSync(tam).mtimeMs; if (t > enYeni) enYeni = t; } catch { /* yoksay */ }
+      }
+    }
+  };
+  gez(path.join(kok, 'src'), 0);
+  gez(path.join(kok, 'styles'), 0);
+  try { const t = fs.statSync(path.join(kok, 'index.html')).mtimeMs; if (t > enYeni) enYeni = t; } catch { /* yoksay */ }
+  return enYeni;
+}
+
 const sunucu = http.createServer((istek, cevap) => {
   let yol = decodeURIComponent(istek.url.split('?')[0]);
   if (yol === '/' || yol === '') yol = '/index.html';
+
+  /* Yapı damgası: üretim sunucusunda da aynı uç var. Oyuncunun
+     hangi sürümü çalıştırdığı ana menüde yazsın diye. */
+  if (yol === '/surum') {
+    let govde = { yapi: null, damga: 'BILINMIYOR' };
+    const t = enYeniKaynak(KOK);
+    if (t) {
+      govde = {
+        yapi: new Date(t).toISOString(),
+        damga: Math.floor(t / 1000).toString(36).toUpperCase()
+      };
+    }
+    cevap.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    cevap.end(JSON.stringify(govde));
+    return;
+  }
 
   // dizin dışına çıkmayı engelle
   const tamYol = path.normalize(path.join(KOK, yol));

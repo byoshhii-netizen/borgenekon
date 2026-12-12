@@ -17,6 +17,7 @@ import { HelikopterPisti } from './Helipad.js';
 import { IkmalDukkani } from './Market.js';
 import { Karakollar } from './Outpost.js';
 import { Yapilar } from './Buildings.js';
+import { Kasaba } from './Sehir.js';
 import { SilahDeposu } from './Depot.js';
 import { AskeriTesisler, GERI_BOLGE } from './Kisla.js';
 import { kistir } from '../core/Utils.js';
@@ -157,6 +158,8 @@ export class Dunya {
     /* Ülkenin arka kesimi: kışla ve sahra hastanesi */
     this.tesisler = new AskeriTesisler(this);
     this.cephaneNoktalari = new CephaneNoktalari(this);
+    /* Cephenin çok gerisindeki hudut kasabası. */
+    this.kasaba = new Kasaba(this.arazi, motor);
 
     this.kok.add(this.arazi.nesne);
     this.kok.add(this.gokyuzu.nesne);
@@ -170,6 +173,11 @@ export class Dunya {
     this.kok.add(this.karakollar.nesne);
     this.kok.add(this.tesisler.nesne);
     this.kok.add(this.cephaneNoktalari.nesne);
+    this.kok.add(this.kasaba.nesne);
+    for (const k of this.kasaba.isiklar) {
+      const isik = k.isik ?? k;
+      this.kok.add(isik);
+    }
 
     this._bolgeGostergesi();
 
@@ -182,7 +190,8 @@ export class Dunya {
       ...this.dukkan.carpisanlar,
       ...this.karakollar.carpisanlar,
       ...this.tesisler.carpisanlar,
-      ...this.cephaneNoktalari.carpisanlar
+      ...this.cephaneNoktalari.carpisanlar,
+      ...this.kasaba.carpisanlar
     ];
     this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler,
       ...this.karakollar.siperler, ...this.tesisler.siperler];
@@ -209,8 +218,20 @@ export class Dunya {
     topla(this.depo.nesne);
     topla(this.sinir.nesne);
     topla(this.tesisler.nesne);
+    topla(this.kasaba.nesne);
 
     motor.sahne.add(this.kok);
+
+    /* --- ışık ve gölge bütçesi ---
+       Sahnedeki onlarca nokta ışığı sabit sayıda gerçek ışığa
+       indirgenir; küçük parçalar gölge vermeyi bırakır. İkisi de
+       kare süresinin en büyük kalemleriydi. */
+    motor.isikButcesiKur?.(motor.sahne, { adet: 6 });
+    const golge = motor.golgeButcesiKur?.(this.kok, { enAzBoy: 1.6 });
+    if (golge) {
+      console.info('[BORGENEKON] gölge bütçesi: ' + golge.kalan
+        + ' veren, ' + golge.kapatilan + ' kapatıldı');
+    }
   }
 
   /* ---------------- koruma bölgesi görseli ---------------- */
@@ -292,7 +313,8 @@ export class Dunya {
     return this.cephaneNoktalari.etkilesimBul(konum)
       ?? this.yapilar.etkilesimBul(konum)
       ?? this.karakollar.etkilesimBul(konum)
-      ?? this.tesisler.etkilesimBul(konum);
+      ?? this.tesisler.etkilesimBul(konum)
+      ?? this.kasaba?.etkilesimBul(konum);
   }
 
   bolgedeMi(konum) {
@@ -864,6 +886,7 @@ export class Dunya {
     /* Gökyüzü rengi kaydıkça yansımalar da güncellensin.
        Saniyede bir bakılır, gerçek üretim ancak renk belirgin
        değiştiyse yapılır. */
+    this.motor.isiklariTazele?.(dt, kameraKonumu, this.zaman?.geceOrani ?? 0);
     this._ortamSayaci = (this._ortamSayaci ?? 0) + dt;
     if (this._ortamSayaci > 1.1) {
       this._ortamSayaci = 0;

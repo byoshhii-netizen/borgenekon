@@ -704,8 +704,8 @@ export const ESYALAR = {
     etki: { cephane: { glock19: 45, mp5: 90, magnum: 28 } }
   },
   sihhiye_paketi: {
-    ad: 'SIHHİYE PAKETİ', ikon: 'sargi', fiyat: 320, tur: 'sarf',
-    aciklama: 'Sargı bezi, turnike ve antiseptik. 5. yuvaya girer; sağ tık basılı tutarak yarayı sararsın.',
+    ad: 'SIHHİYE PAKETİ (TAŞINIR)', ikon: 'sargi', fiyat: 320, tur: 'sarf',
+    aciklama: 'Sargı bezi, turnike ve antiseptik. 5. yuvaya girer, sahaya yanında götürürsün; sağ tık BASILI tutarak yarayı sararsın. 5\'e tekrar basınca sigarayla yer değiştirir.',
     etki: { sargi: 2 }
   },
 
@@ -740,8 +740,8 @@ export const ESYALAR = {
     etki: { cephaneTam: true }
   },
   saglik_paketi: {
-    ad: 'SIHHİYE PAKETİ', ikon: 'saglik', fiyat: 260, tur: 'sarf',
-    aciklama: 'Canını tamamen doldurur.',
+    ad: 'REVİR BAKIMI', ikon: 'saglik', fiyat: 260, tur: 'sarf',
+    aciklama: 'Markette yerinde müdahale: canını anında tamamen doldurur. Yanında taşıyamazsın.',
     etki: { can: 999 }
   },
   zirh_hafif: {

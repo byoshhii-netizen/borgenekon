@@ -446,6 +446,27 @@ export class Dusman {
       const kayisK = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.1, 0.02), malKayis);
       kayisK.position.set(0.1, 0.06, 0.03);
       this.kafaGrup.add(kayisK);
+    } else if (this.tur.baslik === 'yok') {
+      /* Başı açık (şehirli genç, çocuk): saç kabuğu. */
+      const sac = new THREE.Mesh(
+        new THREE.SphereGeometry(0.128, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        malzeme(rastgeleSec(['#1d1812', '#2b2119', '#3a2c1e']), 0.95));
+      sac.position.y = 0.09;
+      sac.castShadow = true;
+      this.kafaGrup.add(sac);
+    } else if (this.tur.baslik === 'basortu') {
+      /* Başörtüsü: kafayı saran kumaş, enseden omuza iner. */
+      const ortuMal = malzeme(renkAyarla('#7a5a60'), 0.96);
+      const ortu = new THREE.Mesh(
+        new THREE.SphereGeometry(0.142, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.72),
+        ortuMal);
+      ortu.position.y = 0.075;
+      ortu.castShadow = true;
+      this.kafaGrup.add(ortu);
+      const ense = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.17, 0.08), ortuMal);
+      ense.position.set(0, -0.06, -0.085);
+      ense.rotation.x = 0.2;
+      this.kafaGrup.add(ense);
     } else if (this.tur.baslik === 'bere') {
       const bere = new THREE.Mesh(G.bere, malzeme(renkAyarla(r.alt), 0.95));
       bere.position.y = 0.21;

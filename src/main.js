@@ -741,15 +741,35 @@ window.OYUN_DBG = oyun;
    yazılır. Damga değişmiyorsa tarayıcı eski kodu çalıştırıyordur.
    ------------------------------------------------------------ */
 (async () => {
-  try {
-    const c = await fetch('/surum', { cache: 'no-store' });
-    if (!c.ok) return;
-    const v = await c.json();
-    console.info('%c[BORGENEKON] yapı ' + v.damga + '  ·  ' + (v.yapi ?? ''),
-      'color:#e2b857;font-weight:600');
+  const yaz = (damga, kaynak) => {
+    console.info('%c[BORGENEKON] yapı ' + damga + '  (' + kaynak + ')',
+      'color:#e2b857;font-weight:700;font-size:13px');
     const yer = document.getElementById('surum-damgasi');
-    if (yer) yer.textContent = 'YAPI ' + v.damga;
-  } catch { /* yerelde /surum yok: önemsiz */ }
+    if (yer) yer.textContent = 'YAPI ' + damga;
+  };
+  /* 1) Sunucunun /surum ucu (hem Railway hem BORGENEKON.bat). */
+  try {
+    const c = await fetch('surum', { cache: 'no-store' });
+    if (c.ok) {
+      const v = await c.json();
+      yaz(v.damga, v.yapi ?? 'sunucu');
+      return;
+    }
+  } catch { /* uç yok: alta düş */ }
+  /* 2) Ucu olmayan sunucularda (python -m http.server) main.js'in
+     Last-Modified başlığından damga üret. Böylece damga HER
+     kurulumda çalışır: eski kod mu çalışıyor, yeni mi, bir
+     bakışta görülür. */
+  try {
+    const c = await fetch('src/main.js?d=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    const lm = c.headers.get('last-modified');
+    const t = lm ? Date.parse(lm) : NaN;
+    if (Number.isFinite(t)) {
+      yaz(Math.floor(t / 1000).toString(36).toUpperCase(), new Date(t).toISOString());
+      return;
+    }
+  } catch { /* yoksay */ }
+  yaz('YEREL', 'damga alınamadı');
 })();
 import('./entities/Enemy.js').then((m) => { window.DUSMAN_SINIF = m.Dusman; });
 
