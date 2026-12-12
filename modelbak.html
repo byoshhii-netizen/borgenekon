@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Model bakıcı</title>
+<style>
+  html,body{margin:0;background:#20242a;overflow:hidden;}
+  canvas{display:block;}
+  #ad{position:fixed;left:14px;top:10px;color:#dfe6ec;font:600 18px/1 monospace;letter-spacing:.08em;}
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="ad"></div>
+<script type="module">
+import * as THREE from 'three';
+import { modelYap, TUFEK_VARYANTLARI } from './src/weapons/ViewModel.js';
+
+const ren = new THREE.WebGLRenderer({ antialias: true });
+ren.setSize(innerWidth, innerHeight);
+ren.outputColorSpace = THREE.SRGBColorSpace;
+ren.toneMapping = THREE.ACESFilmicToneMapping;
+ren.toneMappingExposure = 1.15;
+document.body.append(ren.domElement);
+
+const sahne = new THREE.Scene();
+sahne.background = new THREE.Color(0x2a2f36);
+const kam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 20);
+
+sahne.add(new THREE.HemisphereLight(0xcfe2f2, 0x40423c, 1.5));
+const a1 = new THREE.DirectionalLight(0xffffff, 2.6); a1.position.set(-1.2, 1.6, 2.2); sahne.add(a1);
+const a2 = new THREE.DirectionalLight(0xbcd6ff, 1.4); a2.position.set(2.0, 0.6, -1.6); sahne.add(a2);
+const a3 = new THREE.DirectionalLight(0xffd8a8, 0.9); a3.position.set(0.4, -1.2, 0.8); sahne.add(a3);
+
+let suanki = null;
+window.MODEL_GOSTER = (anahtar, takviyeler = [], aci = 0) => {
+  if (suanki) { sahne.remove(suanki); suanki = null; }
+  const m = modelYap(anahtar, takviyeler);
+  const g = m.grup;
+  sahne.add(g);
+  suanki = g;
+  g.rotation.set(0, 0, 0);
+  g.updateMatrixWorld(true);
+  const kutu = new THREE.Box3().setFromObject(g);
+  const merkez = kutu.getCenter(new THREE.Vector3());
+  const boy = kutu.getSize(new THREE.Vector3());
+  g.position.sub(merkez);
+  g.rotation.y = aci;
+  const r = Math.max(boy.x, boy.y) * 0.62;
+  const uzak = r / Math.tan((kam.fov * Math.PI / 180) / 2) * 0.72;
+  kam.position.set(0, 0.04, uzak);
+  kam.lookAt(0, 0, 0);
+  document.getElementById('ad').textContent =
+    anahtar.toUpperCase() + '   ' + boy.x.toFixed(3) + ' m';
+  return { boy: [+boy.x.toFixed(3), +boy.y.toFixed(3), +boy.z.toFixed(3)] };
+};
+window.SILAHLAR = Object.keys(TUFEK_VARYANTLARI);
+window.HAZIR = true;
+function dongu() { ren.render(sahne, kam); requestAnimationFrame(dongu); }
+dongu();
+</script>
+</body>
+</html>

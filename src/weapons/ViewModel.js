@@ -5,6 +5,10 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import {
+  pahliKutu, yanProfil, torna, namlu as namluSekli, boru as boruSekli,
+  delikSirasi, ray as rayYap, tutusCizgileri
+} from './Shapes.js';
 import { varliklar } from '../core/Assets.js';
 import { rastgele } from '../core/Utils.js';
 
@@ -18,7 +22,7 @@ function malzemeler() {
     silahCelik: new THREE.MeshStandardMaterial({ color: 0x2a2e31, roughness: 0.38, metalness: 0.88 }),
     silahKoyu: new THREE.MeshStandardMaterial({ color: 0x1a1d1f, roughness: 0.46, metalness: 0.8 }),
     polimer: new THREE.MeshStandardMaterial({ color: 0x33383a, roughness: 0.74, metalness: 0.08 }),
-    polimerHaki: new THREE.MeshStandardMaterial({ color: 0x4a4f3a, roughness: 0.78, metalness: 0.06 }),
+    polimerHaki: new THREE.MeshStandardMaterial({ color: 0x31352a, roughness: 0.84, metalness: 0.05 }),
     namlu: new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.3, metalness: 0.95 }),
     pirinc: new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.32, metalness: 0.92 }),
     cam: new THREE.MeshPhysicalMaterial({
@@ -41,6 +45,8 @@ function malzemeler() {
       color: 0x8fd0e8, roughness: 0.04, metalness: 0.2, transparent: true,
       opacity: 0.55, clearcoat: 1, emissive: 0x16303c, emissiveIntensity: 0.6
     }),
+    bakalit: new THREE.MeshStandardMaterial({ color: 0x8a4a22, roughness: 0.62, metalness: 0.06 }),
+    kabzaPolimer: new THREE.MeshStandardMaterial({ color: 0x25282a, roughness: 0.86, metalness: 0.05 }),
     nisanKirmizi: new THREE.MeshBasicMaterial({ color: 0xff4a2e })
   };
   return MAL;
@@ -1113,6 +1119,106 @@ export function yumrukYap() {
    PARAMETRİK TÜFEK — MPT-76, SAR 109T, AKM, M24, pompalı
    Gövde +X yönünde kurulur; namlu ekseni y = 0.
    ============================================================ */
+
+/* ============================================================
+   GÖVDE SİLUETLERİ
+   ------------------------------------------------------------
+   Bütün tüfekler tek bir şablondan, yalnızca birkaç sayı
+   değiştirilerek üretiliyordu; hepsi aynı kutuya benziyordu.
+   Artık her silah ailesinin KENDİ yan profili var. Siluet
+   buradan çıkıyor: AK'ın eğik dipçik kuyruğu, HK'nın yuvarlak
+   alıcı tüpü, bullpup'ın uzun kabuğu, keskin nişancının kalın
+   kütüğü hepsi ayrı çokgen.
+   Koordinatlar: +x ileri, y=0 namlu ekseni, metre.
+   ============================================================ */
+const GOVDE_SILUET = {
+  /* --- AR ailesi: düz üst, öne doğru alçalan ön, şarjör ağzı --- */
+  ar: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, 0.012], [-h, 0.062], [h * 0.62, 0.062], [h, 0.05], [h, 0.012]],
+      alt: [[-h * 0.98, -0.042], [-h * 0.1, -0.042], [0.02, -0.052],
+        [h * 0.55, -0.052], [h * 0.9, -0.03], [h * 0.9, 0.014], [-h * 0.98, 0.014]],
+      ustD: 0.044, altD: 0.048, rayBas: -h + 0.006, rayBoy: B * 0.96
+    };
+  },
+  /* --- AK: arkası eğik, toz kapağı kavisli, gaz blogu belirgin --- */
+  ak: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, -0.004], [-h * 0.86, 0.052], [h * 0.1, 0.058],
+        [h * 0.62, 0.044], [h, 0.038], [h, -0.004]],
+      alt: [[-h, -0.04], [h * 0.2, -0.04], [h * 0.42, -0.052],
+        [h * 0.86, -0.052], [h, -0.026], [h, 0.012], [-h, 0.012]],
+      ustD: 0.042, altD: 0.046, rayBas: null
+    };
+  },
+  /* --- HK: silindirik alıcı, ayrı tetik mahfazası --- */
+  hk: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, 0.006], [-h, 0.046], [-h * 0.2, 0.052], [h * 0.5, 0.05],
+        [h, 0.04], [h, 0.006]],
+      alt: [[-h * 0.9, -0.046], [h * 0.05, -0.046], [h * 0.2, -0.05],
+        [h * 0.72, -0.05], [h * 0.95, -0.022], [h * 0.95, 0.01], [-h * 0.9, 0.01]],
+      ustD: 0.046, altD: 0.05, rayBas: -h + 0.01, rayBoy: B * 0.55, yuvarlakUst: true
+    };
+  },
+  /* --- Bullpup: uzun tek kabuk, kabza önde --- */
+  bullpup: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, -0.03], [-h, 0.055], [-h * 0.1, 0.062], [h * 0.5, 0.056],
+        [h, 0.042], [h, -0.012], [h * 0.3, -0.03]],
+      alt: [[-h * 0.2, -0.05], [h * 0.4, -0.05], [h * 0.62, -0.04],
+        [h * 0.62, 0.012], [-h * 0.2, 0.012]],
+      ustD: 0.05, altD: 0.046, rayBas: -h * 0.5, rayBoy: B * 0.5
+    };
+  },
+  /* --- Makineli: yüksek besleme kapağı, kalın gövde --- */
+  lmg: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, 0.004], [-h, 0.072], [-h * 0.1, 0.082], [h * 0.55, 0.074],
+        [h, 0.05], [h, 0.004]],
+      alt: [[-h, -0.05], [h * 0.1, -0.05], [h * 0.3, -0.058],
+        [h * 0.8, -0.058], [h, -0.03], [h, 0.012], [-h, 0.012]],
+      ustD: 0.056, altD: 0.054, rayBas: -h + 0.01, rayBoy: B * 0.5
+    };
+  },
+  /* --- Keskin nişancı: kalın kütük, uzun kaide --- */
+  keskin: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, 0.004], [-h, 0.05], [-h * 0.5, 0.056], [h * 0.45, 0.054],
+        [h, 0.034], [h, 0.004]],
+      alt: [[-h, -0.05], [h * 0.3, -0.05], [h * 0.55, -0.062],
+        [h * 0.88, -0.062], [h, -0.028], [h, 0.012], [-h, 0.012]],
+      ustD: 0.05, altD: 0.054, rayBas: -h + 0.008, rayBoy: B * 0.92
+    };
+  },
+  /* --- Hafif makinalı tabanca (Vektor): eğik üst, kompakt --- */
+  smg: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, 0.008], [-h, 0.05], [h * 0.3, 0.056], [h, 0.034], [h, 0.008]],
+      alt: [[-h * 0.9, -0.044], [h * 0.1, -0.044], [h * 0.3, -0.05],
+        [h * 0.9, -0.05], [h, -0.024], [h, 0.012], [-h * 0.9, 0.012]],
+      ustD: 0.05, altD: 0.052, rayBas: -h + 0.006, rayBoy: B * 0.9
+    };
+  },
+  /* --- Pompalı: ince alıcı, altta fişek tüpü --- */
+  pompa: (B) => {
+    const h = B / 2;
+    return {
+      ust: [[-h, 0.004], [-h, 0.048], [h * 0.4, 0.05], [h, 0.04], [h, 0.004]],
+      alt: [[-h, -0.044], [h * 0.3, -0.044], [h * 0.6, -0.05],
+        [h, -0.03], [h, 0.012], [-h, 0.012]],
+      ustD: 0.046, altD: 0.048, rayBas: null
+    };
+  }
+};
+
 export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
   const M = malzemeler();
   const kok = new THREE.Group();
@@ -1131,8 +1237,15 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     bipod = false,
     pompa = false,
     kulp = false,             // taşıma kulpu
-    renk = null
+    renk = null,
+    govdeTip = 'ar',          // ar | ak | hk | bullpup | lmg | keskin | smg | pompa
+    kundakTip = null,         // ray | ahsap | boru | kafes | delikli | kabuk | pompa
+    namluCap = 0.0105,        // namlu kök yarıçapı
+    gazBoru = true,           // üstte gaz silindiri
+    kurmaTaraf = 1            // kurma kolu +z / -z
   } = ayar;
+  const siluet = (GOVDE_SILUET[govdeTip] ?? GOVDE_SILUET.ar)(aliciBoy);
+  const kundakK = kundakTip ?? (govdeMal === 'ahsap' ? 'ahsap' : 'ray');
 
   const anaMal = govdeMal === 'ahsap'
     ? new THREE.MeshStandardMaterial({ color: renk ?? 0x6b4423, roughness: 0.8, metalness: 0.03 })
@@ -1164,10 +1277,12 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
   const ekKatlanir = t.has('katlanirDipcik');
 
   const aliciX = 0;
+  const kabzaX = govdeTip === 'bullpup'
+    ? aliciX + aliciBoy * 0.1 : aliciX - aliciBoy * 0.2;
 
-  /* ---------- alıcı ---------- */
+  /* ---------- alt alıcı (yan profilden) ---------- */
   const alt = new THREE.Group();
-  alt.add(kutu(aliciBoy, 0.056, 0.05, M.polimer, aliciX, -0.012, 0));
+  alt.add(yanProfil(siluet.alt, siluet.altD, M.polimer, aliciX, 0, 0, 0.0035));
   const korkuluk = new THREE.Mesh(
     new THREE.TorusGeometry(0.027, 0.0055, 6, 16, Math.PI * 1.15), M.polimer);
   korkuluk.rotation.x = Math.PI / 2;
@@ -1175,71 +1290,182 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
   korkuluk.position.set(aliciX - aliciBoy * 0.12, -0.048, 0);
   alt.add(korkuluk);
   const tetik = new THREE.Group();
-  const tetikM = kutu(0.009, 0.026, 0.009, M.silahCelik, 0, -0.012, 0);
+  const tetikM = pahliKutu(0.009, 0.026, 0.009, M.silahCelik, 0, -0.012, 0, 0.0018);
   tetikM.rotation.z = 0.16;
   tetik.add(tetikM);
   tetik.position.set(aliciX - aliciBoy * 0.13, -0.04, 0);
   alt.add(tetik);
-  alt.add(kutu(0.022, 0.007, 0.006, M.silahCelik, aliciX - aliciBoy * 0.22, -0.016, 0.03));
+  /* emniyet mandalı + şarjör mandalı */
+  const emniyet = torna([[0, 0.004], [0.004, 0.009], [0.012, 0.009], [0.014, 0.006]],
+    M.silahCelik, aliciX - aliciBoy * 0.22, -0.016, siluet.altD * 0.5, 10);
+  emniyet.rotation.y = -Math.PI / 2;
+  alt.add(emniyet);
+  alt.add(pahliKutu(0.012, 0.014, 0.008, M.silahKoyu,
+    aliciX + aliciBoy * 0.12, -0.03, siluet.altD * 0.52, 0.002));
   kok.add(alt);
 
   /* ---------- kabza ---------- */
   const kabzaGrup = new THREE.Group();
-  const kabzaGovde = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.128, 0.042), M.polimerHaki);
-  kabzaGovde.position.set(aliciX - aliciBoy * 0.2, -0.1, 0);
+  // kabzaX yukarıda tanımlandı
+  /* Kabza da yan profilden: avuç oyuğu ve topuk belli olsun. */
+  const kabzaProfil = [
+    [-0.026, 0.055], [0.026, 0.055], [0.030, 0.012], [0.020, -0.03],
+    [0.014, -0.062], [-0.016, -0.066], [-0.030, -0.03], [-0.032, 0.014]
+  ];
+  const kabzaGovde = yanProfil(kabzaProfil, 0.042, M.kabzaPolimer, 0, -0.1, 0, 0.005);
   kabzaGovde.rotation.z = 0.33;
+  kabzaGovde.position.x = kabzaX;
   kabzaGrup.add(kabzaGovde);
-  for (let i = 0; i < 5; i++) {
-    const c = kutu(0.004, 0.056, 0.044, M.silahKoyu,
-      aliciX - aliciBoy * 0.15 - i * 0.011, -0.082 - i * 0.012, 0);
-    c.rotation.z = 0.33;
-    kabzaGrup.add(c);
-  }
+  const tutus = tutusCizgileri(M.silahKoyu, {
+    adet: 5, boy: 0.058, aralik: 0.0115, kalinlik: 0.0028, derinlik: 0.0445,
+    aci: 0.33, x: kabzaX - 0.022, y: -0.108, z: 0
+  });
+  kabzaGrup.add(tutus);
   kok.add(kabzaGrup);
 
-  /* ---------- üst alıcı + ray ---------- */
+  /* ---------- üst alıcı: her ailenin kendi profili ---------- */
   const ust = new THREE.Group();
-  ust.add(kutu(aliciBoy, 0.05, 0.046, anaMal, aliciX, 0.04, 0));
-  const rayDis = Math.floor(aliciBoy / 0.0135);
-  for (let i = 0; i < rayDis; i++) {
-    ust.add(kutu(0.0062, 0.008, 0.038, M.silahKoyu,
-      aliciX - aliciBoy / 2 + 0.006 + i * 0.0135, 0.069, 0));
+  let tozKapak = null;        // sürgü animasyonu bunu oynatır
+  let kurmaKolu = null;
+  ust.add(yanProfil(siluet.ust, siluet.ustD, anaMal, aliciX, 0, 0, 0.004));
+  /* HK ailesinde alıcı silindirik: profilin üstüne yarım tüp. */
+  if (siluet.yuvarlakUst) {
+    const tup = boruSekli(aliciBoy * 0.96, siluet.ustD * 0.5, siluet.ustD * 0.42,
+      anaMal, aliciX - aliciBoy * 0.48, 0.028, 0, 16);
+    ust.add(tup);
   }
-  ust.add(kutu(aliciBoy, 0.006, 0.042, anaMal, aliciX, 0.065, 0));
-  const tozKapak = kutu(0.05, 0.028, 0.005, M.silahKoyu, aliciX + aliciBoy * 0.16, 0.038, 0.0235);
-  ust.add(tozKapak);
-  const kurmaKolu = kutu(0.03, 0.01, 0.014, M.silahCelik, aliciX + aliciBoy * 0.3, 0.046, 0.03);
+  /* üst ray — yalnız rayı olan ailelerde */
+  if (siluet.rayBas !== null && siluet.rayBas !== undefined) {
+    const r = rayYap(siluet.rayBoy ?? aliciBoy * 0.9, M.silahKoyu, { genislik: 0.021 });
+    const ustY = Math.max(...siluet.ust.map((n) => n[1]));
+    r.position.set(aliciX + siluet.rayBas, ustY + 0.002, 0);
+    ust.add(r);
+  }
+  /* AK toz kapağı: üstte kavisli kabuk */
+  if (govdeTip === 'ak') {
+    tozKapak = boruSekli(aliciBoy * 0.62, 0.028, 0.025, anaMal,
+      aliciX - aliciBoy * 0.34, 0.034, 0, 14);
+    ust.add(tozKapak);
+    /* arpacık kaidesi ve gez kulakları */
+    ust.add(pahliKutu(0.016, 0.02, 0.03, M.silahCelik, aliciX + aliciBoy * 0.4, 0.05, 0, 0.002));
+  }
+  /* kurma kolu — ailesine göre yanda ya da üstte */
+  kurmaKolu = new THREE.Group();
+  if (govdeTip === 'hk') {
+    /* HK'nın meşhur sol öndeki kurma tüpü ve kolu */
+    kurmaKolu.add(pahliKutu(0.03, 0.012, 0.012, M.silahCelik,
+      aliciX + aliciBoy * 0.62, 0.052, -0.03 * kurmaTaraf, 0.003));
+    ust.add(pahliKutu(0.1, 0.016, 0.014, M.silahCelik,
+      aliciX + aliciBoy * 0.44, 0.052, -0.026 * kurmaTaraf, 0.003));
+  } else if (govdeTip !== 'bullpup') {
+    kurmaKolu.add(pahliKutu(0.03, 0.011, 0.014, M.silahCelik,
+      aliciX + aliciBoy * 0.3, 0.046, 0.028 * kurmaTaraf, 0.003));
+  }
   ust.add(kurmaKolu);
+  if (!tozKapak) {
+    tozKapak = pahliKutu(0.05, 0.026, 0.005, M.silahKoyu,
+      aliciX + aliciBoy * 0.16, 0.038, siluet.ustD * 0.52, 0.0015);
+    ust.add(tozKapak);
+  }
+  /* taşıma kulpu (M249 / AUG) */
+  if (kulp) {
+    const kBoy = aliciBoy * 0.42;
+    const kX = aliciX + aliciBoy * 0.02;
+    const ustY = Math.max(...siluet.ust.map((n) => n[1]));
+    ust.add(pahliKutu(kBoy, 0.013, 0.022, M.polimer, kX, ustY + 0.044, 0, 0.004));
+    for (const dx of [-kBoy / 2 + 0.008, kBoy / 2 - 0.008]) {
+      ust.add(pahliKutu(0.012, 0.042, 0.02, M.polimer, kX + dx, ustY + 0.022, 0, 0.003));
+    }
+  }
   kok.add(ust);
 
-  /* ---------- el kundağı ---------- */
+  /* ---------- el kundağı: tipe göre ayrı ---------- */
   const kundakX = aliciBoy / 2 + kundakBoy / 2;
-  if (govdeMal === 'ahsap') {
-    const k = new THREE.Mesh(new THREE.BoxGeometry(kundakBoy, 0.055, 0.052), anaMal);
-    k.position.set(kundakX, -0.008, 0);
-    kok.add(k);
+  const kundakBas = aliciBoy / 2;
+  if (kundakK === 'ahsap') {
+    /* AKM: alt kundak + üst ahşap astar, ikisi de konik */
+    kok.add(yanProfil([
+      [-kundakBoy / 2, -0.03], [kundakBoy * 0.1, -0.034], [kundakBoy / 2, -0.022],
+      [kundakBoy / 2, 0.016], [-kundakBoy / 2, 0.022]
+    ], 0.05, anaMal, kundakX, -0.004, 0, 0.005));
+    kok.add(yanProfil([
+      [-kundakBoy * 0.44, 0.03], [kundakBoy * 0.4, 0.028],
+      [kundakBoy * 0.4, 0.05], [-kundakBoy * 0.44, 0.052]
+    ], 0.042, anaMal, kundakX, 0, 0, 0.004));
+  } else if (kundakK === 'delikli') {
+    /* M249 / G3: delikli çelik namlu kılıfı */
+    kok.add(boruSekli(kundakBoy, 0.031, 0.027, anaMal, kundakBas, 0.004, 0, 16));
+    for (const zz of [1, -1]) {
+      const d = delikSirasi(M.silahKoyu, {
+        adet: Math.max(3, Math.floor(kundakBoy / 0.026)), baslangic: kundakBas + 0.022,
+        aralik: 0.026, yariCap: 0.008, yuksek: 0.004, derinlik: 0.062
+      });
+      d.position.z = 0;
+      if (zz > 0) kok.add(d);
+    }
+    kok.add(pahliKutu(kundakBoy * 0.9, 0.01, 0.024, M.silahKoyu,
+      kundakX, 0.036, 0, 0.002));
+  } else if (kundakK === 'kabuk') {
+    /* Bullpup: kundak gövdenin devamı, tek parça polimer kabuk */
+    kok.add(yanProfil([
+      [-kundakBoy / 2, -0.03], [kundakBoy / 2, -0.024],
+      [kundakBoy / 2, 0.03], [-kundakBoy / 2, 0.04]
+    ], 0.046, M.polimerHaki, kundakX, 0.004, 0, 0.005));
+  } else if (kundakK === 'pompa') {
+    kok.add(boruSekli(kundakBoy * 0.72, 0.026, 0.021, M.polimer,
+      kundakX - kundakBoy * 0.36, -0.03, 0, 14));
+  } else if (kundakK === 'boru') {
+    /* MP5 tarzı: ince, yuvarlak, altta kayış halkası */
+    kok.add(boruSekli(kundakBoy, 0.026, 0.022, M.polimer, kundakBas, 0.004, 0, 16));
+    kok.add(torna([[0, 0.027], [0.008, 0.03], [0.012, 0.027]], M.silahKoyu,
+      kundakBas + kundakBoy * 0.8, 0.004, 0, 12));
   } else {
-    const k = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, kundakBoy, 8), M.polimer);
+    /* Modern serbest yüzen ray kundak: sekizgen gövde + yan raylar */
+    const kundakGeo = new THREE.CylinderGeometry(0.029, 0.027, kundakBoy, 8);
+    const k = new THREE.Mesh(kundakGeo, M.polimer);
     k.rotation.z = Math.PI / 2;
+    k.rotation.x = Math.PI / 8;
     k.position.set(kundakX, 0.005, 0);
     kok.add(k);
-    // yan raylar
     for (const zz of [0.028, -0.028]) {
-      for (let i = 0; i < Math.floor(kundakBoy / 0.016); i++) {
-        kok.add(kutu(0.008, 0.006, 0.004, M.silahKoyu,
-          kundakX - kundakBoy / 2 + 0.008 + i * 0.016, 0.005, zz));
-      }
+      const r = rayYap(kundakBoy * 0.86, M.silahKoyu, { genislik: 0.012, yukseklik: 0.007 });
+      r.rotation.x = zz > 0 ? -Math.PI / 2 : Math.PI / 2;
+      r.position.set(kundakBas + kundakBoy * 0.07, 0.005, zz);
+      kok.add(r);
     }
+    const ustR = rayYap(kundakBoy * 0.9, M.silahKoyu, { genislik: 0.02 });
+    ustR.position.set(kundakBas + kundakBoy * 0.05, 0.032, 0);
+    kok.add(ustR);
   }
 
   /* ---------- namlu ---------- */
   const namluX = aliciBoy / 2 + kundakBoy;
   const gercekNamluBoy = namluBoy * (ekAgirNamlu ? 1.3 : 1);
-  const namluBoru = silindir(
-    ekAgirNamlu ? 0.0135 : 0.0105, ekAgirNamlu ? 0.0145 : 0.0115, gercekNamluBoy, M.namlu, 10);
-  namluBoru.rotation.z = Math.PI / 2;
-  namluBoru.position.set(namluX + gercekNamluBoy / 2, 0.005, 0);
+  /* Düz silindir yerine torna profilli namlu: kök bileziği,
+     gaz bloğu kademesi ve konik ağız. */
+  const kok_ = ekAgirNamlu ? namluCap * 1.3 : namluCap;
+  const namluBoru = namluSekli(gercekNamluBoy, M.namlu, kok_, kok_ * 0.82,
+    { bilezik: govdeTip === 'ak' ? [0.18, 0.72] : [0.26], dilim: 14 });
+  namluBoru.position.set(namluX, 0.005, 0);
   kok.add(namluBoru);
+  /* gaz bloğu / arpacık kaidesi */
+  if (govdeTip === 'ak' || govdeTip === 'ar' || govdeTip === 'lmg') {
+    const gb = pahliKutu(0.028, 0.034, 0.026, M.silahCelik,
+      namluX + gercekNamluBoy * 0.3, 0.016, 0, 0.003);
+    kok.add(gb);
+  }
+  if (govdeTip === 'ak') {
+    /* AK'ın alâmetifarikası: namlunun ÜSTÜNDEKİ gaz borusu ve
+       öne eğik arpacık kulesi. */
+    kok.add(torna([[0, 0.0105], [kundakBoy * 0.62, 0.0105]], M.silahCelik,
+      kundakBas + kundakBoy * 0.3, 0.034, 0, 12));
+    const arpacik = pahliKutu(0.022, 0.046, 0.024, M.silahCelik,
+      namluX + gercekNamluBoy * 0.84, 0.026, 0, 0.003);
+    arpacik.rotation.z = -0.22;
+    kok.add(arpacik);
+    kok.add(torna([[0, 0.0032], [0.03, 0.0032]], M.silahKoyu,
+      namluX + gercekNamluBoy * 0.84, 0.05, 0, 8));
+  }
 
   /* ---------- namlu ucu takviyesi ---------- */
   const namluUcu = namluX + gercekNamluBoy;
@@ -1330,10 +1556,9 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
       o.position.set(kundakX - kundakBoy * 0.3 + i * (kundakBoy * 0.12), -0.03, 0);
       kok.add(o);
     }
-  } else if (govdeMal !== 'ahsap') {
-    const gaz = silindir(0.009, 0.009, kundakBoy * 0.9, M.silahCelik, 8);
-    gaz.rotation.z = Math.PI / 2;
-    gaz.position.set(kundakX, 0.032, 0);
+  } else if (gazBoru && kundakK !== 'ray' && kundakK !== 'kabuk') {
+    const gaz = torna([[0, 0.0088], [kundakBoy * 0.88, 0.0088]], M.silahCelik,
+      kundakBas + kundakBoy * 0.06, 0.034, 0, 10);
     kok.add(gaz);
   }
 
@@ -1346,45 +1571,85 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     kok.add(kutu(0.05, 0.095, 0.056, M.polimer, dipX - 0.2, -0.01, 0));
   }
   if (dipcikTip === 'teleskopik') {
-    const boru = silindir(0.014, 0.014, 0.13, M.silahCelik, 8);
-    boru.rotation.z = Math.PI / 2;
-    boru.position.set(dipX - 0.06, 0.012, 0);
-    kok.add(boru);
-    const govde = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.058, 0.05), M.polimerHaki);
-    govde.position.set(dipX - 0.095, 0.004, 0);
-    kok.add(govde);
-    kok.add(kutu(0.022, 0.1, 0.05, M.silahKoyu, dipX - 0.148, -0.004, 0));
-    // yanak dayama
-    kok.add(kutu(0.1, 0.022, 0.04, M.polimer, dipX - 0.09, 0.04, 0));
+    /* Tampon tüpü + üstüne geçen kızak gövde + yanak dayaması */
+    kok.add(torna([[0, 0.0145], [0.012, 0.016], [0.13, 0.0145]], M.silahCelik,
+      dipX - 0.125, 0.012, 0, 12));
+    kok.add(yanProfil([
+      [-0.058, -0.03], [0.055, -0.016], [0.055, 0.03], [-0.058, 0.036]
+    ], 0.05, M.polimerHaki, dipX - 0.095, 0.006, 0, 0.005));
+    /* omuz pedi: kaucuk, hafif açılı */
+    const ped = yanProfil([
+      [-0.012, -0.055], [0.011, -0.05], [0.011, 0.05], [-0.012, 0.055]
+    ], 0.05, M.durbunKaucuk ?? M.silahKoyu, dipX - 0.152, -0.004, 0, 0.004);
+    ped.rotation.z = -0.07;
+    kok.add(ped);
+    kok.add(pahliKutu(0.1, 0.02, 0.038, M.polimer, dipX - 0.09, 0.042, 0, 0.005));
   } else if (dipcikTip === 'katlanir') {
-    for (const zz of [0.018, -0.018]) {
-      const c = kutu(0.15, 0.012, 0.01, M.silahCelik, dipX - 0.075, 0.01, zz);
-      kok.add(c);
+    for (const zz of [0.019, -0.019]) {
+      kok.add(torna([[0, 0.006], [0.15, 0.006]], M.silahCelik, dipX - 0.15, 0.012, zz, 8));
     }
-    kok.add(kutu(0.02, 0.085, 0.05, M.polimer, dipX - 0.148, 0.005, 0));
+    kok.add(pahliKutu(0.016, 0.014, 0.05, M.silahCelik, dipX - 0.016, 0.012, 0, 0.003));
+    const ped = yanProfil([
+      [-0.011, -0.045], [0.01, -0.04], [0.01, 0.04], [-0.011, 0.045]
+    ], 0.05, M.durbunKaucuk ?? M.silahKoyu, dipX - 0.152, 0.006, 0, 0.004);
+    kok.add(ped);
   } else if (dipcikTip === 'yok') {
-    /* Bullpup: dipçik alıcının kendisidir; sadece omuz pedi. */
-    kok.add(kutu(0.03, 0.095, 0.05, M.polimer, dipX - 0.012, 0.0, 0));
-    kok.add(kutu(0.1, 0.028, 0.044, M.polimerHaki, dipX + 0.05, 0.072, 0));
+    /* Bullpup: dipçik alıcının kendisi; sırt plakası + yanaklık */
+    const ped = yanProfil([
+      [-0.014, -0.05], [0.012, -0.046], [0.012, 0.05], [-0.014, 0.056]
+    ], 0.048, M.durbunKaucuk ?? M.silahKoyu, dipX - 0.012, 0.004, 0, 0.004);
+    kok.add(ped);
+    kok.add(pahliKutu(0.11, 0.026, 0.042, M.polimerHaki, dipX + 0.05, 0.07, 0, 0.006));
   } else {
-    // sabit / ahşap
-    const govde = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.085, 0.048), anaMal);
-    govde.position.set(dipX - 0.088, -0.012, 0);
-    govde.rotation.z = -0.06;
+    /* Sabit / ahşap: boyun daralır, dipçik arkaya doğru alçalır */
+    const ahsapMi = govdeMal === 'ahsap';
+    const dipProfil = ahsapMi
+      ? [[-0.09, -0.056], [0.088, -0.014], [0.088, 0.03], [-0.09, 0.026], [-0.09, 0.03]]
+      : [[-0.09, -0.052], [0.088, -0.02], [0.088, 0.034], [-0.09, 0.034]];
+    const govde = yanProfil(dipProfil, 0.048, anaMal, dipX - 0.088, -0.012, 0, 0.006);
+    govde.rotation.z = ahsapMi ? -0.1 : -0.05;
     kok.add(govde);
-    kok.add(kutu(0.018, 0.105, 0.048, M.silahKoyu, dipX - 0.176, -0.018, 0));
-    kok.add(kutu(0.09, 0.02, 0.04, govdeMal === 'ahsap' ? anaMal : M.polimer, dipX - 0.075, 0.035, 0));
+    const ped = yanProfil([
+      [-0.011, -0.056], [0.01, -0.05], [0.01, 0.05], [-0.011, 0.056]
+    ], 0.048, M.durbunKaucuk ?? M.silahKoyu, dipX - 0.178, -0.02, 0, 0.004);
+    ped.rotation.z = -0.05;
+    kok.add(ped);
+    kok.add(pahliKutu(0.09, 0.018, 0.038, ahsapMi ? anaMal : M.polimer,
+      dipX - 0.075, 0.036, 0, 0.005));
   }
 
   /* ---------- şarjör ---------- */
   const sarjor = new THREE.Group();
+  /* Şarjörün üst kenarı, alt alıcının içinde kalacak kadar
+     yukarıda başlar: eskiden dört ayrı dilimden kuruluyor,
+     aralarında boşluk oluyor ve silahtan KOPUK duruyordu.
+     Artık tek parça, gerçek kavisiyle. */
+  const sarjorUst = -0.034;
+  const sarjorX = aliciX + (govdeTip === 'ak' ? 0.012 : 0.02);
   if (sarjorTip === 'muz') {
-    for (let i = 0; i < 4; i++) {
-      const dilim = new THREE.Mesh(new THREE.BoxGeometry(0.052, sarjorBoy / 4, 0.044), M.polimerHaki);
-      const t = i / 3;
-      dilim.position.set(aliciX + 0.015 + t * t * 0.03, -0.055 - i * (sarjorBoy / 4), 0);
-      dilim.rotation.z = -0.1 - t * 0.18;
-      sarjor.add(dilim);
+    /* Muz şarjör: öne doğru kavislenen tek gövde. */
+    const L = sarjorBoy, on = [], arka = [];
+    const bas = 0.027, uc = 0.023;
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      const y = sarjorUst - t * L;
+      const kay = t * t * 0.078;            // kavis
+      const g = bas + (uc - bas) * t;
+      on.push([kay + g, y]);
+      arka.push([kay - g, y]);
+    }
+    const muzMal = govdeTip === 'ak' ? M.bakalit : M.polimerHaki;
+    sarjor.add(yanProfil([...on, ...arka.reverse()], 0.044, muzMal,
+      sarjorX, 0, 0, 0.004));
+    sarjor.add(pahliKutu(0.054, 0.011, 0.048, M.silahKoyu,
+      sarjorX + 0.05, sarjorUst - L - 0.004, 0, 0.003));
+    /* yan kaburga çizgileri */
+    for (let i = 1; i < 4; i++) {
+      const t = i / 4;
+      const c = pahliKutu(0.046, 0.006, 0.047, M.silahKoyu,
+        sarjorX + t * t * 0.078, sarjorUst - t * L, 0, 0.002);
+      c.rotation.z = -0.12 - t * 0.3;
+      sarjor.add(c);
     }
   } else if (sarjorTip === 'kutu') {
     /* Makineli tüfek: 100 fişeklik kutu şarjör ve fişek şeridi. */
@@ -1402,12 +1667,15 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
     t.position.set(kundakX + 0.02, -0.03, 0);
     sarjor.add(t);
   } else if (ayar.bullpup) {
-    /* Bullpup: şarjör kabzanın ARKASINDA. */
-    const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, sarjorBoy, 0.044), M.polimerHaki);
-    g.position.set(aliciX - aliciBoy * 0.34, -0.05 - sarjorBoy / 2, 0);
-    sarjor.add(g);
-    sarjor.add(kutu(0.054, 0.012, 0.048, M.silahKoyu,
-      aliciX - aliciBoy * 0.34, -0.056 - sarjorBoy, 0));
+    /* Bullpup: şarjör kabzanın ARKASINDA (eskiden önünde
+       çiziliyordu, silah bullpup gibi durmuyordu). */
+    const bx = kabzaX - 0.085;
+    sarjor.add(yanProfil([
+      [-0.026, sarjorUst], [0.026, sarjorUst],
+      [0.023, sarjorUst - sarjorBoy], [-0.023, sarjorUst - sarjorBoy]
+    ], 0.044, M.polimerHaki, bx, 0, 0, 0.004));
+    sarjor.add(pahliKutu(0.054, 0.011, 0.048, M.silahKoyu,
+      bx, sarjorUst - sarjorBoy - 0.004, 0, 0.003));
   } else if (ekDavul) {
     /* davul şarjör */
     const d = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.05, 16), M.polimerHaki);
@@ -1421,12 +1689,22 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
         aliciX + 0.024 + Math.cos(a) * 0.05, -0.13 + Math.sin(a) * 0.05, 0));
     }
   } else if (sarjorTip !== 'yok') {
+    /* Düz şarjör: hafif öne eğik, aşağı doğru daralan tek gövde. */
     const uzun = sarjorBoy * (ekGenisSarjor ? 1.45 : 1);
-    const g = new THREE.Mesh(new THREE.BoxGeometry(0.052, uzun, 0.046), M.polimerHaki);
-    g.position.set(aliciX + 0.02, -0.052 - uzun / 2, 0);
-    g.rotation.z = -0.08;
+    const g = yanProfil([
+      [-0.027, sarjorUst], [0.027, sarjorUst],
+      [0.030, sarjorUst - uzun], [-0.022, sarjorUst - uzun]
+    ], 0.046, M.polimerHaki, sarjorX, 0, 0, 0.004);
+    g.rotation.z = -0.07;
     sarjor.add(g);
-    sarjor.add(kutu(0.056, 0.012, 0.05, M.silahKoyu, aliciX + 0.026, -0.058 - uzun, 0));
+    const taban = pahliKutu(0.058, 0.011, 0.05, M.silahKoyu,
+      sarjorX + uzun * 0.07 + 0.004, sarjorUst - uzun - 0.004, 0, 0.003);
+    taban.rotation.z = -0.07;
+    sarjor.add(taban);
+    const c = pahliKutu(0.05, 0.005, 0.048, M.silahKoyu,
+      sarjorX + 0.006, sarjorUst - uzun * 0.55, 0, 0.002);
+    c.rotation.z = -0.07;
+    sarjor.add(c);
   }
   kok.add(sarjor);
 
@@ -1592,39 +1870,82 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
 
 /* Varyant tanımları */
 export const TUFEK_VARYANTLARI = {
-  mpt76: { aliciBoy: 0.31, namluBoy: 0.26, kundakBoy: 0.22, dipcik: 'teleskopik',
-           govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.135, optik: null },
-  sar109t: { aliciBoy: 0.26, namluBoy: 0.17, kundakBoy: 0.17, dipcik: 'teleskopik',
-             govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.115, optik: null },
-  akm: { aliciBoy: 0.29, namluBoy: 0.26, kundakBoy: 0.19, dipcik: 'ahsap',
-         govdeMal: 'ahsap', renk: 0x6b4423, sarjorTip: 'muz', sarjorBoy: 0.16, optik: null },
-  m24: { aliciBoy: 0.30, namluBoy: 0.34, kundakBoy: 0.22, dipcik: 'sabit',
-         govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.07, optik: 'durbun',
-         optikBuyutme: 8, bipod: true },
-  pompali: { aliciBoy: 0.24, namluBoy: 0.26, kundakBoy: 0.22, dipcik: 'sabit',
-             govdeMal: 'celik', sarjorTip: 'tup', optik: null, pompa: true },
+  /* --- MPT-76: millî piyade tüfeği, AR benzeri ama daha uzun --- */
+  mpt76: { govdeTip: 'ar', aliciBoy: 0.31, namluBoy: 0.26, kundakBoy: 0.22,
+           dipcik: 'teleskopik', govdeMal: 'celik', kundakTip: 'ray',
+           sarjorTip: 'duz', sarjorBoy: 0.135, namluCap: 0.0112, optik: null },
 
-  /* ---- yeni silahlar ---- */
-  mp5: { aliciBoy: 0.24, namluBoy: 0.12, kundakBoy: 0.15, dipcik: 'teleskopik',
-         govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.16, optik: null },
-  vektor: { aliciBoy: 0.22, namluBoy: 0.10, kundakBoy: 0.14, dipcik: 'katlanir',
-            govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.175, optik: null },
-  scarH: { aliciBoy: 0.30, namluBoy: 0.24, kundakBoy: 0.21, dipcik: 'katlanir',
-           govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.14, optik: null },
-  g3a7: { aliciBoy: 0.32, namluBoy: 0.28, kundakBoy: 0.20, dipcik: 'sabit',
-          govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.15, optik: null },
-  aug: { aliciBoy: 0.34, namluBoy: 0.22, kundakBoy: 0.10, dipcik: 'yok',
-         govdeMal: 'polimer', sarjorTip: 'duz', sarjorBoy: 0.13, optik: 'durbun',
-         optikBuyutme: 2, bullpup: true },
-  m249: { aliciBoy: 0.34, namluBoy: 0.30, kundakBoy: 0.20, dipcik: 'sabit',
-          govdeMal: 'celik', sarjorTip: 'kutu', sarjorBoy: 0.14, optik: null,
-          bipod: true, kulp: true },
-  barrett: { aliciBoy: 0.46, namluBoy: 0.46, kundakBoy: 0.16, dipcik: 'sabit',
-             govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.12, optik: 'durbun',
-             optikBuyutme: 10, bipod: true },
-  knt76: { aliciBoy: 0.32, namluBoy: 0.32, kundakBoy: 0.20, dipcik: 'sabit',
-           govdeMal: 'celik', sarjorTip: 'duz', sarjorBoy: 0.13, optik: 'durbun',
-           optikBuyutme: 6 }
+  /* --- SAR 109T: kompakt, polimer gövde --- */
+  sar109t: { govdeTip: 'ar', aliciBoy: 0.26, namluBoy: 0.17, kundakBoy: 0.17,
+             dipcik: 'teleskopik', govdeMal: 'polimer', kundakTip: 'ray',
+             sarjorTip: 'duz', sarjorBoy: 0.115, namluCap: 0.0098, optik: null },
+
+  /* --- AKM: ahşap kundak, eğik dipçik, muz şarjör, gaz borusu --- */
+  akm: { govdeTip: 'ak', aliciBoy: 0.29, namluBoy: 0.26, kundakBoy: 0.19,
+         dipcik: 'ahsap', govdeMal: 'ahsap', renk: 0x6b4423, kundakTip: 'ahsap',
+         sarjorTip: 'muz', sarjorBoy: 0.16, namluCap: 0.0108,
+         gazBoru: true, optik: null },
+
+  /* --- M24: avcı tipi kütük, kalın namlu, bipod --- */
+  m24: { govdeTip: 'keskin', aliciBoy: 0.30, namluBoy: 0.34, kundakBoy: 0.22,
+         dipcik: 'sabit', govdeMal: 'celik', kundakTip: 'ahsap',
+         sarjorTip: 'duz', sarjorBoy: 0.07, namluCap: 0.0135,
+         gazBoru: false, optik: 'durbun', optikBuyutme: 8, bipod: true },
+
+  /* --- Pompalı: alıcı ince, altta fişek tüpü, pompa kundağı --- */
+  pompali: { govdeTip: 'pompa', aliciBoy: 0.24, namluBoy: 0.26, kundakBoy: 0.22,
+             dipcik: 'sabit', govdeMal: 'celik', kundakTip: 'pompa',
+             sarjorTip: 'tup', namluCap: 0.0145, gazBoru: false,
+             optik: null, pompa: true },
+
+  /* --- MP5: HK alıcı tüpü, pençe kundak, eğik şarjör --- */
+  mp5: { govdeTip: 'hk', aliciBoy: 0.24, namluBoy: 0.12, kundakBoy: 0.15,
+         dipcik: 'teleskopik', govdeMal: 'celik', kundakTip: 'boru',
+         sarjorTip: 'muz', sarjorBoy: 0.16, namluCap: 0.0092,
+         gazBoru: false, kurmaTaraf: -1, optik: null },
+
+  /* --- Vektor: kompakt polimer, katlanır dipçik --- */
+  vektor: { govdeTip: 'smg', aliciBoy: 0.22, namluBoy: 0.10, kundakBoy: 0.14,
+            dipcik: 'katlanir', govdeMal: 'polimer', kundakTip: 'ray',
+            sarjorTip: 'duz', sarjorBoy: 0.175, namluCap: 0.0088,
+            gazBoru: false, optik: null },
+
+  /* --- SCAR-H: AR gövde, katlanır dipçik, uzun ray --- */
+  scarH: { govdeTip: 'ar', aliciBoy: 0.30, namluBoy: 0.24, kundakBoy: 0.21,
+           dipcik: 'katlanir', govdeMal: 'polimer', kundakTip: 'ray',
+           sarjorTip: 'duz', sarjorBoy: 0.14, namluCap: 0.0118, optik: null },
+
+  /* --- G3: HK alıcı, geniş delikli kundak, sabit dipçik --- */
+  g3a7: { govdeTip: 'hk', aliciBoy: 0.32, namluBoy: 0.28, kundakBoy: 0.20,
+          dipcik: 'sabit', govdeMal: 'celik', kundakTip: 'delikli',
+          sarjorTip: 'duz', sarjorBoy: 0.15, namluCap: 0.0118,
+          gazBoru: false, kurmaTaraf: -1, optik: null },
+
+  /* --- AUG: bullpup kabuk, taşıma kulpu, kabza önde --- */
+  aug: { govdeTip: 'bullpup', aliciBoy: 0.34, namluBoy: 0.22, kundakBoy: 0.10,
+         dipcik: 'yok', govdeMal: 'polimer', renk: 0x5a6246, kundakTip: 'kabuk',
+         sarjorTip: 'duz', sarjorBoy: 0.13, namluCap: 0.0102,
+         gazBoru: false, kulp: true, optik: 'durbun', optikBuyutme: 2,
+         bullpup: true },
+
+  /* --- M249: yüksek besleme kapağı, delikli kılıf, kutu şarjör --- */
+  m249: { govdeTip: 'lmg', aliciBoy: 0.34, namluBoy: 0.30, kundakBoy: 0.20,
+          dipcik: 'sabit', govdeMal: 'celik', kundakTip: 'delikli',
+          sarjorTip: 'kutu', sarjorBoy: 0.14, namluCap: 0.0128,
+          optik: null, bipod: true, kulp: true },
+
+  /* --- Barrett: çok uzun gövde, hafifletme delikleri, ağır namlu --- */
+  barrett: { govdeTip: 'keskin', aliciBoy: 0.46, namluBoy: 0.46, kundakBoy: 0.16,
+             dipcik: 'sabit', govdeMal: 'celik', kundakTip: 'ray',
+             sarjorTip: 'duz', sarjorBoy: 0.12, namluCap: 0.0168,
+             gazBoru: false, optik: 'durbun', optikBuyutme: 10, bipod: true,
+             hafifletme: true },
+
+  /* --- KNT-76: nişancı tüfeği, uzun ray, orta kalın namlu --- */
+  knt76: { govdeTip: 'keskin', aliciBoy: 0.32, namluBoy: 0.32, kundakBoy: 0.20,
+           dipcik: 'sabit', govdeMal: 'celik', kundakTip: 'ray',
+           sarjorTip: 'duz', sarjorBoy: 0.13, namluCap: 0.0125,
+           optik: 'durbun', optikBuyutme: 6 }
 };
 
 /* ============================================================
