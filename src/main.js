@@ -733,6 +733,24 @@ window.addEventListener('pagehide', () => {
 window.BORGENEKON = oyunMotoru;      // hata ayıklama için
 window.THREE_DBG = THREE;
 window.OYUN_DBG = oyun;
+
+/* ------------------------------------------------------------
+   Sürüm damgası
+   "Pushladım ama değişmedi" durumunu tek bakışta ayırt etmek
+   için: sunucunun bildirdiği yapı damgası konsola ve ana menüye
+   yazılır. Damga değişmiyorsa tarayıcı eski kodu çalıştırıyordur.
+   ------------------------------------------------------------ */
+(async () => {
+  try {
+    const c = await fetch('/surum', { cache: 'no-store' });
+    if (!c.ok) return;
+    const v = await c.json();
+    console.info('%c[BORGENEKON] yapı ' + v.damga + '  ·  ' + (v.yapi ?? ''),
+      'color:#e2b857;font-weight:600');
+    const yer = document.getElementById('surum-damgasi');
+    if (yer) yer.textContent = 'YAPI ' + v.damga;
+  } catch { /* yerelde /surum yok: önemsiz */ }
+})();
 import('./entities/Enemy.js').then((m) => { window.DUSMAN_SINIF = m.Dusman; });
 
 window.addEventListener('error', (ev) => {

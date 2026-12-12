@@ -578,3 +578,18 @@
 #market .mk-ikon,
 #market .mk-alt{ flex:none; }
 #market .mk-aciklama{ flex:none; }
+
+
+/* ------------------------------------------------------------
+   Yapı damgası — hangi sürümün çalıştığını gösterir.
+   Sunucuya yeni kod atıldığında damga değişir; değişmiyorsa
+   tarayıcı eski kodu önbellekten çalıştırıyordur.
+   ------------------------------------------------------------ */
+.menu-surum{
+  display:block;
+  margin-top:2px;
+  font:600 .58rem/1 var(--f-govde);
+  letter-spacing:.18em;
+  color:rgba(226,184,87,.42);
+  user-select:text;
+}

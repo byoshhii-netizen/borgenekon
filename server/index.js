@@ -49,6 +49,25 @@ uygulama.use((istek, cevap, sonraki) => {
    ------------------------------------------------------------ */
 uygulama.use('/api', api);
 
+/* ------------------------------------------------------------
+   Sürüm damgası
+   Oyuncunun hangi yapıyı çalıştırdığını tek bakışta görmek için.
+   src/main.js'in değişiklik zamanı yapı kimliği olarak kullanılır:
+   her dağıtımda kendiliğinden değişir.
+   ------------------------------------------------------------ */
+uygulama.get('/surum', (istek, cevap) => {
+  cevap.set('Cache-Control', 'no-store');
+  try {
+    const st = require('fs').statSync(path.join(KOK, 'src', 'main.js'));
+    cevap.json({
+      yapi: new Date(st.mtimeMs).toISOString(),
+      damga: Math.floor(st.mtimeMs / 1000).toString(36).toUpperCase()
+    });
+  } catch {
+    cevap.json({ yapi: null, damga: 'BILINMIYOR' });
+  }
+});
+
 uygulama.get('/saglik', async (istek, cevap) => {
   let veritabani = 'kapali';
   if (vt.baglantiVarMi()) {
@@ -68,11 +87,17 @@ const statikAyar = {
   lastModified: true,
   index: false,
   setHeaders(cevap, dosya) {
-    // vendor (three.js) uzun önbellek, oyun kodu kısa
+    // vendor (three.js) uzun önbellek, oyun kodu HİÇ önbelleğe alınmaz
     if (dosya.includes(`${path.sep}vendor${path.sep}`)) {
       cevap.set('Cache-Control', 'public, max-age=604800, immutable');
     } else {
-      cevap.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      /* HATA: 'max-age=0, must-revalidate' tarayıcının aynı
+         gezinti içinde BELLEK önbelleğinden sunmasına izin
+         veriyordu. Sunucuya yeni kod atılıyor, oyuncu sayfayı
+         yeniliyor ama ES modülleri eski hâliyle çalışmaya devam
+         ediyordu: "pushladım ama hiçbir şey değişmedi".
+         'no-cache' her istekte doğrulamayı zorunlu kılar. */
+      cevap.set('Cache-Control', 'no-cache, must-revalidate');
     }
   }
 };
