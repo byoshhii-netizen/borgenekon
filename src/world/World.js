@@ -160,6 +160,7 @@ export class Dunya {
 
     this.kok.add(this.arazi.nesne);
     this.kok.add(this.gokyuzu.nesne);
+    this.motor.ortamHaritasiTazele?.(this.gokyuzu.malzeme, true);
     this.kok.add(this.sinir.nesne);
     this.kok.add(this.dekor.nesne);
     this.kok.add(this.yapilar.nesne);
@@ -811,6 +812,14 @@ export class Dunya {
   guncelle(dt, zaman, kameraKonumu) {
     this.cephaneNoktalari?.guncelle(dt);
     this.zaman.guncelle(dt, zaman, kameraKonumu);
+    /* Gökyüzü rengi kaydıkça yansımalar da güncellensin.
+       Saniyede bir bakılır, gerçek üretim ancak renk belirgin
+       değiştiyse yapılır. */
+    this._ortamSayaci = (this._ortamSayaci ?? 0) + dt;
+    if (this._ortamSayaci > 1.1) {
+      this._ortamSayaci = 0;
+      this.motor.ortamHaritasiTazele?.(this.gokyuzu?.malzeme);
+    }
     this._projektorleriYonet();
     if (kameraKonumu) this.yapilar.yakinIsiklariYonet(kameraKonumu, 4);
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');

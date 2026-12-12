@@ -55,7 +55,7 @@ const ETIKET_RENKLERI = {
   yarali:    { kenar: '#d8762f', yazi: '#f6dcc0', alt: 'YARALI' },
   tasiniyor: { kenar: '#d8762f', yazi: '#f6dcc0', alt: 'SEDYEDE' },
   tedavide:  { kenar: '#6ec8ff', yazi: '#d5ecfb', alt: 'TEDAVİDE' },
-  sehit:     { kenar: '#8d2f2f', yazi: '#efc9c9', alt: 'ŞEHİT' },
+  sehit:     { kenar: '#8d2f2f', yazi: '#efc9c9', alt: 'KAYIP' },
   selamda:   { kenar: '#e2b857', yazi: '#f6e9c6', alt: 'SELAM DURUYOR' }
 };
 

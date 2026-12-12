@@ -87,6 +87,10 @@ export const SEMA = {
             min: 40, max: 400, adim: 10, varsayilan: 85, birim: ' m', perf: 'yuksek',
             aciklama: 'Gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
           },
+          ortamYansimasi: {
+            etiket: 'Ortam yansıması (IBL)', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Metal, cam ve ıslak yüzeyler gökyüzünü yansıtır. Silahlara ve zırhlara belirgin derinlik katar; eski ekran kartlarında kare süresini bir miktar artırır.'
+          },
           golgeYenileme: {
             etiket: 'Gölge yenileme sıklığı', tur: 'secim',
             secenekler: [[1, 'HER KARE'], [2, '2 KAREDE BİR'], [3, '3 KAREDE BİR'], [4, '4 KAREDE BİR'], [6, '6 KAREDE BİR']],
@@ -321,7 +325,7 @@ export const SEMA = {
             aciklama: 'Bir askerin yanında kaç saniye durduktan sonra F emir menüsünü açsın. Cephane sandığı gibi başka etkileşimlerle karışmasını engeller.'
           },
           sehitSistemi: {
-            etiket: 'Şehit ve tedavi sistemi', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            etiket: 'Kayıp ve tedavi sistemi', tur: 'anahtar', varsayilan: true, perf: 'orta',
             aciklama: 'Dost askerler ağır yaralanabilir; sıhhiyeciler sedyeyle hastaneye taşır ve tedavi eder. Kapatılırsa askerler yaralanmaz.'
           }
         }
@@ -452,19 +456,19 @@ export const SEMA = {
 export const HAZIR_AYARLAR = {
   dusuk: {
     golgeKalitesi: 'kapali', golgeMesafesi: 60, dokuKalitesi: 'dusuk', anizotropik: 1,
-    kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3,
+    kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3, ortamYansimasi: false,
     parcacikYogunlugu: 0.4, isabetIzleri: false, kovanSayisi: 40,
     izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.75
   },
   orta: {
     golgeKalitesi: 'orta', golgeMesafesi: 85, dokuKalitesi: 'orta', anizotropik: 2,
-    kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6, ortamYansimasi: true,
     parcacikYogunlugu: 0.8, isabetIzleri: true, kovanSayisi: 40,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 0.9
   },
   yuksek: {
     golgeKalitesi: 'yuksek', golgeMesafesi: 130, dokuKalitesi: 'yuksek', anizotropik: 4,
-    kenarYumusatma: 'fxaa', gorusMesafesi: 750, bitkiYogunlugu: 0.9,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 750, bitkiYogunlugu: 0.9, ortamYansimasi: true,
     parcacikYogunlugu: 1, isabetIzleri: true, kovanSayisi: 120,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1
   },

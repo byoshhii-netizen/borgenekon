@@ -169,6 +169,62 @@ export class Motor {
     });
   }
 
+  /* ------------------------------------------------------------
+     Ortam haritası (PMREM)
+     Metal ve pürüzsüz yüzeylerin yansıtacağı hiçbir şey yoktu;
+     silahlar, miğferler, cam ve su "plastik" görünüyordu. Gökyüzü
+     shader'ının KENDİSİNDEN küçük bir ortam haritası üretiliyor:
+     ışık hangi saatteyse yansımalar da ona uyuyor.
+     Her karede değil, gökyüzü rengi gözle görülür değiştiğinde
+     (günde birkaç kez) yeniden üretilir — takılma yapmaz.
+     ------------------------------------------------------------ */
+  ortamHaritasiTazele(gokMalzeme, zorla = false) {
+    if (!gokMalzeme || !this.render) return;
+    if (ayarlar.al('ortamYansimasi') === false || (this._okKademe ?? 0) > 1) {
+      if (this.sahne.environment) {
+        this.sahne.environment = null;
+        this.silahSahnesi.environment = null;
+        this._ortamHedef?.dispose?.();
+        this._ortamHedef = null;
+        this._ortamImza = undefined;
+      }
+      return;
+    }
+    const u = gokMalzeme.uniforms;
+    if (!u?.uUfukRenk) return;
+    const imza = u.uUfukRenk.value.getHex() * 7 + u.uTepeRenk.value.getHex()
+      + Math.round((u.uGunesGuc?.value ?? 0) * 40) * 131;
+    if (!zorla && this._ortamImza !== undefined) {
+      const fark = Math.abs(imza - this._ortamImza);
+      if (fark < 180000) return;               // renk neredeyse aynı
+    }
+    this._ortamImza = imza;
+    try {
+      if (!this._pmrem) {
+        this._pmrem = new THREE.PMREMGenerator(this.render);
+        this._pmrem.compileEquirectangularShader?.();
+      }
+      const sahne = new THREE.Scene();
+      const kure = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), gokMalzeme);
+      kure.scale.setScalar(12);
+      kure.frustumCulled = false;
+      sahne.add(kure);
+      const hedef = this._pmrem.fromScene(sahne, 0.02, 0.1, 60);
+      this._ortamHedef?.dispose?.();
+      this._ortamHedef = hedef;
+      this.sahne.environment = hedef.texture;
+      this.silahSahnesi.environment = hedef.texture;
+      if ('environmentIntensity' in this.sahne) {
+        this.sahne.environmentIntensity = 0.5;
+        this.silahSahnesi.environmentIntensity = 0.62;
+      }
+      kure.geometry.dispose();
+    } catch (e) {
+      /* PMREM desteklenmiyorsa oyun yansımasız devam eder. */
+      this._ortamImza = Infinity;
+    }
+  }
+
   _sahneOlustur() {
     // --- dünya sahnesi ---
     this.sahne = new THREE.Scene();
@@ -284,6 +340,7 @@ export class Motor {
     }
     this.gunes.castShadow = coz > 0;
     this.golgeMesafesiAyarla(a.golgeMesafesi);
+    this._ortamImza = undefined;   // yansıma ayarı değişmiş olabilir
 
     // Son işlem
     const u = this.sonIslemMalzemesi.uniforms;
@@ -648,6 +705,18 @@ export class Motor {
 
     this._okOlcek = olcek;
     this.boyutGuncelle();
+
+    /* Ağır kademelerde ortam yansıması (IBL) kapatılır: her
+       piksele ek örnekleme maliyeti getirir, kapatması bedavadır
+       ve yeniden ayırma yapmaz. */
+    const yansimaAcik = kademe <= 1 && ayarlar.al('ortamYansimasi') !== false;
+    if (!yansimaAcik && this.sahne.environment) {
+      this.sahne.environment = null;
+      this.silahSahnesi.environment = null;
+    } else if (yansimaAcik && !this.sahne.environment && this._ortamHedef) {
+      this.sahne.environment = this._ortamHedef.texture;
+      this.silahSahnesi.environment = this._ortamHedef.texture;
+    }
 
     /* Gölge: çözünürlük DEĞİŞTİRİLMEZ (yeniden ayırma pahalı),
        bunun yerine gölge mesafesi kısaltılır — aynı kazancın

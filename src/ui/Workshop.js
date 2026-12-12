@@ -126,13 +126,14 @@ export class SilahAtolyesi {
     this.olaylar.kapandi?.();
   }
 
+  /* HATA: atölye ESC ve Y'yi kendi pencere dinleyicisinde
+     yakalayıp kapanıyordu; aynı karede Cephe de aynı tuşu
+     okuyup DURAKLATMA menüsünü açıyor (ya da atölyeyi tekrar
+     açıyor) idi. Tuşlar artık yalnızca Cephe'de işlenir;
+     burada sadece panelin içine sızmaları engellenir. */
   _tusIsle(ev) {
     if (!this.acik) return;
-    if (ev.code === 'Escape' || ev.code === 'KeyY') {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      this.kapat();
-    }
+    if (ev.code === 'Escape' || ev.code === 'KeyY') ev.preventDefault();
   }
 
   /* ------------------------------------------------------------

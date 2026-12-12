@@ -716,8 +716,13 @@
   position:fixed;inset:0;z-index:60;
   display:flex;align-items:stretch;justify-content:space-between;
   pointer-events:auto;
-  background:linear-gradient(90deg,rgba(4,7,9,.88) 0%,rgba(4,7,9,.25) 28%,
-    rgba(4,7,9,.18) 62%,rgba(4,7,9,.9) 100%);
+  /* Sahne fazla parlak kalıyor, silah ve panel okunmuyordu:
+     ortası da belirgin karartılıp hafif bulanıklaştırıldı. */
+  background:
+    radial-gradient(95% 80% at 50% 48%, rgba(4,7,9,0) 0%, rgba(4,7,9,.55) 78%),
+    linear-gradient(90deg,rgba(4,7,9,.94) 0%,rgba(4,7,9,.42) 26%,
+    rgba(4,7,9,.36) 64%,rgba(4,7,9,.95) 100%);
+  backdrop-filter:blur(2px);
   font-family:var(--f-govde);
   opacity:1;transition:opacity 180ms ease;
 }

@@ -42,7 +42,7 @@ export class TelsizMenusu {
       const tedavide = liste.filter((a) => a.durumKodu === 'tedavide'
         || a.durumKodu === 'tasiniyor' || a.durumKodu === 'yarali').length;
       this.ozet.textContent =
-        `${hazir} ASKER GÖREVE HAZIR · ${tedavide} SIHHİYEDE · ${sehitSayisi} ŞEHİT`;
+        `${hazir} ASKER GÖREVE HAZIR · ${tedavide} SIHHİYEDE · ${sehitSayisi} KAYIP`;
     }
 
     if (!liste.length) {

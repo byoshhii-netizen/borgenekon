@@ -464,8 +464,19 @@ export class HUD {
         genislikYaz(this.e.reloadDolgu, kistir(h.sarjorIlerleme, 0, 1));
       }
 
-      /* --- nişangâh yayılması --- */
-      const yayilma = 5 + h.sacilma * 5.5;
+      /* --- nişangâh yayılması ---
+         HATA: yayılma uydurma bir katsayıyla (5 + saçılma*5.5)
+         çiziliyordu; gerçek saçılma koninin ekrandaki karşılığının
+         yarısı kadardı. Bu yüzden mermiler "nişangâhın gösterdiği
+         yere değil", çok daha dışına gidiyor gibi duruyordu.
+         Artık FOV'dan gerçek piksel yarıçapı hesaplanıyor:
+         nişangâh ne gösteriyorsa mermi oraya düşer. */
+      const yariFov = ((this.motor?.kamera?.fov ?? 75) * 0.5) * Math.PI / 180;
+      const yariYuk = (this.motor?.ciziciBoyut?.y
+        ?? this.motor?.render?.domElement?.clientHeight
+        ?? window.innerHeight) * 0.5;
+      const yayilma = 3 + Math.tan(Math.min(h.sacilma, 25) * Math.PI / 180)
+        / Math.max(0.05, Math.tan(yariFov)) * yariYuk;
       const yayilmaMetni = yayilma.toFixed(1) + 'px';
       if (this._sonYayilma !== yayilmaMetni) {
         this._sonYayilma = yayilmaMetni;
@@ -836,14 +847,37 @@ export class HUD {
     }
   }
 
-  bildirim(metin, altMetin = '', tur = '', sure = 2600) {
+  /**
+   * @param {string} anahtar Aynı anahtarlı bildirim üst üste
+   *   YIĞILMAZ, var olanı tazeler. Tekerlekle zoom yaparken
+   *   ekranı on tane "BÜYÜTME" kartı kaplıyordu.
+   */
+  bildirim(metin, altMetin = '', tur = '', sure = 2600, anahtar = '') {
+    this._bildirimler = this._bildirimler || new Map();
+    const eski = anahtar ? this._bildirimler.get(anahtar) : null;
+    if (eski && eski.isConnected) {
+      eski.firstChild.nodeValue = metin;
+      const kucuk = eski.querySelector('small');
+      if (altMetin) {
+        if (kucuk) kucuk.textContent = altMetin;
+        else eski.append(el('small', { metin: altMetin }));
+      } else kucuk?.remove();
+      eski.classList.remove('cikis');
+      clearTimeout(eski._sayac);
+      eski._sayac = setTimeout(() => {
+        eski.classList.add('cikis');
+        setTimeout(() => eski.remove(), 320);
+      }, sure);
+      return eski;
+    }
     const n = el('div', { class: 'bildirim ' + tur },
       metin,
       altMetin ? el('small', { metin: altMetin }) : null
     );
     this.e.bildirimler.append(n);
-    ses.arayuz(tur === 'uyari' ? 'hata' : 'bildirim');
-    setTimeout(() => {
+    if (!anahtar) ses.arayuz(tur === 'uyari' ? 'hata' : 'bildirim');
+    if (anahtar) this._bildirimler.set(anahtar, n);
+    n._sayac = setTimeout(() => {
       n.classList.add('cikis');
       setTimeout(() => n.remove(), 320);
     }, sure);

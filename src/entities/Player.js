@@ -330,7 +330,7 @@ export class Oyuncu {
 
     /* FOV: nişan alırken daralt */
     const temelFov = ayarlar.al('gorusAlani');
-    const nisanFov = silah?.tanim.nisanFov ?? temelFov;
+    const nisanFov = silah?.etkinNisanFov ?? silah?.tanim.nisanFov ?? temelFov;
     const kosuFov = this.kosuyor ? 3.5 : 0;
     const hedefFov = karistir(temelFov + kosuFov, Math.min(nisanFov, temelFov), silah?.nisanOrani ?? 0);
     if (Math.abs(kam.fov - hedefFov) > 0.01) {

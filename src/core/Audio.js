@@ -94,18 +94,64 @@ export class SesMotoru {
     return tampon;
   }
 
+  /**
+   * Dürtü yanıtı. Eskiden düz sönümlenen beyaz gürültüydü;
+   * "teneke" bir yankı veriyordu. Artık erken yansımalar +
+   * giderek yoğunlaşan, tizleri daha hızlı sönen dağınık kuyruk
+   * üretiliyor — açık arazi akustiğine çok daha yakın.
+   */
   _duruYanki(sure, bozulma) {
     const sr = this.ctx.sampleRate;
     const n = Math.floor(sr * sure);
     const tampon = this.ctx.createBuffer(2, n, sr);
+    // erken yansımalar (ms cinsinden gecikmeler)
+    const yansimalar = [11, 19, 27, 38, 53, 71, 96, 128, 167];
     for (let k = 0; k < 2; k++) {
       const v = tampon.getChannelData(k);
+      let alcak = 0;
       for (let i = 0; i < n; i++) {
         const t = i / n;
-        v[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.4 + bozulma * 2);
+        const sonum = Math.pow(1 - t, 2.2 + bozulma * 1.8);
+        const ham = (Math.random() * 2 - 1) * sonum;
+        /* tek kutuplu alçak geçiren: zamanla tizler sönsün */
+        const a = 0.34 + t * 0.5;
+        alcak += (ham - alcak) * (1 - a);
+        /* kuyruğun başı seyrek, sonu yoğun olsun */
+        const yogunluk = Math.min(1, 0.12 + t * 4);
+        v[i] = (Math.random() < yogunluk ? alcak : alcak * 0.25);
+      }
+      for (const ms of yansimalar) {
+        const i = Math.floor(sr * ms / 1000) + (k ? 37 : 0);
+        if (i < n) v[i] += (Math.random() * 2 - 1) * 0.55 * Math.pow(1 - i / n, 1.4);
       }
     }
     return tampon;
+  }
+
+  /**
+   * Yumuşak doyum (soft-clip) eğrisi. Sentetik atış sesleri
+   * "cılız" duruyordu çünkü hiç doğrusal olmayan bir aşama
+   * yoktu: gerçek bir namlu patlaması mikrofonu doyurur.
+   * @param {number} miktar 1..40
+   */
+  _doyumEgrisi(miktar = 12) {
+    this.__doyum = this.__doyum || new Map();
+    const a = Math.round(miktar);
+    if (this.__doyum.has(a)) return this.__doyum.get(a);
+    const n = 1024, egri = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      egri[i] = (1 + a) * x / (1 + a * Math.abs(x));
+    }
+    this.__doyum.set(a, egri);
+    return egri;
+  }
+
+  _doyum(miktar = 12) {
+    const d = this.ctx.createWaveShaper();
+    d.curve = this._doyumEgrisi(miktar);
+    d.oversample = '2x';
+    return d;
   }
 
   _gurultuKaynak(hiz = 1) {
@@ -530,8 +576,17 @@ export class SesMotoru {
         cikis = kazanc;
       }
     }
-    if (pan) { cikis.connect(pan); pan.connect(hedef); if (yankiMiktar > 0) pan.connect(this.yanki); }
-    else { cikis.connect(hedef); if (yankiMiktar > 0) cikis.connect(this.yanki); }
+    /* Yankı miktarı eskiden AÇIK/KAPALI gibi davranıyordu:
+       0.1 ile 1.6 aynı miktarda yankı alıyordu. Artık gerçekten
+       ölçekleniyor — mesafeli, mekânlı bir ses için şart. */
+    const kaynak = pan ? (cikis.connect(pan), pan) : cikis;
+    kaynak.connect(hedef);
+    if (yankiMiktar > 0 && this.yanki) {
+      const yk = this.ctx.createGain();
+      yk.gain.value = Math.min(2, yankiMiktar);
+      kaynak.connect(yk);
+      yk.connect(this.yanki);
+    }
   }
 
   /* ---------------- silah sesleri ---------------- */
@@ -544,48 +599,80 @@ export class SesMotoru {
     if (!this.hazir) return;
     const t = this.ctx.currentTime;
     const tufek = tur === 'tufek';
-    const sure = tufek ? 0.36 : 0.26;
+    const sure = tufek ? 0.30 : 0.22;
+    const tonFark = rastgele(0.94, 1.07);     // her atış biraz farklı
 
-    // 1) patlama gürültüsü
-    const g = this._gurultuKaynak(rastgele(0.92, 1.08));
-    const gKaz = this.ctx.createGain();
+    /* 1) ÇATLAMA — mermi namludan çıkarken kulağı yırtan,
+       2-4 ms'lik çok tiz dürtü. Eskiden hiç yoktu; sesin
+       "oyuncak gibi" durmasının asıl sebebi buydu. */
+    const c = this._gurultuKaynak(rastgele(2.6, 3.3));
+    const cHp = this.ctx.createBiquadFilter();
+    cHp.type = 'highpass'; cHp.frequency.value = tufek ? 2600 : 3200;
+    const cKaz = this.ctx.createGain();
+    c.connect(cHp); cHp.connect(cKaz);
+    cKaz.gain.setValueAtTime(tufek ? 0.62 : 0.42, t);
+    cKaz.gain.exponentialRampToValueAtTime(0.0006, t + 0.028);
+    this._bagla(cKaz, 'efekt', konum, 0.25);
+    c.start(t); c.stop(t + 0.05);
+
+    /* 2) PATLAMA — doyuma sokulmuş geniş bantlı gövde. */
+    const g = this._gurultuKaynak(rastgele(0.88, 1.06));
     const bp = this.ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = tufek ? 1250 : 1750;
-    bp.Q.value = 0.7;
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 180;
-
-    g.connect(bp); bp.connect(hp); hp.connect(gKaz);
+    bp.frequency.value = (tufek ? 900 : 1500) * tonFark;
+    bp.Q.value = 0.55;
+    const tepe = this.ctx.createBiquadFilter();
+    tepe.type = 'peaking';
+    tepe.frequency.value = tufek ? 420 : 640;
+    tepe.Q.value = 1.1; tepe.gain.value = 7;
+    const doyum = this._doyum(tufek ? 22 : 14);
+    const gKaz = this.ctx.createGain();
+    g.connect(bp); bp.connect(tepe); tepe.connect(doyum); doyum.connect(gKaz);
     gKaz.gain.setValueAtTime(0, t);
-    gKaz.gain.linearRampToValueAtTime(tufek ? 0.95 : 0.7, t + 0.004);
+    gKaz.gain.linearRampToValueAtTime(tufek ? 0.9 : 0.66, t + 0.003);
     gKaz.gain.exponentialRampToValueAtTime(0.0008, t + sure);
-    this._bagla(gKaz, 'efekt', konum, 1);
+    this._bagla(gKaz, 'efekt', konum, 0.9);
     g.start(t); g.stop(t + sure + 0.05);
 
-    // 2) gövde (body) — düşük frekans vuruşu
+    /* 3) GÖVDE VURUŞU — göğüste hissedilen alçak frekans. */
     const o = this.ctx.createOscillator();
     o.type = 'sine';
-    o.frequency.setValueAtTime(tufek ? 165 : 220, t);
-    o.frequency.exponentialRampToValueAtTime(tufek ? 44 : 70, t + 0.13);
+    o.frequency.setValueAtTime((tufek ? 180 : 235) * tonFark, t);
+    o.frequency.exponentialRampToValueAtTime(tufek ? 42 : 68, t + 0.12);
+    const oDoyum = this._doyum(6);
     const oKaz = this.ctx.createGain();
-    oKaz.gain.setValueAtTime(tufek ? 0.75 : 0.5, t);
-    oKaz.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
-    o.connect(oKaz);
-    this._bagla(oKaz, 'efekt', konum, 0.6);
-    o.start(t); o.stop(t + 0.2);
+    oKaz.gain.setValueAtTime(tufek ? 0.85 : 0.55, t);
+    oKaz.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+    o.connect(oDoyum); oDoyum.connect(oKaz);
+    this._bagla(oKaz, 'efekt', konum, 0.5);
+    o.start(t); o.stop(t + 0.22);
 
-    // 3) metalik klik (sürgü)
-    const k = this._gurultuKaynak(2.4);
-    const kKaz = this.ctx.createGain();
+    /* 4) MEKANİK — sürgü/iğne sesi, patlamadan hemen sonra. */
+    const k = this._gurultuKaynak(rastgele(2.1, 2.7));
     const kf = this.ctx.createBiquadFilter();
-    kf.type = 'highpass'; kf.frequency.value = 3600;
+    kf.type = 'highpass'; kf.frequency.value = 3800;
+    const kKaz = this.ctx.createGain();
     k.connect(kf); kf.connect(kKaz);
-    kKaz.gain.setValueAtTime(0.0, t + 0.012);
-    kKaz.gain.linearRampToValueAtTime(0.2, t + 0.018);
-    kKaz.gain.exponentialRampToValueAtTime(0.0005, t + 0.09);
+    kKaz.gain.setValueAtTime(0, t + 0.014);
+    kKaz.gain.linearRampToValueAtTime(0.17, t + 0.02);
+    kKaz.gain.exponentialRampToValueAtTime(0.0005, t + 0.085);
     this._bagla(kKaz, 'efekt', konum, 0);
-    k.start(t); k.stop(t + 0.12);
+    k.start(t); k.stop(t + 0.11);
+
+    /* 5) KUYRUK — açık arazide sesin dağ/ova yankısı. Atışa
+       ağırlık ve mekân hissi veren katman. */
+    const kuy = this._gurultuKaynak(rastgele(0.45, 0.62));
+    const kuyLp = this.ctx.createBiquadFilter();
+    kuyLp.type = 'lowpass';
+    kuyLp.frequency.setValueAtTime(tufek ? 1700 : 1300, t);
+    kuyLp.frequency.exponentialRampToValueAtTime(260, t + 0.55);
+    const kuyKaz = this.ctx.createGain();
+    kuy.connect(kuyLp); kuyLp.connect(kuyKaz);
+    kuyKaz.gain.setValueAtTime(0, t + 0.02);
+    kuyKaz.gain.linearRampToValueAtTime(tufek ? 0.26 : 0.15, t + 0.05);
+    kuyKaz.gain.exponentialRampToValueAtTime(0.0004, t + (tufek ? 0.72 : 0.5));
+    this._bagla(kuyKaz, 'efekt', konum, 1.6);
+    kuy.start(t); kuy.stop(t + 0.9);
   }
 
   /** Kuru tetik (şarjör boş). */
@@ -652,14 +739,27 @@ export class SesMotoru {
       et:     { f: 620, q: 1.4, kaz: 0.5, sure: 0.12, tip: 'lowpass' }
     }[yuzey] ?? { f: 800, q: 1, kaz: 0.35, sure: 0.14, tip: 'bandpass' };
 
+    /* Çarpma anı: keskin bir dürtü + yüzeyin kendi tınısı.
+       Tek bir süzülmüş gürültü patlaması "pıf" gibi duruyordu. */
+    const vur = this._gurultuKaynak(rastgele(2.8, 3.6));
+    const vurHp = this.ctx.createBiquadFilter();
+    vurHp.type = 'highpass'; vurHp.frequency.value = 2200;
+    const vurKaz = this.ctx.createGain();
+    vur.connect(vurHp); vurHp.connect(vurKaz);
+    vurKaz.gain.setValueAtTime(ayar.kaz * 0.7, t);
+    vurKaz.gain.exponentialRampToValueAtTime(0.0004, t + 0.022);
+    this._bagla(vurKaz, 'efekt', konum, 0.15);
+    vur.start(t); vur.stop(t + 0.04);
+
     const k = this._gurultuKaynak(rastgele(0.8, 1.3));
     const f = this.ctx.createBiquadFilter();
-    f.type = ayar.tip; f.frequency.value = ayar.f; f.Q.value = ayar.q;
+    f.type = ayar.tip; f.frequency.value = ayar.f * rastgele(0.9, 1.12); f.Q.value = ayar.q;
+    const doy = this._doyum(5);
     const kaz = this.ctx.createGain();
-    k.connect(f); f.connect(kaz);
+    k.connect(f); f.connect(doy); doy.connect(kaz);
     kaz.gain.setValueAtTime(ayar.kaz, t);
     kaz.gain.exponentialRampToValueAtTime(0.0005, t + ayar.sure);
-    this._bagla(kaz, 'efekt', konum, 0.3);
+    this._bagla(kaz, 'efekt', konum, 0.45);
     k.start(t); k.stop(t + ayar.sure + 0.04);
 
     if (yuzey === 'metal') {

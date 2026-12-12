@@ -226,8 +226,9 @@ export class CepheModu {
     const b = this.birlik;
 
     b.olaylar.sehitDustu = (asker) => {
-      this.hud.bildirim('ŞEHİT DÜŞTÜ', `${asker.ad} · mekânı cennet olsun`, 'tehlike');
-      this.hud.altyazi(`${asker.ad} şehit düştü.`, 3200);
+      /* Dinî ifade kullanılmaz. */
+      this.hud.bildirim('KAYIP VERİLDİ', `${asker.ad} · görev başında can verdi`, 'tehlike');
+      this.hud.altyazi(`${asker.ad} hayatını kaybetti.`, 3200);
       ses.arayuz('hata');
       oyun.oturum.sehit = (oyun.oturum.sehit ?? 0) + 1;
     };
@@ -697,7 +698,11 @@ export class CepheModu {
 
     if (this.telsiz.acik) return;
     if (this.emirCarki?.acik) return;
-    if (this.atolye?.acik) return;
+    if (this.atolye?.acik) {
+      /* Y ile aç-kapa: tuş yalnızca BURADA işlenir. */
+      if (g.eylemBasildi('silahBirak')) this.atolye.kapat();
+      return;
+    }
 
     /* --- nokta işaretleme kipi: yalnızca sol tık ve ESC işler --- */
     if (this._isaretKipi) {
@@ -742,7 +747,7 @@ export class CepheModu {
          büyütmesini ayarlar. */
       if (silah?.durbunZoomYapabilir?.() && ayarlar.al('durbunTekerlek') !== false) {
         const yeni = silah.durbunZoomDegistir(g.fare.tekerlek > 0 ? 1 : -1);
-        this.hud.bildirim('BÜYÜTME', yeni.toFixed(1) + 'x', '', 900);
+        this.hud.bildirim('BÜYÜTME ' + yeni.toFixed(1) + 'x', '', '', 900, 'zoom');
       } else {
         this.tecizhat.kaydir(g.fare.tekerlek > 0 ? 1 : -1);
       }
@@ -1914,56 +1919,22 @@ export class CepheModu {
   }
 
   /* ------------------------------------------------------------
-     Firar: görev bölgesi dışında 5 dakika ya da harita kenarı
+     Bölge uyarısı — firar sistemi KALDIRILDI
      ------------------------------------------------------------ */
   _firarKontrol(dt, bolgeDisinda) {
-    const FIRAR_SURE = 300;          // 5 dakika
-    const disarida = this.dunya.gorevBolgesiDisinda(this.oyuncu.konum);
-
-    // harita kenarı: anında firar
-    if (this.dunya.haritaKenarinda(this.oyuncu.konum)) {
-      this.firarDurumu = { aktif: true, kalan: 0, toplam: FIRAR_SURE };
-      this._gorevBasarisiz('FİRAR', 'Harekât bölgesini terk ettin. Birlikten firar etmiş sayıldın.');
-      return;
-    }
-
-    if (disarida) {
-      this._firarSayaci = (this._firarSayaci ?? FIRAR_SURE) - dt;
-      const kalan = Math.max(0, this._firarSayaci);
-      this.firarDurumu = { aktif: true, kalan, toplam: FIRAR_SURE };
-
-      // sesli uyarılar
-      const esikler = [240, 120, 60, 30, 10];
-      for (const e of esikler) {
-        if (kalan <= e && (this._firarSonEsik ?? 1e9) > e) {
-          this._firarSonEsik = e;
-          const dk = Math.floor(e / 60), sn = e % 60;
-          this.hud.bildirim('GÖREV YERİNİ TERK ETTİN',
-            `Firar sayılmasına ${dk > 0 ? dk + ' dakika' : sn + ' saniye'}`, 'uyari');
-          ses.arayuz('hata');
-        }
-      }
-      if (kalan <= 0) {
-        this._gorevBasarisiz('FİRAR', 'Görev yerini terk ettin. Beş dakika boyunca hatta dönmedin.');
+    /* Artık firar diye bir şey yok: oyuncu haritada istediği
+       yere gidebilir, sayaç işlemez, görev başarısız olmaz.
+       Yalnızca koruma şeridinin dışındayken nazik bir hatırlatma
+       çıkar. */
+    this.firarDurumu = { aktif: false, kalan: 0, toplam: 0 };
+    if (bolgeDisinda) {
+      this._bolgeUyariSayaci = (this._bolgeUyariSayaci ?? 0) + dt;
+      if (this._bolgeUyariSayaci > 12) {
+        this._bolgeUyariSayaci = 0;
+        this.hud.bildirim('KORUMA BÖLGESİNİN DIŞINDASIN', 'Hatta dön asker', '', 2600, 'bolge');
       }
     } else {
-      if (this._firarSayaci !== undefined && this._firarSayaci < FIRAR_SURE) {
-        this.hud.bildirim('GÖREV BÖLGESİNE DÖNDÜN', 'Firar sayacı sıfırlandı', 'basari');
-      }
-      this._firarSayaci = FIRAR_SURE;
-      this._firarSonEsik = 1e9;
-      this.firarDurumu = { aktif: false, kalan: FIRAR_SURE, toplam: FIRAR_SURE };
-
-      // bölge içinde ama koruma şeridinin dışındaysa sadece hatırlat
-      if (bolgeDisinda) {
-        this._bolgeUyariSayaci = (this._bolgeUyariSayaci ?? 0) + dt;
-        if (this._bolgeUyariSayaci > 6) {
-          this._bolgeUyariSayaci = 0;
-          this.hud.bildirim('KORUMA BÖLGESİNİN DIŞINDASIN', 'Hatta dön asker', 'uyari');
-        }
-      } else {
-        this._bolgeUyariSayaci = 0;
-      }
+      this._bolgeUyariSayaci = 0;
     }
   }
 
@@ -2009,7 +1980,7 @@ export class CepheModu {
 
     oyun.durumaGec(DURUM.GOREV_SONU);
     this.olaylar.gorevSonu?.({
-      basarili: false, baslik: 'ŞEHİT OLDUN', altBaslik: 'Hat bir süre savunmasız kaldı.',
+      basarili: false, baslik: 'VURULDUN', altBaslik: 'Hat bir süre savunmasız kaldı.',
       yenidenMetni: 'SIĞINAKTA UYAN',
       istatistikler: this._istatistikler()
     });
@@ -2060,7 +2031,7 @@ export class CepheModu {
       ['KAFADAN İSABET', o.kafa],
       ['BIÇAK / YUMRUK', `${o.bicak} / ${o.yumruk}`],
       ['SIZAN UNSUR', o.sizan],
-      ['ŞEHİT / YARALI', `${o.sehit ?? 0} / ${o.yarali ?? 0}`],
+      ['KAYIP / YARALI', `${o.sehit ?? 0} / ${o.yarali ?? 0}`],
       ['ORDUYA ALINAN ASKER', o.alinanAsker ?? 0],
       ['İSABET ORANI', oyun.isabetOrani.toFixed(1) + '%'],
       ['ATILAN MERMİ', o.atilanMermi],

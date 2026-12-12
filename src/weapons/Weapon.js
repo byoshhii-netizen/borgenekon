@@ -677,7 +677,16 @@ export class Silah {
   /** Atölye duruşunu açar/kapatır. */
   atolyeDurusu(acik) {
     this.atolyede = !!acik;
-    if (acik) { this.denetliyor = false; this.denetleIlerleme = 0; }
+    if (acik) {
+      this.denetliyor = false;
+      this.denetleIlerleme = 0;
+      /* Nişan alırken Y'ye basılınca dürbün ekranı açık kalıyor
+         ve atölyenin üstünü SİMSİYAH kaplıyordu. Nişan sıfırlanır. */
+      this.nisanda = false;
+      this.nisanOrani = 0;
+      this.nisanHedef = 0;
+      this._durbunEkraniKapat?.();
+    }
   }
 
   denetle() {
@@ -937,8 +946,8 @@ export class Silah {
       const a = this._atolyeOran;
       /* Hedefi tamamen değiştir: nefes/yürüme salınımı karışmasın. */
       hedefKonum.x = karistir(hedefKonum.x, -0.01, a);
-      hedefKonum.y = karistir(hedefKonum.y, -0.03, a);
-      hedefKonum.z = karistir(hedefKonum.z, -0.98, a);   // kameradan uzak
+      hedefKonum.y = karistir(hedefKonum.y, 0.015, a);
+      hedefKonum.z = karistir(hedefKonum.z, -0.86, a);   // kameradan uzak
       hedefAci.x = karistir(hedefAci.x, 0.05, a);
       hedefAci.y = karistir(hedefAci.y, -1.30, a);       // yan profil
       hedefAci.z = karistir(hedefAci.z, 0.03, a);
@@ -1085,22 +1094,40 @@ export class Silah {
     return this.nisanOrani > 0.45 && (this.tanim.buyutme ?? 1) > 1.2;
   }
 
-  /** @param {number} yon +1 yakınlaş, -1 uzaklaş */
-  durbunZoomDegistir(yon) {
-    const enAz = this.tanim.nisanFovEnAz ?? 8;
-    const enCok = this.tanim.nisanFovEnCok ?? 55;
-    const simdi = this._durbunFov ?? this.tanim.nisanFov ?? enCok;
-    /* Oransal adım: yüksek büyütmede ince, düşükte kaba. */
-    const yeni = kistir(simdi * (yon > 0 ? 0.85 : 1 / 0.85), enAz, enCok);
-    this._durbunFov = yeni;
-    this.tanim.nisanFov = yeni;
-    return enCok / yeni;      // etkin büyütme
+  /** Değişmeyen taban nişan FOV'u (zoom buna göre ölçülür). */
+  get _nisanFovTemel() {
+    if (this.__fovTemel === undefined) {
+      this.__fovTemel = this.tanim.nisanFovEnCok ?? this.tanim.nisanFov ?? 55;
+    }
+    return this.__fovTemel;
   }
 
-  /** Etkin büyütme (HUD için). */
+  /** Tekerlek zoom'u uygulanmış etkin nişan FOV'u. */
+  get etkinNisanFov() {
+    return this._durbunFov ?? this.tanim.nisanFov ?? 55;
+  }
+
+  /**
+   * HATA: eskiden yeni FOV doğrudan this.tanim.nisanFov'a
+   * yazılıyordu. Tanım bir sonraki hesapta yeniden üretilince
+   * nisanFovEnCok da aynı değere eşitleniyor, büyütme oranı
+   * HER ZAMAN 1.0x çıkıyor ve ekrana üst üste "BÜYÜTME 1.0x"
+   * bildirimleri yığılıyordu. Artık tanım hiç değiştirilmiyor.
+   * @param {number} yon +1 yakınlaş, -1 uzaklaş
+   */
+  durbunZoomDegistir(yon) {
+    const temel = this._nisanFovTemel;
+    const enAz = Math.max(4, this.tanim.nisanFovEnAz ?? temel / 3);
+    const simdi = this._durbunFov ?? temel;
+    /* Oransal adım: yüksek büyütmede ince, düşükte kaba. */
+    this._durbunFov = kistir(simdi * (yon > 0 ? 0.84 : 1 / 0.84), enAz, temel);
+    return this.durbunBuyutmesi;
+  }
+
+  /** Etkin büyütme (HUD için): optik büyütmesi × tekerlek zoom'u. */
   get durbunBuyutmesi() {
-    const enCok = this.tanim.nisanFovEnCok ?? 55;
-    return enCok / (this.tanim.nisanFov ?? enCok);
+    const temel = this._nisanFovTemel;
+    return (this.tanim.buyutme ?? 1) * (temel / Math.max(1, this.etkinNisanFov));
   }
 
   _parcaAnimasyonu(dt, baglam) {

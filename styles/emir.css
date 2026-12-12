@@ -105,7 +105,10 @@
    Hava desteği hazırlık göstergesi
    ============================================================ */
 .hava-sayac{
-  position:fixed; left:50%; bottom:92px; transform:translateX(-50%);
+  /* Eskiden ekranın alt-ORTASINDA, nişangâhın hemen altında
+     duruyorlardı. Artık en alt kenara, yan yana alındılar. */
+  position:fixed; left:50%; bottom:14px;
+  transform:translateX(calc(-100% - 5px));
   z-index:35;
   display:flex; align-items:center; gap:.5rem;
   padding:.3rem .6rem;
@@ -119,7 +122,7 @@
 .hava-sayac.gizli{ opacity:0; }
 .hava-sayac .hs-ikon{ font-size:.9rem; color:var(--duman); line-height:1; }
 .hava-sayac .hs-cubuk{
-  width:92px; height:5px;
+  width:74px; height:4px;
   background:rgba(255,255,255,.1);
   border-radius:2px; overflow:hidden;
 }
@@ -145,7 +148,7 @@
 .hava-sayac.gorevde .hs-metin{ color:var(--uyarı); }
 
 /* Taarruz uçağı göstergesi: helikopterin bir satır üstünde */
-.hava-sayac.ucak{ bottom:124px; }
+.hava-sayac.ucak{ bottom:14px; transform:translateX(5px); }
 .hava-sayac.ucak .hs-cubuk i{ background:linear-gradient(90deg,#2e6a8a,#5fc8e0); }
 .hava-sayac.ucak.hazir{ border-color:#5fc8e0; }
 .hava-sayac.ucak.hazir .hs-ikon,
