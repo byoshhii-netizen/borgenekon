@@ -221,8 +221,14 @@ export class Yapilar {
     grup.rotation.y = aci;
     grup.updateMatrixWorld(true);
 
-    /* --- temel --- */
-    const temelAlt = -1.12;
+    /* --- temel ---
+       HATA: temel sabit 1,12 m iniyordu. Yamaç kenarına oturan
+       yapıda zemin hemen dışarıda 3-4 m düşünce binanın ALTI
+       açıkta kalıyor, yapı havada duruyormuş gibi görünüyordu.
+       Artık ayak izinin 3 m DIŞINDAKİ arazi de ölçülüp temel
+       oraya kadar indiriliyor. */
+    const genisAyak = this._ayakIziYukseklikleri(x, z, g + 6, d + 6, aci);
+    const temelAlt = Math.min(-1.12, (genisAyak.min - taban) - 0.9);
     const temelUst = zy - 0.15;
     const temel = new THREE.Mesh(
       new THREE.BoxGeometry(g + 0.5, temelUst - temelAlt, d + 0.5), this.mal.beton

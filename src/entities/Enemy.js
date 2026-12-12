@@ -219,6 +219,10 @@ export class Dusman {
     this.atesSayaci = rastgele(0.6, 2.2);
     this.hedefNokta = new THREE.Vector3();
     this.siper = null;
+    /* --- muharebe davranışı --- */
+    this.bastirilma = 0;          // 0..1, ateş altında kalma
+    this.sarjorKalan = 18 + Math.floor(Math.random() * 10);
+    this.sarjorDegistiriyor = 0;  // saniye
     this.yurumeFazi = rastgele(0, 6.28);
     this.oyuncuyuGoruyor = false;
     this.sonGoruldu = 0;
@@ -883,6 +887,11 @@ export class Dusman {
     this.canli = true;
     this.can = this.enFazlaCan;
     this.durum = DURUM.YAKLASIYOR;
+    /* Havuzdan yeniden kullanılan düşmanda da sıfırlanmalı;
+       yoksa bastırılma NaN'a düşüp bütün davranışı bozuyor. */
+    this.bastirilma = 0;
+    this.sarjorKalan = 18 + Math.floor(Math.random() * 10);
+    this.sarjorDegistiriyor = 0;
     this._oncekiX = konum.x; this._oncekiZ = konum.z;
     this._kacinmaSure = 0; this._kacinmaYon = 1; this._takiliSure = 0;
     this._gorus = false; this._gorusSayac = 0;
@@ -975,6 +984,20 @@ export class Dusman {
     h.set(o.x + Math.sin(a) * hedefM, 0, o.z + Math.cos(a) * hedefM);
     h.y = this.dunya.zemin(h.x, this.konum.y, h.z);
     return h;
+  }
+
+  /**
+   * Yakınından mermi geçti: asker bastırılır.
+   * @param {number} siddet 0..1
+   */
+  bastirmaUygula(siddet, kaynak = null) {
+    if (!this.canli) return;
+    this.bastirilma = Math.min(1, this.bastirilma + siddet * 0.55);
+    if (kaynak) this._sonBastiran = kaynak;
+    /* Ateş altında kalan asker açıktaysa derhal sipere atar. */
+    if (this.bastirilma > 0.5 && this.durum !== DURUM.SIPERDE && Math.random() < 0.5) {
+      this._sipereGit();
+    }
   }
 
   _sipereGit() {
@@ -1108,6 +1131,16 @@ export class Dusman {
     this.vuruldu = Math.max(0, this.vuruldu - dt);
     this.sasirma = Math.max(0, this.sasirma - dt * 0.6);
     this.durumSuresi += dt;
+    /* Bastırma yavaş söner: ateş kesilince asker hemen
+       toparlanmaz, birkaç saniye siperde kalır. */
+    this.bastirilma = Math.max(0, this.bastirilma - dt * 0.33);
+    if (this.sarjorDegistiriyor > 0) {
+      this.sarjorDegistiriyor -= dt;
+      if (this.sarjorDegistiriyor <= 0) {
+        this.sarjorKalan = 18 + Math.floor(Math.random() * 12);
+      }
+    }
+    const bastirilmis = this.bastirilma > 0.42;
 
     const oyuncuKonum = oyuncu.konum;
     const mesafe = this.konum.distanceTo(oyuncuKonum);
@@ -1124,14 +1157,18 @@ export class Dusman {
       }
     } else if (this.durum === DURUM.SIPERDE) {
       // siperden bastırma ateşi: görüş olmasa bile ara ara ateş eder
-      if (this.oyuncuyuGoruyor) {
+      if (this.oyuncuyuGoruyor && this.sarjorDegistiriyor <= 0) {
         this.atesSayaci -= dt;
         if (this.atesSayaci <= 0) {
-          this.atesSayaci = rastgele(this.tur.atisAraligi[0], this.tur.atisAraligi[1]) * 0.75;
+          /* Siperden kısa seri: bastırılmışsa daha seyrek ve
+             daha isabetsiz ateş eder — başını kaldıramıyor. */
+          this.atesSayaci = rastgele(this.tur.atisAraligi[0], this.tur.atisAraligi[1])
+            * (bastirilmis ? 1.6 : 0.75);
           this._atesEt(baglam, mesafe);
         }
       }
-      if (this.durumSuresi > rastgele(1.6, 3.4)) {
+      /* Bastırılmışken siperden çıkmaz. */
+      if (!bastirilmis && this.durumSuresi > rastgele(1.6, 3.4)) {
         this.durum = DURUM.YAKLASIYOR;
         this.durumSuresi = 0;
         this._hedefSec();
@@ -1140,8 +1177,10 @@ export class Dusman {
       if (Math.random() < 0.85) {
         this.durum = DURUM.ATES;
         this.durumSuresi = 0;
-        // ateşe geçerken yakında siper varsa oraya çömelir
-        if (Math.random() < 0.45) this._sipereGit();
+        /* Açıkta durup ateş etmek yerine önce sipere girer.
+           Eskiden bu ihtimal %45'ti; askerler düzlükte dikilip
+           birbiri ardına vuruluyordu. */
+        if (Math.random() < 0.88) this._sipereGit();
       }
     } else if (this.durum === DURUM.ATES) {
       if (!this.oyuncuyuGoruyor || mesafe > this.tur.menzil * 1.2 || this.durumSuresi > rastgele(2.2, 4.5)) {
@@ -1200,10 +1239,45 @@ export class Dusman {
 
     this._engelKacinma(dt, hedefeYon);
 
+    /* --- birbirinden ayrışma ---
+       Düşmanlar tek sıra hâlinde üst üste binip aynı noktaya
+       yığılıyor, toplu hedef oluyorlardı. Yakındaki arkadaşını
+       iten küçük bir kuvvet yayılmayı sağlar. */
+    const komsular = baglam.dusmanlar;
+    if (komsular && komsular.length > 1) {
+      this._ayrismaSayac = (this._ayrismaSayac ?? 0) - dt;
+      if (this._ayrismaSayac <= 0) {
+        this._ayrismaSayac = 0.25;
+        const it = this._itmeV ?? (this._itmeV = new THREE.Vector3());
+        it.set(0, 0, 0);
+        let sayi = 0;
+        for (const k of komsular) {
+          if (k === this || !k.canli) continue;
+          const dx = this.konum.x - k.konum.x, dz = this.konum.z - k.konum.z;
+          const u2 = dx * dx + dz * dz;
+          if (u2 > 6.25 || u2 < 1e-4) continue;    // 2.5 m
+          const u = Math.sqrt(u2);
+          it.x += dx / u * (2.5 - u);
+          it.z += dz / u * (2.5 - u);
+          if (++sayi >= 4) break;
+        }
+        this._ayrismaKuvvet = it.clone().multiplyScalar(0.55);
+      }
+      if (this._ayrismaKuvvet) {
+        hedefeYon.x += this._ayrismaKuvvet.x;
+        hedefeYon.z += this._ayrismaKuvvet.z;
+        const u = Math.hypot(hedefeYon.x, hedefeYon.z);
+        if (u > 0.001) { hedefeYon.x /= u; hedefeYon.z /= u; }
+      }
+    }
+
     let hizCarpani = 1;
     if (this.durum === DURUM.ATES) hizCarpani = 0.22;
     if (this.durum === DURUM.SIPERDE) hizCarpani = this.durumSuresi < 1 ? 1.1 : 0.0;
     if (this.durum === DURUM.SALDIRI) hizCarpani = 1.25;
+    /* Ateş altındaki asker koşarak açığa çıkmaz; ya sipere
+       atılır ya da sürünerek ilerler. */
+    if (bastirilmis) hizCarpani *= this.durum === DURUM.SIPERDE ? 1 : 0.42;
     // dalga ilerledikçe hızlanma
     const dalgaHiz = 1 + Math.min(0.42, (this.dalga - 1) * 0.022);
 
@@ -1319,6 +1393,15 @@ export class Dusman {
   _atesEt(baglam, mesafe) {
     const z = ayarlar.zorluk;
     const oyuncu = baglam.oyuncu;
+    /* Şarjör: belli sayıda atıştan sonra siperde doldurur.
+       Eskiden sonsuz mermiyle kesintisiz ateş ediyorlardı. */
+    if (this.sarjorDegistiriyor > 0) return;
+    if (--this.sarjorKalan <= 0) {
+      this.sarjorDegistiriyor = rastgele(2.0, 3.2);
+      if (this.durum !== DURUM.SIPERDE) this._sipereGit();
+      ses.sarjor?.('cikar', this.konum);
+      return;
+    }
 
     // namlu alevi ve ses
     const namluDunya = new THREE.Vector3();
@@ -1335,7 +1418,10 @@ export class Dusman {
     // yere yatan oyuncu çok daha küçük hedef
     const yatmaCezasi = 1 - (oyuncu.yatmaOrani ?? 0) * 0.45;
     const dalgaBonus = 1 + Math.min(0.85, (this.dalga - 1) * 0.035);
-    const sans = kistir(temel * mesafeCezasi * hareketCezasi * egilmeCezasi * yatmaCezasi * dalgaBonus, 0.03, 0.95);
+    /* Ateş altındaki asker nişan alamaz. */
+    const bastirmaCezasi = 1 - this.bastirilma * 0.62;
+    const sans = kistir(temel * mesafeCezasi * hareketCezasi * egilmeCezasi
+      * yatmaCezasi * dalgaBonus * bastirmaCezasi, 0.03, 0.95);
 
     if (Math.random() < sans) {
       const hasar = this.tur.hasar * z.dusmanHasar * rastgele(0.85, 1.18)

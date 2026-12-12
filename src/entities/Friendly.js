@@ -644,12 +644,34 @@ export class Asker extends Dusman {
     this.yaw += fark * Math.min(1, dt * 6);
     this.kok.rotation.y = this.yaw;
 
-    /* --- ateş --- */
-    if (this.hedefDusman) {
+    /* --- ateş ---
+       Eskiden sabit aralıklarla, sonsuz mermiyle, tek düze ateş
+       ediyorlardı. Artık 3-5 mermilik seriler, seriler arası
+       nefeslenme ve şarjör değiştirme var; bastırılmışken ise
+       başını kaldıramaz. */
+    this.bastirilma = Math.max(0, (this.bastirilma ?? 0) - dt * 0.3);
+    if (this.sarjorDegistiriyor > 0) {
+      this.sarjorDegistiriyor -= dt;
+      if (this.sarjorDegistiriyor <= 0) this.sarjorKalan = 22 + Math.floor(Math.random() * 10);
+    } else if (this.hedefDusman) {
       this.atesSayaci -= dt;
       if (this.atesSayaci <= 0) {
-        this.atesSayaci = rastgele(this.tur.atisAraligi[0], this.tur.atisAraligi[1]);
-        this._atesEtDusmana(this.hedefDusman, baglam);
+        const bastirilmis = (this.bastirilma ?? 0) > 0.42;
+        this._seriKalan = (this._seriKalan ?? 0) - 1;
+        if (this._seriKalan <= 0) {
+          /* seri bitti: kısa nefes */
+          this._seriKalan = 3 + Math.floor(Math.random() * 3);
+          this.atesSayaci = rastgele(0.5, 1.3) * (bastirilmis ? 2.2 : 1);
+        } else {
+          this.atesSayaci = rastgele(this.tur.atisAraligi[0], this.tur.atisAraligi[1])
+            * (bastirilmis ? 1.7 : 1);
+        }
+        if (--this.sarjorKalan <= 0) {
+          this.sarjorDegistiriyor = rastgele(2.2, 3.4);
+          ses.sarjor?.('cikar', this.konum);
+        } else {
+          this._atesEtDusmana(this.hedefDusman, baglam);
+        }
       }
     }
 
@@ -735,7 +757,7 @@ export class Asker extends Dusman {
      hedef verildiğinde dünyadan A* ile gerçek bir rota istenir ve
      ara noktalar sırayla takip edilir.
      ------------------------------------------------------------ */
-  rotaKur(hedef) {
+  rotaKur(hedef, zorlaRota = false) {
     this.rota = null;
     this.rotaIndis = 0;
     this._rotaYenileme = 0;
@@ -746,7 +768,7 @@ export class Asker extends Dusman {
        kutunun DIŞINDA kalıyor, A* "yol yok" diyor ve acemi
        olduğu yerde takılıyordu. Kutu genişletildi. */
     const yol = this.dunya.yolBul?.(this.konum, hedef,
-      { hucre: 3, pay: 62, enFazlaHucre: 40000 });
+      { hucre: 3, pay: 62, enFazlaHucre: 40000, zorla: !!zorlaRota });
     if (!yol || !yol.length) return false;
     this.rota = yol;
     this.rotaIndis = 0;
@@ -929,21 +951,36 @@ export class Asker extends Dusman {
     }
   }
 
+  /**
+   * Hedef seçimi. Eskiden körü körüne EN YAKIN düşmana ateş
+   * ediliyordu; bir nişancı 200 m'den adam biçerken asker
+   * yanındaki ölmek üzere olan ere sıkıyordu. Artık tehdit
+   * puanı hesaplanır: yakınlık, canının azlığı, hattı geçmiş
+   * olması ve bombacı olması ağırlık taşır.
+   */
   _dusmanAra(dusmanlar) {
-    let enYakin = null, enKisa = this.tur.menzil * this.tur.menzil;
+    let enIyi = null, enYuksek = 0;
+    const menzil2 = this.tur.menzil * this.tur.menzil;
     const goz = this._gozV ?? (this._gozV = new THREE.Vector3());
     goz.copy(this.konum); goz.y += 1.55;
     for (const d of dusmanlar) {
       if (!d.canli) continue;
       const dx = d.konum.x - this.konum.x, dz = d.konum.z - this.konum.z;
       const m2 = dx * dx + dz * dz;
-      if (m2 > enKisa) continue;
+      if (m2 > menzil2) continue;
+      const m = Math.sqrt(m2);
+      let puan = 100 / (8 + m);
+      if (d.tur?.intihar) puan *= 3.2;                       // bombacı önce
+      if (d.can < d.enFazlaCan * 0.35) puan *= 1.6;          // bitmek üzere
+      if (d.konum.z > this.konum.z) puan *= 1.8;             // hattı geçmiş
+      if (d === this.hedefDusman) puan *= 1.35;              // hedef değiştirme
+      if (puan <= enYuksek) continue;
       const hedef = this._hedefV ?? (this._hedefV = new THREE.Vector3());
       hedef.copy(d.konum); hedef.y += 1.3;
       if (!this.dunya.gorusAcikMi(goz, hedef)) continue;
-      enKisa = m2; enYakin = d;
+      enYuksek = puan; enIyi = d;
     }
-    return enYakin;
+    return enIyi;
   }
 
   _engeldenGecisNoktasi(hedef) {
@@ -1122,7 +1159,14 @@ export class Asker extends Dusman {
 
     const mesafe = this.konum.distanceTo(dusman.konum);
     const mesafeCezasi = kistir(1 - (mesafe / this.tur.menzil) * 0.5, 0.35, 1);
-    const sans = kistir(0.52 * this.tur.isabet * mesafeCezasi, 0.08, 0.9);
+    const bastirmaCezasi = 1 - (this.bastirilma ?? 0) * 0.6;
+    /* Koşan hedefi vurmak zordur. */
+    const hedefHizi = Math.hypot(dusman.hiz?.x ?? 0, dusman.hiz?.z ?? 0);
+    const hareketCezasi = hedefHizi > 2.4 ? 0.74 : 1;
+    const sans = kistir(0.52 * this.tur.isabet * mesafeCezasi
+      * bastirmaCezasi * hareketCezasi, 0.06, 0.9);
+    /* Mermi düşmanı ıskalasa bile yakınından geçer: onu da bastırır. */
+    if (Math.random() < 0.55) dusman.bastirmaUygula?.(rastgele(0.25, 0.7));
     if (Math.random() < sans) {
       const hasar = this.tur.hasar * rastgele(0.85, 1.2);
       const sonuc = dusman.hasarAl(hasar, Math.random() < 0.12 ? 'kafa' : 'govde', null, 'm416');
@@ -1496,7 +1540,7 @@ export class Birlik {
     aday._takilmaNoktasi = null;
     aday._takiliSure = 0;
     /* Kışladan sınıra 90 metre var: gerçek rota çıkar. */
-    aday.rotaKur(nobet);
+    aday.rotaKur(nobet, true);   // tek seferlik olay: bütçeyi bekleme
     aday._etiketiTazele();
 
     this.askerler.push(aday);
@@ -1620,10 +1664,15 @@ export class Birlik {
         if (saldiran >= 5) break;
       }
       if (!saldiran) continue;
+      /* Ateş altındaki dost asker de bastırılır: siperine çekilir,
+         isabeti düşer. Eskiden düşman ateşi onlara hiçbir şey
+         hissettirmiyordu, dimdik ayakta duruyorlardı. */
+      a.bastirmaUygula?.(Math.min(1, saldiran * 0.26) * adim * 1.4);
       if (!a.hedefDusman && saldiran < 2) continue;
 
-      /* Selam duran asker siper almaz: risk artar. */
-      const siperSizlik = a.selamDuruyor ? 1.7 : 1;
+      /* Selam duran asker siper almaz: risk artar.
+         Siperde/bastırılmış asker ise daha zor vurulur. */
+      const siperSizlik = a.selamDuruyor ? 1.7 : (a.bastirilma > 0.5 ? 0.55 : 1);
       const sans = kistir(0.085 * saldiran * z.dusmanIsabet * adim * siperSizlik, 0, 0.75);
       if (Math.random() >= sans) continue;
 

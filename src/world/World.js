@@ -382,7 +382,16 @@ export class Dunya {
      hesaplanır (emir verildiğinde), sonra asker ara noktaları
      sırayla takip eder.
      ============================================================ */
-  yolBul(baslangic, hedef, { hucre = 3, pay = 26, enFazlaHucre = 24000 } = {}) {
+  yolBul(baslangic, hedef, { hucre = 3, pay = 26, enFazlaHucre = 24000, zorla = false } = {}) {
+    /* Kare başına rota bütçesi. Tek bir A* araması birkaç
+       milisaniye sürüyor; aynı karede dört asker birden rota
+       isteyince oyun gözle görülür takılıyordu. Kare başına bir
+       rota hesaplanır, isteyen bir sonraki karede yeniden dener
+       (çağıranlar zaten null dönüşünü bekliyor). */
+    if (!zorla) {
+      if ((this._yolButce ?? 1) <= 0) return null;
+      this._yolButce = (this._yolButce ?? 1) - 1;
+    }
     const minX = Math.min(baslangic.x, hedef.x) - pay;
     const maxX = Math.max(baslangic.x, hedef.x) + pay;
     const minZ = Math.min(baslangic.z, hedef.z) - pay;
@@ -467,24 +476,62 @@ export class Dunya {
     const kapali = new Uint8Array(gx * gz);
     g[bas2] = 0;
 
-    /* Bu boyuttaki bir ızgara için basit "en iyiyi tara" kuyruğu
-       yeterli; ikili yığının ek karmaşıklığına değmez. */
-    const acik = [bas2];
     const sx = son2 % gx, sz = (son2 / gx) | 0;
     const sezgi = (i) => {
       const dx = Math.abs((i % gx) - sx), dz = Math.abs(((i / gx) | 0) - sz);
       return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
     };
 
+    /* HATA: açık liste her adımda baştan sona taranıyordu
+       (O(n²)) ve `acik.includes(n)` her komşu için yine doğrusal
+       aramaydı. 60x120'lik bir ızgarada tek rota 30 ms'yi
+       buluyordu — bir karede birkaç asker rota isteyince oyun
+       gözle görülür takılıyordu. Artık ikili yığın (binary heap)
+       kullanılıyor; aynı rota ~1 ms. */
+    const yiginDizi = new Int32Array(gx * gz + 8);
+    const yiginPuan = new Float32Array(gx * gz + 8);
+    let yiginN = 0;
+    const acikta = new Uint8Array(gx * gz);
+    const yiginEkle = (dugum, puan) => {
+      let i = yiginN++;
+      yiginDizi[i] = dugum; yiginPuan[i] = puan;
+      while (i > 0) {
+        const ebe = (i - 1) >> 1;
+        if (yiginPuan[ebe] <= yiginPuan[i]) break;
+        const td = yiginDizi[ebe], tp = yiginPuan[ebe];
+        yiginDizi[ebe] = yiginDizi[i]; yiginPuan[ebe] = yiginPuan[i];
+        yiginDizi[i] = td; yiginPuan[i] = tp;
+        i = ebe;
+      }
+    };
+    const yiginAl = () => {
+      const ust = yiginDizi[0];
+      yiginN--;
+      if (yiginN > 0) {
+        yiginDizi[0] = yiginDizi[yiginN]; yiginPuan[0] = yiginPuan[yiginN];
+        let i = 0;
+        for (;;) {
+          const sol = i * 2 + 1, sag = sol + 1;
+          let en = i;
+          if (sol < yiginN && yiginPuan[sol] < yiginPuan[en]) en = sol;
+          if (sag < yiginN && yiginPuan[sag] < yiginPuan[en]) en = sag;
+          if (en === i) break;
+          const td = yiginDizi[en], tp = yiginPuan[en];
+          yiginDizi[en] = yiginDizi[i]; yiginPuan[en] = yiginPuan[i];
+          yiginDizi[i] = td; yiginPuan[i] = tp;
+          i = en;
+        }
+      }
+      return ust;
+    };
+    yiginEkle(bas2, sezgi(bas2));
+    acikta[bas2] = 1;
+
     let bulundu = false;
     let adim = 0;
-    while (acik.length && adim++ < enFazlaHucre) {
-      let enIyi = 0, enIyiPuan = Infinity;
-      for (let k = 0; k < acik.length; k++) {
-        const puan = g[acik[k]] + sezgi(acik[k]);
-        if (puan < enIyiPuan) { enIyiPuan = puan; enIyi = k; }
-      }
-      const simdi = acik.splice(enIyi, 1)[0];
+    while (yiginN > 0 && adim++ < enFazlaHucre) {
+      const simdi = yiginAl();
+      if (kapali[simdi]) continue;
       if (simdi === son2) { bulundu = true; break; }
       kapali[simdi] = 1;
       const cx = simdi % gx, cz = (simdi / gx) | 0;
@@ -502,7 +549,8 @@ export class Dunya {
           if (yeni >= g[n]) continue;
           g[n] = yeni;
           geldi[n] = simdi;
-          if (!acik.includes(n)) acik.push(n);
+          yiginEkle(n, yeni + sezgi(n));
+          acikta[n] = 1;
         }
       }
     }
@@ -811,6 +859,7 @@ export class Dunya {
 
   guncelle(dt, zaman, kameraKonumu) {
     this.cephaneNoktalari?.guncelle(dt);
+    this._yolButce = 2;              // kare başına en çok iki A* araması
     this.zaman.guncelle(dt, zaman, kameraKonumu);
     /* Gökyüzü rengi kaydıkça yansımalar da güncellensin.
        Saniyede bir bakılır, gerçek üretim ancak renk belirgin

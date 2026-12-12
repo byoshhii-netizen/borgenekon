@@ -235,8 +235,14 @@ export class Dekor {
     const duvarKalin = 0.34;
 
     // zemine gömülen temel (yamaçta boşluk görünmesin)
-    const temel = new THREE.Mesh(new THREE.BoxGeometry(g + 0.3, 3.0, d + 0.3), this.malzemeler.beton);
-    temel.position.y = -1.45;
+    const disZemin = Math.min(
+      this.arazi.yukseklik(x - g / 2 - 3, z), this.arazi.yukseklik(x + g / 2 + 3, z),
+      this.arazi.yukseklik(x, z - d / 2 - 3), this.arazi.yukseklik(x, z + d / 2 + 3)
+    );
+    const temelDerin = Math.max(3.0, (taban - disZemin) * 2 + 2.0);
+    const temel = new THREE.Mesh(
+      new THREE.BoxGeometry(g + 0.3, temelDerin, d + 0.3), this.malzemeler.beton);
+    temel.position.y = -temelDerin / 2 + 0.05;
     temel.receiveShadow = true;
     grup.add(temel);
 
@@ -308,7 +314,23 @@ export class Dekor {
     // ~20 çizim çağrısı yerine 1-2).
     grubuBirlestir(grup, { golge: { castShadow: true, receiveShadow: true } });
     this.nesne.add(grup);
-    this.carpisanlar.push(this._aabb(x, taban, z, g + 0.4, k * 3.1 + 0.3, d + 0.4));
+    /* HATA: yıkık yapının TAMAMI tek dolu kutu olarak
+       çarpışmaya ekleniyordu. Duvarları yıkık, içi görünen
+       binanın içine girilemiyor, kapı boşluğunda görünmez
+       duvara çarpılıyordu. Artık yalnızca duvar hatları engel. */
+    const yu = k * 3.1 + 0.3;
+    const kal = 0.5;
+    const aciY2 = grup.rotation.y;
+    const duvarEkle = (lx, lz, dg, dd) => {
+      const c2 = Math.cos(aciY2), s2 = Math.sin(aciY2);
+      const wx = x + lx * c2 + lz * s2;
+      const wz = z - lx * s2 + lz * c2;
+      this.carpisanlar.push(this._aabb(wx, taban, wz, dg, yu, dd, aciY2));
+    };
+    duvarEkle(0, -d / 2, g + 0.4, kal);          // ön (açıklıklı ama kaba)
+    duvarEkle(0, d / 2, g + 0.4, kal);           // arka
+    duvarEkle(-g / 2, 0, kal, d + 0.4);          // sol
+    duvarEkle(g / 2, 0, kal, d + 0.4);           // sağ
     this.siperler.push({ konum: new THREE.Vector3(x, taban, z + d / 2 + 1), yuksek: 1.4 });
     this.siperler.push({ konum: new THREE.Vector3(x, taban, z - d / 2 - 1), yuksek: 1.4 });
   }

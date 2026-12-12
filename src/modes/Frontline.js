@@ -24,7 +24,7 @@ import { DOLDURMA_SURESI } from '../world/AmmoCrates.js';
 const HAVA_BEKLEME = 95;
 /* Taarruz uçağı (U) ayrı ve daha uzun bir bekleme ister:
    helikopterden sert vurur, o yüzden daha seyrek çağrılır. */
-const UCAK_BEKLEME = 210;
+const UCAK_BEKLEME = 115;   // 210 sn çok uzundu: bir dalga boyunca hiç dolmuyordu
 import { Komutan } from '../entities/Commander.js';
 import { Tecizhat } from '../weapons/Loadout.js';
 import { Balistik } from '../weapons/Ballistics.js';
@@ -345,7 +345,7 @@ export class CepheModu {
     this.oyuncu.zirh = 0;
     this.oyuncu.enFazlaZirh = 0;
     this.havaSayaci = HAVA_BEKLEME * 0.55;   // göreve yarı dolu başla
-    this.ucakSayaci = UCAK_BEKLEME * 0.4;    // uçak biraz daha geç hazır
+    this.ucakSayaci = UCAK_BEKLEME * 0.6;    // göreve yarıdan fazla dolu başla
     this.oyuncu.olu = false;
     this.oyuncu.cokme = null;
     this.oyuncu.yatiyor = false;

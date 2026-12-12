@@ -181,7 +181,32 @@ export class Balistik {
       }
     }
 
+    /* ---- bastırma ----
+       Isabet etmeyen mermiler de iş görür: yakınından geçen
+       mermi askeri siperine çeker. Eskiden böyle bir tepki
+       yoktu, bu yüzden hem düşman hem dost asker ateş altında
+       hiçbir şey olmamış gibi dümdüz yürüyordu. */
+    const menzilSon = enYakin ? enYakin.mesafe : menzil;
+    for (const d of dusmanlar) {
+      if (!d.canli || !d.bastirmaUygula) continue;
+      if (enYakin?.dusman === d) continue;
+      const yakinlik = this._isinaUzaklik(baslangic, yon, menzilSon, d.konum);
+      if (yakinlik < 0 || yakinlik > 2.6) continue;
+      d.bastirmaUygula(1 - yakinlik / 2.6, baslangic);
+    }
+
     return enYakin;
+  }
+
+  /** Işın parçasının bir noktaya en kısa uzaklığı (-1: arkada). */
+  _isinaUzaklik(baslangic, yon, uzunluk, nokta) {
+    const px = nokta.x - baslangic.x;
+    const py = (nokta.y + 0.9) - baslangic.y;
+    const pz = nokta.z - baslangic.z;
+    const t = px * yon.x + py * yon.y + pz * yon.z;
+    if (t < 0 || t > uzunluk) return -1;
+    const dx = px - yon.x * t, dy = py - yon.y * t, dz = pz - yon.z * t;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
   _yuzeyTahmin(nesne) {
