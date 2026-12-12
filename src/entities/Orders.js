@@ -1,16 +1,14 @@
 /* ============================================================
    BORGENEKON — asker emirleri
 
-   Oyuncu bir askerin yanına gidip F'ye bastığında açılan emir
-   çarkı ve emirlerin tanımı. Her emrin kendi diyalog cümlesi ve
-   kendi ses dosyası vardır; ses dosyası yoksa oyun sentezlenmiş
-   telsiz sesiyle devam eder.
+   Oyuncu bir askerin yanında bir süre durup F'ye bastığında
+   açılan emir listesi. Liste askerin o anki durumuna göre
+   değişir: selam duran bir askere "selam dur" değil "selamı boz"
+   önerilir, emir altındaki askere "emri kaldır" seçeneği çıkar.
 
    Ses dosyaları (isteğe bağlı, Borgenekon/ses/emir/ altına):
-     siginaga-gonder.mp3
-     koruma-gorevlendir.mp3
-     konumlandir.mp3
-     selam-dur.mp3
+     siginaga-gonder.mp3 · koruma-gorevlendir.mp3 · konumlandir.mp3
+     selam-dur.mp3 · kalici-selam.mp3 · selami-boz.mp3 · rahat.mp3
      cevap-emredersiniz.mp3 · cevap-anlasildi.mp3 · cevap-basustune.mp3
    ============================================================ */
 
@@ -31,13 +29,16 @@ export const CEVAP_METINLERI = [
 ];
 
 /**
- * Emirler. Sıra, çarkta görünme sırasıdır.
+ * Bütün emirler.
  *  anahtar : iç ad
- *  ad      : çarkta yazan
+ *  ad      : listede yazan
  *  ipucu   : altındaki açıklama
  *  soz     : oyuncunun söylediği cümle (altyazı)
  *  ses     : oyuncunun sesi için dosya
- *  renk    : çark rengi
+ *  renk    : liste rengi
+ *  isaret  : true ise seçildikten sonra haritada/arazide nokta
+ *            işaretlenmesi beklenir
+ *  gorunur : (asker) => boolean — hangi durumda listelenir
  */
 export const EMIRLER = [
   {
@@ -46,7 +47,8 @@ export const EMIRLER = [
     ipucu: 'En yakın sığınağa çekilir ve orada bekler',
     soz: 'Sığınağa çekil, orada mevzilen!',
     ses: EMIR_SESI_KOKU + 'siginaga-gonder.mp3',
-    renk: '#5fa8d3'
+    renk: '#5fa8d3',
+    gorunur: (a) => !a.selamDuruyor
   },
   {
     anahtar: 'koruma',
@@ -54,25 +56,62 @@ export const EMIRLER = [
     ipucu: 'Peşinden gelir, seni korur',
     soz: 'Yanımdan ayrılma, beni koru.',
     ses: EMIR_SESI_KOKU + 'koruma-gorevlendir.mp3',
-    renk: '#6fbf5a'
+    renk: '#6fbf5a',
+    gorunur: (a) => !a.selamDuruyor
   },
   {
     anahtar: 'konumlan',
     ad: 'KONUMLANDIR',
-    ipucu: 'Baktığın noktaya mevzilenir ve orada kalır',
-    soz: 'Burayı tut, buradan ayrılma.',
+    ipucu: 'Bir nokta işaretle; oraya gidip işaretlediğin yöne bakarak mevzilenir',
+    soz: 'Şurayı tut, oradan ayrılma.',
     ses: EMIR_SESI_KOKU + 'konumlandir.mp3',
-    renk: '#d9b05a'
+    renk: '#d9b05a',
+    isaret: true,
+    gorunur: (a) => !a.selamDuruyor
   },
   {
     anahtar: 'selam',
     ad: 'SELAM DUR',
-    ipucu: 'Hazır ol, selam durur',
+    ipucu: 'Silahını omzuna alır, selam durur · uzaklaşınca selamı biter',
     soz: 'Selam dur asker!',
     ses: EMIR_SESI_KOKU + 'selam-dur.mp3',
-    renk: '#c2b280'
+    renk: '#c2b280',
+    gorunur: (a) => !a.selamDuruyor
+  },
+  {
+    anahtar: 'kaliciSelam',
+    ad: 'KALICI SELAM VER',
+    ipucu: 'Sen "selamı boz" diyene kadar ne olursa olsun selamda kalır',
+    soz: 'Ben bozana kadar selamda kalacaksın!',
+    ses: EMIR_SESI_KOKU + 'kalici-selam.mp3',
+    renk: '#e2b857',
+    gorunur: (a) => !(a.selamDuruyor && a._selamKalici)
+  },
+  {
+    anahtar: 'selamBoz',
+    ad: 'SELAMI BOZ',
+    ipucu: 'Rahat — asker selamı bırakıp görevine döner',
+    soz: 'Rahat asker, selamı boz.',
+    ses: EMIR_SESI_KOKU + 'selami-boz.mp3',
+    renk: '#9aa7b0',
+    gorunur: (a) => a.selamDuruyor
+  },
+  {
+    anahtar: 'emriKaldir',
+    ad: 'EMRİ KALDIR',
+    ipucu: 'Verdiğin emri iptal eder, günlük düzenine döner',
+    soz: 'Emri kaldırıyorum, görevine dön.',
+    ses: EMIR_SESI_KOKU + 'rahat.mp3',
+    renk: '#8a99a4',
+    gorunur: (a) => !!a.emir && !a.selamDuruyor
   }
 ];
+
+/** Askerin durumuna göre gösterilecek emirler. */
+export function emirListesi(asker) {
+  if (!asker) return [];
+  return EMIRLER.filter((e) => (e.gorunur ? e.gorunur(asker) : true));
+}
 
 export function emirBul(anahtar) {
   return EMIRLER.find((e) => e.anahtar === anahtar) ?? null;

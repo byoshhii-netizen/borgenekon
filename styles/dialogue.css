@@ -7,21 +7,32 @@
 .sinematik-sahne{
   position:absolute;inset:0;
   background:
-    radial-gradient(900px 520px at 50% 72%,rgba(226,184,87,.10),transparent 68%),
-    linear-gradient(185deg,#0a1016 0%,#121a20 55%,#070b0e 100%);
+    radial-gradient(1200px 700px at 50% 34%,rgba(255,196,130,.13),transparent 62%),
+    radial-gradient(900px 520px at 50% 86%,rgba(226,184,87,.07),transparent 70%),
+    linear-gradient(188deg,#070d13 0%,#101920 46%,#060a0d 100%);
 }
-/* arka plan: karakol silueti + gün doğumu */
+/* arka plan: şafakta karakol silueti, tel örgü ve toz */
 .sinematik-sahne::before{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:46%;
+  content:"";position:absolute;left:0;right:0;bottom:0;height:54%;
   background:
-    linear-gradient(0deg,rgba(4,6,10,.95),transparent),
-    repeating-linear-gradient(90deg,
-      rgba(255,255,255,.015) 0 2px,transparent 2px 46px);
+    linear-gradient(0deg,rgba(3,5,8,.97) 18%,rgba(3,5,8,.4) 62%,transparent),
+    /* uzak tepe hattı */
+    radial-gradient(60% 120% at 14% 100%,rgba(16,22,26,.95) 46%,transparent 47%),
+    radial-gradient(74% 130% at 52% 104%,rgba(12,17,21,.95) 44%,transparent 45%),
+    radial-gradient(52% 118% at 88% 102%,rgba(16,22,26,.9) 48%,transparent 49%),
+    /* tel örgü dokusu */
+    repeating-linear-gradient(90deg,rgba(255,255,255,.016) 0 1px,transparent 1px 52px);
 }
+/* ufuk ışığı */
 .sinematik-sahne::after{
-  content:"";position:absolute;left:0;right:0;bottom:34%;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(226,184,87,.35) 20%,rgba(226,184,87,.35) 80%,transparent);
-  box-shadow:0 0 30px rgba(226,184,87,.3);
+  content:"";position:absolute;left:0;right:0;bottom:40%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,196,130,.5) 22%,rgba(255,196,130,.5) 78%,transparent);
+  box-shadow:0 0 42px 6px rgba(255,180,100,.22);
+}
+/* ince film tanesi + vinyet: ekran "düz renk" gibi durmasın */
+#sinematik::after{
+  content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:radial-gradient(120% 95% at 50% 46%,transparent 42%,rgba(0,0,0,.62) 100%);
 }
 
 .sinematik-bar{
@@ -53,7 +64,8 @@
   animation:portreGir 900ms cubic-bezier(.22,.61,.36,1) 260ms both;
 }
 @keyframes portreGir{from{opacity:0;transform:translateX(-50%) translateY(26px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
-.komutan-portre svg{width:100%;height:100%;filter:drop-shadow(0 22px 48px rgba(0,0,0,.75));}
+.komutan-portre svg{width:100%;height:100%;
+  filter:drop-shadow(0 26px 56px rgba(0,0,0,.8)) drop-shadow(0 0 40px rgba(255,190,120,.10));}
 .komutan-portre.konusuyor{animation:portreKonus 420ms ease-in-out infinite alternate;}
 @keyframes portreKonus{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-2px)}}
 
@@ -71,11 +83,21 @@
 }
 .konusan-avatar svg{width:100%;height:100%;}
 .konusan-ad{
-  padding:6px 18px;
+  padding:6px 20px;
   background:linear-gradient(90deg,var(--altın),var(--altın-koyu));
-  color:#120d03;font-family:var(--f-baslik);font-size:19px;letter-spacing:.2em;
+  color:#120d03;font-family:var(--f-baslik);font-size:19px;letter-spacing:.22em;
   border-radius:2px 2px 0 0;
+  box-shadow:0 6px 18px rgba(226,184,87,.18);
 }
+/* konuşan değiştiğinde ad şeridi kısa bir vurgu yapar */
+.konusan-ad{animation:adGir 320ms cubic-bezier(.22,.61,.36,1) both;}
+@keyframes adGir{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* otomatik ilerleyen konuşmalarda alttaki ince süre çubuğu */
+.konusma-balonu .oto-sure{
+  position:absolute;left:0;bottom:0;height:2px;width:100%;
+  background:rgba(226,184,87,.12);
+}
+.konusma-balonu .oto-sure i{display:block;height:100%;background:var(--altın);width:100%;}
 
 .konusma-balonu{
   position:relative;padding:20px 24px 26px;

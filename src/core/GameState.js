@@ -68,7 +68,9 @@ class OyunDurumu extends OlayYayici {
       kill: 0, kafa: 0, bicak: 0, yumruk: 0,
       sizan: 0, dalga: 1, para: 0, hasarVerilen: 0, hasarAlinan: 0,
       atilanMermi: 0, isabet: 0, baslangic: 0, sure: 0,
-      havaDestegi: 0
+      havaDestegi: 0,
+      /* birlik kayıpları ve asker alımı */
+      sehit: 0, yarali: 0, alinanAsker: 0
     };
   }
 
@@ -193,10 +195,37 @@ class OyunDurumu extends OlayYayici {
      Yerel kayıt her zaman yapılır; giriş yapılmışsa bulut
      kaydı ayrıca planlanır (gecikmeli, toplu). */
   kaydet() {
+    this._bekleyenKayit = false;
     try { localStorage.setItem(KAYIT, JSON.stringify(this.kunye)); }
     catch (e) { console.warn('Künye kaydedilemedi', e); }
     _bulut?.kaydetPlanla?.();
   }
+
+  /**
+   * Gecikmeli kayıt.
+   *
+   * localStorage.setItem + JSON.stringify ana iş parçacığını
+   * KİLİTLER. Künye büyüdükçe (harekât kaydı, düşman konumları)
+   * bu tek çağrı 10-40 ms sürebiliyor; oyun ortasında yapılınca
+   * gözle görülür bir takılma oluyordu. Kayıt artık tarayıcının
+   * boş anına bırakılır ve aradaki istekler tek yazmada birleşir.
+   */
+  kaydetPlanla() {
+    if (this._bekleyenKayit) return;
+    this._bekleyenKayit = true;
+    const yaz = () => {
+      if (!this._bekleyenKayit) return;
+      this.kaydet();
+    };
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(yaz, { timeout: 2500 });
+    } else {
+      setTimeout(yaz, 180);
+    }
+  }
+
+  /** Bekleyen kayıt varsa hemen yaz (sayfa kapanışı vb.). */
+  kaydiBosalt() { if (this._bekleyenKayit) this.kaydet(); }
   yukle() {
     try {
       const ham = localStorage.getItem(KAYIT);
@@ -223,9 +252,10 @@ class OyunDurumu extends OlayYayici {
     this.yay('kunye-degisti', { kaynak: 'bulut' });
   }
   /* ---------------- yarıda kalan cephe harekâtı ---------------- */
-  oturumKaydet(veri) {
+  oturumKaydet(veri, hemen = false) {
     this.kunye.cepheOturumu = veri;
-    this.kaydet();
+    if (hemen) this.kaydet();
+    else this.kaydetPlanla();
   }
   oturumTemizle() {
     if (!this.kunye.cepheOturumu) return;

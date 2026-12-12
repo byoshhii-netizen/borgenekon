@@ -18,6 +18,7 @@ import { IkmalDukkani } from './Market.js';
 import { Karakollar } from './Outpost.js';
 import { Yapilar } from './Buildings.js';
 import { SilahDeposu } from './Depot.js';
+import { AskeriTesisler, GERI_BOLGE } from './Kisla.js';
 import { kistir } from '../core/Utils.js';
 
 /* Koruma bölgesi: oyuncunun tutması gereken şerit */
@@ -153,6 +154,8 @@ export class Dunya {
     this.pist = new HelikopterPisti(this);
     this.dukkan = new IkmalDukkani(this);
     this.karakollar = new Karakollar(this);
+    /* Ülkenin arka kesimi: kışla ve sahra hastanesi */
+    this.tesisler = new AskeriTesisler(this);
     this.cephaneNoktalari = new CephaneNoktalari(this);
 
     this.kok.add(this.arazi.nesne);
@@ -164,6 +167,7 @@ export class Dunya {
     this.kok.add(this.pist.nesne);
     this.kok.add(this.dukkan.nesne);
     this.kok.add(this.karakollar.nesne);
+    this.kok.add(this.tesisler.nesne);
     this.kok.add(this.cephaneNoktalari.nesne);
 
     this._bolgeGostergesi();
@@ -176,9 +180,11 @@ export class Dunya {
       ...this.pist.carpisanlar,
       ...this.dukkan.carpisanlar,
       ...this.karakollar.carpisanlar,
+      ...this.tesisler.carpisanlar,
       ...this.cephaneNoktalari.carpisanlar
     ];
-    this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler, ...this.karakollar.siperler];
+    this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler,
+      ...this.karakollar.siperler, ...this.tesisler.siperler];
 
     // Işın atışı için hedef listesi (arazi + büyük nesneler)
     this.carpisanlariYenile();
@@ -201,6 +207,7 @@ export class Dunya {
     topla(this.yapilar.nesne);
     topla(this.depo.nesne);
     topla(this.sinir.nesne);
+    topla(this.tesisler.nesne);
 
     motor.sahne.add(this.kok);
   }
@@ -253,7 +260,8 @@ export class Dunya {
     const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
     if (h && y < h.tavan - 0.05) return h.taban;
     const yapininZemini = this.yapilar.zemin(x, y, z)
-      ?? this.karakollar.zemin(x, y, z);
+      ?? this.karakollar.zemin(x, y, z)
+      ?? this.tesisler.zemin(x, y, z);
     if (yapininZemini !== null) return yapininZemini;
     if (this.pist) {
       const dx = x - this.pist.konum.x, dz = z - this.pist.konum.z;
@@ -273,14 +281,17 @@ export class Dunya {
     const binaZemini = this.yapilar.zemin(x, y, z);
     if (binaZemini !== null && binaZemini !== undefined) return true;
     const karakolZemini = this.karakollar.zemin(x, y, z);
-    return karakolZemini !== null && karakolZemini !== undefined;
+    if (karakolZemini !== null && karakolZemini !== undefined) return true;
+    const tesisZemini = this.tesisler.zemin(x, y, z);
+    return tesisZemini !== null && tesisZemini !== undefined;
   }
 
   /** Yakındaki etkileşim noktası (yatak, sığınak vb.). */
   etkilesimBul(konum) {
     return this.cephaneNoktalari.etkilesimBul(konum)
       ?? this.yapilar.etkilesimBul(konum)
-      ?? this.karakollar.etkilesimBul(konum);
+      ?? this.karakollar.etkilesimBul(konum)
+      ?? this.tesisler.etkilesimBul(konum);
   }
 
   bolgedeMi(konum) {
@@ -585,9 +596,19 @@ export class Dunya {
 
   /** Görev bölgesinin dışında mı (firar sayacı için)? */
   gorevBolgesiDisinda(konum) {
+    /* Kışla ve hastanenin bulunduğu geri bölge görev yeri
+       sayılır: asker almaya ya da yaralı ziyaretine giden
+       oyuncu firar etmiş olmaz. */
+    if (this.geriBolgedeMi(konum)) return false;
     const pay = 14;    // bölge çevresinde hoşgörü şeridi
     return konum.x < BOLGE.xMin - pay || konum.x > BOLGE.xMax + pay
         || konum.z < BOLGE.zMin - pay || konum.z > BOLGE.zMax + pay;
+  }
+
+  /** Kışla / hastane bölgesi (üs gerisi). */
+  geriBolgedeMi(konum) {
+    return konum.x > GERI_BOLGE.xMin && konum.x < GERI_BOLGE.xMax
+        && konum.z > GERI_BOLGE.zMin && konum.z < GERI_BOLGE.zMax;
   }
 
   /** Harita kenarına ulaştı mı (anında firar)? */
@@ -604,6 +625,7 @@ export class Dunya {
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
     this.dukkan.guncelle(dt, zaman, this.zaman.karanlikMi);
     this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik);
+    this.tesisler.guncelle(dt, zaman, this.zaman.karanlikMi);
     this.sinir.guncelle(dt, zaman);
     this.depo.guncelle(dt, zaman);
     if (this.sizmaMalzeme) {
@@ -639,6 +661,7 @@ export class Dunya {
     this.sinir.yikim();
     this.dekor.yikim();
     this.yapilar.yikim();
+    this.tesisler.yikim();
     this.depo.yikim();
     this.bolgeCizgi.geometry.dispose();
     this.bolgeCizgiMalzeme.dispose();

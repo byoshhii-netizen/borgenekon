@@ -7,9 +7,48 @@
 
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
+import { gecikme } from '../core/Ping.js';
+import { AVATAR_KOMUTAN as AVATAR_GENERAL } from './Dialogue.js';
 import { ses } from '../core/Audio.js';
 import { $, el, kistir, karistir, sayiBicim, sureBicim } from '../core/Utils.js';
 import { KUCUK } from '../weapons/Icons.js';
+
+/* ------------------------------------------------------------
+   DOM yazma koruyucuları
+
+   HUD her karede ~30 DOM özelliği yazıyordu. Değer aynı olsa
+   bile yazmak tarayıcıya stil/yerleşim işi çıkarıyor; yoğun
+   anlarda kare süresine gözle görülür bir yük biniyordu.
+   Aşağıdaki yardımcılar yalnızca gerçekten değişeni yazar.
+   ------------------------------------------------------------ */
+function metinYaz(d, deger) {
+  if (!d) return;
+  const m = String(deger);
+  if (d.__sonMetin === m) return;
+  d.__sonMetin = m;
+  d.textContent = m;
+}
+function genislikYaz(d, oran) {
+  if (!d) return;
+  const y = Math.round(oran * 1000) / 10;
+  if (d.__sonGenislik === y) return;
+  d.__sonGenislik = y;
+  d.style.width = y + '%';
+}
+function stilYaz(d, ozellik, deger) {
+  if (!d) return;
+  const anahtar = '__stil_' + ozellik;
+  if (d[anahtar] === deger) return;
+  d[anahtar] = deger;
+  d.style[ozellik] = deger;
+}
+function sinifYaz(d, sinif, acik) {
+  if (!d) return;
+  const anahtar = '__sinif_' + sinif;
+  if (d[anahtar] === acik) return;
+  d[anahtar] = acik;
+  d.classList.toggle(sinif, acik);
+}
 
 export class HUD {
   constructor(motor) {
@@ -116,8 +155,7 @@ export class HUD {
 
     this.e.harita.style.display = ayarlar.al('minimapGoster') ? '' : 'none';
     this.e.killAkisi.style.display = ayarlar.al('killAkisi') ? '' : 'none';
-    if (this._perfKutu) this._perfKutu.style.display = ayarlar.al('fpsGoster') ? '' : 'none';
-    document.querySelector('.hud-sag-ust')?.classList.toggle('perf-kaydir', !!ayarlar.al('fpsGoster'));
+    this._perfSeviyeUygula();
   }
 
   /* ------------------------------------------------------------
@@ -127,30 +165,32 @@ export class HUD {
     this.e.envanter.innerHTML = '';
     this._envanterYuvalari = [];
     for (const no of [1, 2, 3, 4, 5]) {
+      const ad = el('span', { class: 'ey-ad', metin: '—' });
+      const ikon = el('span', { class: 'ey-ikon' });
       const yuva = el('div', { class: 'env-yuva yok' },
         el('span', { class: 'ey-tus', metin: String(no) }),
-        el('span', { class: 'ey-ikon' }),
-        el('span', { class: 'ey-ad', metin: '—' })
+        ikon, ad
       );
       this.e.envanter.append(yuva);
-      this._envanterYuvalari.push(yuva);
+      /* Referanslar bir kez tutulur: eskiden her karede beş yuva
+         için querySelector çağrılıyordu. */
+      this._envanterYuvalari.push({ yuva, ad, ikon });
     }
   }
 
   envanteriGuncelle(serit) {
-    serit.forEach((s, i) => {
-      const yuva = this._envanterYuvalari[i];
-      if (!yuva) return;
-      yuva.classList.toggle('yok', !s.var);
-      yuva.classList.toggle('aktif', !!s.aktif);
-      yuva.querySelector('.ey-ad').textContent = s.var ? s.ad : '—';
-      const ikon = yuva.querySelector('.ey-ikon');
-      const yeniIkon = s.ikon ? KUCUK[s.ikon] ?? '' : '';
-      if (ikon.dataset.ikon !== s.ikon) {
-        ikon.innerHTML = yeniIkon;
-        ikon.dataset.ikon = s.ikon ?? '';
+    for (let i = 0; i < serit.length; i++) {
+      const y = this._envanterYuvalari[i];
+      if (!y) continue;
+      const s = serit[i];
+      sinifYaz(y.yuva, 'yok', !s.var);
+      sinifYaz(y.yuva, 'aktif', !!s.aktif);
+      metinYaz(y.ad, s.var ? s.ad : '—');
+      if (y.ikon.dataset.ikon !== s.ikon) {
+        y.ikon.innerHTML = s.ikon ? KUCUK[s.ikon] ?? '' : '';
+        y.ikon.dataset.ikon = s.ikon ?? '';
       }
-    });
+    }
   }
 
   /* ------------------------------------------------------------
@@ -195,19 +235,186 @@ export class HUD {
      Performans göstergesi
      ------------------------------------------------------------ */
   _perfKur() {
+    /* Performans paneli: FPS, kare süresi, %1 kötü kare, çizim
+       çağrıları, üçgen sayısı, bellek, otomatik kalite kademesi,
+       ping ve kare süresi grafiği. Detay seviyesi ayarlardan
+       seçilir; kapalıyken hiç güncellenmez. */
+    this._kareGecmisi = new Float32Array(160);
+    this._kareGecmisiIndis = 0;
+
+    const satir = (etiket, id) => el('div', { class: 'pg-satir' },
+      el('span', { class: 'pg-etiket', metin: etiket }),
+      el('b', { id, metin: '—' })
+    );
+
+    this._perfGrafik = el('canvas', { class: 'pg-grafik', width: 160, height: 38 });
+
     this._perfKutu = el('div', { class: 'perf-gosterge' },
-      el('div', {}, 'FPS ', el('b', { id: 'perf-fps', metin: '0' })),
-      el('div', {}, 'KARE ', el('b', { id: 'perf-ms', metin: '0' }), ' ms'),
-      el('div', {}, 'ÇİZİM ', el('b', { id: 'perf-cizim', metin: '0' })),
-      el('div', {}, 'ÜÇGEN ', el('b', { id: 'perf-ucgen', metin: '0' }))
+      el('div', { class: 'pg-fps' },
+        el('b', { id: 'perf-fps', metin: '0' }),
+        el('span', { class: 'pg-birim', metin: 'FPS' })
+      ),
+      el('div', { class: 'pg-govde' },
+        satir('KARE', 'perf-ms'),
+        satir('%1 KÖTÜ', 'perf-dusuk'),
+        satir('ÇİZİM', 'perf-cizim'),
+        satir('ÜÇGEN', 'perf-ucgen'),
+        satir('DOKU', 'perf-doku'),
+        satir('BELLEK', 'perf-bellek'),
+        satir('KALİTE', 'perf-kalite'),
+        satir('ÇÖZÜNÜRLÜK', 'perf-coz')
+      ),
+      this._perfGrafik,
+      el('div', { class: 'pg-ping' },
+        el('span', { class: 'pg-etiket', metin: 'PING' }),
+        el('b', { id: 'perf-ping', metin: '—' })
+      )
     );
     this.kok.append(this._perfKutu);
+
+    const q = (id) => this._perfKutu.querySelector('#' + id);
     this._perf = {
-      fps: this._perfKutu.querySelector('#perf-fps'),
-      ms: this._perfKutu.querySelector('#perf-ms'),
-      cizim: this._perfKutu.querySelector('#perf-cizim'),
-      ucgen: this._perfKutu.querySelector('#perf-ucgen')
+      fps: q('perf-fps'),
+      ms: q('perf-ms'),
+      dusuk: q('perf-dusuk'),
+      cizim: q('perf-cizim'),
+      ucgen: q('perf-ucgen'),
+      doku: q('perf-doku'),
+      bellek: q('perf-bellek'),
+      kalite: q('perf-kalite'),
+      coz: q('perf-coz'),
+      ping: q('perf-ping'),
+      satirlar: {
+        ms: q('perf-ms')?.parentElement,
+        dusuk: q('perf-dusuk')?.parentElement,
+        cizim: q('perf-cizim')?.parentElement,
+        ucgen: q('perf-ucgen')?.parentElement,
+        doku: q('perf-doku')?.parentElement,
+        bellek: q('perf-bellek')?.parentElement,
+        kalite: q('perf-kalite')?.parentElement,
+        coz: q('perf-coz')?.parentElement
+      },
+      pingKutu: this._perfKutu.querySelector('.pg-ping')
     };
+  }
+
+  /** Göstergenin hangi satırlarının görüneceğini seviyeye göre ayarlar. */
+  _perfSeviyeUygula() {
+    const seviye = ayarlar.al('performansGosterge') ?? 'kapali';
+    const acik = seviye !== 'kapali';
+    if (this._perfKutu) this._perfKutu.style.display = acik ? '' : 'none';
+    document.querySelector('.hud-sag-ust')?.classList.toggle('perf-kaydir', acik);
+    if (!acik || !this._perf) return;
+
+    const goster = (d, g) => { if (d) d.style.display = g ? '' : 'none'; };
+    const s = this._perf.satirlar;
+    goster(s.ms, seviye !== 'sade');
+    goster(s.dusuk, seviye !== 'sade');
+    goster(s.cizim, seviye === 'detay');
+    goster(s.ucgen, seviye === 'detay');
+    goster(s.doku, seviye === 'detay');
+    goster(s.bellek, seviye === 'detay');
+    goster(s.kalite, seviye === 'detay');
+    goster(s.coz, seviye === 'detay');
+    goster(this._perfGrafik, !!ayarlar.al('kareGrafigi') && seviye !== 'sade');
+    goster(this._perf.pingKutu, !!ayarlar.al('pingGoster'));
+    this._perfKutu.classList.toggle('sade', seviye === 'sade');
+  }
+
+  /** Kare süresi grafiğini çizer. */
+  _perfGrafigiCiz() {
+    const tuval = this._perfGrafik;
+    if (!tuval || tuval.style.display === 'none') return;
+    const c = this._perfGrafikC ?? (this._perfGrafikC = tuval.getContext('2d'));
+    const g = tuval.width, y = tuval.height;
+    c.clearRect(0, 0, g, y);
+    c.fillStyle = 'rgba(6,10,8,.55)';
+    c.fillRect(0, 0, g, y);
+
+    /* 16,7 ms (60 FPS) çizgisi referans olarak çizilir. */
+    const enFazla = 50;    // ms — grafiğin tavanı
+    const cizgi60 = y - (16.7 / enFazla) * y;
+    c.strokeStyle = 'rgba(226,184,87,.35)';
+    c.beginPath(); c.moveTo(0, cizgi60); c.lineTo(g, cizgi60); c.stroke();
+
+    const n = this._kareGecmisi.length;
+    for (let i = 0; i < n; i++) {
+      const v = this._kareGecmisi[(this._kareGecmisiIndis + i) % n];
+      if (!v) continue;
+      const h = Math.min(y, (v / enFazla) * y);
+      c.fillStyle = v > 33 ? '#e05a3c' : (v > 20 ? '#e0b43c' : '#6fcf6a');
+      c.fillRect((i / n) * g, y - h, Math.max(1, g / n), h);
+    }
+  }
+
+  /** Her karede çağrılır: ölçümleri toplar ve paneli günceller. */
+  _perfGuncelle(dt) {
+    const seviye = ayarlar.al('performansGosterge') ?? 'kapali';
+
+    /* Kare süreleri gösterge kapalıyken de toplanır: düşük kare
+       uyarısı ve otomatik kalite için gerekli. */
+    const ms = dt * 1000;
+    this._kareGecmisi[this._kareGecmisiIndis] = ms;
+    this._kareGecmisiIndis = (this._kareGecmisiIndis + 1) % this._kareGecmisi.length;
+
+    if (ayarlar.al('pingGoster')) {
+      gecikme.guncelle(dt, Number(ayarlar.al('pingAraligi')) || 5);
+    }
+
+    /* --- düşük kare hızı uyarısı --- */
+    if (ayarlar.al('dusukKareUyarisi')) {
+      const yavas = dt > 1 / 28;
+      this._yavasSure = yavas ? (this._yavasSure ?? 0) + dt : 0;
+      this._uyariSogumasi = Math.max(0, (this._uyariSogumasi ?? 0) - dt);
+      if (this._yavasSure > 5 && this._uyariSogumasi <= 0) {
+        this._yavasSure = 0;
+        this._uyariSogumasi = 60;
+        this.bildirim('KARE HIZI DÜŞÜK',
+          'Ayarlar → Grafik: gölge kalitesini ve çözünürlük ölçeğini düşür', 'uyari');
+      }
+    }
+
+    if (seviye === 'kapali' || !this._perf) return;
+
+    /* Panel saniyede 5 kez tazelenir: her karede DOM yazmak
+       göstergenin kendisini pahalı hâle getiriyordu. */
+    this._perfTazeleme = (this._perfTazeleme ?? 1) + dt;
+    if (this._perfTazeleme < 0.2) return;
+    this._perfTazeleme = 0;
+
+    const o = this.motor.olcumler;
+    metinYaz(this._perf.fps, o.fps);
+    this._perf.fps.className = o.fps >= 55 ? '' : (o.fps >= 30 ? 'orta' : 'kotu');
+
+    if (seviye !== 'sade') {
+      metinYaz(this._perf.ms, o.kareSuresi.toFixed(1) + ' ms');
+      /* %1 kötü kare: son 160 karenin en yavaş %1'i. Ortalama
+         FPS iyi görünse bile takılmaları burada görürsün. */
+      const sirali = Array.from(this._kareGecmisi).filter((v) => v > 0).sort((a, b) => b - a);
+      const kotu = sirali.length ? sirali[Math.min(sirali.length - 1, Math.floor(sirali.length * 0.01))] : 0;
+      metinYaz(this._perf.dusuk, kotu ? Math.round(1000 / kotu) + ' FPS' : '—');
+      this._perf.dusuk.className = kotu && kotu < 25 ? '' : (kotu < 40 ? 'orta' : 'kotu');
+      this._perfGrafigiCiz();
+    }
+
+    if (seviye === 'detay') {
+      metinYaz(this._perf.cizim, o.cizimCagri);
+      metinYaz(this._perf.ucgen, sayiBicim(o.ucgen));
+      const bilgi = this.motor.render?.info;
+      metinYaz(this._perf.doku, bilgi ? bilgi.memory.textures : '—');
+      const bellek = performance?.memory?.usedJSHeapSize;
+      metinYaz(this._perf.bellek, bellek ? Math.round(bellek / 1048576) + ' MB' : '—');
+      const kademe = this.motor._okKademe ?? 0;
+      metinYaz(this._perf.kalite, kademe === 0
+        ? (ayarlar.al('hazirAyar') ?? 'özel').toUpperCase()
+        : 'OTO −' + kademe);
+      metinYaz(this._perf.coz, (this.motor._sonPg ?? 0) + '×' + (this.motor._sonPy ?? 0));
+    }
+
+    if (ayarlar.al('pingGoster')) {
+      metinYaz(this._perf.ping, gecikme.metin);
+      this._perf.ping.className = gecikme.sinif;
+    }
   }
 
   /* ------------------------------------------------------------
@@ -219,22 +426,22 @@ export class HUD {
 
     /* --- can --- */
     const canOran = kistir(oyuncu.can / oyuncu.enFazlaCan, 0, 1);
-    this.e.canDolgu.style.width = (canOran * 100) + '%';
-    this.e.canDolgu.classList.toggle('az', canOran < 0.3);
-    this.e.canDeger.textContent = Math.ceil(oyuncu.can);
+    genislikYaz(this.e.canDolgu, canOran);
+    sinifYaz(this.e.canDolgu, 'az', canOran < 0.3);
+    metinYaz(this.e.canDeger, Math.ceil(oyuncu.can));
     this._gecikmeCan = Math.min(this._gecikmeCan, oyuncu.can);
     if (oyuncu.can > this._gecikmeCan) this._gecikmeCan = karistir(this._gecikmeCan, oyuncu.can, dt * 3);
-    this.e.canGecikme.style.width = (kistir(this._gecikmeCan / oyuncu.enFazlaCan, 0, 1) * 100) + '%';
+    genislikYaz(this.e.canGecikme, kistir(this._gecikmeCan / oyuncu.enFazlaCan, 0, 1));
 
     const zirhOran = oyuncu.enFazlaZirh > 0 ? kistir(oyuncu.zirh / oyuncu.enFazlaZirh, 0, 1) : 0;
-    this.e.zirhDolgu.style.width = (zirhOran * 100) + '%';
+    genislikYaz(this.e.zirhDolgu, zirhOran);
 
     /* --- düşük can efekti --- */
     // can %55'in altına inince göz kararmaya başlar, %10'da neredeyse kapanır
     const tehlike = kistir(1 - canOran / 0.55, 0, 1);
     const cokme = oyuncu.cokme ? kistir(oyuncu.cokme.t / 1.1, 0, 1) : 0;
     this.motor.kanDurumu(Math.max(tehlike * 0.92, cokme));
-    this.e.kanKatman.style.opacity = tehlike * 0.5;
+    stilYaz(this.e.kanKatman, 'opacity', (tehlike * 0.5).toFixed(3));
 
     /* --- silah kutusu --- */
     if (silah) {
@@ -246,26 +453,30 @@ export class HUD {
         void this.e.silahKutu.offsetWidth;
         this.e.silahKutu.classList.add('degisti');
       }
-      this.e.silahAd.textContent = h.ad;
-      this.e.silahSarjor.textContent = h.sarjor;
-      this.e.silahYedek.textContent = h.yedek;
-      this.e.silahSarjor.classList.toggle('bos', h.bos);
-      this.e.silahAtisModu.textContent = h.atisModu;
+      metinYaz(this.e.silahAd, h.ad);
+      metinYaz(this.e.silahSarjor, h.sarjor);
+      metinYaz(this.e.silahYedek, h.yedek);
+      sinifYaz(this.e.silahSarjor, 'bos', !!h.bos);
+      metinYaz(this.e.silahAtisModu, h.atisModu);
 
-      this.e.reloadGosterge.classList.toggle('gizli', !h.sarjorDegistiriyor);
+      sinifYaz(this.e.reloadGosterge, 'gizli', !h.sarjorDegistiriyor);
       if (h.sarjorDegistiriyor) {
-        this.e.reloadDolgu.style.width = (kistir(h.sarjorIlerleme, 0, 1) * 100) + '%';
+        genislikYaz(this.e.reloadDolgu, kistir(h.sarjorIlerleme, 0, 1));
       }
 
       /* --- nişangâh yayılması --- */
       const yayilma = 5 + h.sacilma * 5.5;
-      this.e.nisangah.style.setProperty('--yayilma', yayilma.toFixed(1) + 'px');
+      const yayilmaMetni = yayilma.toFixed(1) + 'px';
+      if (this._sonYayilma !== yayilmaMetni) {
+        this._sonYayilma = yayilmaMetni;
+        this.e.nisangah.style.setProperty('--yayilma', yayilmaMetni);
+      }
       // nişan alırken nişangâhı gizle
       const nisanda = h.nisanOrani > 0.55;
-      this.e.nisangah.style.opacity = nisanda ? 0 : 1;
+      stilYaz(this.e.nisangah, 'opacity', nisanda ? '0' : '1');
 
       /* --- dürbün --- */
-      this._durbunKatman.style.opacity = h.durbunEkrani ? 1 : 0;
+      stilYaz(this._durbunKatman, 'opacity', h.durbunEkrani ? '1' : '0');
       this.motor.vinyet(h.durbunEkrani ? 0.1 : karistir(0.32, 0.5, h.nisanOrani));
     }
 
@@ -274,51 +485,42 @@ export class HUD {
 
     /* --- görev paneli --- */
     if (dalgalar) {
-      this.e.gorevDalga.textContent = dalgalar.dalga;
-      this.e.gorevKill.textContent = dalgalar.oldurulen;
+      metinYaz(this.e.gorevDalga, dalgalar.dalga);
+      metinYaz(this.e.gorevKill, dalgalar.oldurulen);
       const sinir = ayarlar.zorluk.sizmaSiniri;
-      this.e.gorevSizan.textContent = `${dalgalar.sizan} / ${sinir}`;
-      this.e.gorevSizan.classList.toggle('kotu', dalgalar.sizan > 0);
+      metinYaz(this.e.gorevSizan, `${dalgalar.sizan} / ${sinir}`);
+      sinifYaz(this.e.gorevSizan, 'kotu', dalgalar.sizan > 0);
       const kalan = dalgalar.dalgaToplam > 0
         ? 1 - (dalgalar.dogacakKalan + dalgalar.aktifSayi) / dalgalar.dalgaToplam : 0;
-      this.e.gorevIlerleme.style.width = (kistir(kalan, 0, 1) * 100) + '%';
+      genislikYaz(this.e.gorevIlerleme, kistir(kalan, 0, 1));
 
-      if (dalgalar.dalgaDurumu === 'ara' && dalgalar.araSuresi > 0) {
-        this.e.dalgaSayac.classList.remove('gizli');
-        this.e.dalgaSure.textContent = Math.ceil(dalgalar.araSuresi) + ' sn';
-      } else {
-        this.e.dalgaSayac.classList.add('gizli');
-      }
+      const arada = dalgalar.dalgaDurumu === 'ara' && dalgalar.araSuresi > 0;
+      sinifYaz(this.e.dalgaSayac, 'gizli', !arada);
+      if (arada) metinYaz(this.e.dalgaSure, Math.ceil(dalgalar.araSuresi) + ' sn');
     }
 
     /* --- para --- */
-    if (para !== undefined) {
-      const yeni = sayiBicim(para);
-      if (this.e.para.textContent !== yeni) {
-        this.e.para.textContent = yeni;
-      }
-    }
+    if (para !== undefined) metinYaz(this.e.para, sayiBicim(para));
 
     /* --- saat ve hava --- */
     if (zamanSistemi) {
-      const sm = zamanSistemi.saatMetni;
-      if (this.e.saat.textContent !== sm) this.e.saat.textContent = sm;
+      metinYaz(this.e.saat, zamanSistemi.saatMetni);
       const hb = zamanSistemi.havaBilgisi;
-      if (this.e.hava.textContent !== hb.ad) {
-        this.e.hava.textContent = hb.ad;
-        this.e.havaIkon.textContent = hb.ikon;
+      if (this.e.hava.__sonMetin !== hb.ad) {
+        metinYaz(this.e.hava, hb.ad);
+        metinYaz(this.e.havaIkon, hb.ikon);
       }
     }
 
     /* --- firar sayacı --- */
     if (firar && firar.aktif) {
-      this.e.firarUyari.classList.remove('gizli');
+      sinifYaz(this.e.firarUyari, 'gizli', false);
       const k = Math.max(0, firar.kalan);
       const dk = Math.floor(k / 60), sn = Math.floor(k % 60);
-      this.e.firarSure.textContent = `${String(dk).padStart(2, '0')}:${String(sn).padStart(2, '0')}`;
-      this.e.firarDolgu.style.width = (kistir(k / firar.toplam, 0, 1) * 100) + '%';
+      metinYaz(this.e.firarSure, `${String(dk).padStart(2, '0')}:${String(sn).padStart(2, '0')}`);
+      genislikYaz(this.e.firarDolgu, kistir(k / firar.toplam, 0, 1));
     } else {
-      this.e.firarUyari.classList.add('gizli');
+      sinifYaz(this.e.firarUyari, 'gizli', true);
     }
 
     /* --- etkileşim --- */
@@ -350,14 +552,7 @@ export class HUD {
     this._hasarSayilariGuncelle(dt);
 
     /* --- performans --- */
-    if (ayarlar.al('fpsGoster') && this._perf) {
-      const o = this.motor.olcumler;
-      this._perf.fps.textContent = o.fps;
-      this._perf.fps.className = o.fps >= 55 ? '' : (o.fps >= 30 ? 'orta' : 'kotu');
-      this._perf.ms.textContent = o.kareSuresi.toFixed(1);
-      this._perf.cizim.textContent = o.cizimCagri;
-      this._perf.ucgen.textContent = sayiBicim(o.ucgen);
-    }
+    this._perfGuncelle(dt);
   }
 
   /* ------------------------------------------------------------
@@ -455,10 +650,86 @@ export class HUD {
   altyazi(metin, sure = 2000) {
     const e = this.e.altyazi;
     if (!e) return;
+    if (ayarlar.al('altyaziGoster') === false) return;
     e.textContent = metin;
     e.classList.add('gorunur');
     clearTimeout(this._altyaziZaman);
     this._altyaziZaman = setTimeout(() => e.classList.remove('gorunur'), sure);
+  }
+
+  /* ------------------------------------------------------------
+     General mesajı
+
+     Harekâta her girişte açılan tam ekran diyalog sahnesi hem
+     oyunu kesiyor hem de tıklama bekliyordu. Onun yerine oyun
+     akarken ekranın altında beliren, kendiliğinden kapanan bir
+     telsiz kartı gösterilir: oyuncu ilk saniyeden itibaren
+     kontrolde kalır.
+     ------------------------------------------------------------ */
+  generalMesaji(metin, { sure = 3600, baslik = 'GENERAL', alt = 'ŞİFRELİ HAT' } = {}) {
+    let k = this._generalKart;
+    if (!k) {
+      k = this._generalKart = el('div', { class: 'general-kart' },
+        el('div', { class: 'gk-avatar', html: AVATAR_GENERAL }),
+        el('div', { class: 'gk-govde' },
+          el('div', { class: 'gk-ust' },
+            el('b', { class: 'gk-ad' }),
+            el('span', { class: 'gk-etiket' })
+          ),
+          el('p', { class: 'gk-metin' })
+        ),
+        el('div', { class: 'gk-sure' }, el('i'))
+      );
+      this.kok.append(k);
+      this._generalParca = {
+        ad: k.querySelector('.gk-ad'),
+        etiket: k.querySelector('.gk-etiket'),
+        metin: k.querySelector('.gk-metin'),
+        sure: k.querySelector('.gk-sure i')
+      };
+    }
+    const p = this._generalParca;
+    p.ad.textContent = baslik;
+    p.etiket.textContent = alt;
+    p.metin.textContent = '';
+    k.classList.remove('acik');
+    void k.offsetWidth;
+    k.classList.add('acik');
+
+    /* Harf harf yazma.
+
+       Kaç harf yazılacağı GEÇEN SÜREYE göre hesaplanır, sabit
+       adımla değil: kare hızı düştüğünde zamanlayıcı seyrek
+       çalışıyor ve yazı yarıda kalıyordu. Yazma, mesaj
+       süresinin ilk üçte birinde tamamlanır. */
+    clearInterval(this._generalYazma);
+    clearTimeout(this._generalKapatma);
+    const baslangic = performance.now();
+    const yazmaSuresi = Math.max(400, sure * 0.34);
+    p.metin.textContent = '';
+    this._generalYazma = setInterval(() => {
+      const oran = Math.min(1, (performance.now() - baslangic) / yazmaSuresi);
+      const n = Math.ceil(metin.length * oran);
+      p.metin.textContent = metin.slice(0, n);
+      if (oran >= 1) clearInterval(this._generalYazma);
+    }, 40);
+
+    p.sure.style.transition = 'none';
+    p.sure.style.width = '100%';
+    void p.sure.offsetWidth;
+    p.sure.style.transition = `width ${sure}ms linear`;
+    p.sure.style.width = '0%';
+
+    this._generalKapatma = setTimeout(() => {
+      clearInterval(this._generalYazma);
+      k.classList.remove('acik');
+    }, sure);
+  }
+
+  generalMesajiKapat() {
+    clearInterval(this._generalYazma);
+    clearTimeout(this._generalKapatma);
+    this._generalKart?.classList.remove('acik');
   }
 
   /** Sigara nefes / atma barı. */

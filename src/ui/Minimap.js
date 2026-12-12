@@ -793,6 +793,46 @@ export class Harita {
       g.restore();
     }
 
+    /* kışla ve sahra hastanesi (üs gerisi tesisleri) */
+    const tesisler = this.dunya.tesisler;
+    if (tesisler) {
+      const tesisCiz = (konum, renk, kenar, etiket, simge) => {
+        if (!konum) return;
+        const x = konum.x * olcek, z = konum.z * olcek;
+        const r = 7 * kalinlikCarpan;
+        g.fillStyle = renk;
+        g.strokeStyle = kenar;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.rect(x - r, z - r, r * 2, r * 2);
+        g.fill(); g.stroke();
+        /* küçük simge: kışla için çatı üçgeni, hastane için haç */
+        g.fillStyle = kenar;
+        if (simge === 'hac') {
+          g.fillRect(x - r * 0.18, z - r * 0.62, r * 0.36, r * 1.24);
+          g.fillRect(x - r * 0.62, z - r * 0.18, r * 1.24, r * 0.36);
+        } else {
+          g.beginPath();
+          g.moveTo(x, z - r * 0.62);
+          g.lineTo(x + r * 0.6, z + r * 0.2);
+          g.lineTo(x - r * 0.6, z + r * 0.2);
+          g.closePath(); g.fill();
+        }
+        if (etiketler) {
+          g.save();
+          g.fillStyle = renk;
+          g.font = `bold ${10 * kalinlikCarpan}px sans-serif`;
+          g.textAlign = 'left';
+          g.fillText(etiket, x + r + 3, z + 4 * kalinlikCarpan);
+          g.restore();
+        }
+      };
+      tesisCiz(tesisler.kislaKapisi, 'rgba(226,184,87,.92)', '#2a1f06',
+        'ASKERÎ KIŞLA · ASKER AL', 'cati');
+      tesisCiz(tesisler.hastaneKapisi, 'rgba(240,120,110,.92)', '#2a0a08',
+        'SAHRA HASTANESİ', 'hac');
+    }
+
     /* kuleler */
     g.fillStyle = 'rgba(226,184,87,.75)';
     for (const k of this.dunya.sinir.kuleler) {

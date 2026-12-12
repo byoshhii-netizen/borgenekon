@@ -1,38 +1,56 @@
 /* ============================================================
-   BORGENEKON — emir çarkı
+   BORGENEKON — emir listesi
 
-   Bir askerin yanında F'ye basınca açılır. Dört emirden biri
-   seçilir: rakam tuşlarıyla, tıklayarak veya yön tuşu + Enter.
-   ESC / F kapatır.
+   Bir askerin yanında bir süre durup F'ye basınca açılır.
+   Emirler askerin durumuna göre değişir; rakam tuşlarıyla,
+   tıklayarak ya da yön tuşu + Enter ile seçilir. ESC / F kapatır.
+
+   Menü açıkken bütün klavye ve fare olayları burada yakalanır:
+   eskiden menü içindeki bir tıklama fare kilidini düşürüyor,
+   bu da ESC menüsünün (duraklatma) açılmasına yol açıyordu.
    ============================================================ */
 
 import { $, el, katmanGoster } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
-import { EMIRLER } from '../entities/Orders.js';
+import { emirListesi } from '../entities/Orders.js';
 
 export class EmirCarki {
   constructor() {
     this.kok = $('#emir-carki');
     this.liste = $('#emir-liste');
     this.baslik = $('#emir-asker-adi');
+    this.altBilgi = $('#emir-asker-durum');
     this.acik = false;
     this.asker = null;
     this.secili = 0;
-    this.olaylar = {};        // { secildi(anahtar, asker), kapandi() }
+    this.emirler = [];
+    this.olaylar = {};        // { secildi(emir, asker), kapandi() }
 
     this.kok?.addEventListener('mousedown', (ev) => {
+      /* Yalnızca boşluğa tıklanınca kapan; kutunun içine
+         tıklamak menüyü kapatmasın. */
       if (ev.target === this.kok) this.kapat();
+      ev.stopPropagation();
     });
-    $('#emir-kapat')?.addEventListener('click', () => this.kapat());
+    this.kok?.addEventListener('click', (ev) => ev.stopPropagation());
+    $('#emir-kapat')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.kapat();
+    });
     this._tus = (ev) => this._tusIsle(ev);
   }
 
   ac(asker) {
     if (this.acik || !asker) return false;
+    this.emirler = emirListesi(asker);
+    if (!this.emirler.length) return false;
     this.acik = true;
     this.asker = asker;
     this.secili = 0;
     this.baslik.textContent = (asker.ad ?? 'ASKER').toUpperCase();
+    if (this.altBilgi) {
+      this.altBilgi.textContent = `${asker.rutbeAdi ?? ''} · ${asker.durumMetni ?? ''}`;
+    }
     this._ciz();
     katmanGoster(this.kok, true);
     window.addEventListener('keydown', this._tus, true);
@@ -51,7 +69,7 @@ export class EmirCarki {
 
   _ciz() {
     this.liste.replaceChildren();
-    EMIRLER.forEach((e, i) => {
+    this.emirler.forEach((e, i) => {
       const satir = el('button', {
         class: 'emir-ogesi' + (i === this.secili ? ' secili' : ''),
         type: 'button'
@@ -60,14 +78,18 @@ export class EmirCarki {
         el('span', { class: 'emir-metin' },
           el('b', { metin: e.ad }),
           el('i', { metin: e.ipucu })
-        )
+        ),
+        e.isaret ? el('span', { class: 'emir-rozet', metin: 'İŞARETLE' }) : null
       );
       satir.style.setProperty('--emir-renk', e.renk);
       satir.addEventListener('mouseenter', () => {
         if (this.secili === i) return;
         this.secili = i; this._vurgula();
       });
-      satir.addEventListener('click', () => this._sec(i));
+      satir.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this._sec(i);
+      });
       this.liste.append(satir);
     });
   }
@@ -78,7 +100,7 @@ export class EmirCarki {
   }
 
   _sec(i) {
-    const emir = EMIRLER[i];
+    const emir = this.emirler[i];
     if (!emir) return;
     const asker = this.asker;
     this.kapat();
@@ -95,18 +117,18 @@ export class EmirCarki {
       this.kapat();
       return;
     }
-    const rakam = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[k];
-    if (rakam !== undefined) {
-      this._sec(rakam);
+    const rakam = /^Digit([1-9])$/.exec(k);
+    if (rakam) {
+      this._sec(Number(rakam[1]) - 1);
       return;
     }
     if (k === 'ArrowDown' || k === 'KeyS') {
-      this.secili = (this.secili + 1) % EMIRLER.length;
+      this.secili = (this.secili + 1) % this.emirler.length;
       this._vurgula(); ses.arayuz('gez');
       return;
     }
     if (k === 'ArrowUp' || k === 'KeyW') {
-      this.secili = (this.secili - 1 + EMIRLER.length) % EMIRLER.length;
+      this.secili = (this.secili - 1 + this.emirler.length) % this.emirler.length;
       this._vurgula(); ses.arayuz('gez');
       return;
     }

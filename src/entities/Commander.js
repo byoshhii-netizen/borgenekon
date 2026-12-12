@@ -1,7 +1,9 @@
 /* ============================================================
-   BORGENEKON — komutan
+   BORGENEKON — general
    Üssün yanında, çadırının önünde durur. Yanına gidip F'ye
    basınca biriken öldürmelerin hesabını kapatır.
+   (Oyuncu birliğin komutanıdır; buradaki NPC onun üstü olan
+   generaldir.)
    ============================================================ */
 
 import * as THREE from 'three';
@@ -14,7 +16,7 @@ export const KOMUTAN_KONUM = new THREE.Vector3(DEPO_KONUM.x - 13, 0, DEPO_KONUM.
 /* Komutan: dost asker şablonunu kullanır ama nöbet yerinden
    ayrılmaz, ateş etmez (kendi mevzisinde kalır). */
 const KOMUTAN_TUR = {
-  ad: 'KOMUTAN',
+  ad: 'GENERAL',
   can: 400, hiz: 0, odul: 0,
   atisAraligi: [1.2, 2.0], hasar: 16, menzil: 55, isabet: 1.3,
   renkler: { ust: '#4d5440', alt: '#3e4436', yelek: '#2b3126', bas: '#9c7c5c' },
@@ -35,7 +37,14 @@ export class Komutan {
 
     this.asker = new Asker('onbasi', dunya, { nobetNoktasi: this.konum.clone() });
     this.asker.tur = KOMUTAN_TUR;
-    this.asker.ad = 'KOMUTAN';
+    this.asker.ad = 'GENERAL';
+    this.asker.kimlik = {
+      rutbe: { anahtar: 'general', kisa: 'GEN.', ad: 'GENERAL', sira: 9 },
+      ad: 'GENERAL', soyad: '', tamAd: 'GENERAL', sicil: '000001'
+    };
+    /* Etiket yazısı yeni adla baştan üretilsin. */
+    this.asker._etiketDurumu = null;
+    this.asker._etiketiTazele();
     this.asker.enFazlaCan = KOMUTAN_TUR.can;
     this.asker.can = KOMUTAN_TUR.can;
     this.asker.dogur(this.konum);
@@ -163,6 +172,7 @@ export class Komutan {
     a.hiz.set(0, 0, 0);
     a.durum = 'bekliyor';
     a._animasyon(dt, baglam.zaman ?? 0);
+    a._etiketGorunurluk(baglam);
     a._canBariGuncelle({ ...baglam, kamera: baglam.kamera }, dt);
   }
 

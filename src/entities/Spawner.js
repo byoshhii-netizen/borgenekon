@@ -154,6 +154,11 @@ export class DalgaYoneticisi {
       }
       this._havuz.set(tur, dizi);
     }
+    /* Havuzdaki düşmanların gölgelendiricilerini şimdiden derle;
+       ilk temasta yaşanan donma böylece kalkıyor. */
+    const koklar = [];
+    for (const dizi of this._havuz.values()) for (const d of dizi) koklar.push(d.kok);
+    await this.motor?.onDerle?.(koklar);
   }
 
   _dusmanDogur() {
@@ -176,10 +181,25 @@ export class DalgaYoneticisi {
     return d;
   }
 
+  /* Her karede yeni dizi üretmek (filter) çöp toplayıcıyı
+     besliyordu: aktifDusmanlar kare içinde birçok yerden
+     okunuyor. Liste kare başına BİR kez tazelenir, aynı dizi
+     tekrar tekrar verilir. */
+  _aktifleriTazele() {
+    const a = this._aktifler ?? (this._aktifler = []);
+    a.length = 0;
+    for (let i = 0; i < this.dusmanlar.length; i++) {
+      if (this.dusmanlar[i].canli) a.push(this.dusmanlar[i]);
+    }
+    this._aktifSayi = a.length;
+    return a;
+  }
+
   get aktifDusmanlar() {
-    return this.dusmanlar.filter((d) => d.canli);
+    return this._aktifler ?? this._aktifleriTazele();
   }
   get aktifSayi() {
+    if (this._aktifSayi !== undefined) return this._aktifSayi;
     let n = 0;
     for (const d of this.dusmanlar) if (d.canli) n++;
     return n;
@@ -189,6 +209,7 @@ export class DalgaYoneticisi {
      Güncelleme
      ------------------------------------------------------------ */
   guncelle(dt, baglam) {
+    this._aktifleriTazele();
     if (this.duraklatildi) {
       // uyku sırasında düşmanlar da bekler
       return;
@@ -230,12 +251,107 @@ export class DalgaYoneticisi {
         this._havuzaKoy(d);            // yok etme: yeniden kullan
       }
     }
+    this._aktifleriTazele();
+  }
+
+  /* ============================================================
+     Harekât kaydı — dalga tam olarak kaldığı yerden sürsün
+
+     Eskiden kayıttan dönüşte yalnızca dalga NUMARASI saklanıyor,
+     dalga baştan kuruluyordu: sahnedeki düşmanlar siliniyor,
+     sayaç sıfırlanıyor, oyuncu dalgayı yeniden oynuyordu. Artık
+     dalganın bütün durumu ve sahnedeki her düşmanın konumu,
+     bakış açısı ve canı da kaydediliyor.
+     ============================================================ */
+  durumuVer() {
+    const dusmanlar = [];
+    for (const d of this.dusmanlar) {
+      if (!d.canli) continue;
+      dusmanlar.push({
+        t: d.turAnahtari,
+        x: Math.round(d.konum.x * 100) / 100,
+        y: Math.round(d.konum.y * 100) / 100,
+        z: Math.round(d.konum.z * 100) / 100,
+        r: Math.round(d.yaw * 1000) / 1000,
+        c: Math.round(d.can),
+        m: Math.round(d.enFazlaCan)
+      });
+    }
+    return {
+      s: 1,
+      dalga: this.dalga,
+      durum: this.dalgaDurumu,
+      ara: Math.round((this.araSuresi ?? 0) * 100) / 100,
+      kalan: this.dogacakKalan,
+      toplam: this.dalgaToplam,
+      oldurulen: this.oldurulen,
+      sizan: this.sizan,
+      dogan: this.toplamDogan,
+      plan: this.plan ? { ...this.plan } : null,
+      dusmanlar
+    };
+  }
+
+  /**
+   * Kaydedilmiş dalga durumunu geri yükler.
+   * Sahnedeki düşmanlar aynı noktada, aynı canla yeniden doğar;
+   * dalga sayaçları da kaldığı değerden devam eder.
+   */
+  durumuYukle(k) {
+    if (!k || !k.dalga) return false;
+    /* Sahnedeki düşmanları havuza geri koy — havuzu YIKMA:
+       ön ısıtmayla hazırlanmış modeller korunsun, yoksa ilk
+       temasta yine donma olur. */
+    for (const d of this.dusmanlar) this._havuzaKoy(d);
+    this.dusmanlar.length = 0;
+    this._aktifler = null;
+    this._aktifSayi = 0;
+
+    this.dalga = k.dalga;
+    this.plan = k.plan ?? this.dalgaPlani(this.dalga);
+    this.dalgaDurumu = k.durum === 'bekleme' ? 'aktif' : (k.durum ?? 'aktif');
+    this.araSuresi = Math.max(0, k.ara ?? 0);
+    this.dogacakKalan = Math.max(0, k.kalan ?? 0);
+    this.dalgaToplam = k.toplam ?? this.plan.adet;
+    this.oldurulen = k.oldurulen ?? 0;
+    this.sizan = k.sizan ?? 0;
+    this.toplamDogan = k.dogan ?? 0;
+    this.dogmaSayaci = 0;
+    this.baskinSaati = null;
+
+    for (const v of (k.dusmanlar ?? [])) {
+      if (!DUSMAN_TURLERI[v.t]) continue;
+      let d = this._havuzdanAl(v.t);
+      if (d) d.zorluguAyarla(this.plan.zorlukCarpan ?? 1, this.dalga);
+      else {
+        d = new Dusman(v.t, this.dunya, {
+          zorlukCarpan: this.plan.zorlukCarpan ?? 1, dalga: this.dalga
+        });
+      }
+      this._gecici.set(v.x, v.y, v.z);
+      d.dogur(this._gecici);
+      /* Doğduğu yerin zeminine oturtulur ama kayıttaki yükseklik
+         korunur: bina içinde ya da siperde kalmış olabilir. */
+      d.konum.set(v.x, v.y, v.z);
+      d.kok.position.copy(d.konum);
+      d.yaw = v.r ?? Math.PI;
+      d.hedefYaw = d.yaw;
+      d.kok.rotation.y = d.yaw;
+      if (Number.isFinite(v.m) && v.m > 0) d.enFazlaCan = v.m;
+      if (Number.isFinite(v.c) && v.c > 0) d.can = Math.min(v.c, d.enFazlaCan);
+      this.dusmanlar.push(d);
+    }
+    this._aktifleriTazele();
+
+    /* Dalga "ara" durumundaysa sayaç kaldığı yerden işler;
+       "aktif" ise doğumlar hemen kaldığı yerden sürer. */
+    if (this.dalgaDurumu === 'ara' && this.araSuresi <= 0) this.araSuresi = 3;
+    return true;
   }
 
   /** Dövüş yoğunluğu (0-1) — müzik ve HUD için. */
   get yogunluk() {
-    const yakin = this.aktifDusmanlar.length;
-    return kistir(yakin / 12, 0, 1);
+    return kistir(this.aktifSayi / 12, 0, 1);
   }
 
   oldurmeKaydet(dusman) {
@@ -249,6 +365,8 @@ export class DalgaYoneticisi {
   temizle() {
     for (const d of this.dusmanlar) d.yikim();
     this.dusmanlar.length = 0;
+    this._aktifler = null;
+    this._aktifSayi = 0;
     if (this._havuz) { for (const dizi of this._havuz.values()) for (const d of dizi) d.yikim(); this._havuz.clear(); }
     this.dalga = 0;
     this.dalgaDurumu = 'bekleme';

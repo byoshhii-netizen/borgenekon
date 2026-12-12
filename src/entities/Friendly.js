@@ -1,8 +1,23 @@
 /* ============================================================
    BORGENEKON — dost askerler (birlik)
+
    Düşman modelini ve iskeletini yeniden kullanır; ayrı yapay
-   zekâ ile devriye gezer, mevzilenir, düşmana ateş eder ve
-   ölebilir. Gündelik hayat: nöbet, devriye, dinlenme.
+   zekâ ile devriye gezer, mevzilenir, düşmana ateş eder.
+
+   Bu dosyadaki başlıca sistemler:
+
+     · Kimlik     — her askerin kendine ait rütbesi, adı ve soyadı
+                    vardır; aynı isim iki kez üretilmez.
+     · Emirler    — sığınağa gönder, koruma, konumlandır (işaret
+                    edilen noktaya ve bakılan yöne), selam dur,
+                    kalıcı selam, selamı boz.
+     · Şehadet    — asker vurulunca ya ağır yaralanır ya da şehit
+                    düşer. Yaralıyı sıhhiye ekibi sedyeyle sahra
+                    hastanesine taşır, orada tedavi görür ve
+                    tekrar göreve döner.
+     · Aday asker — kışladan çıkıp kapının önünde sıraya dizilen,
+                    oyuncunun F ile birliğine katabileceği
+                    askerler.
    ============================================================ */
 
 import * as THREE from 'three';
@@ -33,24 +48,133 @@ function dostIsaretiOlustur() {
   return dostIsaretiDokusu;
 }
 
-function askerIsimEtiketiOlustur(ad) {
+/* Etiket renkleri askerin durumuna göre değişir. */
+const ETIKET_RENKLERI = {
+  gorevde:   { kenar: '#90d17b', yazi: '#e0edcf', alt: null },
+  aday:      { kenar: '#d9b05a', yazi: '#f3e6c6', alt: 'ORDUYA KATILMAYI BEKLİYOR' },
+  yarali:    { kenar: '#d8762f', yazi: '#f6dcc0', alt: 'YARALI' },
+  tasiniyor: { kenar: '#d8762f', yazi: '#f6dcc0', alt: 'SEDYEDE' },
+  tedavide:  { kenar: '#6ec8ff', yazi: '#d5ecfb', alt: 'TEDAVİDE' },
+  sehit:     { kenar: '#8d2f2f', yazi: '#efc9c9', alt: 'ŞEHİT' },
+  selamda:   { kenar: '#e2b857', yazi: '#f6e9c6', alt: 'SELAM DURUYOR' }
+};
+
+function askerIsimEtiketiOlustur(ad, durum = 'gorevde') {
+  const renk = ETIKET_RENKLERI[durum] ?? ETIKET_RENKLERI.gorevde;
   const tuval = document.createElement('canvas');
-  tuval.width = 320;
-  tuval.height = 64;
+  tuval.width = 384;
+  tuval.height = renk.alt ? 92 : 64;
   const c = tuval.getContext('2d');
+  const y = tuval.height;
   c.fillStyle = 'rgba(7, 13, 9, 0.88)';
-  c.fillRect(4, 5, 312, 54);
-  c.strokeStyle = '#90d17b';
+  c.fillRect(4, 5, 376, y - 11);
+  c.strokeStyle = renk.kenar;
   c.lineWidth = 3;
-  c.strokeRect(4, 5, 312, 54);
-  c.fillStyle = '#e0edcf';
+  c.strokeRect(4, 5, 376, y - 11);
+  c.fillStyle = renk.yazi;
   c.font = 'bold 25px Arial';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(ad, 160, 32, 294);
+  c.fillText(ad, 192, renk.alt ? 30 : 32, 356);
+  if (renk.alt) {
+    c.fillStyle = renk.kenar;
+    c.font = 'bold 17px Arial';
+    c.fillText(renk.alt, 192, 66, 356);
+  }
   const doku = new THREE.CanvasTexture(tuval);
   doku.colorSpace = THREE.SRGBColorSpace;
   return doku;
+}
+
+/* ============================================================
+   Kimlik üretimi — rütbe + ad + soyad
+   Her asker benzersizdir; aynı isim iki kez verilmez.
+   ============================================================ */
+const ADLAR = [
+  'MURAT', 'SELİM', 'BARAN', 'KEMAL', 'YUSUF', 'EMRE', 'HAKAN', 'TOLGA',
+  'MERT', 'DENİZ', 'ONUR', 'SERKAN', 'BURAK', 'OKTAY', 'CENK', 'VOLKAN',
+  'ERCAN', 'TUNCAY', 'SİNAN', 'FATİH', 'UFUK', 'ALPER', 'KAAN', 'TAYFUN',
+  'ORHAN', 'BERKAY', 'SADIK', 'NECATİ', 'RECEP', 'İLHAN', 'MUSTAFA', 'ALİ',
+  'HASAN', 'HÜSEYİN', 'İBRAHİM', 'OSMAN', 'YAVUZ', 'ERTUĞRUL', 'BİLAL',
+  'SAVAŞ', 'ATİLLA', 'CEMİL', 'HALİL', 'RAMAZAN', 'ŞAHİN', 'TARIK',
+  'UMUT', 'YAŞAR', 'ZEKİ', 'ADEM', 'BORA', 'ÇAĞRI', 'DOĞAN', 'EROL',
+  'FERHAT', 'GÖKHAN', 'HAYATİ', 'İSMAİL', 'KADİR', 'LEVENT', 'METİN',
+  'NURİ', 'OĞUZ', 'POLAT', 'RIZA', 'SEFER', 'TEOMAN', 'ÜMİT', 'VEYSEL',
+  'YILMAZ', 'ZAFER', 'ARDA', 'BATUHAN', 'CEM', 'DURSUN', 'ENGİN'
+];
+const SOYADLAR = [
+  'YILDIZ', 'DEMİR', 'KAYA', 'ÇELİK', 'ŞAHİN', 'YILMAZ', 'KURT', 'ASLAN',
+  'DOĞAN', 'ÖZTÜRK', 'ARSLAN', 'KOÇ', 'ÇETİN', 'ERDOĞAN', 'KILIÇ', 'TAŞ',
+  'AYDIN', 'POLAT', 'ÖZKAN', 'GÜNEŞ', 'KARA', 'AKSOY', 'BULUT', 'TEKİN',
+  'BOZKURT', 'YAVUZ', 'SOYLU', 'ERGİN', 'AYDOĞAN', 'BAYRAK', 'DURMAZ',
+  'KORKMAZ', 'ŞİMŞEK', 'TOPÇU', 'ULUSOY', 'VAROL', 'YAĞMUR', 'ZENGİN',
+  'ALTIN', 'BAŞAR', 'CANBAZ', 'DALKIRAN', 'EKİNCİ', 'FIRAT', 'GÜRSOY',
+  'HAZAR', 'IŞIK', 'KALE', 'MERCAN', 'NAZLI', 'ORHUN', 'PAMUK', 'SARP'
+];
+
+/* Rütbeler — her birinin kendi sıklığı ve yetki sırası vardır. */
+export const ASKER_RUTBELERI = [
+  { anahtar: 'er',        kisa: 'ER',        ad: 'ER',            agirlik: 46, sira: 1 },
+  { anahtar: 'onbasi',    kisa: 'ONB.',      ad: 'ONBAŞI',        agirlik: 24, sira: 2 },
+  { anahtar: 'cavus',     kisa: 'ÇVŞ.',      ad: 'ÇAVUŞ',         agirlik: 15, sira: 3 },
+  { anahtar: 'uzmanCvs',  kisa: 'UZM. ÇVŞ.', ad: 'UZMAN ÇAVUŞ',   agirlik: 9,  sira: 4 },
+  { anahtar: 'astsubay',  kisa: 'ASTSB.',    ad: 'ASTSUBAY',      agirlik: 4,  sira: 5 },
+  { anahtar: 'astegmen',  kisa: 'ASTĞM.',    ad: 'ASTEĞMEN',      agirlik: 2,  sira: 6 }
+];
+
+function rutbeSec(enAzSira = 1) {
+  const uygun = ASKER_RUTBELERI.filter((r) => r.sira >= enAzSira);
+  let toplam = 0;
+  for (const r of uygun) toplam += r.agirlik;
+  let x = Math.random() * toplam;
+  for (const r of uygun) { x -= r.agirlik; if (x <= 0) return r; }
+  return uygun[0];
+}
+
+/* Üretilmiş bütün isimler — tekrar olmasın diye tutulur. */
+const KULLANILAN_ISIMLER = new Set();
+
+/**
+ * Yeni bir asker kimliği üretir.
+ * @param {object} secenek
+ * @param {string} secenek.rutbeAnahtari belirli bir rütbe isteniyorsa
+ */
+export function askerKimligiUret({ rutbeAnahtari = null } = {}) {
+  const rutbe = rutbeAnahtari
+    ? (ASKER_RUTBELERI.find((r) => r.anahtar === rutbeAnahtari) ?? ASKER_RUTBELERI[0])
+    : rutbeSec();
+
+  let ad, soyad, tam;
+  let deneme = 0;
+  do {
+    ad = rastgeleSec(ADLAR);
+    soyad = rastgeleSec(SOYADLAR);
+    tam = ad + ' ' + soyad;
+    deneme++;
+  } while ((KULLANILAN_ISIMLER.has(tam) || ad === soyad) && deneme < 300);
+
+  /* Bütün birleşimler tükenirse (çok uzun oyunlarda) sonuna
+     künye numarası eklenir; yine de iki asker aynı adı taşımaz. */
+  if (KULLANILAN_ISIMLER.has(tam)) {
+    let n = 2;
+    while (KULLANILAN_ISIMLER.has(tam + ' ' + n)) n++;
+    tam = tam + ' ' + n;
+  }
+  KULLANILAN_ISIMLER.add(tam);
+
+  return {
+    rutbe, ad, soyad,
+    tamAd: rutbe.kisa + ' ' + tam,
+    sicil: String(rastgeleTam(100000, 999999))
+  };
+}
+
+/** Kayıttan dönen bir ismi "kullanılmış" olarak işaretler. */
+export function askerAdiniAyirt(tamAd) {
+  if (!tamAd) return;
+  const parcalar = tamAd.split(' ');
+  KULLANILAN_ISIMLER.add(parcalar.slice(parcalar[0].endsWith('.') ? 1 : 1).join(' '));
+  KULLANILAN_ISIMLER.add(tamAd);
 }
 
 /* Dost asker türleri — düşman şablonunu kullanır ama
@@ -87,10 +211,19 @@ export const ASKER_TURLERI = {
     renkler: { ust: '#59604a', alt: '#474d3d', yelek: '#353b2d', bas: '#93755a' },
     baslik: 'bere', yelek: false, olcek: 1.0,
     silah: 'nisanci', dost: true
+  },
+  /* Sıhhiyeci: silahsız, yaralıyı sedyeyle taşır. */
+  sihhiyeci: {
+    ad: 'SIHHİYE ERİ',
+    can: 140, hiz: 3.9, odul: 0,
+    atisAraligi: [1.4, 2.4], hasar: 8, menzil: 40, isabet: 0.8,
+    renkler: { ust: '#6a7055', alt: '#4f5544', yelek: '#d9d4c6', bas: '#9a7a5a' },
+    baslik: 'bere', yelek: true, olcek: 1.0,
+    silah: 'yok', dost: true
   }
 };
 
-const GOREV = {
+export const GOREV = {
   NOBET: 'nobet',
   DEVRIYE: 'devriye',
   MEVZI: 'mevzi',
@@ -102,7 +235,13 @@ const GOREV = {
   SIGINAK: 'siginak',    // sığınağa çekilir ve orada bekler
   KORUMA: 'koruma',      // oyuncuyu takip eder, korur
   KONUMLAN: 'konumlan',  // verilen noktayı tutar
-  SELAM: 'selam'         // hazır ol / selam dur
+  SELAM: 'selam',        // hazır ol / selam dur
+  /* --- kışla / hastane --- */
+  ADAY: 'aday',          // kışla önünde sırada bekliyor
+  KISLADAN_CIK: 'kisladanCik',
+  HATTA_KOS: 'hattaKos', // orduya katıldı, sınıra koşuyor
+  SIHHIYE: 'sihhiye',    // sedye ekibi görevi
+  TEDAVI: 'tedavi'       // hastanede yatıyor
 };
 
 /* Emirle verilen görevler kendiliğinden bırakılmaz. */
@@ -110,9 +249,18 @@ const EMIR_GOREVLERI = new Set([
   GOREV.BEKLE, GOREV.SIGINAK, GOREV.KORUMA, GOREV.KONUMLAN, GOREV.SELAM
 ]);
 
+/* Askerin "sahada savaşan" sayıldığı görevler. */
+const SAHA_GOREVLERI = new Set([
+  GOREV.NOBET, GOREV.DEVRIYE, GOREV.MEVZI, GOREV.CATISMA, GOREV.DINLENME,
+  GOREV.YANINA, GOREV.BEKLE, GOREV.SIGINAK, GOREV.KORUMA, GOREV.KONUMLAN,
+  GOREV.SELAM, GOREV.HATTA_KOS
+]);
+
 /* ------------------------------------------------------------ */
 export class Asker extends Dusman {
-  constructor(turAnahtari, dunya, { nobetNoktasi = null, devriyeYolu = null, ad = null } = {}) {
+  constructor(turAnahtari, dunya, {
+    nobetNoktasi = null, devriyeYolu = null, kimlik = null, aday = false
+  } = {}) {
     super(turAnahtari, dunya, {
       zorlukCarpan: 1, dalga: 1, taraf: 'dost',
       turTanimi: ASKER_TURLERI[turAnahtari] ?? ASKER_TURLERI.er
@@ -122,61 +270,279 @@ export class Asker extends Dusman {
     this.nobetNoktasi = nobetNoktasi ? nobetNoktasi.clone() : null;
     this.devriyeYolu = devriyeYolu;
     this.yolIndis = 0;
-    this.gorev = this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET;
+    this.gorev = aday ? GOREV.ADAY : (this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET);
     this.gorevSure = 0;
     this.hedefDusman = null;
     this.atesSayaci = rastgele(0.4, 1.4);
     this.konusmaSayaci = rastgele(8, 30);
-    this.ad = ad ?? rastgeleSec(['ER. MURAT', 'ER. SELİM', 'ER. BARAN', 'ONB. KEMAL',
-      'ER. YUSUF', 'ER. EMRE', 'ONB. HAKAN', 'ER. TOLGA', 'ER. MERT', 'ER. DENİZ']);
+
+    /* --- kimlik --- */
+    this.kimlik = kimlik ?? askerKimligiUret();
+    this.ad = this.kimlik.tamAd;
+
+    /* --- durum --- */
+    this.durumKodu = aday ? 'aday' : 'gorevde';
+    this.tedaviKalan = 0;
+    this._selamAktif = false;
+    this._selamKalici = false;
+    this._selamOrani = 0;
+
     this.dostIsareti = new THREE.Sprite(new THREE.SpriteMaterial({
       map: dostIsaretiOlustur(), transparent: true, depthTest: false
     }));
     this.dostIsareti.position.set(0, 3.05, 0);
     this.dostIsareti.scale.set(0.58, 0.58, 1);
     this.kok.add(this.dostIsareti);
+
     this.isimEtiketi = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: askerIsimEtiketiOlustur(this.ad), transparent: true, depthTest: false
+      map: askerIsimEtiketiOlustur(this.ad, this.durumKodu), transparent: true, depthTest: false
     }));
     this.isimEtiketi.position.set(0, 3.72, 0);
-    this.isimEtiketi.scale.set(2.15, 0.43, 1);
+    this.isimEtiketi.scale.set(2.3, 0.55, 1);
     this.isimEtiketi.visible = false;
     this.kok.add(this.isimEtiketi);
+    this._etiketDurumu = this.durumKodu;
+  }
+
+  /* ---------------- kimlik ve durum ---------------- */
+  get rutbeAdi() { return this.kimlik?.rutbe?.ad ?? this.tur.ad; }
+
+  /** Askerin muharebe sınıfı (rütbeden ayrı). */
+  get sinifAdi() {
+    return {
+      er: 'PİYADE', onbasi: 'PİYADE',
+      makineli: 'MAKİNELİ NİŞANCI', nisanci: 'KESKİN NİŞANCI',
+      sihhiyeci: 'SIHHİYE'
+    }[this.turAnahtari] ?? (this.tur?.ad ?? 'PİYADE');
+  }
+
+  /** Telsizde ve etkileşim yazısında görünen durum metni. */
+  get durumMetni() {
+    switch (this.durumKodu) {
+      case 'sehit': return 'ŞEHİT';
+      case 'yarali': return 'YARALI · SIHHİYE BEKLİYOR';
+      case 'tasiniyor': return 'SEDYEYLE TAŞINIYOR';
+      case 'tedavide': return 'HASTANEDE TEDAVİDE';
+      case 'aday': return 'KIŞLADA · ORDUYA KATILMAYI BEKLİYOR';
+      default: break;
+    }
+    if (this._selamAktif) return this._selamKalici ? 'KALICI SELAMDA' : 'SELAM DURUYOR';
+    const adlar = {
+      [GOREV.NOBET]: 'NÖBETTE', [GOREV.DEVRIYE]: 'DEVRİYEDE',
+      [GOREV.CATISMA]: 'TEMASTA', [GOREV.DINLENME]: 'DİNLENİYOR',
+      [GOREV.YANINA]: 'YOLDA', [GOREV.BEKLE]: 'YANINDA BEKLİYOR',
+      [GOREV.SIGINAK]: 'SIĞINAKTA', [GOREV.KORUMA]: 'KORUMANDA',
+      [GOREV.KONUMLAN]: 'MEVZİDE', [GOREV.SELAM]: 'SELAMDA',
+      [GOREV.HATTA_KOS]: 'HATTA KOŞUYOR', [GOREV.SIHHIYE]: 'SIHHİYE GÖREVİNDE'
+    };
+    return adlar[this.gorev] ?? 'GÖREVDE';
+  }
+
+  /** Telsizden çağrılabilir mi? */
+  get cagirilabilir() {
+    return this.durumKodu === 'gorevde' && this.canli;
+  }
+
+  /** Sahada savaşan asker mi? */
+  get sahadaMi() {
+    return this.canli && this.durumKodu === 'gorevde' && SAHA_GOREVLERI.has(this.gorev);
+  }
+
+  _etiketiTazele() {
+    const durum = this.durumKodu === 'gorevde' && this._selamAktif
+      ? 'selamda' : this.durumKodu;
+    if (durum === this._etiketDurumu) return;
+    this._etiketDurumu = durum;
+    const eski = this.isimEtiketi.material.map;
+    this.isimEtiketi.material.map = askerIsimEtiketiOlustur(this.ad, durum);
+    this.isimEtiketi.material.needsUpdate = true;
+    eski?.dispose?.();
+    const altVar = !!ETIKET_RENKLERI[durum]?.alt;
+    this.isimEtiketi.scale.set(2.3, altVar ? 0.55 : 0.4, 1);
   }
 
   dogur(konum) {
     super.dogur(konum);
-    this.gorev = this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET;
+    this.gorev = this.durumKodu === 'aday'
+      ? GOREV.ADAY
+      : (this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET);
     this.yaw = 0;
   }
 
-  /* ---------------- yapay zekâ ---------------- */
+  /* ============================================================
+     Selam
+     ============================================================ */
+  /**
+   * Selam durdurur.
+   * @param {boolean} kalici true ise "selamı boz" denene kadar
+   *        bozulmaz; false ise oyuncu uzaklaşınca selam biter.
+   */
+  selamDur(kalici = false) {
+    this._selamAktif = true;
+    this._selamKalici = !!kalici;
+    this._selamSure = 0;
+    this.hedefDusman = null;
+    this.hiz.set(0, 0, 0);
+    this._etiketiTazele();
+  }
+
+  /** Selamı bozar, asker eski görevine döner. */
+  selamiBoz() {
+    if (!this._selamAktif) return false;
+    this._selamAktif = false;
+    this._selamKalici = false;
+    this._selamSure = 0;
+    if (this.gorev === GOREV.SELAM) {
+      this.gorev = this._selamOncesi ?? (this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET);
+      this.emir = EMIR_GOREVLERI.has(this.gorev) ? this.gorev : null;
+      this.gorevSure = 0;
+    }
+    this._etiketiTazele();
+    return true;
+  }
+
+  get selamDuruyor() { return !!this._selamAktif; }
+
+  /* ============================================================
+     Hasar, yaralanma ve şehadet
+     ============================================================ */
+  hasarAl(miktar, bolge = 'govde', yon = null, kaynakSilah = 'm416') {
+    if (!this.canli || this.durumKodu !== 'gorevde') {
+      return { oldurdu: false, hasar: 0 };
+    }
+    if (!Number.isFinite(miktar) || miktar <= 0) return { oldurdu: false, hasar: 0 };
+
+    const uygulanan = Math.min(this.can, miktar);
+    this.can = Math.max(0, this.can - uygulanan);
+    this.vuruldu = 0.18;
+    this.sonGoruldu = 0;
+
+    if (this.can > 0) return { oldurdu: false, hasar: uygulanan, bolge };
+
+    /* Can bitti. Şehit sistemi kapalıysa asker ayakta kalır. */
+    if (ayarlar.al('sehitSistemi') === false) {
+      this.can = Math.max(1, this.enFazlaCan * 0.2);
+      return { oldurdu: false, hasar: uygulanan, bolge };
+    }
+
+    /* Kafadan isabet ve patlama doğrudan şehadetle biter;
+       diğerlerinde askerin ağır yaralı kalma ihtimali vardır. */
+    const dogrudanOlum = bolge === 'kafa' || kaynakSilah === 'hava'
+      || kaynakSilah === 'patlama' || Math.random() < 0.38;
+
+    if (dogrudanOlum) this.sehitOl(yon, bolge);
+    else this.agirYaralan(yon, bolge);
+
+    return { oldurdu: true, hasar: uygulanan, bolge, sehit: dogrudanOlum };
+  }
+
+  /** Asker şehit düştü: yere serilir, bir daha kalkmaz. */
+  sehitOl(yon = null, bolge = 'govde') {
+    if (this.durumKodu === 'sehit') return;
+    this.durumKodu = 'sehit';
+    this.can = 0;
+    this.oldur(yon, bolge, 'dost');
+    this.isimEtiketi.visible = true;
+    this._etiketiTazele();
+  }
+
+  /** Asker ağır yaralandı: yere düşer, sıhhiye bekler. */
+  agirYaralan(yon = null, bolge = 'govde') {
+    if (this.durumKodu !== 'gorevde') return;
+    this.durumKodu = 'yarali';
+    this.can = 1;
+    this.canli = false;              // yapay zekâ ve hedefleme dışı
+    this.hedefDusman = null;
+    this.hiz.set(0, 0, 0);
+    this._selamAktif = false;
+    this._yaralanmaYonu = yon ? yon.clone() : new THREE.Vector3(0, 0, 1);
+    this._yaralanmaZamani = 0;
+    this._devrilmeEksen = new THREE.Vector3(
+      this._yaralanmaYonu.z, 0, -this._yaralanmaYonu.x).normalize();
+    if (this._devrilmeEksen.lengthSq() < 0.01) this._devrilmeEksen.set(1, 0, 0);
+    this.canBariGrup.visible = false;
+    this.isimEtiketi.visible = true;
+    this._etiketiTazele();
+  }
+
+  /** Sedyeye alındı. */
+  sedyeyeAlindi() {
+    if (this.durumKodu !== 'yarali') return false;
+    this.durumKodu = 'tasiniyor';
+    this._etiketiTazele();
+    return true;
+  }
+
+  /** Hastaneye yatırıldı. */
+  hastaneyeYatir(yatak, sure = 95) {
+    this.durumKodu = 'tedavide';
+    this.tedaviKalan = sure;
+    this.tedaviYatagi = yatak;
+    if (yatak) {
+      yatak.dolu = true;
+      this.konum.copy(yatak.konum);
+      this.kok.position.copy(this.konum);
+    }
+    this._etiketiTazele();
+  }
+
+  /** Tedavi bitti, göreve dönüyor. */
+  gorevaDon() {
+    if (this.tedaviYatagi) { this.tedaviYatagi.dolu = false; this.tedaviYatagi = null; }
+    this.durumKodu = 'gorevde';
+    this.canli = true;
+    this.can = this.enFazlaCan;
+    this.durum = 'yaklasiyor';
+    this.olumZamani = 0;
+    this.kok.visible = true;
+    this.kok.quaternion.identity();
+    this.kok.rotation.set(0, this.yaw, 0);
+    this.gorev = GOREV.HATTA_KOS;
+    this.gorevSure = 0;
+    this.emir = null;
+    this._etiketiTazele();
+  }
+
+  /* ============================================================
+     Güncelleme
+     ============================================================ */
   guncelle(dt, baglam) {
+    /* --- hizmet dışı durumlar --- */
+    if (this.durumKodu === 'yarali') return this._yaraliGuncelle(dt, baglam);
+    if (this.durumKodu === 'tasiniyor') return this._tasinmaGuncelle(dt, baglam);
+    if (this.durumKodu === 'tedavide') return this._tedaviGuncelle(dt, baglam);
+
     if (!this.canli) {
       this.olumZamani += dt;
       this.dostIsareti.visible = false;
-      this.isimEtiketi.visible = false;
+      this._etiketGorunurluk(baglam, true);
       this._olumAnimasyonu(dt);
-      this._canBariGuncelle(baglam, dt);
       return;
     }
 
     this.gorevSure += dt;
     const dusmanlar = baglam.dusmanlar ?? [];
 
+    /* --- selam duruyorsa çatışmaya girmez --- */
+    const selamda = this._selamAktif;
+
     /* --- en yakın görülebilir düşmanı bul --- */
-    this._taramaSayac = (this._taramaSayac ?? 0) - dt;
-    if (this._taramaSayac <= 0) {
-      this._taramaSayac = rastgele(0.25, 0.5);
-      this.hedefDusman = this._dusmanAra(dusmanlar);
+    if (!selamda) {
+      this._taramaSayac = (this._taramaSayac ?? 0) - dt;
+      if (this._taramaSayac <= 0) {
+        this._taramaSayac = rastgele(0.25, 0.5);
+        this.hedefDusman = this._dusmanAra(dusmanlar);
+      }
+      if (this.hedefDusman && !this.hedefDusman.canli) this.hedefDusman = null;
+    } else {
+      this.hedefDusman = null;
     }
-    if (this.hedefDusman && !this.hedefDusman.canli) this.hedefDusman = null;
 
     if (this.hedefDusman) {
       if (this.gorev !== GOREV.CATISMA) { this.gorev = GOREV.CATISMA; this.gorevSure = 0; }
     } else if (this.gorev === GOREV.CATISMA) {
       /* Çatışma bitti: emir verilmişse ONA döner, yoksa günlük
-         düzenine. Eskiden her çatışma sonrası emir unutuluyordu. */
+         düzenine. */
       this.gorev = this.emir
         ? this.emir
         : (this._cagriBekliyor ? GOREV.YANINA
@@ -184,17 +550,20 @@ export class Asker extends Dusman {
       this.gorevSure = 0;
     }
 
-    /* --- hedef nokta --- */
+    /* --- oyuncunun yanına vardı mı? --- */
     if (this.gorev === GOREV.YANINA && baglam.oyuncu
         && this.konum.distanceTo(baglam.oyuncu.konum) < 3.2) {
-      /* Vardı: artık DAĞILMAZ, oyuncunun yanında bekler.
-         Eskiden birkaç saniye sonra devriyeye dönüyordu; başka
-         bir asker çağrılınca ilki çekip gidiyor gibi görünüyordu. */
       this.gorev = GOREV.BEKLE;
       this.emir = GOREV.BEKLE;
       this.bekleNoktasi = this.konum.clone();
       this.gorevSure = 0;
       this._cagriBekliyor = false;
+      /* Çağrılan asker geldiğinde selam durur: komutanın
+         karşısına selamla çıkar. */
+      if (this._gelisteSelam) {
+        this._gelisteSelam = false;
+        this.selamDur(false);
+      }
       baglam.dostCevap?.(this);
     }
 
@@ -214,10 +583,13 @@ export class Asker extends Dusman {
     const yon = this._yonV ?? (this._yonV = new THREE.Vector3());
     yon.subVectors(hedef, this.konum); yon.y = 0;
     const uzaklik = yon.length();
-    if (uzaklik > 0.6) {
+    const durmali = selamda || this.gorev === GOREV.ADAY;
+    if (!durmali && uzaklik > 0.6) {
       yon.divideScalar(uzaklik);
-      const hiz = this.tur.hiz * (this.gorev === GOREV.CATISMA ? 0.75 : 1)
-        * (this.gorev === GOREV.DEVRIYE ? 0.62 : 1);
+      let hiz = this.tur.hiz;
+      if (this.gorev === GOREV.CATISMA) hiz *= 0.75;
+      else if (this.gorev === GOREV.DEVRIYE) hiz *= 0.62;
+      else if (this.gorev === GOREV.HATTA_KOS) hiz *= 1.55;   // koşar adım
       this.hiz.x = yaklas(this.hiz.x, yon.x * hiz, 6, dt);
       this.hiz.z = yaklas(this.hiz.z, yon.z * hiz, 6, dt);
     } else {
@@ -230,48 +602,11 @@ export class Asker extends Dusman {
     this.dunya.carpismaCoz(this.konum, 0.42, 1.7, 0.55);
     this.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
     this.kok.position.copy(this.konum);
-    const ilerleme = Math.hypot(this.konum.x - (this._sonX ?? this.konum.x),
-      this.konum.z - (this._sonZ ?? this.konum.z));
-    if (Math.hypot(this.hiz.x, this.hiz.z) > 0.5 && ilerleme < 0.025) {
-      this._takiliSure = (this._takiliSure ?? 0) + dt;
-    } else {
-      this._takiliSure = 0;
-    }
-    this._sonX = this.konum.x;
-    this._sonZ = this.konum.z;
-    if (this._takiliSure > 1.2
-        && (this.gorev === GOREV.DEVRIYE || this.gorev === GOREV.YANINA
-            || this.gorev === GOREV.KORUMA || this.gorev === GOREV.SIGINAK
-            || this.gorev === GOREV.KONUMLAN)) {
-      if ((this.gorev === GOREV.YANINA || this.gorev === GOREV.KORUMA) && baglam.oyuncu) {
-        this._takilmaNoktasi = this._engeldenGecisNoktasi(baglam.oyuncu.konum);
-      } else if (this.gorev === GOREV.SIGINAK || this.gorev === GOREV.KONUMLAN) {
-        this._takilmaNoktasi = this._engeldenGecisNoktasi(this.emirNoktasi ?? this.konum);
-      } else {
-        const merkez = this.konum.clone();
-        this.devriyeYolu = [merkez,
-          new THREE.Vector3(merkez.x + rastgele(-5, 5), 0, merkez.z + rastgele(-5, 5)),
-          new THREE.Vector3(merkez.x + rastgele(-5, 5), 0, merkez.z + rastgele(-5, 5))];
-        this.yolIndis = 1;
-      }
-      this._takiliSure = 0;
-      this._takilmaSayisi = (this._takilmaSayisi ?? 0) + 1;
-    }
-    /* Arka arkaya üç kez takıldıysa asker gerçekten sıkışmıştır
-       (kapı kasası, mobilya köşesi, iki engel arası). Çevresindeki
-       en yakın açık noktaya kaydır — "buga girme" bu. */
-    if ((this._takilmaSayisi ?? 0) >= 3) {
-      this._takilmaSayisi = 0;
-      this._sikismayiCoz();
-    }
-    this.dostIsareti.visible = this.canli;
-    if (baglam.oyuncu) {
-      const dx = this.konum.x - baglam.oyuncu.konum.x;
-      const dz = this.konum.z - baglam.oyuncu.konum.z;
-      this.isimEtiketi.visible = dx * dx + dz * dz < 144;
-    } else {
-      this.isimEtiketi.visible = false;
-    }
+
+    this._takilmayiCoz(dt, baglam);
+
+    this.dostIsareti.visible = this.canli && this.durumKodu === 'gorevde';
+    this._etiketGorunurluk(baglam);
 
     /* --- bakış --- */
     if (this.hedefDusman) {
@@ -284,11 +619,26 @@ export class Asker extends Dusman {
       this.oyuncuyuGoruyor = true;      // animasyonda ateş duruşu
       this.durum = 'ates';
     } else {
-      if (uzaklik > 0.6) this.hedefYaw = Math.atan2(yon.x, yon.z);
+      if (selamda && baglam.oyuncu) {
+        /* Selam duran asker komutana döner. */
+        const o = baglam.oyuncu.konum;
+        this.hedefYaw = Math.atan2(o.x - this.konum.x, o.z - this.konum.z);
+      } else if (this.bakisYaw !== undefined && this.gorev === GOREV.KONUMLAN
+                 && uzaklik <= 0.9 && this.emirBakisi !== undefined) {
+        /* Konumlandırılan asker, işaretlerken bakılan yöne döner. */
+        this.hedefYaw = this.emirBakisi;
+      } else if (this.gorev === GOREV.KONUMLAN && uzaklik <= 0.9
+                 && this.emirBakisi !== undefined) {
+        this.hedefYaw = this.emirBakisi;
+      } else if (this.gorev === GOREV.ADAY && this.adayBakisi !== undefined) {
+        this.hedefYaw = this.adayBakisi;
+      } else if (uzaklik > 0.6) {
+        this.hedefYaw = Math.atan2(yon.x, yon.z);
+      }
       this._bakisYaw = this.hedefYaw;
       this._bakisEgim = 0; this._nisanEgim = 0;
       this.oyuncuyuGoruyor = false;
-      this.durum = uzaklik > 0.6 ? 'yaklasiyor' : 'bekliyor';
+      this.durum = (!durmali && uzaklik > 0.6) ? 'yaklasiyor' : 'bekliyor';
     }
     const fark = ((this.hedefYaw - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     this.yaw += fark * Math.min(1, dt * 6);
@@ -317,8 +667,99 @@ export class Asker extends Dusman {
       this.konum.distanceTo(baglam.kamera?.position ?? this.konum));
     /* Selam duruşu animasyondan SONRA uygulanır: _animasyon
        kolları her karede silah tutuşuna göre yeniden kuruyor. */
-    this._selamiIsle(dt);
+    this._selamiIsle(dt, baglam);
     this._canBariGuncelle(baglam, dt);
+  }
+
+  /* ---------------- hizmet dışı durumlar ---------------- */
+  _yaraliGuncelle(dt, baglam) {
+    this._yaralanmaZamani = (this._yaralanmaZamani ?? 0) + dt;
+    this.dostIsareti.visible = false;
+    this._etiketGorunurluk(baglam, true);
+    /* Yere devrilme animasyonu; şehitten farkı yerin içine
+       kaymaması ve etiketinin "YARALI" olmasıdır. */
+    const t = Math.min(1, this._yaralanmaZamani / 1.0);
+    const aci = (Math.PI / 2) * (1 - Math.pow(1 - t, 2.6));
+    const eksen = this._devrilmeEksen ?? new THREE.Vector3(1, 0, 0);
+    const yQ = this._yaraliQ ?? (this._yaraliQ = new THREE.Quaternion());
+    this.kok.quaternion.setFromAxisAngle(eksen, aci);
+    yQ.setFromAxisAngle(YUKARI, this.yaw);
+    this.kok.quaternion.premultiply(yQ);
+    /* can çekilirken hafif kıpırdanır */
+    if (this.govde) {
+      this.govde.rotation.z = Math.sin(this._yaralanmaZamani * 2.1) * 0.05 * t;
+    }
+  }
+
+  _tasinmaGuncelle(dt, baglam) {
+    /* Konum ve duruş sedye ekibi tarafından verilir; burada
+       yalnızca etiket ve küçük bir sarsıntı işlenir. */
+    this.dostIsareti.visible = false;
+    this._etiketGorunurluk(baglam, true);
+    this._tasinmaFaz = (this._tasinmaFaz ?? 0) + dt * 5;
+    if (this.govde) this.govde.rotation.z = Math.sin(this._tasinmaFaz) * 0.03;
+  }
+
+  _tedaviGuncelle(dt, baglam) {
+    this.tedaviKalan -= dt;
+    this.dostIsareti.visible = false;
+    this._etiketGorunurluk(baglam, true);
+    /* Yatakta sırtüstü yatar. */
+    const yQ = this._yaraliQ ?? (this._yaraliQ = new THREE.Quaternion());
+    const eksen = this._devrilmeEksen ?? new THREE.Vector3(1, 0, 0);
+    this.kok.quaternion.setFromAxisAngle(eksen, Math.PI / 2);
+    yQ.setFromAxisAngle(YUKARI, this.yaw);
+    this.kok.quaternion.premultiply(yQ);
+    /* nefes alıp verme */
+    this._nefesFaz = (this._nefesFaz ?? 0) + dt * 1.3;
+    if (this.govde) this.govde.position.y = Math.sin(this._nefesFaz) * 0.012;
+  }
+
+  /** İsim etiketinin görünürlüğü (ayara ve mesafeye göre). */
+  _etiketGorunurluk(baglam, zorla = false) {
+    const mod = ayarlar.al('askerIsimleri') ?? 'yakin';
+    this._etiketiTazele();
+    if (mod === 'kapali' && !zorla) { this.isimEtiketi.visible = false; return; }
+    if (mod === 'hep' || zorla) { this.isimEtiketi.visible = true; return; }
+    const o = baglam?.oyuncu?.konum;
+    if (!o) { this.isimEtiketi.visible = false; return; }
+    const dx = this.konum.x - o.x, dz = this.konum.z - o.z;
+    this.isimEtiketi.visible = dx * dx + dz * dz < 400;   // 20 m
+  }
+
+  _takilmayiCoz(dt, baglam) {
+    const ilerleme = Math.hypot(this.konum.x - (this._sonX ?? this.konum.x),
+      this.konum.z - (this._sonZ ?? this.konum.z));
+    if (Math.hypot(this.hiz.x, this.hiz.z) > 0.5 && ilerleme < 0.025) {
+      this._takiliSure = (this._takiliSure ?? 0) + dt;
+    } else {
+      this._takiliSure = 0;
+    }
+    this._sonX = this.konum.x;
+    this._sonZ = this.konum.z;
+    const takilabilir = this.gorev === GOREV.DEVRIYE || this.gorev === GOREV.YANINA
+      || this.gorev === GOREV.KORUMA || this.gorev === GOREV.SIGINAK
+      || this.gorev === GOREV.KONUMLAN || this.gorev === GOREV.HATTA_KOS;
+    if (this._takiliSure > 1.2 && takilabilir) {
+      if ((this.gorev === GOREV.YANINA || this.gorev === GOREV.KORUMA) && baglam.oyuncu) {
+        this._takilmaNoktasi = this._engeldenGecisNoktasi(baglam.oyuncu.konum);
+      } else if (this.gorev === GOREV.SIGINAK || this.gorev === GOREV.KONUMLAN
+                 || this.gorev === GOREV.HATTA_KOS) {
+        this._takilmaNoktasi = this._engeldenGecisNoktasi(this.emirNoktasi ?? this.konum);
+      } else {
+        const merkez = this.konum.clone();
+        this.devriyeYolu = [merkez,
+          new THREE.Vector3(merkez.x + rastgele(-5, 5), 0, merkez.z + rastgele(-5, 5)),
+          new THREE.Vector3(merkez.x + rastgele(-5, 5), 0, merkez.z + rastgele(-5, 5))];
+        this.yolIndis = 1;
+      }
+      this._takiliSure = 0;
+      this._takilmaSayisi = (this._takilmaSayisi ?? 0) + 1;
+    }
+    if ((this._takilmaSayisi ?? 0) >= 3) {
+      this._takilmaSayisi = 0;
+      this._sikismayiCoz();
+    }
   }
 
   /** Sıkışan askeri çevresindeki en yakın açık noktaya taşır. */
@@ -345,41 +786,86 @@ export class Asker extends Dusman {
     return false;
   }
 
-  /** Selam dur: sağ el alına gider, gövde dikleşir. */
-  selamDur() {
-    this._selamSure = 0;
-    this._selamAktif = true;
-  }
-
   /**
    * Selam duruşunu kollara işler. Dusman.guncelle kolları her
    * karede silah tutuşuna göre ayarladığı için, selam ondan
    * SONRA uygulanmalı — yoksa hemen eziliyor.
+   *
+   * · Geçici selam: oyuncu uzaklaşınca kendiliğinden bozulur.
+   * · Kalıcı selam: yalnızca "selamı boz" emriyle biter.
    */
-  _selamiIsle(dt) {
-    if (!this._selamAktif) return;
-    this._selamSure += dt;
-    const sure = 2.6;
-    if (this._selamSure > sure) { this._selamAktif = false; return; }
+  _selamiIsle(dt, baglam) {
+    const hedefOran = this._selamAktif ? 1 : 0;
 
-    // 0-0.35 kalkış, 0.35-0.8 sabit, 0.8-1 iniş
-    const t = this._selamSure / sure;
-    const g = t < 0.35 ? (t / 0.35)
-      : (t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2);
-    const o = g * g * (3 - 2 * g);
+    /* Geçici selamda oyuncu uzaklaşırsa selam bozulur. */
+    if (this._selamAktif && !this._selamKalici && baglam?.oyuncu) {
+      const uzak = this.konum.distanceTo(baglam.oyuncu.konum);
+      if (uzak > 11) {
+        this._selamAktif = false;
+        this._etiketiTazele();
+        if (this.gorev === GOREV.SELAM) {
+          this.gorev = this._selamOncesi ?? (this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET);
+          this.emir = EMIR_GOREVLERI.has(this.gorev) ? this.gorev : null;
+          this.gorevSure = 0;
+        }
+      }
+    }
+
+    this._selamOrani = yaklas(this._selamOrani ?? 0, hedefOran, 6, dt);
+    const o = this._selamOrani;
+    if (o < 0.002) {
+      if (this.silahTasiyici) this.silahTasiyici.visible = true;
+      return;
+    }
+
+    /* --- silah omuza alınır: elden gider --- */
+    if (this.silahTasiyici) {
+      const t = this.silahTasiyici;
+      /* Sırta asılmış duruş: sol omuzdan çapraz. */
+      t.position.x = yaklas(t.position.x, -0.22, 8, dt);
+      t.position.y = yaklas(t.position.y, 1.16, 8, dt);
+      t.position.z = yaklas(t.position.z, -0.22, 8, dt);
+      t.rotation.x = yaklas(t.rotation.x, 0.15, 8, dt);
+      t.rotation.y = yaklas(t.rotation.y, -0.2, 8, dt);
+      t.rotation.z = yaklas(t.rotation.z, 1.25, 8, dt);
+      t.visible = o < 0.97;    // tamamen selamdayken arkada gizlenir
+    }
 
     const sag = this.kollar?.sag;
+    const sol = this.kollar?.sol;
     if (!sag) return;
-    // omuz dışa-yukarı, dirsek kapalı: el şakağa gelir
+
+    /* Sağ el: şakağa. Omuz dışa-yukarı, dirsek kapalı. */
     sag.omuz.rotation.set(
-      yaklas(sag.omuz.rotation.x, -1.95 * o, 14, dt),
-      yaklas(sag.omuz.rotation.y, 0.25 * o, 14, dt),
-      yaklas(sag.omuz.rotation.z, -0.95 * o, 14, dt)
+      yaklas(sag.omuz.rotation.x, -1.95 * o, 12, dt),
+      yaklas(sag.omuz.rotation.y, 0.25 * o, 12, dt),
+      yaklas(sag.omuz.rotation.z, -0.95 * o, 12, dt)
     );
-    sag.dirsek.rotation.x = yaklas(sag.dirsek.rotation.x, -2.25 * o, 14, dt);
-    sag.el.rotation.set(0.1, 0, -0.35 * o);
-    // gövde dikleşir
-    if (this.govde) this.govde.rotation.z = yaklas(this.govde.rotation.z, 0, 10, dt);
+    sag.dirsek.rotation.x = yaklas(sag.dirsek.rotation.x, -2.25 * o, 12, dt);
+    sag.el?.rotation.set(0.1, 0, -0.35 * o);
+
+    /* Sol kol: hazır olda gövdenin yanına yapışır. */
+    if (sol) {
+      sol.omuz.rotation.set(
+        yaklas(sol.omuz.rotation.x, 0.02 * o, 12, dt),
+        yaklas(sol.omuz.rotation.y, 0, 12, dt),
+        yaklas(sol.omuz.rotation.z, -0.12 * o, 12, dt)
+      );
+      sol.dirsek.rotation.x = yaklas(sol.dirsek.rotation.x, -0.12 * o, 12, dt);
+    }
+
+    /* Gövde dikleşir, bacaklar bitişik durur. */
+    if (this.govde) {
+      this.govde.rotation.z = yaklas(this.govde.rotation.z, 0, 10, dt);
+      this.govde.rotation.x = yaklas(this.govde.rotation.x, -0.04 * o, 10, dt);
+      this.govde.position.y = yaklas(this.govde.position.y, 0, 10, dt);
+    }
+    if (this.bacaklar) {
+      this.bacaklar.sol.kalca.rotation.x = yaklas(this.bacaklar.sol.kalca.rotation.x, 0, 10, dt);
+      this.bacaklar.sag.kalca.rotation.x = yaklas(this.bacaklar.sag.kalca.rotation.x, 0, 10, dt);
+      this.bacaklar.sol.diz.rotation.x = yaklas(this.bacaklar.sol.diz.rotation.x, 0.02, 10, dt);
+      this.bacaklar.sag.diz.rotation.x = yaklas(this.bacaklar.sag.diz.rotation.x, 0.02, 10, dt);
+    }
   }
 
   _dusmanAra(dusmanlar) {
@@ -435,6 +921,34 @@ export class Asker extends Dusman {
   _hedefNoktaSec(dt, baglam) {
     const h = this._hV ?? (this._hV = new THREE.Vector3());
     switch (this.gorev) {
+      case GOREV.ADAY:
+        return h.copy(this.adayNoktasi ?? this.konum);
+
+      case GOREV.HATTA_KOS: {
+        if (this._takilmaNoktasi) {
+          if (Math.hypot(this.konum.x - this._takilmaNoktasi.x,
+            this.konum.z - this._takilmaNoktasi.z) > 0.8) return h.copy(this._takilmaNoktasi);
+          this._takilmaNoktasi = null;
+        }
+        const varis = this.emirNoktasi ?? this.nobetNoktasi ?? this.konum;
+        const esik = this._adayYerlesiyor ? 1.2 : 2.4;
+        if (this.konum.distanceTo(varis) < esik) {
+          if (this._adayYerlesiyor) {
+            /* Kışladan çıkan aday sırasına vardı: hazır ol durur. */
+            this._adayYerlesiyor = false;
+            this.gorev = GOREV.ADAY;
+            this.emirNoktasi = null;
+            this.gorevSure = 0;
+          } else {
+            /* Hatta vardı: normal nöbet düzenine geçer. */
+            this.gorev = this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET;
+            this.gorevSure = 0;
+            baglam.hattaVardi?.(this);
+          }
+        }
+        return h.copy(varis);
+      }
+
       case GOREV.YANINA: {
         if (this._takilmaNoktasi) {
           if (Math.hypot(this.konum.x - this._takilmaNoktasi.x,
@@ -447,23 +961,21 @@ export class Asker extends Dusman {
         return h.set(oyuncu.x + Math.sin(aci) * 2.2, 0, oyuncu.z + Math.cos(aci) * 2.2);
       }
       case GOREV.CATISMA: {
-        // uygun mesafeyi koru; çok yakınsa geri çekil
         const d = this.hedefDusman.konum;
         const dx = this.konum.x - d.x, dz = this.konum.z - d.z;
         const m = Math.hypot(dx, dz) || 1;
         const istenen = kistir(this.tur.menzil * 0.55, 10, 60);
         const k = istenen / m;
         h.set(d.x + dx * k, 0, d.z + dz * k);
-        // siper varsa ona yaklaş
         if (this._siperNokta) h.lerp(this._siperNokta, 0.45);
         return h;
       }
       case GOREV.DEVRIYE: {
         const yol = this.devriyeYolu;
+        if (!yol || !yol.length) return h.copy(this.nobetNoktasi ?? this.konum);
         const nokta = yol[this.yolIndis % yol.length];
         if (this.konum.distanceTo(nokta) < 2.2) {
           this.yolIndis++;
-          // ara sıra durup çevreyi kolaçan et
           if (Math.random() < 0.3) { this.gorev = GOREV.DINLENME; this.gorevSure = 0; }
         }
         return h.copy(nokta);
@@ -478,7 +990,6 @@ export class Asker extends Dusman {
 
       /* ---- emirle verilen görevler ---- */
       case GOREV.BEKLE: {
-        // bulunduğu noktayı korur, dağılmaz
         if (this._takilmaNoktasi) return h.copy(this._takilmaNoktasi);
         return h.copy(this.bekleNoktasi ?? this.konum);
       }
@@ -491,8 +1002,6 @@ export class Asker extends Dusman {
         }
         const o = baglam.oyuncu?.konum;
         if (!o) return h.copy(this.konum);
-        /* Koruma: oyuncunun birkaç metre gerisinde ve yanında
-           durur, çok yaklaşıp itmez. */
         const uzak = this.konum.distanceTo(o);
         if (uzak < 3.0) return h.copy(this.konum);
         const aci = Math.atan2(this.konum.x - o.x, this.konum.z - o.z);
@@ -513,17 +1022,10 @@ export class Asker extends Dusman {
         return h.copy(this.emirNoktasi ?? this.konum);
       }
 
-      case GOREV.SELAM: {
-        // yerinde hazır ol; süre dolunca eski emrine döner
-        if (this.gorevSure > 2.6) {
-          this.gorev = this._selamOncesi ?? (this.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET);
-          this.emir = EMIR_GOREVLERI.has(this.gorev) ? this.gorev : null;
-          this.gorevSure = 0;
-        }
+      case GOREV.SELAM:
         return h.copy(this.konum);
-      }
+
       default: {
-        // nöbet: noktasında küçük salınımlarla durur
         const n = this.nobetNoktasi ?? this.konum;
         return h.copy(n);
       }
@@ -531,6 +1033,7 @@ export class Asker extends Dusman {
   }
 
   _atesEtDusmana(dusman, baglam) {
+    if (this.tur.silah === 'yok') return;
     const namlu = this._namluV ?? (this._namluV = new THREE.Vector3());
     if (this.namluNoktasi) this.namluNoktasi.getWorldPosition(namlu);
     else namlu.copy(this.konum).setY(this.konum.y + 1.45);
@@ -547,38 +1050,227 @@ export class Asker extends Dusman {
     }
   }
 
-  /** Dost asker vurulunca oyuncuya ceza yok; sadece düşer. */
-  hasarAl(miktar, bolge = 'govde', yon = null, kaynakSilah = 'm416') {
-    return super.hasarAl(miktar, bolge, yon, kaynakSilah);
-  }
-
   yikim() {
-    this.isimEtiketi.material.map.dispose();
+    this.isimEtiketi.material.map?.dispose?.();
     this.isimEtiketi.material.dispose();
     super.yikim();
   }
 }
 
-/* ------------------------------------------------------------
+const YUKARI = new THREE.Vector3(0, 1, 0);
+
+/* ============================================================
+   Sedye ekibi
+
+   İki sıhhiyeci ve aralarında bir sedye. Hastaneden çıkar,
+   yaralının yanına gider, sedyeye alır, hastaneye götürür.
+   ============================================================ */
+class SedyeEkibi {
+  constructor(birlik, yarali) {
+    this.birlik = birlik;
+    this.dunya = birlik.dunya;
+    this.yarali = yarali;
+    this.asama = 'gidis';
+    this.sure = 0;
+    this.bitti = false;
+
+    const cikis = birlik.hastaneKapisi();
+    this.sihhiyeciler = [];
+    for (let i = 0; i < 2; i++) {
+      const s = new Asker('sihhiyeci', this.dunya, {
+        kimlik: askerKimligiUret({ rutbeAnahtari: 'er' })
+      });
+      s.ad = 'SIH. ' + s.kimlik.ad + ' ' + s.kimlik.soyad;
+      s._etiketDurumu = null;
+      s.gorev = GOREV.SIHHIYE;
+      s.durumKodu = 'gorevde';
+      s.dogur(new THREE.Vector3(
+        cikis.x + (i === 0 ? -0.9 : 0.9), cikis.y, cikis.z
+      ));
+      s.dostIsareti.visible = false;
+      this.sihhiyeciler.push(s);
+    }
+
+    this.sedye = this._sedyeModeli();
+    this.sedye.visible = false;
+    this.dunya.motor?.sahne.add(this.sedye);
+
+    /* Ekibin ortak konumu ve yönü. */
+    this.merkez = cikis.clone();
+    this.yon = 0;
+  }
+
+  _sedyeModeli() {
+    const g = new THREE.Group();
+    const bez = new THREE.MeshStandardMaterial({ color: 0x4e5540, roughness: 0.96 });
+    const boru = new THREE.MeshStandardMaterial({ color: 0x9aa0a3, roughness: 0.42, metalness: 0.6 });
+    for (const dx of [-0.32, 0.32]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 2.1, 7), boru);
+      p.rotation.x = Math.PI / 2;
+      p.position.set(dx, 0, 0);
+      g.add(p);
+    }
+    const yuzey = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 1.75), bez);
+    g.add(yuzey);
+    // kızıl ay
+    const isaret = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.055, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0xa8302a, roughness: 0.85 }));
+    isaret.position.set(0, 0.03, -0.7);
+    g.add(isaret);
+    g.traverse((n) => { if (n.isMesh) n.castShadow = true; });
+    return g;
+  }
+
+  guncelle(dt, baglam) {
+    if (this.bitti) return;
+    this.sure += dt;
+
+    const hastane = this.birlik.hastaneKapisi();
+    let hedef;
+    if (this.asama === 'gidis') hedef = this.yarali.konum;
+    else if (this.asama === 'alma') hedef = this.merkez;
+    else hedef = hastane;
+
+    /* --- ekip merkezini hedefe yürüt --- */
+    const dx = hedef.x - this.merkez.x, dz = hedef.z - this.merkez.z;
+    const uzak = Math.hypot(dx, dz);
+    const hiz = this.asama === 'donus' ? 3.2 : 4.4;
+    if (uzak > 0.4) {
+      this.merkez.x += (dx / uzak) * hiz * dt;
+      this.merkez.z += (dz / uzak) * hiz * dt;
+      const hedefYon = Math.atan2(dx, dz);
+      const fark = ((hedefYon - this.yon + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      this.yon += fark * Math.min(1, dt * 4);
+    }
+    this.merkez.y = this.dunya.zemin(this.merkez.x, this.merkez.y, this.merkez.z);
+
+    /* --- iki sıhhiyeciyi sedyenin iki ucuna yerleştir --- */
+    const ileriX = Math.sin(this.yon), ileriZ = Math.cos(this.yon);
+    const tasiyor = this.asama === 'donus';
+    for (let i = 0; i < 2; i++) {
+      const s = this.sihhiyeciler[i];
+      const isaret = i === 0 ? 1 : -1;
+      if (tasiyor) {
+        /* Taşırken biri önde biri arkada. */
+        s.konum.set(
+          this.merkez.x + ileriX * isaret * 1.05, 0,
+          this.merkez.z + ileriZ * isaret * 1.05
+        );
+      } else {
+        /* Yürürken yan yana. */
+        s.konum.set(
+          this.merkez.x + ileriZ * isaret * 0.8, 0,
+          this.merkez.z - ileriX * isaret * 0.8
+        );
+      }
+      s.konum.y = this.dunya.zemin(s.konum.x, s.konum.y, s.konum.z);
+      s.kok.position.copy(s.konum);
+      s.yaw = this.yon;
+      s.kok.rotation.y = s.yaw;
+      s.hiz.set(uzak > 0.4 ? ileriX * hiz : 0, 0, uzak > 0.4 ? ileriZ * hiz : 0);
+      s.durum = uzak > 0.4 ? 'yaklasiyor' : 'bekliyor';
+      s._bakisYaw = s.yaw;
+      s._animasyon(dt, baglam.zaman ?? 0);
+      /* Taşırken kollar aşağıda ve önde: sedye saplarını tutar. */
+      if (tasiyor && s.kollar) {
+        for (const yon of ['sol', 'sag']) {
+          const k = s.kollar[yon];
+          k.omuz.rotation.set(-0.42, 0, yon === 'sag' ? -0.1 : 0.1);
+          k.dirsek.rotation.x = -0.2;
+        }
+      }
+      s._etiketGorunurluk(baglam);
+    }
+
+    /* --- aşama geçişleri --- */
+    if (this.asama === 'gidis' && this.merkez.distanceTo(this.yarali.konum) < 2.2) {
+      this.asama = 'alma';
+      this.sure = 0;
+      this.merkez.copy(this.yarali.konum);
+      this.merkez.y = this.dunya.zemin(this.merkez.x, this.merkez.y, this.merkez.z);
+      this.yarali.sedyeyeAlindi();
+    } else if (this.asama === 'alma') {
+      if (this.sure > 1.9) {
+        this.asama = 'donus';
+        this.sure = 0;
+        this.sedye.visible = true;
+      }
+    } else if (this.asama === 'donus' && this.merkez.distanceTo(hastane) < 2.6) {
+      this._teslimEt();
+      return;
+    }
+
+    /* --- sedye ve üzerindeki yaralı --- */
+    if (this.asama === 'donus') {
+      this.sedye.position.set(this.merkez.x, this.merkez.y + 0.82, this.merkez.z);
+      this.sedye.rotation.y = this.yon;
+      /* Yaralı sedyenin üstünde sırtüstü yatar. */
+      const y = this.yarali;
+      y.konum.set(this.merkez.x, this.merkez.y + 0.9, this.merkez.z);
+      y.kok.position.copy(y.konum);
+      const q = y._yaraliQ ?? (y._yaraliQ = new THREE.Quaternion());
+      y.kok.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+      q.setFromAxisAngle(YUKARI, this.yon);
+      y.kok.quaternion.premultiply(q);
+      y.yaw = this.yon;
+    }
+  }
+
+  _teslimEt() {
+    const yatak = this.birlik.bosYatak();
+    this.yarali.yaw = 0;
+    this.yarali.hastaneyeYatir(yatak, rastgele(70, 130));
+    if (!yatak) {
+      /* Yatak yoksa hastane kapısının önünde tedavi görür. */
+      const k = this.birlik.hastaneKapisi();
+      this.yarali.konum.copy(k);
+      this.yarali.kok.position.copy(k);
+    }
+    this.birlik.olaylar.hastaneyeGirdi?.(this.yarali);
+    this.bitti = true;
+    this.temizle();
+  }
+
+  temizle() {
+    for (const s of this.sihhiyeciler) s.yikim();
+    this.sihhiyeciler.length = 0;
+    this.sedye.parent?.remove(this.sedye);
+    this.sedye.traverse((n) => {
+      n.geometry?.dispose?.();
+      if (Array.isArray(n.material)) n.material.forEach((m) => m.dispose?.());
+      else n.material?.dispose?.();
+    });
+  }
+}
+
+/* ============================================================
    Birlik — dost askerleri kurar ve günceller
-   ------------------------------------------------------------ */
+   ============================================================ */
 export class Birlik {
-  constructor(dunya, { adet = 7 } = {}) {
+  constructor(dunya, { adet = 8 } = {}) {
     this.dunya = dunya;
     this.askerler = [];
+    this.adaylar = [];
+    this.sedyeEkipleri = [];
+    this.olaylar = {};
+    this._adaySayaci = 4;
+    this._nobetNoktalari = [
+      new THREE.Vector3(-46, 0, 8), new THREE.Vector3(-18, 0, 6),
+      new THREE.Vector3(16, 0, 6), new THREE.Vector3(44, 0, 9),
+      new THREE.Vector3(-62, 0, 12), new THREE.Vector3(62, 0, 12),
+      new THREE.Vector3(-32, 0, 14), new THREE.Vector3(30, 0, 14),
+      new THREE.Vector3(0, 0, 10), new THREE.Vector3(-8, 0, 18),
+      new THREE.Vector3(8, 0, 18), new THREE.Vector3(-54, 0, 20)
+    ];
     this._kur(adet);
   }
 
+  /* ---------------- kurulum ---------------- */
   _kur(adet) {
     const d = this.dunya;
     const z = (x, zz) => d.yukseklik(x, zz);
 
-    /* nöbet noktaları: sınır hattı boyunca mevziler */
-    const nobetler = [
-      new THREE.Vector3(-46, 0, 8), new THREE.Vector3(-18, 0, 6),
-      new THREE.Vector3(16, 0, 6), new THREE.Vector3(44, 0, 9)
-    ];
-    /* devriye yolları: üs çevresi ve hat arkası */
+    const nobetler = this._nobetNoktalari.slice(0, 4);
     const yollar = [
       [new THREE.Vector3(-30, 0, 30), new THREE.Vector3(10, 0, 26),
        new THREE.Vector3(34, 0, 36), new THREE.Vector3(2, 0, 44), new THREE.Vector3(-34, 0, 40)],
@@ -587,12 +1279,7 @@ export class Birlik {
     ];
 
     const turler = ['er', 'er', 'onbasi', 'makineli', 'nisanci', 'er', 'er', 'onbasi'];
-    const adlar = ['ER. MURAT', 'ER. SELİM', 'ER. BARAN', 'ONB. KEMAL',
-      'ER. YUSUF', 'ER. EMRE', 'ONB. HAKAN', 'ER. TOLGA', 'ER. MERT', 'ER. DENİZ'];
     for (let i = 0; i < adet; i++) {
-      const ad = adlar.length
-        ? adlar.splice(rastgeleTam(0, adlar.length - 1), 1)[0]
-        : `ER. ${i + 1}`;
       const tur = turler[i % turler.length];
       const nobetci = i < nobetler.length;
       const nobet = nobetci ? nobetler[i].clone() : null;
@@ -606,24 +1293,285 @@ export class Birlik {
           .map((p) => new THREE.Vector3(p.x, z(p.x, p.z), p.z));
       if (nobet) nobet.y = z(nobet.x, nobet.z);
 
-      const a = new Asker(tur, d, { nobetNoktasi: nobet, devriyeYolu: yol, ad });
+      /* Makineli ve keskin nişancı daha kıdemli olur. */
+      const rutbeAnahtari = tur === 'nisanci' ? 'uzmanCvs'
+        : (tur === 'makineli' ? 'cavus' : (tur === 'onbasi' ? 'onbasi' : null));
+      const a = new Asker(tur, d, {
+        nobetNoktasi: nobet, devriyeYolu: yol,
+        kimlik: askerKimligiUret({ rutbeAnahtari })
+      });
       a.dogur(nobet ?? yol[0]);
       this.askerler.push(a);
     }
   }
 
-  guncelle(dt, baglam) {
-    for (const a of this.askerler) a.guncelle(dt, baglam);
+  /* ---------------- kışla ve hastane bağlantıları ---------------- */
+  get tesisler() { return this.dunya.tesisler ?? null; }
+  hastaneKapisi() {
+    return this.tesisler?.hastaneKapisi
+      ?? new THREE.Vector3(30, this.dunya.yukseklik(30, 110), 110);
+  }
+  bosYatak() { return this.tesisler?.bosYatak?.() ?? null; }
+
+  /* ============================================================
+     Aday askerler — kışla kapısından çıkıp sıraya dizilirler
+     ============================================================ */
+  _adayUret() {
+    const t = this.tesisler;
+    if (!t || !t.dizilmeNoktalari?.length) return null;
+
+    /* Boş sıra yeri bul. */
+    const dolu = new Set(this.adaylar.map((a) => a.siraNo));
+    let siraNo = -1;
+    for (let i = 0; i < t.dizilmeNoktalari.length; i++) {
+      if (!dolu.has(i)) { siraNo = i; break; }
+    }
+    if (siraNo < 0) return null;
+
+    const turler = ['er', 'er', 'er', 'onbasi', 'makineli', 'nisanci'];
+    const tur = rastgeleSec(turler);
+    const aday = new Asker(tur, this.dunya, { aday: true });
+    aday.siraNo = siraNo;
+    aday.adayNoktasi = t.dizilmeNoktalari[siraNo].clone();
+    /* Kapıya dönük dizilir (kapı -z yönünde). */
+    aday.adayBakisi = Math.PI;
+    aday.gorev = GOREV.KISLADAN_CIK;
+
+    /* Kapının biraz içinden çıkar. */
+    const kapi = t.kislaKapisi;
+    aday.dogur(new THREE.Vector3(
+      kapi.x + rastgele(-0.7, 0.7), kapi.y, kapi.z - 1.6
+    ));
+    /* Kapıdan çıkıp yerine yürüsün: geçici olarak koşu görevi. */
+    aday.gorev = GOREV.HATTA_KOS;
+    aday.emirNoktasi = aday.adayNoktasi.clone();
+    aday._adayYerlesiyor = true;
+    this.adaylar.push(aday);
+    this.olaylar.adayGeldi?.(aday);
+    return aday;
+  }
+
+  _adaylariGuncelle(dt, baglam) {
+    const t = this.tesisler;
+    if (!t) return;
+
+    /* Yeni aday üretimi: sıra dolana kadar aralıklarla. */
+    this._adaySayaci -= dt;
+    if (this._adaySayaci <= 0) {
+      /* İlk birkaç aday hızlı çıkar ki oyuncu kışlaya vardığında
+         sıra boş olmasın; sonrakiler daha seyrek gelir. */
+      const enFazla = t.dizilmeNoktalari?.length ?? 0;
+      this._adaySayaci = this.adaylar.length < 4 ? rastgele(3, 6) : rastgele(16, 30);
+      if (this.adaylar.length < enFazla) this._adayUret();
+    }
+
+    for (const aday of this.adaylar) {
+      aday.guncelle(dt, baglam);
+      /* Sıradaki aday tam noktasına otursun (kaymasın). */
+      if (aday.gorev === GOREV.ADAY && aday.adayNoktasi
+          && aday.konum.distanceToSquared(aday.adayNoktasi) > 0.04) {
+        aday.konum.lerp(aday.adayNoktasi, Math.min(1, dt * 3));
+        aday.konum.y = this.dunya.zemin(aday.konum.x, aday.konum.y, aday.konum.z);
+        aday.kok.position.copy(aday.konum);
+      }
+    }
+  }
+
+  /** Oyuncunun yakınındaki aday asker. */
+  yakindakiAday(konum, menzil = 4.0) {
+    let enIyi = null, enIyiMesafe = menzil * menzil;
+    for (const a of this.adaylar) {
+      if (a.gorev !== GOREV.ADAY) continue;
+      const dx = a.konum.x - konum.x, dz = a.konum.z - konum.z;
+      const m = dx * dx + dz * dz;
+      if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = a; }
+    }
+    return enIyi;
   }
 
   /**
+   * Adayı orduya katar: sıradan çıkar, birliğe yazılır ve
+   * koşarak sınır hattındaki boş nöbet yerine gider.
+   */
+  orduyaKat(aday) {
+    const i = this.adaylar.indexOf(aday);
+    if (i < 0) return false;
+    this.adaylar.splice(i, 1);
+
+    const nobet = this._bosNobetNoktasi();
+    aday.durumKodu = 'gorevde';
+    aday.siraNo = -1;
+    aday.adayNoktasi = null;
+    aday.adayBakisi = undefined;
+    aday.nobetNoktasi = nobet.clone();
+    aday.devriyeYolu = [
+      nobet.clone(),
+      new THREE.Vector3(nobet.x + rastgele(-4, 4), 0, nobet.z + rastgele(-4, 4)),
+      new THREE.Vector3(nobet.x + rastgele(-5, 5), 0, nobet.z + rastgele(-5, 5))
+    ].map((p) => new THREE.Vector3(p.x, this.dunya.yukseklik(p.x, p.z), p.z));
+    aday.emirNoktasi = nobet.clone();
+    aday.gorev = GOREV.HATTA_KOS;
+    aday.gorevSure = 0;
+    aday._adayYerlesiyor = false;
+    aday._etiketiTazele();
+
+    this.askerler.push(aday);
+    this.dunya.isinHedefleri?.push(aday.kok);
+    this.olaylar.orduyaKatildi?.(aday);
+    return true;
+  }
+
+  /** Sınır hattında en az askerin bulunduğu nöbet noktası. */
+  _bosNobetNoktasi() {
+    let enIyi = this._nobetNoktalari[0], enAz = Infinity;
+    for (const n of this._nobetNoktalari) {
+      let sayi = 0;
+      for (const a of this.askerler) {
+        if (!a.nobetNoktasi) continue;
+        if (a.nobetNoktasi.distanceToSquared(n) < 36) sayi++;
+      }
+      if (sayi < enAz) { enAz = sayi; enIyi = n; }
+    }
+    const p = enIyi.clone();
+    p.x += rastgele(-2.5, 2.5);
+    p.z += rastgele(-2, 2);
+    p.y = this.dunya.yukseklik(p.x, p.z);
+    return p;
+  }
+
+  /* ============================================================
+     Şehitlik, sıhhiye ve hastane
+     ============================================================ */
+  _yaralilariYonet(dt, baglam) {
+    /* Sedye ekipleri */
+    for (let i = this.sedyeEkipleri.length - 1; i >= 0; i--) {
+      const e = this.sedyeEkipleri[i];
+      e.guncelle(dt, baglam);
+      if (e.bitti) this.sedyeEkipleri.splice(i, 1);
+    }
+
+    /* Sıhhiye bekleyen yaralı var mı? Aynı anda en fazla iki
+       ekip yola çıkar; aksi hâlde yoğun dalgalarda sahada
+       onlarca sıhhiyeci birikirdi. */
+    if (this.sedyeEkipleri.length >= 2) return;
+    this._sihhiyeSayaci = (this._sihhiyeSayaci ?? 0) - dt;
+    if (this._sihhiyeSayaci > 0) return;
+
+    const yarali = this.askerler.find((a) => a.durumKodu === 'yarali'
+      && !this.sedyeEkipleri.some((e) => e.yarali === a));
+    if (!yarali) return;
+    this._sihhiyeSayaci = 6;
+    const ekip = new SedyeEkibi(this, yarali);
+    this.sedyeEkipleri.push(ekip);
+    this.olaylar.sihhiyeYolda?.(yarali);
+  }
+
+  _tedavileriYonet(dt) {
+    for (const a of this.askerler) {
+      if (a.durumKodu !== 'tedavide') continue;
+      if (a.tedaviKalan > 0) continue;
+      a.gorevaDon();
+      a.emirNoktasi = this._bosNobetNoktasi();
+      a.nobetNoktasi = a.emirNoktasi.clone();
+      this.olaylar.tedaviBitti?.(a);
+    }
+  }
+
+  /** Tedavi gören en yakın asker (hâl hatır sormak için). */
+  yakindakiTedavidekiAsker(konum, menzil = 3.6) {
+    let enIyi = null, enIyiMesafe = menzil * menzil;
+    for (const a of this.askerler) {
+      if (a.durumKodu !== 'tedavide') continue;
+      const dx = a.konum.x - konum.x, dz = a.konum.z - konum.z;
+      const m = dx * dx + dz * dz;
+      if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = a; }
+    }
+    return enIyi;
+  }
+
+  /* ============================================================
+     Güncelleme
+     ============================================================ */
+  guncelle(dt, baglam) {
+    for (const a of this.askerler) a.guncelle(dt, baglam);
+    this._adaylariGuncelle(dt, baglam);
+    if (ayarlar.al('sehitSistemi') !== false) {
+      this._dusmanAtesiniUygula(dt, baglam);
+      this._yaralilariYonet(dt, baglam);
+      this._tedavileriYonet(dt);
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Düşman ateşinin dost askerlere etkisi
+
+     Düşman yapay zekâsı yalnızca oyuncuyu hedefliyordu; bu yüzden
+     dost askerler hiç kayıp vermiyor, "asker neden şehit düşmüyor"
+     sorusu buradan çıkıyordu. Temasta olan her asker, menzilinde
+     kaç düşman varsa o oranda isabet riski taşır. Hesap saniyede
+     iki kez yapılır: hem ucuzdur hem de atış ritmine benzer.
+     ------------------------------------------------------------ */
+  _dusmanAtesiniUygula(dt, baglam) {
+    const dusmanlar = baglam.dusmanlar ?? [];
+    this._atesSayaci = (this._atesSayaci ?? 0) + dt;
+    if (this._atesSayaci < 0.5) return;
+    const adim = this._atesSayaci;
+    this._atesSayaci = 0;
+    if (!dusmanlar.length) return;
+
+    const z = ayarlar.zorluk;
+    for (const a of this.askerler) {
+      if (!a.sahadaMi) continue;
+      /* Ateş altında olmak için düşmanı görüyor olmalı ya da
+         düşman ona çok yaklaşmış olmalı. */
+      let saldiran = 0;
+      for (const d of dusmanlar) {
+        if (!d.canli) continue;
+        const dx = d.konum.x - a.konum.x, dz = d.konum.z - a.konum.z;
+        const m2 = dx * dx + dz * dz;
+        const menzil = d.tur?.menzil ?? 50;
+        if (m2 > menzil * menzil) continue;
+        saldiran++;
+        if (saldiran >= 5) break;
+      }
+      if (!saldiran) continue;
+      if (!a.hedefDusman && saldiran < 2) continue;
+
+      /* Selam duran asker siper almaz: risk artar. */
+      const siperSizlik = a.selamDuruyor ? 1.7 : 1;
+      const sans = kistir(0.085 * saldiran * z.dusmanIsabet * adim * siperSizlik, 0, 0.75);
+      if (Math.random() >= sans) continue;
+
+      const hasar = rastgele(9, 22) * z.dusmanHasar * (1 + saldiran * 0.08);
+      const bolge = Math.random() < 0.09 ? 'kafa' : 'govde';
+      const yon = new THREE.Vector3(
+        rastgele(-1, 1), 0, rastgele(-1, 1)).normalize();
+      const sonuc = a.hasarAl(hasar, bolge, yon, 'dusman');
+      if (!sonuc.oldurdu) {
+        this.olaylar.vuruldu?.(a);
+        continue;
+      }
+      if (sonuc.sehit) this.olaylar.sehitDustu?.(a);
+      else this.olaylar.agirYaralandi?.(a);
+    }
+  }
+
+  /* ============================================================
+     Emirler
+     ============================================================ */
+  /**
    * Askere emir ver.
    * @param {Asker} asker
-   * @param {'siginak'|'koruma'|'konumlan'|'selam'} anahtar
-   * @param {THREE.Vector3|null} nokta siginak/konumlan için hedef
+   * @param {string} anahtar siginak|koruma|konumlan|selam|kaliciSelam|selamBoz
+   * @param {THREE.Vector3|null} nokta hedef nokta
+   * @param {number|null} bakis konumlandırmada bakılacak yön (yaw)
    */
-  emirVer(asker, anahtar, nokta = null) {
-    if (!asker?.canli) return false;
+  emirVer(asker, anahtar, nokta = null, bakis = null) {
+    if (!asker || asker.durumKodu !== 'gorevde') return false;
+    if (!asker.canli) return false;
+
+    if (anahtar === 'selamBoz') return asker.selamiBoz();
+
     asker.hedefDusman = null;
     asker._takilmaNoktasi = null;
     asker._takiliSure = 0;
@@ -632,26 +1580,37 @@ export class Birlik {
 
     switch (anahtar) {
       case 'siginak':
+        asker.selamiBoz();
         asker.emir = GOREV.SIGINAK;
         asker.gorev = GOREV.SIGINAK;
         asker.emirNoktasi = (nokta ?? asker.konum).clone();
         asker.bekleNoktasi = null;
         break;
       case 'koruma':
+        asker.selamiBoz();
         asker.emir = GOREV.KORUMA;
         asker.gorev = GOREV.KORUMA;
         asker.emirNoktasi = null;
         asker.bekleNoktasi = null;
         break;
       case 'konumlan':
+        asker.selamiBoz();
         asker.emir = GOREV.KONUMLAN;
         asker.gorev = GOREV.KONUMLAN;
         asker.emirNoktasi = (nokta ?? asker.konum).clone();
+        asker.emirBakisi = (bakis === null || bakis === undefined) ? undefined : bakis;
         asker.bekleNoktasi = null;
         break;
       case 'selam':
         asker._selamOncesi = asker.gorev;
         asker.gorev = GOREV.SELAM;
+        asker.selamDur(false);
+        break;
+      case 'kaliciSelam':
+        asker._selamOncesi = EMIR_GOREVLERI.has(asker.gorev) ? asker.gorev
+          : (asker.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET);
+        asker.gorev = GOREV.SELAM;
+        asker.selamDur(true);
         break;
       default:
         return false;
@@ -663,18 +1622,20 @@ export class Birlik {
   /** Emri kaldır, askeri günlük düzenine döndür. */
   emriKaldir(asker) {
     if (!asker) return;
+    asker.selamiBoz();
     asker.emir = null;
     asker.emirNoktasi = null;
+    asker.emirBakisi = undefined;
     asker.bekleNoktasi = null;
     asker.gorev = asker.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET;
     asker.gorevSure = 0;
   }
 
-  /** Oyuncuya en yakın yaşayan asker (menzil içindeyse). */
+  /** Oyuncuya en yakın GÖREVDEKİ asker (menzil içindeyse). */
   yakindakiAsker(konum, menzil = 4.2) {
     let enIyi = null, enIyiMesafe = menzil * menzil;
     for (const a of this.askerler) {
-      if (!a.canli) continue;
+      if (!a.canli || a.durumKodu !== 'gorevde') continue;
       const dx = a.konum.x - konum.x, dz = a.konum.z - konum.z;
       const m = dx * dx + dz * dz;
       if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = a; }
@@ -682,13 +1643,19 @@ export class Birlik {
     return enIyi;
   }
 
+  /**
+   * Telsizle çağır. Çatışmada olsa bile gelir; geldiğinde
+   * komutanın karşısında selam durur.
+   */
   yaninaCagir(asker) {
-    if (!asker?.canli) return false;
+    if (!asker?.cagirilabilir) return false;
+    asker.selamiBoz();
     asker.hedefDusman = null;
     asker.gorev = GOREV.YANINA;
     asker.gorevSure = 0;
     asker._cagriBekliyor = true;
-    asker.emir = GOREV.BEKLE;      // çağrı da bir emirdir, kalıcıdır
+    asker._gelisteSelam = true;        // varınca selam duracak
+    asker.emir = GOREV.BEKLE;
     asker._takilmaNoktasi = null;
     asker._takiliSure = 0;
     asker.hiz.set(0, 0, 0);
@@ -696,6 +1663,149 @@ export class Birlik {
   }
 
   get yasayan() { return this.askerler.filter((a) => a.canli); }
+  /** Telsizde listelenecek askerler: şehitler hariç. */
+  get telsizListesi() {
+    return this.askerler.filter((a) => a.durumKodu !== 'sehit');
+  }
+  get sehitSayisi() {
+    return this.askerler.filter((a) => a.durumKodu === 'sehit').length;
+  }
 
-  temizle() { for (const a of this.askerler) a.yikim(); this.askerler.length = 0; }
+  /* ============================================================
+     Harekât kaydı
+     ============================================================ */
+  durumuVer() {
+    const yaz = (a) => ({
+      t: a.turAnahtari,
+      ad: a.ad,
+      rut: a.kimlik?.rutbe?.anahtar ?? 'er',
+      x: Math.round(a.konum.x * 100) / 100,
+      y: Math.round(a.konum.y * 100) / 100,
+      z: Math.round(a.konum.z * 100) / 100,
+      r: Math.round(a.yaw * 1000) / 1000,
+      c: Math.round(a.can),
+      d: a.durumKodu,
+      g: a.gorev,
+      e: a.emir ?? null,
+      sel: a._selamAktif ? (a._selamKalici ? 2 : 1) : 0,
+      ted: Math.round(a.tedaviKalan ?? 0),
+      no: a.nobetNoktasi ? [a.nobetNoktasi.x, a.nobetNoktasi.z] : null,
+      em: a.emirNoktasi ? [a.emirNoktasi.x, a.emirNoktasi.z] : null,
+      eb: a.emirBakisi ?? null
+    });
+    return {
+      s: 1,
+      askerler: this.askerler.map(yaz),
+      adaylar: this.adaylar.filter((a) => a.gorev === GOREV.ADAY).map((a) => ({
+        ...yaz(a), sira: a.siraNo
+      }))
+    };
+  }
+
+  durumuYukle(k) {
+    if (!k?.askerler?.length) return false;
+
+    /* Eski askerlerin kökleri ışın hedefi listesinde kalmasın;
+       sahneden silinmiş nesneye mermi çarpıyor gibi görünürdü. */
+    const eskiKokler = new Set([
+      ...this.askerler.map((a) => a.kok),
+      ...this.adaylar.map((a) => a.kok)
+    ]);
+    const hedefler = this.dunya.isinHedefleri;
+    if (Array.isArray(hedefler)) {
+      for (let i = hedefler.length - 1; i >= 0; i--) {
+        if (eskiKokler.has(hedefler[i])) hedefler.splice(i, 1);
+      }
+    }
+
+    for (const a of this.askerler) a.yikim();
+    this.askerler.length = 0;
+    for (const a of this.adaylar) a.yikim();
+    this.adaylar.length = 0;
+    for (const e of this.sedyeEkipleri) e.temizle();
+    this.sedyeEkipleri.length = 0;
+
+    const kur = (v, aday) => {
+      const tur = ASKER_TURLERI[v.t] ? v.t : 'er';
+      const kimlik = askerKimligiUret({ rutbeAnahtari: v.rut });
+      const a = new Asker(tur, this.dunya, { aday, kimlik });
+      if (v.ad) { a.ad = v.ad; a.kimlik.tamAd = v.ad; askerAdiniAyirt(v.ad); }
+      a._etiketDurumu = null;
+      const nokta = new THREE.Vector3(v.x, v.y, v.z);
+      a.dogur(nokta);
+      a.konum.set(v.x, v.y, v.z);
+      a.kok.position.copy(a.konum);
+      a.yaw = v.r ?? 0;
+      a.hedefYaw = a.yaw;
+      a.kok.rotation.y = a.yaw;
+      if (v.no) {
+        a.nobetNoktasi = new THREE.Vector3(v.no[0], this.dunya.yukseklik(v.no[0], v.no[1]), v.no[1]);
+        a.devriyeYolu = [
+          a.nobetNoktasi.clone(),
+          new THREE.Vector3(a.nobetNoktasi.x + rastgele(-4, 4), 0, a.nobetNoktasi.z + rastgele(-4, 4)),
+          new THREE.Vector3(a.nobetNoktasi.x + rastgele(-5, 5), 0, a.nobetNoktasi.z + rastgele(-5, 5))
+        ].map((p) => new THREE.Vector3(p.x, this.dunya.yukseklik(p.x, p.z), p.z));
+      }
+      if (v.em) {
+        a.emirNoktasi = new THREE.Vector3(v.em[0], this.dunya.yukseklik(v.em[0], v.em[1]), v.em[1]);
+      }
+      if (v.eb !== null && v.eb !== undefined) a.emirBakisi = v.eb;
+      a.durumKodu = v.d ?? 'gorevde';
+      a.gorev = v.g ?? GOREV.NOBET;
+      a.emir = v.e ?? null;
+      a.can = Math.max(1, Math.min(v.c ?? a.enFazlaCan, a.enFazlaCan));
+      a.tedaviKalan = v.ted ?? 0;
+
+      /* Durum kodlarına göre canlılık ve duruş. */
+      if (a.durumKodu === 'sehit') {
+        a.canli = false;
+        a.oldur(null, 'govde', 'dost');
+        a.olumZamani = 6;
+      } else if (a.durumKodu === 'yarali' || a.durumKodu === 'tasiniyor') {
+        /* Taşınma yarıda kalmış olabilir: yaralı olarak devam
+           eder, sıhhiye yeniden gelir. */
+        a.durumKodu = 'gorevde';
+        a.agirYaralan(null, 'govde');
+        a._yaralanmaZamani = 2;
+      } else if (a.durumKodu === 'tedavide') {
+        a.canli = false;
+        const yatak = this.bosYatak();
+        a.durumKodu = 'gorevde';
+        a.hastaneyeYatir(yatak, Math.max(5, a.tedaviKalan || 40));
+      } else {
+        a.canli = true;
+      }
+
+      if (v.sel === 2) a.selamDur(true);
+      else if (v.sel === 1) a.selamDur(false);
+
+      a._etiketiTazele();
+      return a;
+    };
+
+    for (const v of k.askerler) this.askerler.push(kur(v, false));
+    for (const v of (k.adaylar ?? [])) {
+      const a = kur(v, true);
+      a.durumKodu = 'aday';
+      a.gorev = GOREV.ADAY;
+      a.siraNo = v.sira ?? 0;
+      const t = this.tesisler;
+      a.adayNoktasi = (t?.dizilmeNoktalari?.[a.siraNo] ?? a.konum).clone();
+      a.adayBakisi = Math.PI;
+      a._etiketiTazele();
+      this.adaylar.push(a);
+    }
+
+    for (const a of this.askerler) this.dunya.isinHedefleri?.push(a.kok);
+    return true;
+  }
+
+  temizle() {
+    for (const a of this.askerler) a.yikim();
+    this.askerler.length = 0;
+    for (const a of this.adaylar) a.yikim();
+    this.adaylar.length = 0;
+    for (const e of this.sedyeEkipleri) e.temizle();
+    this.sedyeEkipleri.length = 0;
+  }
 }

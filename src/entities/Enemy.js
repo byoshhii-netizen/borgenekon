@@ -11,6 +11,9 @@ import { varliklar } from '../core/Assets.js';
 import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliRastgele, gauss } from '../core/Utils.js';
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
 
+/* Ölüm animasyonunda paylaşılan sabit eksen (ayırma yapmamak için). */
+const OLUM_Y_EKSEN = new THREE.Vector3(0, 1, 0);
+
 /* ------------------------------------------------------------
    Düşman türleri — benzer ama birbirinden ayrışan tasarımlar
    ------------------------------------------------------------ */
@@ -1400,9 +1403,15 @@ export class Dusman {
     const t = Math.min(1, this.olumZamani / 0.9);
     // devrilme
     const aci = (Math.PI / 2) * (1 - Math.pow(1 - t, 2.6));
-    this.kok.quaternion.setFromAxisAngle(this._devrilmeEksen ?? new THREE.Vector3(1, 0, 0), aci);
-    // y ekseninde önceki yönü koru
-    const yQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+    /* Eskiden her karede, her ceset için iki Vector3 ve bir
+       Quaternion yaratılıyordu. Yoğun dalgada bu tek başına
+       düzenli çöp toplama (ve takılma) sebebiydi. */
+    const eksen = this._devrilmeEksen
+      ?? (this._devrilmeEksen = new THREE.Vector3(1, 0, 0));
+    const yEksen = OLUM_Y_EKSEN;
+    const yQ = this._olumQ ?? (this._olumQ = new THREE.Quaternion());
+    this.kok.quaternion.setFromAxisAngle(eksen, aci);
+    yQ.setFromAxisAngle(yEksen, this.yaw);
     this.kok.quaternion.premultiply(yQ);
 
     // bacak/kol gevşemesi

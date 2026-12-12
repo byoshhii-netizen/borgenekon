@@ -142,7 +142,7 @@
   </div>
 </div>
 
-<!-- ============ SİNEMATİK / KOMUTAN DİYALOĞU ============ -->
+<!-- ============ SİNEMATİK / GENERAL DİYALOĞU ============ -->
 <div id="sinematik" class="katman">
   <div class="sinematik-bar ust"></div>
   <div class="sinematik-bar alt"></div>
@@ -152,7 +152,7 @@
   <div class="konusma-kutusu" id="konusma-kutusu">
     <div class="konusan">
       <div class="konusan-avatar" id="konusan-avatar"></div>
-      <div class="konusan-ad" id="konusan-ad">KOMUTAN</div>
+      <div class="konusan-ad" id="konusan-ad">GENERAL</div>
     </div>
     <div class="konusma-balonu">
       <p id="konusma-metin"></p>
@@ -261,6 +261,17 @@
     <span class="dk-ikon" id="durus-ikon">&#9650;</span><span id="durus-metin">AYAKTA</span>
   </div>
   <div class="etkilesim gizli" id="etkilesim"><kbd>F</kbd> <span id="etkilesim-metin"></span></div>
+  <!-- Konumlandırma: arazide nokta işaretleme kipi -->
+  <div class="isaret-kipi gizli" id="isaret-kipi">
+    <div class="ik-baslik" id="isaret-baslik">NOKTAYI İŞARETLE</div>
+    <div class="ik-aciklama" id="isaret-aciklama">
+      Askerin mevzileneceği yere bak ve <kbd>SOL TIK</kbd> ile işaretle ·
+      baktığın yön askerin bakacağı yön olur · <kbd>ESC</kbd> vazgeç
+    </div>
+    <div class="ik-hedef" id="isaret-hedef">
+      <span class="ikh-mesafe" id="isaret-mesafe">0 m</span>
+    </div>
+  </div>
   <!-- Hava desteği şeridi -->
   <!-- Basılı tutma ilerleme çubuğu (cephane alma vb.) -->
   <div class="tut-ilerleme gizli" id="tut-ilerleme">
@@ -294,7 +305,8 @@
       <div><small>ŞİFRELİ HAT · BÖLÜK KOMUTASI</small><h2 id="telsiz-baslik">BİRLİK TELSİZİ</h2></div>
       <button class="dugme ikincil" id="telsiz-kapat" type="button">KAPAT <kbd>ESC</kbd></button>
     </header>
-    <p>6 ile telsizi kuşan. Sol tık asker listesini açar; çağırdığın asker bulunduğun konuma koşar.</p>
+    <p>6 ile telsizi kuşan. Sol tık asker listesini açar; çağırdığın asker — çatışmada bile olsa — bulunduğun konuma koşar ve karşına selamla çıkar.</p>
+    <div class="telsiz-ozet" id="telsiz-ozet"></div>
     <div id="telsiz-liste" class="telsiz-liste"></div>
     <footer><kbd>6</kbd> Telsizi kuşan · <kbd>Sol tık</kbd> Birlik menüsü · <kbd>G</kbd> Kısa bas: hava desteği · basılı tut: hedef işaretle</footer>
   </section>
@@ -321,6 +333,8 @@
         <div><i class="nokta sinir"></i> Sınır hattı</div>
         <div><i class="nokta bolge"></i> Koruma bölgesi</div>
         <div><i class="nokta depo"></i> Silah deposu / Market</div>
+        <div><i class="nokta kisla"></i> Askerî kışla · asker al</div>
+        <div><i class="nokta hastane"></i> Sahra hastanesi</div>
         <div><i class="nokta isaret"></i> İşaretin</div>
       </div>
     </div>
@@ -339,7 +353,7 @@
     </header>
     <div class="market-sekmeler" id="market-sekmeler"></div>
     <div class="market-govde" id="market-govde"></div>
-    <footer class="market-alt" id="market-alt">Komutanın notu: Cephane almadan hatta dönme asker.</footer>
+    <footer class="market-alt" id="market-alt">Generalin notu: Cephane almadan hatta dönme asker.</footer>
   </div>
 </div>
 
@@ -395,6 +409,7 @@
     <header class="emir-ust">
       <span class="emir-rutbe">EMİR VER</span>
       <b id="emir-asker-adi">ASKER</b>
+      <small id="emir-asker-durum"></small>
       <button class="emir-kapat" id="emir-kapat" type="button">ESC</button>
     </header>
     <div class="emir-liste" id="emir-liste"></div>

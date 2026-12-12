@@ -28,12 +28,6 @@ export const SEMA = {
             birim: 'x', perf: 'yuksek',
             aciklama: 'Oyunun hangi çözünürlükte çizildiğini belirler. 1.0 ekranının gerçek çözünürlüğüdür. Düşürmek performansı belirgin artırır; yükseltmek görüntüyü keskinleştirir (süper örnekleme).'
           },
-          kareSiniri: {
-            etiket: 'Kare sınırı', tur: 'secim',
-            secenekler: [[0, 'SINIRSIZ'], [30, '30'], [60, '60'], [75, '75'], [120, '120'], [144, '144'], [240, '240']],
-            varsayilan: 60, perf: 'dusuk',
-            aciklama: 'Saniyedeki en fazla kare sayısını sınırlar. Sınırlamak ısınmayı ve güç tüketimini azaltır, kare süresini daha tutarlı hâle getirir.'
-          },
           gorusAlani: {
             etiket: 'Görüş alanı (FOV)', tur: 'kaydirici',
             min: 60, max: 110, adim: 1, varsayilan: 85, birim: '°', perf: 'dusuk',
@@ -54,22 +48,10 @@ export const SEMA = {
             varsayilan: 'orta', perf: 'yuksek',
             aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
           },
-          otomatikKalite: {
-            etiket: 'Otomatik performans ayarı', tur: 'anahtar',
-            varsayilan: true, perf: 'yuksek',
-            aciklama: 'Kare hızı düşerse çözünürlük ölçeğini ve gölgeleri kendiliğinden kısar, '
-              + 'rahatladığında geri yükseltir. Takılmaları önler.'
-          },
-          golgeKalitesi: {
-            etiket: 'Gölge kalitesi', tur: 'secim',
-            secenekler: [['kapali', 'KAPALI'], ['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA']],
-            varsayilan: 'orta', perf: 'yuksek',
-            aciklama: 'Gölge haritasının çözünürlüğü ve yumuşatması. Gölgeler sahnedeki en pahalı hesaplamalardan biridir; performans sıkıntısında ilk burayı düşür.'
-          },
-          golgeMesafesi: {
-            etiket: 'Gölge mesafesi', tur: 'kaydirici',
-            min: 40, max: 400, adim: 10, varsayilan: 85, birim: ' m', perf: 'yuksek',
-            aciklama: 'Gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
+          gorusMesafesi: {
+            etiket: 'Görüş mesafesi', tur: 'kaydirici',
+            min: 200, max: 2000, adim: 50, varsayilan: 520, birim: ' m', perf: 'orta',
+            aciklama: 'Nesnelerin çizildiği en uzak mesafe. Kısaltmak performansı artırır ama ufukta nesneler aniden belirir.'
           },
           dokuKalitesi: {
             etiket: 'Doku kalitesi', tur: 'secim',
@@ -88,43 +70,59 @@ export const SEMA = {
             secenekler: [['kapali', 'KAPALI'], ['fxaa', 'FXAA'], ['msaa2', 'MSAA 2x'], ['msaa4', 'MSAA 4x']],
             varsayilan: 'fxaa', perf: 'orta',
             aciklama: 'Tırtıklı kenarları yumuşatır. FXAA hızlıdır ama hafif bulanıklık katar; MSAA daha keskin ama daha pahalıdır.'
+          }
+        }
+      },
+      {
+        ad: 'Gölgeler',
+        ayarlar: {
+          golgeKalitesi: {
+            etiket: 'Gölge kalitesi', tur: 'secim',
+            secenekler: [['kapali', 'KAPALI'], ['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA']],
+            varsayilan: 'orta', perf: 'yuksek',
+            aciklama: 'Gölge haritasının çözünürlüğü ve yumuşatması. Gölgeler sahnedeki en pahalı hesaplamalardan biridir; performans sıkıntısında ilk burayı düşür.'
           },
-          gorusMesafesi: {
-            etiket: 'Görüş mesafesi', tur: 'kaydirici',
-            min: 200, max: 2000, adim: 50, varsayilan: 520, birim: ' m', perf: 'orta',
-            aciklama: 'Nesnelerin çizildiği en uzak mesafe. Kısaltmak performansı artırır ama ufukta nesneler aniden belirir.'
+          golgeMesafesi: {
+            etiket: 'Gölge mesafesi', tur: 'kaydirici',
+            min: 40, max: 400, adim: 10, varsayilan: 85, birim: ' m', perf: 'yuksek',
+            aciklama: 'Gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
           },
+          golgeYenileme: {
+            etiket: 'Gölge yenileme sıklığı', tur: 'secim',
+            secenekler: [[1, 'HER KARE'], [2, '2 KAREDE BİR'], [3, '3 KAREDE BİR'], [4, '4 KAREDE BİR'], [6, '6 KAREDE BİR']],
+            varsayilan: 3, perf: 'yuksek',
+            aciklama: 'Gölge haritasının kaç karede bir yeniden çizileceği. Seyrek yenilemek kare süresini belirgin düşürür; hızlı hareket eden gölgelerde çok hafif bir gecikme oluşur.'
+          }
+        }
+      },
+      {
+        ad: 'Dünya',
+        ayarlar: {
           bitkiYogunlugu: {
             etiket: 'Bitki yoğunluğu', tur: 'kaydirici',
             min: 0, max: 1.5, adim: 0.05, varsayilan: 0.6, birim: 'x', perf: 'yuksek',
             aciklama: 'Çalı, ot ve kaya gibi dekor nesnelerinin yoğunluğu. Çok sayıda küçük nesne çizim çağrısı maliyetini artırır.'
           },
+          sisYogunlugu: {
+            etiket: 'Atmosferik sis', tur: 'kaydirici',
+            min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
+            aciklama: 'Uzaklığı okunur kılan hava perspektifi. Kapatmak ufku keskinleştirir ama mesafe hissini azaltır.'
+          }
+        }
+      }
+    ]
+  },
+
+  efektler: {
+    etiket: 'EFEKTLER',
+    gruplar: [
+      {
+        ad: 'Muharebe efektleri',
+        ayarlar: {
           parcacikYogunlugu: {
             etiket: 'Parçacık yoğunluğu', tur: 'kaydirici',
             min: 0, max: 2, adim: 0.1, varsayilan: 0.8, birim: 'x', perf: 'orta',
             aciklama: 'Toz, kıvılcım, namlu alevi ve isabet efektlerinin miktarı.'
-          }
-        }
-      },
-      {
-        ad: 'Efektler',
-        ayarlar: {
-          sinematikCubuk: {
-            etiket: 'Film tanecikleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
-            aciklama: 'Görüntüye ince bir film taneciği dokusu ekler, dijital görüntüyü yumuşatır.'
-          },
-          hareketBulanikligi: {
-            etiket: 'Hareket bulanıklığı', tur: 'anahtar', varsayilan: false, perf: 'orta',
-            aciklama: 'Hızlı kamera hareketlerinde hafif bulanıklık. Akıcılık hissini artırır, bazı oyuncularda baş dönmesi yapabilir.'
-          },
-          ekranSarsintisi: {
-            etiket: 'Ekran sarsıntısı', tur: 'kaydirici',
-            min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
-            aciklama: 'Ateş etme, patlama ve hasar anlarında kameranın sarsılma şiddeti.'
-          },
-          kanEfekti: {
-            etiket: 'Kan efektleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
-            aciklama: 'İsabet anında kan sıçraması parçacıkları.'
           },
           kovanSayisi: {
             etiket: 'Yerde kalan kovan', tur: 'secim',
@@ -140,11 +138,33 @@ export const SEMA = {
             etiket: 'İsabet izleri', tur: 'anahtar', varsayilan: true, perf: 'orta',
             aciklama: 'Mermilerin yüzeylerde bıraktığı delik ve çatlak izleri sahnede kalır.'
           },
-          sisYogunlugu: {
-            etiket: 'Atmosferik sis', tur: 'kaydirici',
+          kanEfekti: {
+            etiket: 'Kan efektleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'İsabet anında kan sıçraması parçacıkları.'
+          }
+        }
+      },
+      {
+        ad: 'Kamera',
+        ayarlar: {
+          ekranSarsintisi: {
+            etiket: 'Ekran sarsıntısı', tur: 'kaydirici',
             min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
-            aciklama: 'Uzaklığı okunur kılan hava perspektifi. Kapatmak ufku keskinleştirir ama mesafe hissini azaltır.'
+            aciklama: 'Ateş etme, patlama ve hasar anlarında kameranın sarsılma şiddeti.'
           },
+          hareketBulanikligi: {
+            etiket: 'Hareket bulanıklığı', tur: 'anahtar', varsayilan: false, perf: 'orta',
+            aciklama: 'Hızlı kamera hareketlerinde hafif bulanıklık. Akıcılık hissini artırır, bazı oyuncularda baş dönmesi yapabilir.'
+          },
+          sinematikCubuk: {
+            etiket: 'Film tanecikleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Görüntüye ince bir film taneciği dokusu ekler, dijital görüntüyü yumuşatır.'
+          }
+        }
+      },
+      {
+        ad: 'Renk',
+        ayarlar: {
           parlaklik: {
             etiket: 'Parlaklık', tur: 'kaydirici',
             min: 0.5, max: 1.8, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk',
@@ -154,6 +174,68 @@ export const SEMA = {
             etiket: 'Kontrast', tur: 'kaydirici',
             min: 0.6, max: 1.6, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk',
             aciklama: 'Açık ve koyu alanlar arasındaki fark.'
+          }
+        }
+      }
+    ]
+  },
+
+  performans: {
+    etiket: 'PERFORMANS',
+    gruplar: [
+      {
+        ad: 'Kare yönetimi',
+        ayarlar: {
+          kareSiniri: {
+            etiket: 'Kare sınırı', tur: 'secim',
+            secenekler: [[0, 'SINIRSIZ'], [30, '30'], [45, '45'], [60, '60'], [75, '75'], [90, '90'], [120, '120'], [144, '144'], [165, '165'], [240, '240']],
+            varsayilan: 60, perf: 'dusuk',
+            aciklama: 'Saniyedeki en fazla kare sayısını sınırlar. Ekranının tazeleme hızına eşit bir sınır, dalgalanan kare hızından daha akıcı hissettirir; ısınmayı ve güç tüketimini de azaltır.'
+          },
+          otomatikKalite: {
+            etiket: 'Otomatik performans ayarı', tur: 'anahtar',
+            varsayilan: true, perf: 'yuksek',
+            aciklama: 'Kare hızı düşerse çözünürlük ölçeğini ve gölgeleri kendiliğinden kısar, rahatladığında geri yükseltir. Takılmaları önler.'
+          },
+          otomatikKaliteHedefi: {
+            etiket: 'Otomatik ayar hedefi', tur: 'secim',
+            secenekler: [[30, '30 FPS'], [45, '45 FPS'], [60, '60 FPS'], [90, '90 FPS']],
+            varsayilan: 60, perf: 'dusuk',
+            aciklama: 'Otomatik performans ayarının tutturmaya çalışacağı kare hızı. Yüksek hedef daha agresif kalite düşürmesi demektir.'
+          },
+          arkaPlandaDurdur: {
+            etiket: 'Sekme arkadayken duraklat', tur: 'anahtar',
+            varsayilan: true, perf: 'dusuk',
+            aciklama: 'Başka sekmeye geçtiğinde oyun çizim yapmayı bırakır. İşlemci ve pil tasarrufu sağlar, geri dönünce ilk karede takılma olmaz.'
+          }
+        }
+      },
+      {
+        ad: 'Göstergeler',
+        ayarlar: {
+          performansGosterge: {
+            etiket: 'Performans göstergesi', tur: 'secim',
+            secenekler: [['kapali', 'KAPALI'], ['sade', 'SADECE FPS'], ['orta', 'FPS + KARE SÜRESİ'], ['detay', 'TAM DÖKÜM']],
+            varsayilan: 'kapali', perf: 'dusuk',
+            aciklama: 'Sol üstte kare hızı ve çizim istatistiklerini gösterir. "TAM DÖKÜM" çizim çağrısı, üçgen sayısı, bellek ve kalite kademesini de listeler.'
+          },
+          kareGrafigi: {
+            etiket: 'Kare süresi grafiği', tur: 'anahtar', varsayilan: false, perf: 'dusuk',
+            aciklama: 'Son birkaç saniyenin kare sürelerini küçük bir grafikte çizer. Takılmaların nerede olduğunu görmek için en iyi araç.'
+          },
+          pingGoster: {
+            etiket: 'Gecikme (ping) göstergesi', tur: 'anahtar', varsayilan: false, perf: 'dusuk',
+            aciklama: 'Oyun sunucusuna gidiş-dönüş süresini milisaniye olarak gösterir. Çevrimdışı oynanıyorsa "YEREL" yazar.'
+          },
+          pingAraligi: {
+            etiket: 'Ping ölçüm aralığı', tur: 'secim',
+            secenekler: [[2, '2 SANİYE'], [5, '5 SANİYE'], [10, '10 SANİYE'], [30, '30 SANİYE']],
+            varsayilan: 5, perf: 'dusuk',
+            aciklama: 'Gecikmenin kaç saniyede bir yeniden ölçüleceği. Sık ölçüm daha güncel ama biraz daha fazla ağ trafiği demektir.'
+          },
+          dusukKareUyarisi: {
+            etiket: 'Düşük kare hızı uyarısı', tur: 'anahtar', varsayilan: false, perf: 'dusuk',
+            aciklama: 'Kare hızı uzun süre düşük kalırsa ekranda kısa bir uyarı çıkar ve hangi ayarı düşürmen gerektiğini söyler.'
           }
         }
       }
@@ -170,7 +252,7 @@ export const SEMA = {
           efektSesi: { etiket: 'Efektler', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.9, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Silah, patlama, adım ve çevre sesleri.' },
           muzikSesi: { etiket: 'Müzik', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.45, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü ve harekât müziği.' },
           arayuzSesi: { etiket: 'Arayüz', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.7, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü tıklama, geçiş ve bildirim sesleri.' },
-          diyalogSesi: { etiket: 'Diyalog', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 1, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Komutan ve telsiz konuşmaları.' }
+          diyalogSesi: { etiket: 'Diyalog', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 1, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'General ve telsiz konuşmaları.' }
         }
       },
       {
@@ -221,6 +303,26 @@ export const SEMA = {
         }
       },
       {
+        ad: 'Birlik',
+        ayarlar: {
+          askerIsimleri: {
+            etiket: 'Asker isim etiketleri', tur: 'secim',
+            secenekler: [['kapali', 'KAPALI'], ['yakin', 'YAKINDAYKEN'], ['hep', 'HER ZAMAN']],
+            varsayilan: 'yakin', perf: 'dusuk',
+            aciklama: 'Dost askerlerin başının üstünde rütbe ve isim yazısı.'
+          },
+          emirBeklemeSuresi: {
+            etiket: 'Emir menüsü bekleme süresi', tur: 'kaydirici',
+            min: 0, max: 2, adim: 0.1, varsayilan: 0.7, birim: ' sn', perf: 'dusuk',
+            aciklama: 'Bir askerin yanında kaç saniye durduktan sonra F emir menüsünü açsın. Cephane sandığı gibi başka etkileşimlerle karışmasını engeller.'
+          },
+          sehitSistemi: {
+            etiket: 'Şehit ve tedavi sistemi', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Dost askerler ağır yaralanabilir; sıhhiyeciler sedyeyle hastaneye taşır ve tedavi eder. Kapatılırsa askerler yaralanmaz.'
+          }
+        }
+      },
+      {
         ad: 'Zorluk',
         ayarlar: {
           zorluk: {
@@ -237,9 +339,15 @@ export const SEMA = {
           canYenilenme: { etiket: 'Can kendiliğinden dolsun', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Bir süre hasar almazsan canın yavaşça dolar.' },
           dostAtesi: { etiket: 'Dost ateşi', tur: 'anahtar', varsayilan: false, perf: 'dusuk', aciklama: 'Kendi birliğine isabet ettirdiğinde ceza alırsın.' }
         }
-      },
+      }
+    ]
+  },
+
+  arayuz: {
+    etiket: 'ARAYÜZ',
+    gruplar: [
       {
-        ad: 'Arayüz',
+        ad: 'Nişangâh',
         ayarlar: {
           nisangahTuru: {
             etiket: 'Nişangâh türü', tur: 'secim',
@@ -252,17 +360,31 @@ export const SEMA = {
             secenekler: [['#ffffff', 'BEYAZ'], ['#8bff6a', 'YEŞİL'], ['#ff5a3c', 'KIRMIZI'], ['#6ec8ff', 'MAVİ'], ['#e2b857', 'ALTIN']],
             varsayilan: '#ffffff', perf: 'dusuk',
             aciklama: 'Nişangâh rengi. Arazi rengine göre en görünür olanı seç.'
-          },
+          }
+        }
+      },
+      {
+        ad: 'Ekran düzeni',
+        ayarlar: {
           hudOlcegi: { etiket: 'Arayüz ölçeği', tur: 'kaydirici', min: 0.7, max: 1.4, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk', aciklama: 'Tüm oyun içi arayüzün boyutu.' },
           minimapGoster: { etiket: 'Küçük haritayı göster', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Sağ alttaki küçük harita.' },
           minimapDonsun: { etiket: 'Küçük harita seninle dönsün', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Açık: harita bakış yönüne göre döner. Kapalı: kuzey hep yukarıdadır.' },
-          fpsGoster: { etiket: 'Performans göstergesi', tur: 'anahtar', varsayilan: false, perf: 'dusuk', aciklama: 'FPS, kare süresi ve çizim çağrısı sayısını gösterir.' },
           killAkisi: { etiket: 'Öldürme akışı', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Sağ üstte etkisiz hâle getirdiklerin ve kazandığın para listelenir.' },
+          altyaziGoster: { etiket: 'Altyazılar', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Birlik telsizi ve asker konuşmalarının ekranda yazı olarak görünmesi.' }
+        }
+      },
+      {
+        ad: 'Diyalog',
+        ayarlar: {
           diyalogHizi: {
             etiket: 'Diyalog yazma hızı', tur: 'secim',
-            secenekler: [[12, 'YAVAŞ'], [24, 'NORMAL'], [45, 'HIZLI'], [999, 'ANINDA']],
-            varsayilan: 24, perf: 'dusuk',
-            aciklama: 'Komutan konuşmalarının harf harf yazılma hızı.'
+            secenekler: [[12, 'YAVAŞ'], [24, 'NORMAL'], [45, 'HIZLI'], [90, 'ÇOK HIZLI'], [999, 'ANINDA']],
+            varsayilan: 45, perf: 'dusuk',
+            aciklama: 'General konuşmalarının harf harf yazılma hızı.'
+          },
+          brifingAtla: {
+            etiket: 'Kısa brifingi otomatik geç', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Harekâta her girişte çıkan kısa general selamlaması kendiliğinden kapanır; tıklaman gerekmez.'
           }
         }
       }
@@ -403,7 +525,7 @@ export class Ayarlar extends OlayYayici {
         this.deger[k] = v;
       }
       if (!sessiz) this.yay('toplu', { anahtar });
-    } else if (this.bolumu(anahtar) === 'grafik' && anahtar !== 'hazirAyar' && this._kaliteAnahtari(anahtar)) {
+    } else if (anahtar !== 'hazirAyar' && this._kaliteAnahtari(anahtar)) {
       // Elle kalite değiştirildi -> özel
       if (this.deger.hazirAyar !== 'ozel') {
         this.deger.hazirAyar = 'ozel';

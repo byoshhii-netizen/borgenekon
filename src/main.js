@@ -122,8 +122,15 @@ class Oyun {
       this._olaylariBagla();
       await kareBekle();
 
+      /* Bütün dünya malzemelerinin gölgelendiricilerini yükleme
+         ekranının arkasında derle: oyun içinde yeni bir nesne ilk
+         kez göründüğünde yaşanan donma kalkıyor. */
+      await this.yukleme.ilerlemeAyarla(0.97);
+      await this.motor.onDerle();
+      await kareBekle();
+
       await this.yukleme.ilerlemeAyarla(1);
-      await bekle(260);
+      await bekle(200);
 
       /* --- kamerayı menü için konumlandır --- */
       this._menuKamerasi();
@@ -449,7 +456,15 @@ class Oyun {
       if (kilitli) return;
       if (oyun.durum !== DURUM.OYUN) return;
       if (!this.cephe.aktif || this.cephe.bitti) return;
-      if (this.harita.buyukAcik || this.market.acik || this.cephe.telsiz.acik) return;
+      /* Oyun içi bir panel açıksa fare kilidi bilerek bırakılmıştır;
+         duraklatma menüsü açılmamalı. Emir menüsü bu listede
+         yoktu: askerin menüsünde bir şeye tıklayınca ESC menüsü
+         de açılıyor, oyun "buga giriyordu". */
+      if (this.harita.buyukAcik || this.market.acik
+          || this.cephe.telsiz.acik
+          || this.cephe.emirCarki?.acik
+          || this.cephe.diyalog?.aktif
+          || this.cephe._raporda) return;
       this.duraklat();
     });
 
@@ -459,7 +474,9 @@ class Oyun {
     });
     $('#sahne').addEventListener('click', () => {
       if (oyun.durum === DURUM.OYUN && this.cephe?.aktif && !this.cephe.bitti
-          && !this.girdi.kilitli && !this.harita.buyukAcik) {
+          && !this.girdi.kilitli && !this.harita.buyukAcik
+          && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
+          && !this.market.acik) {
         this._tamEkranSagla();
         this.girdi.kilitle();
       }
@@ -467,7 +484,17 @@ class Oyun {
 
     /* --- sekme değişiminde duraklat --- */
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && oyun.durum === DURUM.OYUN) this.duraklat();
+      if (!ayarlar.al('arkaPlandaDurdur')) return;
+      if (document.hidden) {
+        if (oyun.durum === DURUM.OYUN) this.duraklat();
+        /* Çizimi tamamen durdur: arka planda GPU ve pil boşa
+           harcanmasın, geri dönüşte ilk karede birikmiş iş
+           yüzünden takılma olmasın. */
+        this.motor.dur();
+        oyun.kaydiBosalt?.();
+      } else if (!this.motor.calisiyor) {
+        this.motor.basla();
+      }
     });
 
     /* --- ayar değişimi: silahları yenile --- */
@@ -686,10 +713,10 @@ class Oyun {
 const oyunMotoru = new Oyun();
 /* sekme kapanırken cephe harekâtını kaydet */
 window.addEventListener('beforeunload', () => {
-  try { oyunMotoru.cephe?._oturumKaydet?.(); } catch (e) { /* yok say */ }
+  try { oyunMotoru.cephe?._oturumKaydet?.(true); oyun.kaydiBosalt?.(); } catch (e) { /* yok say */ }
 });
 window.addEventListener('pagehide', () => {
-  try { oyunMotoru.cephe?._oturumKaydet?.(); } catch (e) { /* yok say */ }
+  try { oyunMotoru.cephe?._oturumKaydet?.(true); oyun.kaydiBosalt?.(); } catch (e) { /* yok say */ }
 });
 
 window.BORGENEKON = oyunMotoru;      // hata ayıklama için

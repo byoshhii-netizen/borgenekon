@@ -1402,6 +1402,10 @@ export function sigaraYap() {
   /* ---- paket ---- */
   const paket = new THREE.Group();
   paket.rotation.y = -Math.PI / 2;
+  /* Paketin ağırlık merkezi avucun içine gelsin: eskiden kutunun
+     ortası elin 5-6 cm üstünde kalıyordu, paket havada duruyor
+     gibi görünüyordu. */
+  paket.position.set(0.004, -0.030, 0);
   const tuval = document.createElement('canvas');
   tuval.width = 256; tuval.height = 256;
   const c = tuval.getContext('2d');
@@ -1475,12 +1479,20 @@ export function sigaraYap() {
   kor.rotation.z = Math.PI / 2;
   kor.position.x = 0.0505;
   dal.add(kor);
-  // İşaret ve orta parmağın kıvrılan uçları arasında sıkışır.
-  /* İşaret ve orta parmak uçları arasında; filtre ele yakın,
-     yanan uç dışarı bakar. Konum parmak ucu ölçümünden alındı. */
-  dal.position.set(0.066, 0.0295, -0.0162);
-  dal.rotation.set(0, 0, 0.16);
+  /* Dal modelin köküne DEĞİL, elin işaret parmağına bağlanır
+     (Silah._elleriKur yapar). Eskiden sabit bir noktada duruyordu;
+     el hareket ettikçe sigara havada asılı kalıyor, parmaklardan
+     bir karış uzakta duruyordu. Artık parmakla birlikte hareket
+     eder. Buradaki konum, parmağın orta boğumuna göre yereldir. */
+  /* y, parmak yarıçapının (11 mm) altında kalırsa sigara
+     parmağın İÇİNDE kalıyor ve görünmüyordu: avuç tarafına
+     15 mm indirildi, iki parmağın tam arasına oturuyor. */
+  dal.position.set(0.030, -0.015, 0);
+  dal.rotation.set(0, 0, 0);
+  dal.scale.setScalar(0.92);
   dal.visible = false;
+  /* Grafta görünmesi için bir yere eklenmeli; el bulunana kadar
+     kökte durur, Silah onu parmağa taşır. */
   kok.add(dal);
 
   kok.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; } });
@@ -1490,23 +1502,28 @@ export function sigaraYap() {
     namluNoktasi: (() => { const o = new THREE.Object3D(); o.position.set(0.05, 0, 0); kok.add(o); return o; })(),
     kovanNoktasi: (() => { const o = new THREE.Object3D(); kok.add(o); return o; })(),
     hareketli: { paket, dal, kor, kul, govde },
+    dalEleBaglanir: true,
     sigara: true,
     elTutuslari: {
-      /* Avuç aşağı bakar; dal işaret ve orta parmak arasında tutulur. */
+      /* Dal tutuşu: işaret ve orta parmak hafif kapalı, yüzük ve
+         serçe avuca toplanmış, başparmak serbest. Sigaranın
+         kendisi işaret parmağının orta boğumuna bağlıdır. */
       sag: {
-        konum: new THREE.Vector3(-0.010, -0.028, 0),
-        aci: new THREE.Euler(0, 0, 0),
-        avucAci: new THREE.Euler(0, 0, 0.10),
-        parmakBukumu: [0.72, 0.78, 0.98, 1.02],
-        basparmakBukumu: 0.5,
-        kavrama: 0.8, basKavrama: 0.5
+        konum: new THREE.Vector3(-0.004, -0.018, 0),
+        aci: new THREE.Euler(0, 1.05, 0.5),
+        avucAci: new THREE.Euler(0.10, 0, 0.05),
+        parmakBukumu: [0.30, 0.36, 1.12, 1.18],
+        basparmakBukumu: 0.30,
+        kavrama: 0.8, basKavrama: 0.4
       },
+      /* Paket tutuşu: dört parmak kutunun arkasından sarar,
+         başparmak önden bastırır. */
       paket: {
-        konum: new THREE.Vector3(-0.016, -0.058, 0.006),
+        konum: new THREE.Vector3(-0.004, -0.030, 0.004),
         aci: new THREE.Euler(0, 0, 0),
-        avucAci: new THREE.Euler(0, 0, 0.15),
-        parmakBukumu: [0.88, 0.92, 0.92, 0.88],
-        basparmakBukumu: 1.0
+        avucAci: new THREE.Euler(0, 0, 0.12),
+        parmakBukumu: [0.96, 1.0, 1.0, 0.96],
+        basparmakBukumu: 1.05
       }
     },
     nisanYuksekligi: 0.05

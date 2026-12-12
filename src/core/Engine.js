@@ -308,6 +308,9 @@ export class Motor {
     // Kare sınırı
     this._hedefKareSuresi = a.kareSiniri > 0 ? 1 / a.kareSiniri : 0;
 
+    // Gölge yenileme sıklığı (kaç karede bir)
+    this._golgeAraligi = Math.max(1, Number(a.golgeYenileme) || 3);
+
     // Tam ekran
     if (degisenAnahtar === 'tamEkran') {
       const istenen = a.tamEkran;
@@ -400,6 +403,39 @@ export class Motor {
     this.silahKamerasi.updateProjectionMatrix();
   }
 
+  /* ------------------------------------------------------------
+     Gölgelendirici ön derlemesi
+
+     "Durduk yere takılma"nın en büyük sebeplerinden biri budur:
+     bir malzeme sahnede İLK KEZ çizildiğinde WebGL o malzemenin
+     gölgelendiricisini derler ve bağlar. Bu, ana iş parçacığını
+     100-400 ms kilitleyebilir. İlk düşman göründüğünde, ilk
+     patlama olduğunda, ilk kez bir binanın içine girildiğinde
+     yaşanan donma tam olarak budur.
+
+     Çözüm: sahne hazırken bütün malzemeleri önceden derle.
+     Görünmez nesneler derlenmez, bu yüzden havuzdaki düşmanlar
+     derleme süresince geçici olarak görünür yapılır.
+     ------------------------------------------------------------ */
+  async onDerle(geciciGorunur = []) {
+    const gizlenecek = [];
+    for (const n of geciciGorunur) {
+      if (n && n.visible === false) { n.visible = true; gizlenecek.push(n); }
+    }
+    try {
+      if (this.render.compileAsync) {
+        await this.render.compileAsync(this.sahne, this.kamera);
+        await this.render.compileAsync(this.silahSahnesi, this.silahKamerasi);
+      } else {
+        this.render.compile(this.sahne, this.kamera);
+        this.render.compile(this.silahSahnesi, this.silahKamerasi);
+      }
+    } catch (e) {
+      console.warn('[motor] ön derleme yapılamadı', e);
+    }
+    for (const n of gizlenecek) n.visible = false;
+  }
+
   /** Güncelleme geri çağrısı ekler: (dt, gecenSure) => void */
   guncelleyiciEkle(fn) { this.guncelleyiciler.add(fn); return () => this.guncelleyiciler.delete(fn); }
 
@@ -452,7 +488,8 @@ export class Motor {
     this._golgeKare = (this._golgeKare ?? 0) + 1;
     if (this.render.shadowMap.enabled) {
       this.render.shadowMap.autoUpdate = false;
-      this.render.shadowMap.needsUpdate = (this._golgeKare % 3) === 0;
+      const aralik = this._golgeAraligi || 3;
+      this.render.shadowMap.needsUpdate = (this._golgeKare % aralik) === 0;
     }
 
     const u = this.sonIslemMalzemesi.uniforms;
@@ -539,9 +576,15 @@ export class Motor {
     }
 
     const kademe = this._okKademe ?? 0;
+    /* Hedef kare hızı ayardan gelir; eşikler ona göre kayar. */
+    const hedefFps = Math.max(24, Number(ayarlar.al('otomatikKaliteHedefi')) || 60);
+    const hedefSure = 1 / hedefFps;
+    const acilSure = 1 / Math.max(20, hedefFps * 0.5);   // yarısının altı = acil
+    const dusmeEsigi = hedefSure * 1.3;
+    const yukselmeEsigi = hedefSure * 0.75;
 
-    // sürekli 30 FPS altı: 2,5 saniye kesintisiz olmalı
-    if (dt >= 1 / 30 && kademe < 4) {
+    // sürekli hedefin yarısının altı: 2,5 saniye kesintisiz olmalı
+    if (dt >= acilSure && kademe < 4) {
       this._okAcilBirikim = (this._okAcilBirikim ?? 0) + dt;
       if (this._okAcilBirikim >= 2.5) {
         this._okAcilBirikim = 0;
@@ -559,11 +602,11 @@ export class Motor {
     if (this._okSure < 1) return;
     this._okSure = 0;
 
-    if (ort > 0.0215 && kademe < 4) {            // ~46 FPS altı
+    if (ort > dusmeEsigi && kademe < 4) {
       this._okDusme = (this._okDusme ?? 0) + 1;
       this._okYukselme = 0;
       if (this._okDusme >= 4) { this._okDusme = 0; this._okKademeUygula(kademe + 1); }
-    } else if (ort < 0.0125 && kademe > 0) {     // ~80 FPS üstü
+    } else if (ort < yukselmeEsigi && kademe > 0) {
       this._okYukselme = (this._okYukselme ?? 0) + 1;
       this._okDusme = 0;
       if (this._okYukselme >= 12) { this._okYukselme = 0; this._okKademeUygula(kademe - 1); }

@@ -149,10 +149,35 @@ export class Silah {
       if (this.model.sigara && taraf === 'sag') {
         this._sigaraElBukum = [...(tutus.parmakBukumu ?? [0.8, 0.85, 0.9, 0.95])];
         this._sigaraBasparmakBukum = tutus.basparmakBukumu ?? 0.85;
+        /* Sigara dalını İŞARET PARMAĞININ orta boğumuna bağla.
+           Böylece el nereye giderse sigara da oraya gider; eskiden
+           model köküne sabitlenmişti ve avuçtan kopuk, havada
+           duruyordu. */
+        this._daliEleBagla(el);
       }
       this.modelKok.add(el.grup);
       this.eller[taraf] = el;
     }
+  }
+
+  /**
+   * Sigara dalını elin işaret parmağına taşır.
+   * parmaklar[0] işaret parmağı, eklemler[1] orta boğumdur;
+   * sigara iki parmağın arasına gelsin diye orta parmağa doğru
+   * kaydırılır.
+   */
+  _daliEleBagla(el) {
+    const dal = this.model.hareketli?.dal;
+    if (!dal || !el?.parmaklar?.length) return;
+    const isaretParmak = el.parmaklar[0];
+    /* eklemler[0] = ilk (proksimal) boğum. Sigara iki parmağın
+       KÖKÜNDE sıkışır, uçları arasında değil: böylece yanan uç
+       parmak uçlarının ötesine taşar ve ekranda görünür. */
+    const bogum = isaretParmak?.eklemler?.[0];
+    if (!bogum) return;
+    const taraf = el.grup.name === 'el-sol' ? -1 : 1;
+    dal.position.z = -taraf * 0.0082;      // işaret ve orta parmağın tam ortası
+    bogum.add(dal);
   }
 
   /* ------------------------------------------------------------
@@ -246,8 +271,11 @@ export class Silah {
     /* Sigara: silah gibi değil, elde tutulur — daha içeride,
        ortaya yakın ve ağza doğru kalkabilecek konumda. */
     if (this.model.sigara) {
-      this.belKonum.set(0.11, -0.14, -0.28);
-      this.belAci.set(-0.12, 0.42, 0.18);
+      /* Sigara elde tutulur: el, ekranın sağ alt üçte birinde
+         rahatça görünsün. Eskiden çok aşağıdaydı, parmaklar
+         kadrajın dışına taşıyordu. */
+      this.belKonum.set(0.13, -0.105, -0.30);
+      this.belAci.set(-0.26, 0.52, 0.14);
       this.nisanKonum = this.belKonum.clone();
       this.nisanAci = this.belAci.clone();
       this.tasiyici.position.copy(this.belKonum);

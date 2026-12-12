@@ -59,21 +59,24 @@ export const KOMUTAN_PORTRE = `
   <path d="M152 384 C162 368 180 360 200 360 C220 360 238 368 248 384
            L232 374 L200 392 L168 374 Z" fill="#353c2b"/>
   <!-- omuz rütbe şeritleri -->
-  <g fill="#d9b557">
-    <rect x="70" y="424" width="52" height="7" rx="2"/>
-    <rect x="70" y="438" width="52" height="7" rx="2"/>
-    <rect x="70" y="452" width="52" height="7" rx="2"/>
-    <rect x="278" y="424" width="52" height="7" rx="2"/>
-    <rect x="278" y="438" width="52" height="7" rx="2"/>
-    <rect x="278" y="452" width="52" height="7" rx="2"/>
+  <!-- general apoletleri: üç yıldız -->
+  <g fill="#1f2419">
+    <rect x="62" y="414" width="68" height="54" rx="4"/>
+    <rect x="270" y="414" width="68" height="54" rx="4"/>
+  </g>
+  <g fill="#e8c565">
+    <path d="M96 420 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1 Z"/>
+    <path d="M96 440 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1 Z"/>
+    <path d="M304 420 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1 Z"/>
+    <path d="M304 440 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1 Z"/>
   </g>
   <!-- göğüs cebi -->
   <path d="M232 470 H302 V516 H232 Z" fill="#2f3527" stroke="#20241a" stroke-width="3"/>
   <path d="M232 482 H302" stroke="#20241a" stroke-width="3"/>
   <!-- isim etiketi -->
   <rect x="98" y="476" width="88" height="22" rx="2" fill="#1d2118"/>
-  <text x="142" y="492" font-family="Arial" font-size="13" font-weight="bold"
-        fill="#c6cdb4" text-anchor="middle">KOMUTAN</text>
+  <text x="142" y="492" font-family="Arial" font-size="12" font-weight="bold"
+        fill="#c6cdb4" text-anchor="middle" letter-spacing="1">GENERAL</text>
 
   <!-- boyun: çeneden yakaya kesintisiz iner, omuzla birleşir -->
   <path d="M174 264 C174 318 168 360 162 392 L238 392 C232 360 226 318 226 264 Z"
@@ -241,7 +244,7 @@ export class Diyalog {
     this.yer.textContent = yer;
     katmanGoster(this.kok, true);
 
-    if (portre === 'komutan' && !this.portre) {
+    if ((portre === 'komutan' || portre === 'general') && !this.portre) {
       this.portre = el('div', { class: 'komutan-portre', html: KOMUTAN_PORTRE });
       this.sahne.append(this.portre);
     }
@@ -297,7 +300,7 @@ export class Diyalog {
   async konus(konusan, metin, { avatar = 'komutan', bekleme = true, otomatikSure = 0, atlanabilir = false } = {}) {
     if (this._atlandi) return 'atla';
     this.konusanAd.textContent = konusan;
-    const avatarSvg = avatar === 'komutan' ? AVATAR_KOMUTAN
+    const avatarSvg = (avatar === 'komutan' || avatar === 'general') ? AVATAR_KOMUTAN
       : (avatar === 'asker' ? AVATAR_ASKER : '');
     if (this.konusanAvatar.dataset.avatar !== avatar) {
       this.konusanAvatar.innerHTML = avatarSvg;
@@ -316,6 +319,7 @@ export class Diyalog {
     if (atlanabilir) this._atlaGoster(true);
     if (otomatikSure > 0) {
       // tıklamadan, belirtilen süre sonra kendiliğinden devam eder
+      this._otoSureBaslat(otomatikSure);
       const sonuc = await new Promise((r) => {
         this._cozumle = r;
         this._otoZaman = setTimeout(() => {
@@ -323,6 +327,7 @@ export class Diyalog {
         }, otomatikSure * 1000);
       });
       clearTimeout(this._otoZaman);
+      this._otoSureDurdur();
       this.devam.classList.add('gizli');
       if (atlanabilir) this._atlaGoster(false);
       return sonuc;
@@ -330,6 +335,28 @@ export class Diyalog {
     const sonuc = await new Promise((r) => { this._cozumle = r; });
     this.devam.classList.add('gizli');
     return sonuc;
+  }
+
+  /** Otomatik ilerlemede kalan süreyi gösteren ince çubuk. */
+  _otoSureBaslat(saniye) {
+    const balon = this.kutu?.querySelector('.konusma-balonu');
+    if (!balon) return;
+    let cubuk = this._otoCubuk;
+    if (!cubuk) {
+      cubuk = this._otoCubuk = el('div', { class: 'oto-sure' }, el('i'));
+      balon.append(cubuk);
+    }
+    const ic = cubuk.firstElementChild;
+    ic.style.transition = 'none';
+    ic.style.width = '100%';
+    void ic.offsetWidth;
+    ic.style.transition = `width ${saniye * 1000}ms linear`;
+    ic.style.width = '0%';
+    cubuk.style.display = '';
+  }
+
+  _otoSureDurdur() {
+    if (this._otoCubuk) this._otoCubuk.style.display = 'none';
   }
 
   async _yaz(metin) {

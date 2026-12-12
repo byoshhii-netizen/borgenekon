@@ -444,6 +444,8 @@
 .nokta.sinir{background:#e2b857;border-radius:1px;width:14px;height:3px;}
 .nokta.bolge{background:rgba(111,191,90,.5);border:1px solid var(--iyi);border-radius:1px;}
 .nokta.depo{background:#b07be0;box-shadow:0 0 7px #b07be0;}
+.nokta.kisla{background:#e2b857;box-shadow:0 0 7px #e2b857;}
+.nokta.hastane{background:#f0786e;box-shadow:0 0 7px #f0786e;}
 .nokta.isaret{background:#fff;box-shadow:0 0 7px #fff;}
 .bh-alt{
   padding:10px 20px;border-top:1px solid rgba(226,184,87,.14);
