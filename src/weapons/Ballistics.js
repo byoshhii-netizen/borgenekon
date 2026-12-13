@@ -310,6 +310,13 @@ export class Balistik {
 
     if (yuzey !== 'et') this.delikEkle(nokta, normal);
     ses.isabet(yuzey, nokta);
+
+    /* Kapalı sığınak kapısı mermi yer; canı bitince parçalanır. */
+    const kapiSonuc = this.dunya?.yapilar?.kapiVur?.(nokta, this._sonHasar ?? 28);
+    if (kapiSonuc?.parcalandi) {
+      this.dunya._carpisanlariTazele?.();
+      this.olaylar?.kapiParcalandi?.(kapiSonuc.kapi);
+    }
   }
 
   /** Kan sıçraması. */

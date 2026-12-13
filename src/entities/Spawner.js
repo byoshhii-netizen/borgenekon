@@ -100,6 +100,18 @@ export class DalgaYoneticisi {
     }
   }
 
+  /** Uyuyup yeni güne geçince çağrılır. */
+  yeniGun() {
+    if (!this.takvim) return;
+    if (this.takvim.dalgaSayisi() <= 0) {
+      this.dalgaDurumu = 'gunSonu';
+      this.dogacakKalan = 0;
+      this.olaylar.sessizGun?.(this.takvim);
+      return;
+    }
+    this.sonrakiDalgayaGec(rastgele(45, 110));
+  }
+
   baslat() {
     this.dalga = 0;
     this.sizan = 0;
@@ -109,6 +121,14 @@ export class DalgaYoneticisi {
   }
 
   sonrakiDalgayaGec(gecikme = null) {
+    /* Takvim: günün baskın kotası dolduysa yeni dalga BAŞLAMAZ.
+       Gün, oyuncu sığınakta uyuyunca değişir. */
+    if (this.takvim && this.takvim.gunTamamlandi) {
+      this.dalgaDurumu = 'gunSonu';
+      this.dogacakKalan = 0;
+      this.olaylar.gunBitti?.(this.takvim);
+      return;
+    }
     this.dalga++;
     this.plan = this.dalgaPlani(this.dalga);
     this.dogacakKalan = this.plan.adet;
@@ -270,6 +290,7 @@ export class DalgaYoneticisi {
         }
       } else if (this.aktifSayi === 0) {
         this.olaylar.dalgaBitti?.(this.dalga);
+        this.takvim?.dalgaBitti();
         this.sonrakiDalgayaGec();
       }
     }

@@ -17,7 +17,9 @@ import { HelikopterPisti } from './Helipad.js';
 import { IkmalDukkani } from './Market.js';
 import { Karakollar } from './Outpost.js';
 import { Yapilar } from './Buildings.js';
-import { Kasaba } from './Sehir.js';
+import { Kasaba, SEHIR_MERKEZ } from './Sehir.js';
+import { SihhiyePaketleri } from './SihhiyePaketleri.js';
+import { Hayvanlar } from '../entities/Hayvanlar.js';
 import { SilahDeposu } from './Depot.js';
 import { AskeriTesisler, GERI_BOLGE } from './Kisla.js';
 import { kistir } from '../core/Utils.js';
@@ -160,6 +162,10 @@ export class Dunya {
     this.cephaneNoktalari = new CephaneNoktalari(this);
     /* Cephenin çok gerisindeki hudut kasabası. */
     this.kasaba = new Kasaba(this.arazi, motor);
+    /* Sığınak içlerine ve sahaya serpiştirilmiş sıhhiye paketleri. */
+    this.sihhiyePaketleri = new SihhiyePaketleri(this);
+    /* Kasabanın köpekleri, kedileri, tavukları ve koyun sürüsü. */
+
 
     this.kok.add(this.arazi.nesne);
     this.kok.add(this.gokyuzu.nesne);
@@ -174,6 +180,7 @@ export class Dunya {
     this.kok.add(this.tesisler.nesne);
     this.kok.add(this.cephaneNoktalari.nesne);
     this.kok.add(this.kasaba.nesne);
+    this.kok.add(this.sihhiyePaketleri.nesne);
     for (const k of this.kasaba.isiklar) {
       const isik = k.isik ?? k;
       this.kok.add(isik);
@@ -181,7 +188,15 @@ export class Dunya {
 
     this._bolgeGostergesi();
 
-    this.carpisanlar = [
+    /* Kapı kutuları ayrı tutulur: açılıp kapandıkça yalnız o
+       bölüm yeniden kurulur, 700 kutuluk liste baştan
+       oluşturulmaz. */
+    /* Hayvanlar kasaba çarpışma kutularına göre yerleşir:
+       bina ve duvar içine ne doğar ne de yürür. */
+    this.hayvanlar = new Hayvanlar(this.arazi, SEHIR_MERKEZ, this.kasaba.carpisanlar);
+    this.kok.add(this.hayvanlar.nesne);
+
+    this._sabitCarpisanlar = [
       ...this.sinir.carpisanlar,
       ...this.dekor.carpisanlar,
       ...this.yapilar.carpisanlar,
@@ -193,6 +208,8 @@ export class Dunya {
       ...this.cephaneNoktalari.carpisanlar,
       ...this.kasaba.carpisanlar
     ];
+    this.carpisanlar = [...this._sabitCarpisanlar];
+    this._carpisanlariTazele();
     this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler,
       ...this.karakollar.siperler, ...this.tesisler.siperler];
 
@@ -309,11 +326,21 @@ export class Dunya {
   }
 
   /** Yakındaki etkileşim noktası (yatak, sığınak vb.). */
+  /** Sığınak kapıları açılıp kapandığında engel listesini tazeler. */
+  _carpisanlariTazele() {
+    if (!this._sabitCarpisanlar) return;
+    const kapilar = this.yapilar.kapiCarpisanlari?.() ?? [];
+    this.carpisanlar.length = 0;
+    this.carpisanlar.push(...this._sabitCarpisanlar, ...kapilar);
+    this.carpisanlariYenile?.();
+  }
+
   etkilesimBul(konum) {
     return this.cephaneNoktalari.etkilesimBul(konum)
       ?? this.yapilar.etkilesimBul(konum)
       ?? this.karakollar.etkilesimBul(konum)
       ?? this.tesisler.etkilesimBul(konum)
+      ?? this.sihhiyePaketleri?.etkilesimBul(konum)
       ?? this.kasaba?.etkilesimBul(konum);
   }
 
@@ -881,11 +908,33 @@ export class Dunya {
 
   guncelle(dt, zaman, kameraKonumu) {
     this.cephaneNoktalari?.guncelle(dt);
+    this.sihhiyePaketleri?.guncelle(dt);
+    this.hayvanlar?.guncelle(dt, kameraKonumu);
     this._yolButce = 2;              // kare başına en çok iki A* araması
     this.zaman.guncelle(dt, zaman, kameraKonumu);
     /* Gökyüzü rengi kaydıkça yansımalar da güncellensin.
        Saniyede bir bakılır, gerçek üretim ancak renk belirgin
        değiştiyse yapılır. */
+    /* Sığınak kapıları: açılma/kapanma ve kapalıyken engel. */
+    if (this.yapilar.kapilariGuncelle?.(dt)) this._carpisanlariTazele?.();
+
+    /* Komuta odası: televizyon ekranı ve harita pimleri.
+       Oyuncu merkez sığınağın yakınında değilse hiç çizilmez. */
+    const ko = this.yapilar.komutaOdasi;
+    if (ko && kameraKonumu) {
+      const yakin = kameraKonumu.distanceToSquared(ko.tvKonum) < 900;
+      this._koSayac = (this._koSayac ?? 0) - dt;
+      if (yakin && this._koSayac <= 0) {
+        this._koSayac = 0.14;       // ~7 kare/sn: eski tüp TV gibi
+        ko.ekraniCiz(this.kameraKanali ?? 0, {
+          zaman, geceOrani: this.zaman?.geceOrani ?? 0,
+          saat: this.zaman?.saatMetni ?? '',
+          dusmanlar: this.komutaBaglami?.dusmanlar,
+          dostlar: this.komutaBaglami?.dostlar
+        });
+        ko.pimleriGuncelle(this.komutaBaglami?.dusmanlar, this.komutaBaglami?.dostlar);
+      }
+    }
     this.motor.isiklariTazele?.(dt, kameraKonumu, this.zaman?.geceOrani ?? 0);
     this._ortamSayaci = (this._ortamSayaci ?? 0) + dt;
     if (this._ortamSayaci > 1.1) {

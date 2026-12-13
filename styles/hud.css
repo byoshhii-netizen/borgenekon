@@ -840,3 +840,120 @@
 .at-alt kbd{
   padding:0 4px;border:1px solid rgba(255,255,255,.2);border-radius:2px;color:#cfe2ea;
 }
+
+
+/* Günün durumu: görev kutusunda gün adının altındaki satır. */
+.gorev-gun-durum{
+  margin:2px 0 6px;
+  font:600 .6rem/1.3 var(--f-govde);
+  letter-spacing:.1em;
+  color:rgba(226,184,87,.78);
+  text-transform:uppercase;
+}
+.dalga-duyuru.gun .dd-ana{ color:#dfe8ef; }
+.dalga-duyuru.gun .dd-ust{ color:rgba(226,184,87,.9); }
+
+
+/* ============================================================
+   KOMUTA MASASI — merkez sığınak
+   ============================================================ */
+.komuta{
+  position:fixed; inset:0; z-index:62;
+  display:flex; flex-direction:column;
+  padding:clamp(14px,3vh,34px) clamp(16px,4vw,54px);
+  gap:10px;
+  background:
+    radial-gradient(90% 70% at 50% 40%, rgba(9,13,10,.82) 0%, rgba(5,8,6,.96) 80%),
+    linear-gradient(180deg, rgba(14,20,14,.96), rgba(6,9,7,.98));
+  backdrop-filter:blur(3px);
+  color:#dfe6dc;
+  transition:opacity .18s ease;
+}
+.komuta.gizli{ opacity:0; visibility:hidden; pointer-events:none; }
+
+.km-ust{ display:flex; justify-content:space-between; align-items:flex-end;
+  border-bottom:1px solid rgba(226,184,87,.3); padding-bottom:8px; }
+.km-baslik{ font:700 1.15rem/1.1 var(--f-baslik,var(--f-govde)); letter-spacing:.1em; color:#e2b857; }
+.km-baslik small{ display:block; font:600 .62rem/1.4 var(--f-govde);
+  letter-spacing:.22em; color:rgba(223,230,220,.55); margin-top:3px; }
+.km-gun{ text-align:right; }
+.km-gun b{ display:block; font:700 .9rem/1.2 var(--f-govde); letter-spacing:.12em; }
+.km-gun small{ font:600 .6rem/1.4 var(--f-govde); letter-spacing:.14em;
+  color:rgba(226,184,87,.75); }
+
+.km-sekmeler{ display:flex; gap:6px; }
+.km-sekme{
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
+  color:rgba(223,230,220,.7); padding:7px 18px; cursor:pointer;
+  font:600 .68rem/1 var(--f-govde); letter-spacing:.16em; border-radius:3px;
+  transition:background .15s, color .15s, border-color .15s;
+}
+.km-sekme:hover{ background:rgba(255,255,255,.08); color:#fff; }
+.km-sekme.aktif{ background:rgba(226,184,87,.16); border-color:rgba(226,184,87,.6); color:#e2b857; }
+
+.km-govde{ flex:1; display:flex; gap:14px; min-height:0; }
+.km-harita{
+  flex:1; min-width:0; border:1px solid rgba(226,184,87,.24);
+  border-radius:3px; background:#1d2219; object-fit:contain;
+  max-height:100%;
+}
+.km-yan{
+  width:clamp(240px,24vw,340px); display:flex; flex-direction:column; gap:6px;
+  border:1px solid rgba(255,255,255,.09); border-radius:3px;
+  padding:12px 14px; background:rgba(255,255,255,.03); overflow:auto;
+}
+.km-yan h4{ margin:0 0 6px; font:700 .7rem/1 var(--f-govde);
+  letter-spacing:.2em; color:#e2b857; }
+.km-satir{ display:flex; justify-content:space-between; align-items:baseline;
+  padding:4px 0; border-bottom:1px solid rgba(255,255,255,.05);
+  font:600 .68rem/1.3 var(--f-govde); letter-spacing:.06em; }
+.km-satir span{ color:rgba(223,230,220,.62); }
+.km-satir b{ color:#f0f4ec; }
+.km-satir.kotu b{ color:#e0836a; }
+.km-not{ margin:8px 0 0; font:400 .66rem/1.6 var(--f-govde);
+  color:rgba(223,230,220,.6); }
+.km-not.soluk{ color:rgba(223,230,220,.35); }
+
+.km-emirler{ flex:1; display:grid; gap:8px; align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); overflow:auto; }
+.km-emir{
+  display:flex; gap:11px; align-items:center; text-align:left;
+  background:rgba(255,255,255,.04); color:inherit; cursor:pointer;
+  border:1px solid rgba(255,255,255,.1); border-left:3px solid var(--renk,#888);
+  padding:11px 13px; border-radius:3px;
+  transition:background .14s, border-color .14s, transform .12s;
+}
+.km-emir:hover{ background:rgba(255,255,255,.09); transform:translateX(2px); }
+.km-emir.aktif{ background:rgba(226,184,87,.12); border-color:rgba(226,184,87,.5); }
+.km-emir kbd{
+  flex:none; width:22px; height:22px; display:grid; place-items:center;
+  background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.18);
+  border-radius:3px; font:700 .66rem/1 var(--f-govde); color:#e2b857;
+}
+.km-emir b{ display:block; font:700 .74rem/1.2 var(--f-govde); letter-spacing:.08em; }
+.km-emir small{ display:block; margin-top:3px; font:400 .63rem/1.4 var(--f-govde);
+  color:rgba(223,230,220,.58); }
+
+.km-kameralar{ flex:1; display:grid; gap:10px; align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
+.km-kanal{
+  display:flex; gap:9px; align-items:center; cursor:pointer; color:inherit;
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
+  padding:14px 16px; border-radius:3px;
+}
+.km-kanal.aktif{ background:rgba(110,220,150,.12); border-color:rgba(110,220,150,.5); }
+.km-kanal kbd{
+  width:20px; height:20px; display:grid; place-items:center;
+  background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.18);
+  border-radius:3px; font:700 .62rem/1 var(--f-govde); color:#8fe08a;
+}
+.km-songuncel{ margin-top:10px; padding:10px 12px; border-radius:3px;
+  background:rgba(226,184,87,.1); border:1px solid rgba(226,184,87,.3); }
+.km-songuncel b{ display:block; font:700 .7rem/1.2 var(--f-govde); letter-spacing:.1em; color:#e2b857; }
+.km-songuncel small{ display:block; margin-top:4px; font:400 .64rem/1.5 var(--f-govde);
+  color:rgba(223,230,220,.72); font-style:italic; }
+
+.km-alt{ display:flex; justify-content:space-between; gap:12px;
+  border-top:1px solid rgba(255,255,255,.08); padding-top:8px;
+  font:600 .6rem/1 var(--f-govde); letter-spacing:.14em;
+  color:rgba(223,230,220,.45); }

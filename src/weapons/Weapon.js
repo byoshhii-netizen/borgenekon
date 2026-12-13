@@ -314,6 +314,72 @@ export class Silah {
 
   get sargiDurum() { return this._sargiDurum ?? null; }
 
+  /* ------------------------------------------------------------
+     İÇECEK — çay / kahve
+     Sağ tık BASILI: yudumlanır. Her tamamlanan yudumda bardağın
+     seviyesi düşer; bardak bitince bir sonraki bardağa geçilir.
+     ------------------------------------------------------------ */
+  icecekGuncelle(dt, baglam) {
+    const t = this.tanim;
+    const d = this._ic ?? (this._ic = { bar: 0, kalanYudum: t.yudumSayisi ?? 5, kaldirma: 0 });
+    const sagBasili = !!baglam.nisanBasili;
+    const kosuyor = (baglam.hareketHizi ?? 0) > 3.4;
+    const kalanBardak = (this.sarjordaki ?? 0) + (this.yedek ?? 0);
+    let olay = null;
+
+    if (sagBasili && !kosuyor && kalanBardak > 0) {
+      d.bar = Math.min(1, d.bar + dt / (t.yudumSure ?? 1.2));
+      d.kaldirma = Math.min(1, d.kaldirma + dt * 3.4);
+      if (d.bar >= 1) {
+        d.bar = 0;
+        d.kalanYudum--;
+        olay = { tur: 'yudum', can: t.yudumCan ?? 4, kalanYudum: d.kalanYudum };
+        if (d.kalanYudum <= 0) {
+          d.kalanYudum = t.yudumSayisi ?? 5;
+          if (this.sarjordaki > 0) this.sarjordaki--;
+          else this.yedek = Math.max(0, (this.yedek ?? 0) - 1);
+          olay = { tur: 'bitti', can: t.yudumCan ?? 4,
+            kalan: this.sarjordaki + (this.yedek ?? 0) };
+        }
+      }
+    } else {
+      d.bar = Math.max(0, d.bar - dt * 1.6);
+      d.kaldirma = Math.max(0, d.kaldirma - dt * 2.6);
+    }
+
+    /* Görsel: bardak ağza kalkar, sıvı seviyesi düşer, buhar
+       seviyeyle birlikte alçalır. */
+    const h = this.model.hareketli ?? {};
+    const toplam = t.yudumSayisi ?? 5;
+    const doluluk = Math.max(0, (d.kalanYudum - d.bar) / toplam);
+    if (h.sivi) {
+      h.sivi.scale.y = Math.max(0.04, doluluk);
+      h.sivi.visible = doluluk > 0.02 && kalanBardak > 0;
+    }
+    if (h.siviYuzey) {
+      /* yüzey, gövdeyle birlikte alçalır */
+      h.siviYuzey.position.y = (h.siviYuzey.userData.y0
+        ?? (h.siviYuzey.userData.y0 = h.siviYuzey.position.y)) * Math.max(0.04, doluluk);
+    }
+    if (h.buhar) {
+      h.buhar.visible = doluluk > 0.25 && kalanBardak > 0;
+      h.buhar.position.y = -(1 - doluluk) * 0.03;
+      for (let i = 0; i < h.buhar.children.length; i++) {
+        const b = h.buhar.children[i];
+        const f = (baglam.zaman ?? 0) * 0.9 + i * 1.4;
+        b.position.x = Math.sin(f) * 0.006;
+        b.position.z = Math.cos(f * 0.7) * 0.005;
+      }
+    }
+    this._icecekDurum = {
+      bar: d.bar, kaldirma: d.kaldirma, doluluk,
+      kalanYudum: d.kalanYudum, kalanBardak
+    };
+    return olay;
+  }
+
+  get icecekDurum() { return this._icecekDurum ?? null; }
+
   /** Model uzayında silahın EN ARKA x'i (genelde negatif: dipçik). */
   _modelArkaUcu() {
     if (this._arkaUc !== undefined) return this._arkaUc;
@@ -337,6 +403,12 @@ export class Silah {
 
     /* Sigara: silah gibi değil, elde tutulur — daha içeride,
        ortaya yakın ve ağza doğru kalkabilecek konumda. */
+    /* İçecek (çay / kahve): sağ elde, bel hizasında, tabağıyla
+       birlikte. Yudumlarken ağza doğru kalkar. */
+    if (this.model.icecek) {
+      this.belKonum.set(0.105, -0.175, -0.345);
+      this.belAci.set(-0.12, 0.42, 0.10);
+    }
     if (this.model.sigara) {
       /* Sigara elde tutulur: el, ekranın sağ alt üçte birinde
          rahatça görünsün. Eskiden çok aşağıdaydı, parmaklar
@@ -900,10 +972,12 @@ export class Silah {
     const bobX = Math.sin(this.yurumeFazi) * 0.014 * hareketSiddeti * (1 - this.nisanOrani * 0.78);
     const bobY = Math.abs(Math.cos(this.yurumeFazi)) * 0.011 * hareketSiddeti * (1 - this.nisanOrani * 0.78);
 
-    /* ---- nefes ---- */
+    /* ---- nefes ----
+       Çay/kahve içtikten sonra el titremesi bir süre azalır. */
+    const sakin = 1 - Math.min(0.6, baglam.sakinlik ?? 0);
     const nefes = baglam.zaman * 1.35;
-    const nefesX = Math.sin(nefes) * 0.0022 * (1 - this.nisanOrani * 0.55) * (baglam.nefesTutuyor ? 0.15 : 1);
-    const nefesY = Math.sin(nefes * 1.7) * 0.0026 * (1 - this.nisanOrani * 0.55) * (baglam.nefesTutuyor ? 0.15 : 1);
+    const nefesX = Math.sin(nefes) * 0.0022 * sakin * (1 - this.nisanOrani * 0.55) * (baglam.nefesTutuyor ? 0.15 : 1);
+    const nefesY = Math.sin(nefes * 1.7) * 0.0026 * sakin * (1 - this.nisanOrani * 0.55) * (baglam.nefesTutuyor ? 0.15 : 1);
 
     this._donusumUygula(dt, baglam, { bobX, bobY, nefesX, nefesY, hareketSiddeti });
     this._parcaAnimasyonu(dt, baglam);
@@ -936,6 +1010,12 @@ export class Silah {
     }
 
     // sigara: içerken ağza kalkar
+    /* İçecek (çay / kahve): sağ elde, bel hizasında, tabağıyla
+       birlikte. Yudumlarken ağza doğru kalkar. */
+    if (this.model.icecek) {
+      this.belKonum.set(0.105, -0.175, -0.345);
+      this.belAci.set(-0.12, 0.42, 0.10);
+    }
     if (this.model.sigara) {
       const d = this._sigaraDurum;
       const kalk = d?.nefes > 0 ? 1 : 0;
@@ -982,6 +1062,17 @@ export class Silah {
       hedefKonum.z += 0.12 * e;
       hedefAci.x -= 0.7 * e;
       hedefAci.z += 0.4 * e;
+    }
+
+    /* ---- içecek: ağza kaldırma ---- */
+    if (this.tanim.sinif === 'icecek' && this._icecekDurum?.kaldirma > 0.001) {
+      const a = this._icecekDurum.kaldirma;
+      hedefKonum.x = karistir(hedefKonum.x, -0.045, a);
+      hedefKonum.y = karistir(hedefKonum.y, -0.075, a);
+      hedefKonum.z = karistir(hedefKonum.z, -0.26, a);
+      hedefAci.x = karistir(hedefAci.x, -0.5, a);
+      hedefAci.y = karistir(hedefAci.y, 0.3, a);
+      hedefAci.z = karistir(hedefAci.z, -0.55, a);
     }
 
     /* ---- atölye duruşu ----

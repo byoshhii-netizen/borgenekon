@@ -163,6 +163,13 @@ export class Oyuncu {
     }
 
     this.nefesTutuyor = g.eylem('yatBekle') && (this.aktifSilah?.nisanOrani ?? 0) > 0.5;
+    /* çay/kahve sakinliği zamanla söner */
+    if (this.sakinlikSure > 0) {
+      this.sakinlikSure -= dt;
+      if (this.sakinlikSure <= 0) this.sakinlik = 0;
+    } else if (this.sakinlik) {
+      this.sakinlik = Math.max(0, this.sakinlik - dt * 0.1);
+    }
 
     /* --- giriş vektörü --- */
     const girdiVek = g.hareketVektoru();
@@ -421,6 +428,15 @@ export class Oyuncu {
     }
   }
 
+  /**
+   * Çay/kahve sakinleştirir: nefes salınımı ve el titremesi bir
+   * süre azalır. 0..1 arası değer, zamanla söner.
+   */
+  sakinlikVer(miktar = 0.2) {
+    this.sakinlik = Math.min(1, (this.sakinlik ?? 0) + miktar);
+    this.sakinlikSure = Math.max(this.sakinlikSure ?? 0, 45);
+  }
+
   canVer(miktar) {
     this.can = Math.min(this.enFazlaCan, this.can + miktar);
   }
@@ -472,6 +488,7 @@ export class Oyuncu {
       havada: !this.yerde,
       dikeyHiz: this.hiz.y,
       nefesTutuyor: this.nefesTutuyor,
+      sakinlik: this.sakinlik ?? 0,
       fareDx: this.girdi.fare.dx,
       fareDy: this.girdi.fare.dy,
       ...ekstra

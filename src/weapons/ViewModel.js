@@ -1953,6 +1953,245 @@ export const TUFEK_VARYANTLARI = {
    +X ileri. Paket kapalıyken elde, dal çıkınca parmak arasında.
    ============================================================ */
 /* ============================================================
+   ÇAY — ince belli bardak, tabak ve kaşık
+   ------------------------------------------------------------
+   Bardak torna (lathe) ile gerçek "ince belli" profilinden
+   çıkarılır: tabandan yukarı daralan bel, sonra dışa açılan
+   ağız. Cam saydam, çay içeride ayrı bir gövde; içtikçe seviye
+   düşer. Üstünde buhar.
+   ============================================================ */
+export function cayYap() {
+  const kok = new THREE.Group();
+  kok.name = 'cay';
+
+  const camMal = new THREE.MeshPhysicalMaterial({
+    color: 0xdfeaf0, roughness: 0.04, metalness: 0,
+    transparent: true, opacity: 0.3, clearcoat: 1, clearcoatRoughness: 0.03,
+    side: THREE.DoubleSide
+  });
+  /* "tavşan kanı": koyu kiremit, hafif saydam */
+  const cayMal = new THREE.MeshPhysicalMaterial({
+    color: 0x7a2c08, roughness: 0.08, metalness: 0,
+    clearcoat: 1, clearcoatRoughness: 0.05
+  });
+  const tabakMal = new THREE.MeshStandardMaterial({
+    color: 0xe8e4dc, roughness: 0.34, metalness: 0.04
+  });
+  const altinMal = new THREE.MeshStandardMaterial({
+    color: 0xc9a243, roughness: 0.3, metalness: 0.85
+  });
+  const kasikMal = new THREE.MeshStandardMaterial({
+    color: 0xb9bcc0, roughness: 0.22, metalness: 0.9
+  });
+
+  /* --- ince belli bardak profili (metre) --- */
+  const B = [
+    [0.000, 0.0215], [0.004, 0.0225], [0.010, 0.0205],
+    [0.020, 0.0172], [0.030, 0.0158], [0.040, 0.0170],
+    [0.052, 0.0205], [0.064, 0.0238], [0.076, 0.0258], [0.083, 0.0262]
+  ];
+  const bardak = torna(B.map(([y, r]) => [y, r]), camMal, 0, 0, 0, 24);
+  bardak.rotation.z = Math.PI / 2;     // torna ekseni +X -> +Y
+  bardak.userData.birlestirme = false;
+  kok.add(bardak);
+  /* ağız halkası (altın yaldız) */
+  const yaldiz = new THREE.Mesh(
+    new THREE.TorusGeometry(0.0262, 0.0012, 5, 24), altinMal);
+  yaldiz.rotation.x = Math.PI / 2;
+  yaldiz.position.y = 0.082;
+  kok.add(yaldiz);
+
+  /* --- çay: içeride, seviyesi değişen gövde --- */
+  const cayGrup = new THREE.Group();
+  const cayGovde = torna(
+    B.slice(0, 9).map(([y, r]) => [y, Math.max(0.001, r - 0.0022)]),
+    cayMal, 0, 0, 0, 20);
+  cayGovde.rotation.z = Math.PI / 2;
+  cayGovde.userData.birlestirme = false;
+  cayGrup.add(cayGovde);
+  const yuzey = new THREE.Mesh(new THREE.CircleGeometry(0.0232, 20), cayMal);
+  yuzey.rotation.x = -Math.PI / 2;
+  yuzey.position.y = 0.0735;
+  yuzey.userData.birlestirme = false;
+  cayGrup.add(yuzey);
+  kok.add(cayGrup);
+
+  /* --- tabak --- */
+  const tabak = torna([
+    [0.000, 0.0], [0.000, 0.052], [0.004, 0.054], [0.006, 0.052],
+    [0.006, 0.030], [0.009, 0.028], [0.009, 0.0]
+  ], tabakMal, 0, -0.009, 0, 24);
+  tabak.rotation.z = Math.PI / 2;
+  kok.add(tabak);
+  /* tabak kenarında ince yaldız */
+  const tYaldiz = new THREE.Mesh(
+    new THREE.TorusGeometry(0.0505, 0.0009, 5, 26), altinMal);
+  tYaldiz.rotation.x = Math.PI / 2;
+  tYaldiz.position.y = -0.0045;
+  kok.add(tYaldiz);
+
+  /* --- kaşık --- */
+  const kasik = new THREE.Group();
+  const sap = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.0022, 0.0055), kasikMal);
+  sap.position.set(0.022, 0, 0);
+  kasik.add(sap);
+  const kepce = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), kasikMal);
+  kepce.scale.set(1.25, 0.34, 0.85);
+  kepce.position.set(-0.008, -0.0012, 0);
+  kasik.add(kepce);
+  kasik.position.set(0.012, -0.0035, 0.03);
+  kasik.rotation.y = -0.5;
+  kasik.rotation.z = 0.06;
+  kok.add(kasik);
+
+  /* --- buhar --- */
+  const buharMal = new THREE.MeshBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.085,
+    depthWrite: false, toneMapped: false
+  });
+  const buhar = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.005 + i * 0.0022, 7, 6), buharMal);
+    b.position.set(0, 0.092 + i * 0.017, 0);
+    b.userData.birlestirme = false;
+    buhar.add(b);
+  }
+  kok.add(buhar);
+
+  const namluNoktasi = new THREE.Object3D();
+  namluNoktasi.position.set(0, 0.09, 0);
+  kok.add(namluNoktasi);
+
+  return {
+    grup: kok, namluNoktasi, kovanNoktasi: null,
+    nisanYuksekligi: 0.05, durbunVar: false, icecek: true,
+    hareketli: {
+      sivi: cayGrup, siviYuzey: yuzey, buhar, kasik,
+      tetik: null, surgu: null, sarjor: null, kurmaKolu: null,
+      nisanGrup: new THREE.Group(), durbunLensleri: []
+    },
+    elTutuslari: {
+      /* Bardak sıcaktır: tabağı avuçla taşınır, bardak baş ve
+         işaret parmağıyla belinden tutulur. El, bardağın SAĞ
+         yanından gelir. */
+      sag: {
+        konum: new THREE.Vector3(0.0, 0.004, 0.052),
+        aci: new THREE.Euler(0, -0.12, 0.0),
+        parmakBukumu: [0.55, 0.62, 0.72, 0.78],
+        basparmakBukumu: 0.55
+      },
+      sol: null
+    }
+  };
+}
+
+/* ============================================================
+   TÜRK KAHVESİ — fincan, tabak, köpük ve lokum
+   ============================================================ */
+export function kahveYap() {
+  const kok = new THREE.Group();
+  kok.name = 'kahve';
+
+  const porselen = new THREE.MeshStandardMaterial({
+    color: 0xf2eee6, roughness: 0.22, metalness: 0.03
+  });
+  const altinMal = new THREE.MeshStandardMaterial({
+    color: 0xc9a243, roughness: 0.28, metalness: 0.88
+  });
+  const kahveMal = new THREE.MeshStandardMaterial({
+    color: 0x2c1a10, roughness: 0.3, metalness: 0.05
+  });
+  const kopukMal = new THREE.MeshStandardMaterial({
+    color: 0x8a6136, roughness: 0.72, metalness: 0.02
+  });
+  const lokumMal = new THREE.MeshStandardMaterial({
+    color: 0xe7c9d4, roughness: 0.82, metalness: 0.0
+  });
+
+  /* fincan: dibi dar, ağzı geniş */
+  const F = [
+    [0.000, 0.0], [0.000, 0.019], [0.003, 0.0205],
+    [0.018, 0.0235], [0.036, 0.0272], [0.046, 0.0282], [0.046, 0.0262],
+    [0.004, 0.0178], [0.004, 0.0]
+  ];
+  const fincan = torna(F, porselen, 0, 0, 0, 22);
+  fincan.rotation.z = Math.PI / 2;
+  kok.add(fincan);
+  const agiz = new THREE.Mesh(new THREE.TorusGeometry(0.0282, 0.0012, 5, 22), altinMal);
+  agiz.rotation.x = Math.PI / 2;
+  agiz.position.y = 0.046;
+  kok.add(agiz);
+
+  /* kulp */
+  const kulp = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0032, 6, 14, Math.PI * 1.35), porselen);
+  kulp.rotation.y = Math.PI / 2;
+  kulp.rotation.z = -0.35;
+  kulp.position.set(0.0315, 0.027, 0);
+  kok.add(kulp);
+
+  /* kahve + köpük */
+  const sivi = new THREE.Group();
+  const kahveGovde = torna(
+    F.slice(1, 6).map(([y, r]) => [y, Math.max(0.001, r - 0.0022)]),
+    kahveMal, 0, 0, 0, 18);
+  kahveGovde.rotation.z = Math.PI / 2;
+  sivi.add(kahveGovde);
+  const kopuk = new THREE.Mesh(new THREE.CircleGeometry(0.0255, 20), kopukMal);
+  kopuk.rotation.x = -Math.PI / 2;
+  kopuk.position.y = 0.0405;
+  sivi.add(kopuk);
+  kok.add(sivi);
+
+  /* tabak + lokum */
+  const tabak = torna([
+    [0.000, 0.0], [0.000, 0.047], [0.004, 0.049], [0.006, 0.047],
+    [0.006, 0.026], [0.009, 0.024], [0.009, 0.0]
+  ], porselen, 0, -0.009, 0, 22);
+  tabak.rotation.z = Math.PI / 2;
+  kok.add(tabak);
+  const lokum = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.016), lokumMal);
+  lokum.position.set(0.0, -0.0, 0.034);
+  lokum.rotation.y = 0.4;
+  kok.add(lokum);
+
+  const buharMal = new THREE.MeshBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.075,
+    depthWrite: false, toneMapped: false
+  });
+  const buhar = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.0048 + i * 0.0022, 7, 6), buharMal);
+    b.position.set(0, 0.056 + i * 0.016, 0);
+    b.userData.birlestirme = false;
+    buhar.add(b);
+  }
+  kok.add(buhar);
+
+  const namluNoktasi = new THREE.Object3D();
+  namluNoktasi.position.set(0, 0.055, 0);
+  kok.add(namluNoktasi);
+
+  return {
+    grup: kok, namluNoktasi, kovanNoktasi: null,
+    nisanYuksekligi: 0.04, durbunVar: false, icecek: true,
+    hareketli: {
+      sivi, siviYuzey: kopuk, buhar, kasik: null,
+      tetik: null, surgu: null, sarjor: null, kurmaKolu: null,
+      nisanGrup: new THREE.Group(), durbunLensleri: []
+    },
+    elTutuslari: {
+      sag: {
+        konum: new THREE.Vector3(0.0, 0.002, 0.048),
+        aci: new THREE.Euler(0, -0.12, 0.0),
+        parmakBukumu: [0.6, 0.68, 0.76, 0.8],
+        basparmakBukumu: 0.6
+      },
+      sol: null
+    }
+  };
+}
+
+/* ============================================================
    SIHHİYE PAKETİ — elde taşınan sargı seti
    +X ileri. Sağ tık basılıyken sarma animasyonu oynar.
    ============================================================ */
@@ -2181,6 +2420,8 @@ export function modelYap(silahAnahtari, takviyeler = []) {
   switch (silahAnahtari) {
     case 'm416': return m416Yap(takviyeler);
     case 'glock19': return glock19Yap(takviyeler);
+    case 'cay': return cayYap();
+    case 'kahve': return kahveYap();
     case 'sargi': return sargiYap();
     case 'sigara': return sigaraYap();
     case 'mpt76': case 'sar109t': case 'akm': case 'm24': case 'pompali':

@@ -49,7 +49,7 @@ window.MODEL_GOSTER = (anahtar, takviyeler = [], aci = 0) => {
   g.position.sub(merkez);
   g.rotation.y = aci;
   const r = Math.max(boy.x, boy.y) * 0.62;
-  const uzak = r / Math.tan((kam.fov * Math.PI / 180) / 2) * 0.72;
+  const uzak = r / Math.tan((kam.fov * Math.PI / 180) / 2) * 1.05;
   kam.position.set(0, 0.04, uzak);
   kam.lookAt(0, 0, 0);
   document.getElementById('ad').textContent =

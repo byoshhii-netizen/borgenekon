@@ -300,6 +300,24 @@ export class Market {
     if (e.hareketCarpan && this.oyuncu) {
       this.oyuncu.zirhHareketCarpani = 1 + e.hareketCarpan;
     }
+    if (e.icecek) {
+      /* Çay / kahve envantere girer: 5. yuva (sarf). */
+      const a = e.icecek.tur;
+      let yuva = this.tecizhat?.yuvalar.get(5);
+      if (!yuva || yuva.anahtar !== a) {
+        yuva = this.tecizhat?.yuvaKur(5, a);
+        if (this.tecizhat) {
+          this.tecizhat.sarfSirasi =
+            [...new Set([...(this.tecizhat.sarfSirasi ?? []), a, 'sigara'])];
+        }
+      }
+      if (yuva) {
+        yuva.sarjordaki = 1;
+        yuva.yedek = Math.min(yuva.tanim.enFazlaYedek,
+          (yuva.yedek ?? 0) + (e.icecek.adet ?? 1));
+      }
+      this.olaylar?.envanterDegisti?.();
+    }
     if (e.sargi) {
       /* Sıhhiye paketi envantere girer: 5. yuva (sarf). */
       let yuva = this.tecizhat?.yuvalar.get(5);

@@ -472,6 +472,7 @@ class Oyun {
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
           || this.cephe.atolye?.acik
+          || this.cephe.komutaMasasi?.acik
           || this.cephe.diyalog?.aktif
           || this.cephe._isaretKipi
           || this.cephe._raporda) return;
@@ -487,6 +488,7 @@ class Oyun {
           && !this.girdi.kilitli && !this.harita.buyukAcik
           && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
           && !this.cephe.atolye?.acik
+          && !this.cephe.komutaMasasi?.acik
           && !this.market.acik) {
         this._tamEkranSagla();
         this.girdi.kilitle();
@@ -752,6 +754,8 @@ window.OYUN_DBG = oyun;
     const c = await fetch('surum', { cache: 'no-store' });
     if (c.ok) {
       const v = await c.json();
+      /* Hangi müzik dosyaları var: olmayanı hiç istemeyiz. */
+      if (Array.isArray(v.muzik)) globalThis.__BORGENEKON_MUZIK = v.muzik;
       yaz(v.damga, v.yapi ?? 'sunucu');
       return;
     }

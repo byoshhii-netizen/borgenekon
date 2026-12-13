@@ -115,6 +115,10 @@ export class SilahAtolyesi {
   kapat() {
     if (!this.acik) return;
     this.acik = false;
+    /* Odaklı düğme aria-hidden bir kabın içinde kalamaz:
+       tarayıcı erişilebilirlik uyarısı veriyordu. Önce odak
+       bırakılır. */
+    if (this.kok.contains(document.activeElement)) document.activeElement.blur?.();
     this.kok.classList.add('gizli');
     this.kok.setAttribute('aria-hidden', 'true');
     clearTimeout(this._gizleme);

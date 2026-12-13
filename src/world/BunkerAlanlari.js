@@ -11,19 +11,29 @@
    ============================================================ */
 
 export const SIGINAK_LISTESI = [
-  { x: -30, z: 22,  aci: 0,            yatak: true,  derinlik: 4.2 },
-  { x: 40,  z: 52,  aci: Math.PI,      yatak: true,  derinlik: 4.0 },
-  { x: -66, z: 34,  aci: Math.PI / 2,  yatak: false, derinlik: 3.8 }
+  /* 1 numara MERKEZ sığınaktır: komuta masası, sabit telsiz ve
+     sınır kameraları oraya kurulur. Haritada da 1 yazar. */
+  { no: 1, ad: 'MERKEZ SIĞINAK', merkez: true,
+    x: -30, z: 22,  aci: 0,            yatak: true,  derinlik: 4.2 },
+  { no: 2, ad: 'DOĞU MEVZİSİ',
+    x: 40,  z: 52,  aci: Math.PI,      yatak: true,  derinlik: 4.0 },
+  { no: 3, ad: 'BATI MEVZİSİ',
+    x: -66, z: 34,  aci: Math.PI / 2,  yatak: false, derinlik: 3.8 }
 ];
 
 /* Çukur, girişin ÖNÜNDE açılır; oda toprağın altında gömülü kalır.
    Yerel eksende [-CUKUR_ARKA, CUKUR_ON] x [-CUKUR_YAN, CUKUR_YAN]
    dikdörtgeni tam derinlikte, dışına doğru CUKUR_RAMPA metre rampa. */
-const CUKUR_ARKA = 7.5;
-const CUKUR_ON = 5.0;      // portalın hemen dibi (oda 5.5'te başlar)
-// oda ve yan odalar toprağın altında gömülü kalır
-const CUKUR_YAN = 4.6;
-const CUKUR_RAMPA = 6.5;
+export const CUKUR = {
+  arka: 7.5,
+  on: 5.0,        // portalın hemen dibi (oda 5.5'te başlar)
+  yan: 4.6,
+  rampa: 6.5
+};
+const CUKUR_ARKA = CUKUR.arka;
+const CUKUR_ON = CUKUR.on;
+const CUKUR_YAN = CUKUR.yan;
+const CUKUR_RAMPA = CUKUR.rampa;
 
 /** Oda ölçüleri (tüm sığınaklarda ortak). */
 export const SIGINAK_ODA = {

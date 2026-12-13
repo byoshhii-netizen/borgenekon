@@ -411,6 +411,48 @@ export const SILAHLAR = {
     ses: 'tabanca'
   },
 
+  /* ---- içecekler ----
+     Sigara gibi 5. yuvada dururlar; 5'e basarak sırayla geçilir.
+     Sağ tık BASILI tutunca yudumlanır. */
+  cay: {
+    ad: 'ÇAY', tamAd: 'ÇAY · İNCE BELLİ BARDAK', ikon: 'cay',
+    sinif: 'icecek', tur: 'kullanilir', yuva: 5, fiyat: 0,
+    hasar: 0, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 6,
+    reloadSure: { dolu: 0.6, bos: 0.6 },
+    menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    ses: 'yok',
+    hareketCarpan: 0.93,
+    yudumSure: 1.1,          // bir yudum
+    yudumSayisi: 5,          // bardak kaç yudumda biter
+    yudumCan: 5,             // yudum başına can
+    sakinlik: 0.22,          // el titremesi azalır
+    aciklama: 'Demli, tavşan kanı. Sağ tık BASILI tut: yudumlarsın. Her yudum biraz can ve sakinlik verir, el titremesi azalır.',
+    ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 0.93 }
+  },
+
+  kahve: {
+    ad: 'TÜRK KAHVESİ', tamAd: 'TÜRK KAHVESİ · ORTA ŞEKERLİ', ikon: 'kahve',
+    sinif: 'icecek', tur: 'kullanilir', yuva: 5, fiyat: 0,
+    hasar: 0, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 6,
+    reloadSure: { dolu: 0.6, bos: 0.6 },
+    menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    ses: 'yok',
+    hareketCarpan: 0.93,
+    yudumSure: 1.35,
+    yudumSayisi: 4,
+    yudumCan: 4,
+    sakinlik: 0.1,
+    uyanıklık: 0.3,
+    aciklama: 'Közde pişmiş, köpüklü. Yanında lokumu var. Yudumladıkça uyanık tutar; nişan toparlanması hızlanır.',
+    ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 0.93 }
+  },
+
   /* ---- sıhhiye paketi ----
      Sağ tık BASILI tutulunca sarılır, can yavaş yavaş gelir.
      Sigara gibi 5. yuvada durur; 5'e tekrar basınca sigarayla
@@ -703,6 +745,18 @@ export const ESYALAR = {
     aciklama: '45 adet 9 mm fişek. Tabanca yedeğine eklenir.',
     etki: { cephane: { glock19: 45, mp5: 90, magnum: 28 } }
   },
+  cay_bardagi: {
+    ad: 'ÇAY (3 BARDAK)', ikon: 'cay', fiyat: 60, tur: 'sarf',
+    aciklama: 'Termosta demli çay. 5. yuvaya girer; sağ tık basılı tutarak yudumlarsın. Her yudum can ve sakinlik verir, el titremesi azalır.',
+    etki: { icecek: { tur: 'cay', adet: 3 } }
+  },
+
+  kahve_fincani: {
+    ad: 'TÜRK KAHVESİ (2 FİNCAN)', ikon: 'kahve', fiyat: 95, tur: 'sarf',
+    aciklama: 'Közde pişmiş, orta şekerli. Yudumladıkça uyanık tutar.',
+    etki: { icecek: { tur: 'kahve', adet: 2 } }
+  },
+
   sihhiye_paketi: {
     ad: 'SIHHİYE PAKETİ (TAŞINIR)', ikon: 'sargi', fiyat: 320, tur: 'sarf',
     aciklama: 'Sargı bezi, turnike ve antiseptik. 5. yuvaya girer, sahaya yanında götürürsün; sağ tık BASILI tutarak yarayı sararsın. 5\'e tekrar basınca sigarayla yer değiştirir.',

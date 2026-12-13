@@ -86,9 +86,15 @@ uygulama.get('/surum', (istek, cevap) => {
   cevap.set('Cache-Control', 'no-store');
   const t = enYeniKaynak(KOK);
   if (!t) return cevap.json({ yapi: null, damga: 'BILINMIYOR' });
+  let muzik = [];
+  try {
+    muzik = require('fs').readdirSync(path.join(KOK, 'ses'))
+      .filter((a) => /\.(mp3|ogg|wav)$/i.test(a));
+  } catch { /* ses klasörü yok */ }
   cevap.json({
     yapi: new Date(t).toISOString(),
-    damga: Math.floor(t / 1000).toString(36).toUpperCase()
+    damga: Math.floor(t / 1000).toString(36).toUpperCase(),
+    muzik
   });
 });
 

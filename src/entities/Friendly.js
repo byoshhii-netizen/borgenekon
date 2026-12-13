@@ -1160,11 +1160,12 @@ export class Asker extends Dusman {
     const mesafe = this.konum.distanceTo(dusman.konum);
     const mesafeCezasi = kistir(1 - (mesafe / this.tur.menzil) * 0.5, 0.35, 1);
     const bastirmaCezasi = 1 - (this.bastirilma ?? 0) * 0.6;
+    const yayinGucu = this.yayinEtkisi?.atesGucu ?? 1;
     /* Koşan hedefi vurmak zordur. */
     const hedefHizi = Math.hypot(dusman.hiz?.x ?? 0, dusman.hiz?.z ?? 0);
     const hareketCezasi = hedefHizi > 2.4 ? 0.74 : 1;
     const sans = kistir(0.52 * this.tur.isabet * mesafeCezasi
-      * bastirmaCezasi * hareketCezasi, 0.06, 0.9);
+      * bastirmaCezasi * hareketCezasi * yayinGucu, 0.06, 0.95);
     /* Mermi düşmanı ıskalasa bile yakınından geçer: onu da bastırır. */
     if (Math.random() < 0.55) dusman.bastirmaUygula?.(rastgele(0.25, 0.7));
     if (Math.random() < sans) {
@@ -1622,6 +1623,7 @@ export class Birlik {
      Güncelleme
      ============================================================ */
   guncelle(dt, baglam) {
+    this._yayiniGuncelle(dt);
     for (const a of this.askerler) a.guncelle(dt, baglam);
     this._adaylariGuncelle(dt, baglam);
     if (ayarlar.al('sehitSistemi') !== false) {
@@ -1640,6 +1642,43 @@ export class Birlik {
      kaç düşman varsa o oranda isabet riski taşır. Hesap saniyede
      iki kez yapılır: hem ucuzdur hem de atış ritmine benzer.
      ------------------------------------------------------------ */
+  /* ------------------------------------------------------------
+     TELSİZ YAYINI
+     Merkez sığınaktaki masadan verilen toplu emir. Birliğin
+     ateş gücünü, siper kullanımını ve dayanıklılığını değiştirir;
+     oyuncu sahada olmasa bile baskının sonucunu etkiler.
+     ------------------------------------------------------------ */
+  yayinEmriVer(emir) {
+    this.yayinEmri = emir;
+    this.yayinSuresi = 95;        // saniye: emir bu süre yürürlükte
+    for (const a of this.askerler) {
+      if (!a.sahadaMi) continue;
+      a.yayinEtkisi = emir.etki;
+      /* Emrin davranışa doğrudan yansıyan kısımları */
+      if (emir.etki.cekil) this.emirVer(a, 'siginak');
+      else if (emir.anahtar === 'sipereGec') a.bastirmaUygula?.(0.8);
+      else if (emir.anahtar === 'atesSerbest') { a.bastirilma = 0; a._seriKalan = 6; }
+      else if (emir.anahtar === 'kanatSar') {
+        a.bastirilma = 0;
+        if (Math.random() < 0.5 && a.nobetNoktasi) {
+          const yon = Math.random() < 0.5 ? -1 : 1;
+          a.emirNoktasi = a.nobetNoktasi.clone();
+          a.emirNoktasi.x += yon * (16 + Math.random() * 14);
+          a.rotaKur?.(a.emirNoktasi);
+        }
+      }
+    }
+  }
+
+  /** Yayın süresi dolunca etki kalkar. */
+  _yayiniGuncelle(dt) {
+    if (!this.yayinEmri) return;
+    this.yayinSuresi -= dt;
+    if (this.yayinSuresi > 0) return;
+    this.yayinEmri = null;
+    for (const a of this.askerler) a.yayinEtkisi = null;
+  }
+
   _dusmanAtesiniUygula(dt, baglam) {
     const dusmanlar = baglam.dusmanlar ?? [];
     this._atesSayaci = (this._atesSayaci ?? 0) + dt;
@@ -1672,7 +1711,9 @@ export class Birlik {
 
       /* Selam duran asker siper almaz: risk artar.
          Siperde/bastırılmış asker ise daha zor vurulur. */
-      const siperSizlik = a.selamDuruyor ? 1.7 : (a.bastirilma > 0.5 ? 0.55 : 1);
+      /* Telsiz emri kayıp oranını da değiştirir. */
+      const dayan = a.yayinEtkisi?.dayaniklilik ?? 1;
+      const siperSizlik = (a.selamDuruyor ? 1.7 : (a.bastirilma > 0.5 ? 0.55 : 1)) / dayan;
       const sans = kistir(0.085 * saldiran * z.dusmanIsabet * adim * siperSizlik, 0, 0.75);
       if (Math.random() >= sans) continue;
 

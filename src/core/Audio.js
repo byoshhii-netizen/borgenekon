@@ -963,7 +963,19 @@ export class SesMotoru {
        menü sessiz kalır. Diğer türlerde dosya yoksa sentez devreye
        girer. */
     const sentezeDus = { menu: false, cephe: true, gerilim: true };
-    const yol = tur ? dosyalar[tur] : null;
+    let yol = tur ? dosyalar[tur] : null;
+    /* Sunucu hangi müzik dosyalarının VAR olduğunu bildiriyorsa
+       (bkz. /surum), olmayanı hiç istemeyiz. Eskiden her açılışta
+       üç tane 404 düşüyor, konsol hata doluyordu. */
+    const mevcut = globalThis.__BORGENEKON_MUZIK;
+    if (yol && Array.isArray(mevcut) && !mevcut.includes(yol.replace('ses/', ''))) {
+      yol = null;
+      this._istenenMuzik = tur;
+      this.muzikDosyasiniDurdur();
+      if (sentezeDus[tur]) this._sentezMuzik(tur);
+      else this._muzikDurdur();
+      return;
+    }
 
     if (yol) {
       this._istenenMuzik = tur;

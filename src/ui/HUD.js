@@ -64,6 +64,7 @@ export class HUD {
 
       gorevBaslik: $('#gorev-baslik'),
       gorevDalga: $('#gorev-dalga'),
+      gorevGunDurum: $('#gorev-gun-durum'),
       gorevKill: $('#gorev-kill'),
       gorevSizan: $('#gorev-sizan'),
       gorevIlerleme: $('#gorev-ilerleme-dolgu'),
@@ -496,7 +497,11 @@ export class HUD {
 
     /* --- görev paneli --- */
     if (dalgalar) {
-      metinYaz(this.e.gorevDalga, dalgalar.dalga);
+      /* "DALGA 7" yerine "SALI · 2. HAFTA" yazar; altında da
+         günün durumu (temas var/yok, kaç baskın kaldı). */
+      const tk = dalgalar.takvim;
+      metinYaz(this.e.gorevDalga, tk ? tk.baslik : dalgalar.dalga);
+      if (this.e.gorevGunDurum && tk) metinYaz(this.e.gorevGunDurum, tk.durumMetni);
       metinYaz(this.e.gorevKill, dalgalar.oldurulen);
       const sinir = ayarlar.zorluk.sizmaSiniri;
       metinYaz(this.e.gorevSizan, `${dalgalar.sizan} / ${sinir}`);
@@ -894,10 +899,22 @@ export class HUD {
     return n;
   }
 
-  dalgaDuyurusu(dalga, altMetin = '') {
+  /** Gün başlığı: "SALI · 2. HAFTA / TEMAS BEKLENMİYOR". */
+  gunDuyurusu(baslik, ana, altMetin = '') {
+    const n = el('div', { class: 'dalga-duyuru gun' },
+      el('div', { class: 'dd-ust', metin: baslik }),
+      el('div', { class: 'dd-ana', metin: ana }),
+      el('div', { class: 'dd-alt', metin: altMetin })
+    );
+    this.kok.append(n);
+    ses.arayuz('bildirim');
+    setTimeout(() => n.remove(), 4200);
+  }
+
+  dalgaDuyurusu(dalga, altMetin = '', gunBaslik = '') {
     const n = el('div', { class: 'dalga-duyuru' },
-      el('div', { class: 'dd-ust', metin: 'DÜŞMAN HAREKETİ' }),
-      el('div', { class: 'dd-ana', metin: 'DALGA ' + dalga }),
+      el('div', { class: 'dd-ust', metin: gunBaslik || 'DÜŞMAN HAREKETİ' }),
+      el('div', { class: 'dd-ana', metin: 'BASKIN' }),
       el('div', { class: 'dd-alt', metin: altMetin })
     );
     this.kok.append(n);

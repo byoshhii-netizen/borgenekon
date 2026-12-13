@@ -11,7 +11,9 @@ import * as THREE from 'three';
 import { varliklar } from '../core/Assets.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { rastgele, rastgeleTam, tohumluRastgele, kistir } from '../core/Utils.js';
-import { SIGINAK_LISTESI, SIGINAK_ODA } from './BunkerAlanlari.js';
+import { SIGINAK_LISTESI, SIGINAK_ODA, CUKUR } from './BunkerAlanlari.js';
+import { SiginakKapisi } from './BunkerKapisi.js';
+import { KomutaOdasi } from './KomutaOdasi.js';
 
 /* ------------------------------------------------------------
    Yapı yerleşimi
@@ -45,6 +47,8 @@ export class Yapilar {
     this.etkilesimler = [];     // {tur, konum, metin, veri}
     this.isikKaynaklari = [];   // gece yanan iç ışıklar
     this.siginakGirisleri = [];
+    this.siginakKapilari = [];
+    this.komutaOdasi = null;
     this.icZeminler = [];
 
     this._malzemeler();
@@ -523,6 +527,7 @@ export class Yapilar {
      ------------------------------------------------------------ */
   _siginakKur(tanim) {
     const { x, z, aci, yatak, derinlik } = tanim;
+    const no = tanim.no ?? (this.siginakKapilari.length + 1);
     const O = SIGINAK_ODA;
     const Y = O.yanOda;
     const yuzey = this.arazi.yukseklikHam(x, z);
@@ -553,11 +558,71 @@ export class Yapilar {
     const carp = (px, py, pz, sx, sy, sz) =>
       this._carpisan(grup, new THREE.Vector3(px, py, pz), new THREE.Vector3(sx, sy, sz));
 
-    /* ================= çukur dibi ve giriş ================= */
-    const platform = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.3, 20), zeminMal);
-    platform.position.set(0, 0.05, 0);
+    /* ================= çukur dibi ve giriş =================
+       HATA: çukur yalnızca arazi ağını aşağı çekiyordu. Arazi
+       ızgarası kaba olduğu için kenarlar testere gibi kırılıyor,
+       yukarıdan bakınca açılı kara dilimler ve toprağın içinden
+       çıkan beton parçaları görünüyordu — oyuncunun "yapı
+       bozulması" dediği şey buydu. Çukur artık beton istinat
+       duvarıyla kaplanıyor: ham arazi kesiti hiçbir yerden
+       görünmüyor, giriş de bilinçli bir mimariye dönüşüyor. */
+    const platform = new THREE.Mesh(
+      new THREE.BoxGeometry(CUKUR.arka + CUKUR.on, 0.3, CUKUR.yan * 2), zeminMal);
+    platform.position.set((CUKUR.on - CUKUR.arka) / 2, 0.05, 0);
     platform.receiveShadow = true;
     grup.add(platform);
+
+    /* --- istinat duvarları --- */
+    const duvarY = derinlik + 0.35;
+    const istinat = this.mal.siginakBeton;
+    const cukurG = CUKUR.arka + CUKUR.on;
+    const K2 = 0.55;
+    /* arka duvar (merdivenin olduğu taraf hariç orta boşluk) */
+    const basamakGen = 3.0;
+    const yanParca = (CUKUR.yan * 2 - basamakGen) / 2;
+    for (const yon of [-1, 1]) {
+      kutu(K2, duvarY, yanParca, istinat,
+        -CUKUR.arka - K2 / 2, duvarY / 2 - 0.35,
+        yon * (basamakGen / 2 + yanParca / 2));
+      carp(-CUKUR.arka - K2 / 2, duvarY / 2 - 0.35,
+        yon * (basamakGen / 2 + yanParca / 2), K2, duvarY, yanParca);
+    }
+    /* yan duvarlar */
+    for (const yon of [-1, 1]) {
+      kutu(cukurG + K2 * 2, duvarY, K2, istinat,
+        (CUKUR.on - CUKUR.arka) / 2, duvarY / 2 - 0.35,
+        yon * (CUKUR.yan + K2 / 2));
+      carp((CUKUR.on - CUKUR.arka) / 2, duvarY / 2 - 0.35,
+        yon * (CUKUR.yan + K2 / 2), cukurG + K2 * 2, duvarY, K2);
+      /* duvar üstü korkuluk */
+      for (let i = 0; i < 7; i++) {
+        kutu(0.1, 0.75, 0.1, this.mal.siginakDemir ?? istinat,
+          -CUKUR.arka + i * (cukurG / 6), duvarY + 0.02,
+          yon * (CUKUR.yan + K2 / 2));
+      }
+      kutu(cukurG + K2, 0.09, 0.09, this.mal.siginakDemir ?? istinat,
+        (CUKUR.on - CUKUR.arka) / 2, duvarY + 0.4, yon * (CUKUR.yan + K2 / 2));
+    }
+    /* portal yanlarındaki ön duvar: odanın girmediği kısım */
+    for (const yon of [-1, 1]) {
+      const g2 = (CUKUR.yan * 2 - (kapiG + 2.2)) / 2;
+      if (g2 > 0.2) {
+        kutu(K2, duvarY, g2, istinat, CUKUR.on + K2 / 2, duvarY / 2 - 0.35,
+          yon * ((kapiG + 2.2) / 2 + g2 / 2));
+        carp(CUKUR.on + K2 / 2, duvarY / 2 - 0.35,
+          yon * ((kapiG + 2.2) / 2 + g2 / 2), K2, duvarY, g2);
+      }
+    }
+
+    /* --- inen merdiven --- */
+    const basamakSay = Math.max(5, Math.round(derinlik / 0.42));
+    for (let i = 0; i < basamakSay; i++) {
+      const h = derinlik * (1 - i / basamakSay);
+      kutu(0.72, 0.3, basamakGen, istinat,
+        -CUKUR.arka - 0.36 - i * 0.72, h - derinlik + 0.15 + 0.3, 0);
+      carp(-CUKUR.arka - 0.36 - i * 0.72, h - derinlik + 0.3, 0,
+        0.72, 0.3, basamakGen);
+    }
 
     // portal
     const portalY = 3.2;
@@ -575,8 +640,11 @@ export class Yapilar {
     const tg = tuval.getContext('2d');
     tg.fillStyle = '#1b1d17'; tg.fillRect(0, 0, 256, 64);
     tg.strokeStyle = '#d9b05a'; tg.lineWidth = 3; tg.strokeRect(4, 4, 248, 56);
-    tg.fillStyle = '#f2d79a'; tg.font = 'bold 24px Arial'; tg.textAlign = 'center';
-    tg.fillText('SIĞINAK · MEVZİ', 128, 41);
+    tg.fillStyle = '#f2d79a'; tg.font = 'bold 30px Arial'; tg.textAlign = 'center';
+    tg.fillText(no + ' NUMARALI SIĞINAK', 128, 28);
+    tg.fillStyle = tanim.merkez ? '#ffd86b' : '#c9b98a';
+    tg.font = 'bold 19px Arial';
+    tg.fillText(tanim.ad ?? 'MEVZİ', 128, 52);
     const tDoku = new THREE.CanvasTexture(tuval);
     tDoku.colorSpace = THREE.SRGBColorSpace;
     const tabela = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.52),
@@ -585,6 +653,35 @@ export class Yapilar {
     tabela.rotation.y = -Math.PI / 2;
     tabela.userData.birlestirme = false;
     grup.add(tabela);
+
+    /* ================= çelik kapı =================
+       Eskiden giriş ağzı toprakla kaplı şekilsiz bir kütleydi.
+       Yerine gerçek, iki kanatlı sığınak kapısı: normalde açık,
+       F ile kapanır, mermi yiyince parçalanır. */
+    const kapiX = kor0 + 1.75;
+    const kapi = new SiginakKapisi(grup, this.mal, {
+      x: kapiX, kapiG, kapiY, no, aci,
+      dunyaKonum: new THREE.Vector3(
+        x + Math.sin(aci) * kapiX, dip, z + Math.cos(aci) * kapiX)
+    });
+    kapi.taban = dip;
+    kapi.ad = tanim.ad ?? 'MEVZİ';
+    kapi.merkez = !!tanim.merkez;
+    this.siginakKapilari.push(kapi);
+
+    /* ========== merkez sığınak: komuta mevkii ========== */
+    if (tanim.merkez) {
+      const ko = new KomutaOdasi(grup, this.mal, {
+        odaMerkez, odaD,
+        dunyaKonum: new THREE.Vector3(x, dip, z), aci
+      });
+      this.komutaOdasi = ko;
+      for (const e of ko.etkilesimler) this.etkilesimler.push(e);
+      for (const k of ko.carpisanlar) {
+        carp(ko.kok.position.x + k.lx, k.y / 2, ko.kok.position.z + k.lz,
+          k.g, k.y, k.d);
+      }
+    }
 
     /* ================= koridor ================= */
     const korUzun = odaX0 - kor0;
@@ -836,7 +933,50 @@ export class Yapilar {
       const m = konum.distanceTo(e.konum);
       if (m < e.yaricap && m < enIyiMesafe) { enIyiMesafe = m; enIyi = e; }
     }
+    /* sığınak kapısı: F ile aç/kapa */
+    for (const k of this.siginakKapilari) {
+      if (k.kirik) continue;
+      const m = konum.distanceTo(k.dunyaKonum);
+      if (m < 3.4 && m < enIyiMesafe) {
+        enIyiMesafe = m;
+        enIyi = {
+          tur: 'siginakKapisi', kapi: k, konum: k.dunyaKonum,
+          yaricap: 3.4, metin: `${k.no} NUMARALI SIĞINAK · ${k.durumMetni}`
+        };
+      }
+    }
     return enIyi;
+  }
+
+  /** Kapı animasyonları ve kapalı kapıların çarpışması. */
+  kapilariGuncelle(dt) {
+    let degisti = false;
+    for (const k of this.siginakKapilari) {
+      const onceki = k.oran > 0.12;
+      k.guncelle(dt);
+      if ((k.oran > 0.12) !== onceki) degisti = true;
+    }
+    return degisti;
+  }
+
+  /** Kapalı kapıların engel kutuları. */
+  kapiCarpisanlari() {
+    const liste = [];
+    for (const k of this.siginakKapilari) {
+      const c = k.carpisanVer(k.taban ?? 0);
+      if (c) liste.push(c);
+    }
+    return liste;
+  }
+
+  /** Mermi isabetinde kapıya hasar. */
+  kapiVur(nokta, hasar) {
+    for (const k of this.siginakKapilari) {
+      if (k.acik || k.kirik) continue;
+      if (nokta.distanceTo(k.dunyaKonum) > 2.6) continue;
+      return { kapi: k, parcalandi: k.hasarAl(hasar) };
+    }
+    return null;
   }
 
   /** Zemin kotunu, içinde bulunulan yapının döşemesine yükseltir. */
