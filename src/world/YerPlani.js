@@ -18,15 +18,15 @@ import { SEHIR_ALAN } from './Sehir.js';
 let ALANLAR = null;
 function alanlar() {
   if (ALANLAR) return ALANLAR;
-  const kutu = (x, z, g, d) => ({ x0: x - g / 2, x1: x + g / 2, z0: z - d / 2, z1: z + d / 2 });
+  const kutu = (x, z, g, d, tur) => ({ tur, x0: x - g / 2, x1: x + g / 2, z0: z - d / 2, z1: z + d / 2 });
   ALANLAR = [
     ...YAPI_LISTESI.map((y) => kutu(y.x, y.z, y.g + 2, y.d + 4)),
     ...KARAKOL_LISTESI.map((k) => kutu(k.x, k.z, 12.5, 12)),
     kutu(DEPO_KONUM.x, DEPO_KONUM.z, 17, 20), kutu(PIST_KONUM.x, PIST_KONUM.z, 25, 23),
     kutu(DUKKAN_KONUM.x, DUKKAN_KONUM.z + 1.5, 12, 13),
     kutu(KISLA_KONUM.x + 8, KISLA_KONUM.z - 4, 44, 32), kutu(HASTANE_KONUM.x, HASTANE_KONUM.z, 22, 20),
-    kutu(DEPO_KONUM.x - 3, DEPO_KONUM.z - 14, 7, 10),          // başlangıç noktasının önü
-    { x0: SEHIR_ALAN.xMin, x1: SEHIR_ALAN.xMax, z0: SEHIR_ALAN.zMin + 12, z1: SEHIR_ALAN.zMax - 12 }
+    kutu(DEPO_KONUM.x - 3, DEPO_KONUM.z - 14, 7, 10, 'dekor'),          // başlangıç noktasının önü
+    { x0: SEHIR_ALAN.xMin, x1: SEHIR_ALAN.xMax, z0: SEHIR_ALAN.zMin + 4, z1: SEHIR_ALAN.zMax - 4, tur: 'sehir' }
   ];
   /* sığınak: çukur + merdiven (oda yer altında, üstü serbest) */
   for (const s of SIGINAK_LISTESI) {
@@ -39,8 +39,10 @@ function alanlar() {
 }
 
 /** (x,z) çevresinde `pay` metre boş mu? */
-export function yerBosMu(x, z, pay = 1) {
+export function yerBosMu(x, z, pay = 1, ot = pay < 0) {
   for (const a of alanlar()) {
+    /* ot, kasaba içinde ve deponun önünde de biter */
+    if (ot && a.tur) continue;
     if (x > a.x0 - pay && x < a.x1 + pay && z > a.z0 - pay && z < a.z1 + pay) return false;
   }
   return true;

@@ -583,7 +583,8 @@ export class Asker extends Dusman {
     const yon = this._yonV ?? (this._yonV = new THREE.Vector3());
     yon.subVectors(hedef, this.konum); yon.y = 0;
     const uzaklik = yon.length();
-    const durmali = selamda || this.gorev === GOREV.ADAY;
+    const sohbette = this.sohbette && !this.hedefDusman;
+    const durmali = selamda || sohbette || this.gorev === GOREV.ADAY;
     if (!durmali && uzaklik > 0.6) {
       yon.divideScalar(uzaklik);
       let hiz = this.tur.hiz;
@@ -619,8 +620,8 @@ export class Asker extends Dusman {
       this.oyuncuyuGoruyor = true;      // animasyonda ateş duruşu
       this.durum = 'ates';
     } else {
-      if (selamda && baglam.oyuncu) {
-        /* Selam duran asker komutana döner. */
+      if ((selamda || sohbette) && baglam.oyuncu) {
+        /* Selam duran ya da konuşan asker komutana döner. */
         const o = baglam.oyuncu.konum;
         this.hedefYaw = Math.atan2(o.x - this.konum.x, o.z - this.konum.z);
       } else if (this.bakisYaw !== undefined && this.gorev === GOREV.KONUMLAN

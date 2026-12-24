@@ -5,6 +5,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { yikikEv } from './AskeriYapilar.js';
 import { varliklar } from '../core/Assets.js';
 import { ayarlar } from '../core/Settings.js';
 import { rastgele, rastgeleTam, tohumluRastgele, kistir } from '../core/Utils.js';
@@ -20,6 +21,8 @@ export class Dekor {
     this.rnd = tohumluRastgele(tohum);
     this.nesne = new THREE.Group();
     this.nesne.name = 'dekor';
+    this.icZeminler = [];
+    this.etkilesimler = [];
     this.carpisanlar = [];        // AABB listesi (oyuncu/düşman çarpışması)
     this.siperler = [];           // {konum, yuksek} — düşman AI siper arar
     this._olustur();
@@ -290,141 +293,7 @@ export class Dekor {
   }
 
   _yikikYapi({ x, z, g, d, k }) {
-    const taban = this._tabanYuksekligi(x, z, g, d) - 0.12;
-    const grup = new THREE.Group();
-    grup.position.set(x, taban, z);
-    grup.rotation.y = rastgele(-0.35, 0.35);
-
-    const katYuksek = 3.1;
-    const duvarKalin = 0.34;
-
-    // zemine gömülen temel (yamaçta boşluk görünmesin)
-    const disZemin = Math.min(
-      this.arazi.yukseklik(x - g / 2 - 3, z), this.arazi.yukseklik(x + g / 2 + 3, z),
-      this.arazi.yukseklik(x, z - d / 2 - 3), this.arazi.yukseklik(x, z + d / 2 + 3)
-    );
-    const temelDerin = Math.max(3.0, (taban - disZemin) * 2 + 2.0);
-    const temel = new THREE.Mesh(
-      new THREE.BoxGeometry(g + 0.3, temelDerin, d + 0.3), this.malzemeler.beton);
-    temel.position.y = -temelDerin / 2 + 0.05;
-    temel.receiveShadow = true;
-    grup.add(temel);
-
-    // zemin plakası
-    const zemin = new THREE.Mesh(new THREE.BoxGeometry(g, 0.22, d), this.malzemeler.beton);
-    zemin.position.y = 0.11;
-    zemin.receiveShadow = true;
-    grup.add(zemin);
-
-    /* Duvarlar gerçek boşluklarla örülür. Eskiden dört yanı kapalı
-       bir kutuydu; "pencere" denen şey duvara yapıştırılmış siyah
-       bir düzlemdi ve içine düşen düşman bir daha çıkamıyor,
-       baskın hiç bitmiyordu. Artık ön ve arkada kapı ağzı, yanlarda
-       gerçek pencere var: içinden geçilir, camından ateş edilir. */
-    const engeller = [];      // çarpışma parçaları (yerel)
-    const parca = (yatay, u, y, uz, yu2, px, pz) => {
-      if (uz < 0.05 || yu2 < 0.05) return;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(
-        yatay ? uz : duvarKalin, yu2, yatay ? duvarKalin : uz), this.malzemeler.beton);
-      m.position.set(yatay ? u : px, y + yu2 / 2, yatay ? pz : u);
-      m.castShadow = m.receiveShadow = true;
-      grup.add(m);
-    };
-    const kapiKay = (this.rnd() < 0.5 ? -1 : 1) * g * 0.18;
-    for (let kat = 0; kat < k; kat++) {
-      const yy = kat * katYuksek + 0.22;
-      const duvarlar = [
-        { uz: g, yatay: true, px: 0, pz: -d / 2, kapi: kat === 0 ? -kapiKay : null },
-        { uz: g, yatay: true, px: 0, pz: d / 2, kapi: kat === 0 ? kapiKay : null },
-        { uz: d, yatay: false, px: -g / 2, pz: 0, kapi: null },
-        { uz: d, yatay: false, px: g / 2, pz: 0, kapi: null }
-      ];
-      for (const dv of duvarlar) {
-        const yari = dv.uz / 2;
-        const kirik = kat === k - 1 && this.rnd() < 0.55;
-        const bosluk = [];
-        if (dv.kapi !== null) bosluk.push({ c: dv.kapi, w: 2.7, alt: 0, ust: 2.25 });
-        for (const c of [-0.28, 0.28]) {
-          const u = c * dv.uz;
-          if (dv.kapi !== null && Math.abs(u - dv.kapi) < 2.4) continue;
-          bosluk.push({ c: u, w: 1.2, alt: 1.0, ust: 2.2 });
-        }
-        bosluk.sort((p, q) => p.c - q.c);
-        /* Kırık duvarın tepesi basamak basamak alçalır. */
-        const egim = this.rnd() < 0.5 ? 1 : -1;
-        const tepe = (u) => {
-          if (!kirik) return katYuksek;
-          const t = 0.5 + egim * u / dv.uz;
-          return katYuksek * (0.38 + 0.6 * t) + (this.rnd() - 0.5) * 0.45;
-        };
-        let u0 = -yari;
-        const dolu = (a, b) => {
-          const n = Math.max(1, kirik ? Math.round((b - a) / 0.75) : 1);
-          for (let i = 0; i < n; i++) {
-            const p = a + ((b - a) * i) / n, q = a + ((b - a) * (i + 1)) / n;
-            parca(dv.yatay, (p + q) / 2, yy, q - p, tepe((p + q) / 2), dv.px, dv.pz);
-          }
-        };
-        for (const b of bosluk) {
-          dolu(u0, b.c - b.w / 2);
-          if (b.alt > 0) parca(dv.yatay, b.c, yy, b.w, b.alt, dv.px, dv.pz);
-          const t = tepe(b.c);
-          if (t > b.ust + 0.12) parca(dv.yatay, b.c, yy + b.ust, b.w, t - b.ust, dv.px, dv.pz);
-          u0 = b.c + b.w / 2;
-        }
-        dolu(u0, yari);
-        if (kat > 0) continue;
-        /* Çarpışma: kapı dışında her yer; eğik duvarı tek kutuya
-           sarmak kapıyı da kapattığı için kısa parçalara bölünür. */
-        const yaz = (a, b) => {
-          const n = Math.max(1, Math.ceil((b - a) / 1.3));
-          for (let i = 0; i < n; i++) {
-            const u = a + ((b - a) * (i + 0.5)) / n, l = (b - a) / n;
-            engeller.push(dv.yatay ? [u, dv.pz, l, 0.42] : [dv.px, u, 0.42, l]);
-          }
-        };
-        if (dv.kapi === null) yaz(-yari, yari);
-        else { yaz(-yari, dv.kapi - 1.35); yaz(dv.kapi + 1.35, yari); }
-      }
-
-      // kat döşemesi (üst kat varsa)
-      if (kat < k - 1) {
-        const dos = new THREE.Mesh(new THREE.BoxGeometry(g, 0.22, d), this.malzemeler.beton);
-        dos.position.y = yy + katYuksek + 0.33;
-        dos.castShadow = dos.receiveShadow = true;
-        grup.add(dos);
-      }
-    }
-
-    // moloz yığınları
-    for (let i = 0; i < 9; i++) {
-      const moloz = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(rastgele(0.2, 0.6), 0),
-        this.malzemeler.beton
-      );
-      moloz.position.set(rastgele(-g / 2 - 2, g / 2 + 2), rastgele(0.1, 0.4), rastgele(-d / 2 - 2, d / 2 + 2));
-      moloz.rotation.set(rastgele(0, 6), rastgele(0, 6), rastgele(0, 6));
-      moloz.castShadow = true;
-      grup.add(moloz);
-    }
-
-    // Yapının onlarca parçası tek ağa indirgenir (yapı başına
-    // ~20 çizim çağrısı yerine 1-2).
-    grubuBirlestir(grup, { golge: { castShadow: true, receiveShadow: true } });
-    this.nesne.add(grup);
-    /* HATA: yıkık yapının TAMAMI tek dolu kutu olarak
-       çarpışmaya ekleniyordu. Duvarları yıkık, içi görünen
-       binanın içine girilemiyor, kapı boşluğunda görünmez
-       duvara çarpılıyordu. Artık yalnızca duvar hatları engel. */
-    const yu = k * 3.1 + 0.3;
-    const aciY2 = grup.rotation.y;
-    const c2 = Math.cos(aciY2), s2 = Math.sin(aciY2);
-    for (const [lx, lz, dg, dd] of engeller) {
-      this.carpisanlar.push(this._aabb(
-        x + lx * c2 + lz * s2, taban, z - lx * s2 + lz * c2, dg, yu, dd, aciY2));
-    }
-    this.siperler.push({ konum: new THREE.Vector3(x, taban, z + d / 2 + 1), yuksek: 1.4 });
-    this.siperler.push({ konum: new THREE.Vector3(x, taban, z - d / 2 - 1), yuksek: 1.4 });
+    yikikEv(this, { x, z, g, d, kat: k, aci: (this.rnd() - 0.5) * 0.6 }, this.rnd);
   }
 
   /* ---------------- kum torbası mevzileri ---------------- */

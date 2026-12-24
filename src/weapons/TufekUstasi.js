@@ -14,8 +14,23 @@ import * as THREE from 'three';
 import { pahliKutu, yanProfil, torna, ray } from './Shapes.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
+import { elYonu } from './El.js';
 
 const EKSEN = 0.005;
+
+/* Tutuşlar: sağ el kabzayı sağdan sarar, işaret parmağı tetikte;
+   sol el kundağı alttan avuçlar. Parmak açıları radyan
+   [kök, orta, uç, yana]. */
+const KABZA = {
+  aci: elYonu([0.955, -0.27, -0.10], [0.06, 0.16, 1]),
+  parmakBukumu: [[0.30, 0.95, 0.45, 0.05], [0.98, 1.22, 0.62], [1.02, 1.24, 0.62], [1.05, 1.24, 0.62]],
+  basparmakBukumu: [0.32, 0.05, 0.42, 0.30]
+};
+const KUNDAK = {
+  aci: elYonu([0.34, 0.02, 0.94], [0, -1, 0.05]),
+  parmakBukumu: [[0.42, 0.92, 0.45], [0.46, 0.95, 0.45], [0.50, 0.95, 0.45], [0.55, 0.95, 0.45]],
+  basparmakBukumu: [0.10, -0.05, 0.28, 0.20]
+};
 
 let MAL = null;
 export function tufekMalzemeleri() {
@@ -583,8 +598,8 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
     grup: kok, namluNoktasi, kovanNoktasi,
     hareketli: { tetik, surgu, sarjor, kurmaKolu, nisanGrup, durbunLensleri },
     elTutuslari: {
-      sag: { konum: new THREE.Vector3(T.kabzaX - 0.006, -0.08, 0.011), aci: new THREE.Euler(0.04, -0.08, 0.26), avucAci: new THREE.Euler(Math.PI / 2, 0, 0.30), kavrama: 1.0, basKavrama: 0.75 },
-      sol: { konum: new THREE.Vector3(kx, T.solY ?? ka + 0.026, -0.042), aci: new THREE.Euler(0, 0.1, 0.42), avucAci: new THREE.Euler(0, -Math.PI / 2, -0.25), kavrama: 0.95, basKavrama: 0.55 }
+      sag: { ...KABZA, konum: new THREE.Vector3(T.kabzaX - 0.012, -0.052, 0.030) },
+      sol: { ...KUNDAK, konum: new THREE.Vector3(kx, (T.solY !== undefined ? T.solY - 0.044 : ka) - 0.016, -0.014) }
     },
     durbunVar, nisanYuksekligi: nisanY
   };
@@ -662,8 +677,8 @@ export function tabancaKur(takviyeler = [], { buyuk = false } = {}) {
   return {
     grup: kok, namluNoktasi, kovanNoktasi, hareketli: { tetik, surgu, sarjor },
     elTutuslari: {
-      sag: { konum: new THREE.Vector3(-0.0245, -0.048, 0.012), aci: new THREE.Euler(0.03, -0.05, ACI + 0.06), avucAci: new THREE.Euler(Math.PI / 2, 0, 0.26), kavrama: 1.0, basKavrama: 0.78 },
-      sol: { konum: new THREE.Vector3(-0.034, -0.076, -0.034), aci: new THREE.Euler(0.05, -0.04, ACI + 0.1), avucAci: new THREE.Euler(Math.PI / 2, 0, 0.30), kavrama: 0.9, basKavrama: 0.55 }
+      sag: { ...KABZA, konum: new THREE.Vector3(-0.036, -0.034, 0.028) },
+      sol: { konum: new THREE.Vector3(-0.022, -0.050, -0.036), aci: elYonu([0.92, -0.30, 0.25], [0.12, -0.10, -1]), parmakBukumu: [[0.95, 1.05, 0.5], [0.98, 1.05, 0.5], [1.0, 1.05, 0.5], [1.0, 1.05, 0.5]], basparmakBukumu: [0.05, 0.1, 0.1, 0.05] }
     },
     nisanYuksekligi: 0.0525
   };

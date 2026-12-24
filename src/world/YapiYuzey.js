@@ -34,12 +34,12 @@ const kes = (i, j) => K[(((j * 7 + i * 13) % N) + N) % N * N + (((i * 5 + j * 11
 const TARIFLER = {
   siva: { olcek: 3.2, guc: 1.6, f: (u, v) => {
     const a = fbm(u, v, 4, 5), b = fbm(u + 0.3, v, 32, 2), leke = yum(0.56, 0.74, fbm(u, v + 0.4, 3, 4));
-    const c = yum(0.012, 0.002, Math.abs(fbm(u + 0.7, v + 0.2, 3, 4) - 0.5)) * yum(0.5, 0.6, fbm(u, v, 2, 2));
+    const c = yum(0.006, 0.001, Math.abs(fbm(u + 0.7, v + 0.2, 3, 5) - 0.44)) * yum(0.62, 0.7, fbm(u, v, 2, 2));
     const s = 0.86 + a * 0.2 - b * 0.06;
-    return [...kar(kar([s, s, s], [0.74, 0.68, 0.6], leke * 0.55), [0.4, 0.36, 0.32], c * 0.65), b * 0.5 + a * 0.4 - c * 0.9 - leke * 0.25];
+    return [...kar(kar([s, s, s], [0.78, 0.73, 0.66], leke * 0.45), [0.5, 0.46, 0.42], c * 0.4), b * 0.5 + a * 0.35 - c * 0.25 - leke * 0.1];
   } },
   beton: { olcek: 2.6, guc: 1.7, f: (u, v) => {
-    const a = fbm(u, v, 4, 5), b = fbm(u, v, 32, 2), cukur = yum(0.74, 0.82, fbm(u + 0.2, v + 0.6, 24, 2));
+    const a = fbm(u, v, 4, 5), b = fbm(u, v, 32, 2), cukur = yum(0.82, 0.9, fbm(u + 0.2, v + 0.6, 24, 2)) * 0.6;
     const kalip = Math.min((v * 4) % 1, 1 - (v * 4) % 1), k = yum(0.03, 0.0, kalip);
     const s = 0.78 + a * 0.3 - b * 0.08 - cukur * 0.25 - k * 0.16;
     return [s, s * 0.99, s * 0.965, b * 0.35 + a * 0.3 - cukur * 0.9 - k * 0.5];
@@ -81,31 +81,78 @@ const TARIFLER = {
     const x = u * 4, y = v * 4, e = Math.min(x % 1, 1 - x % 1, y % 1, 1 - y % 1), d = yum(0.0, 0.035, e);
     const t = kes(Math.floor(x), Math.floor(y)), a = fbm(u, v, 8, 3), s = (0.8 + t * 0.12 + (a - 0.5) * 0.22) * (0.55 + 0.45 * d);
     return [s, s * 0.985, s * 0.95, d + a * 0.1];
+  } },
+  boya: { olcek: 2.8, guc: 0.7, f: (u, v) => {
+    /* içeride badanalı duvar: neredeyse düz, hafif fırça izi */
+    const a = fbm(u, v, 3, 4), b = fbm(u + 0.2, v, 48, 1), s = 0.92 + (a - 0.5) * 0.14 + (b - 0.5) * 0.05;
+    return [s, s * 0.996, s * 0.985, b * 0.35 + a * 0.3];
+  } },
+  yaprak: { olcek: 1.1, guc: 2.6, f: (u, v) => {
+    /* sık yaprak: koyu aralıklar, açık uçlar */
+    const a = fbm(u, v, 12, 3), b = fbm(u + 0.4, v + 0.3, 24, 2), d = yum(0.36, 0.6, a * 0.6 + b * 0.4), s = 0.34 + d * 0.62 + (b - 0.5) * 0.3;
+    return [s * 0.97, s, s * 0.8, d * 1.3 + b * 0.6];
+  } },
+  tugla: { olcek: 1.6, guc: 1.6, f: (u, v) => {
+    const r = Math.floor(v * 16), x = u * 6 + (r % 2) * 0.5, i = Math.floor(x), ax = x - i, ay = v * 16 - r;
+    const e = Math.min(Math.min(ax, 1 - ax) * 2.6, Math.min(ay, 1 - ay)), d = yum(0.02, 0.12, e);
+    const t = kes(((i % 6) + 6) % 6, r), y = fbm(u, v, 32, 2), s = 0.72 + t * 0.28 + (y - 0.5) * 0.3;
+    return [...kar([0.74, 0.72, 0.68], [s, s * 0.96, s * 0.92], d), d + y * 0.3];
+  } },
+  tahta: { olcek: 1.5, guc: 1.4, f: (u, v) => {
+    /* yatay bindirme tahta */
+    const k = Math.floor(v * 9), e = v * 9 - k, t = kes(k, 5);
+    const lif = gur(v * 64, u * 4 + t * 9, 64) * 0.6 + gur(v * 32, u * 2 + t * 5, 32) * 0.4, d = yum(0.0, 0.09, e);
+    const s = (0.68 + lif * 0.4 + t * 0.14) * (0.45 + 0.55 * d);
+    return [s * 1.03, s, s * 0.95, (1 - e) * 0.8 + d + lif * 0.3];
+  } },
+  kumas: { olcek: 0.5, guc: 0.9, f: (u, v) => {
+    const a = Math.sin(u * Math.PI * 2 * 32) * 0.5 + 0.5, b = Math.sin(v * Math.PI * 2 * 32) * 0.5 + 0.5, q = fbm(u, v, 4, 4);
+    const s = 0.8 + a * b * 0.12 + (q - 0.5) * 0.3;
+    return [s, s, s, a * 0.4 + b * 0.4 + q * 0.6];
+  } },
+  parke: { olcek: 1.8, guc: 1.7, f: (u, v) => {
+    /* kilit parke: dönüşümlü dizilmiş taşlar */
+    const r = Math.floor(v * 10), x = u * 6 + (r % 2) * 0.5, i = Math.floor(x), ax = x - i, ay = v * 10 - r;
+    const e = Math.min(Math.min(ax, 1 - ax) * 1.7, Math.min(ay, 1 - ay)), d = yum(0.0, 0.1, e);
+    const t = kes(((i % 6) + 6) % 6, r + 21), y = fbm(u, v, 16, 3), s = 0.7 + t * 0.26 + (y - 0.5) * 0.34;
+    return [...kar([0.4, 0.38, 0.35], [s, s * 0.985, s * 0.955], d), d * 1.1 + y * 0.35];
   } }
 };
 
-const DOKULAR = new Map();
-function dokuUret(tur) {
-  let d = DOKULAR.get(tur);
-  if (d) return d;
-  const { f, guc } = TARIFLER[tur], n = ayarlar.dokuCozunurluk >= 512 ? 512 : 256;
-  const tuval = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-  const c1 = tuval(), c2 = tuval(), g1 = c1.getContext('2d'), g2 = c2.getContext('2d');
-  const a = g1.createImageData(n, n), b = g2.createImageData(n, n), h = new Float32Array(n * n);
+/** Bir yüzey dokusunun ham baytları: {a: renk (sRGB), b: normal}. */
+const HAM = new Map();
+export function yuzeyHam(tur, n) {
+  const an = tur + n;
+  let h0 = HAM.get(an);
+  if (h0) return h0;
+  const { f, guc } = TARIFLER[tur], a = new Uint8ClampedArray(n * n * 4), b = new Uint8ClampedArray(n * n * 4), h = new Float32Array(n * n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const r = f(x / n, y / n), i = (y * n + x) * 4;
     /* doğrusal çarpan -> sRGB bayt */
-    for (let k = 0; k < 3; k++) a.data[i + k] = Math.pow(Math.min(1, Math.max(0, r[k])), 1 / 2.2) * 255;
-    a.data[i + 3] = 255; h[y * n + x] = r[3];
+    for (let k = 0; k < 3; k++) a[i + k] = Math.pow(Math.min(1, Math.max(0, r[k])), 1 / 2.2) * 255;
+    a[i + 3] = 255; h[y * n + x] = r[3];
   }
   const e = guc * n / 256;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = (h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n]) * e;
     const dy = (h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]) * e;
     const l = 1 / Math.hypot(dx, dy, 1), i = (y * n + x) * 4;
-    b.data[i] = (-dx * l * 0.5 + 0.5) * 255; b.data[i + 1] = (dy * l * 0.5 + 0.5) * 255;
-    b.data[i + 2] = (l * 0.5 + 0.5) * 255; b.data[i + 3] = 255;
+    b[i] = (-dx * l * 0.5 + 0.5) * 255; b[i + 1] = (dy * l * 0.5 + 0.5) * 255;
+    b[i + 2] = (l * 0.5 + 0.5) * 255; b[i + 3] = 255;
   }
+  HAM.set(an, h0 = { a, b });
+  return h0;
+}
+export const yuzeyOlcek = (tur) => TARIFLER[tur].olcek;
+
+const DOKULAR = new Map();
+function dokuUret(tur) {
+  let d = DOKULAR.get(tur);
+  if (d) return d;
+  const n = ayarlar.dokuCozunurluk >= 512 ? 512 : 256, ham = yuzeyHam(tur, n);
+  const tuval = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const c1 = tuval(), c2 = tuval(), g1 = c1.getContext('2d'), g2 = c2.getContext('2d');
+  const a = new ImageData(ham.a, n, n), b = new ImageData(ham.b, n, n);
   g1.putImageData(a, 0, 0); g2.putImageData(b, 0, 0);
   const doku = (c, srgb) => {
     const t = new THREE.CanvasTexture(c);
@@ -136,12 +183,11 @@ export function yuzeyVer(m, tur, normalGuc = 0.8) {
         #endif
         vec3 yP = (yM * vec4(position, 1.)).xyz, yN = abs(normalize(mat3(yM) * normal));
         vec2 yU = yN.y > .62 ? yP.xz : (yN.x > yN.z ? vec2(yP.z, yP.y) : yP.xy);
-        yU /= ${o.toFixed(2)}; vMapUv = yU; vNormalMapUv = yU; }`);
-    /* büyük ölçekli ton farkı: tekrar eden desen göze batmasın */
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
-      diffuseColor.rgb *= .80 + .42 * texture2D(map, vMapUv * .137 + .31).g;`);
+        yU /= uYapiOlcek; vMapUv = yU; vNormalMapUv = yU; }`)
+      .replace('#include <common>', '#include <common>\nuniform float uYapiOlcek;');
+    s.uniforms.uYapiOlcek = { value: o };
   };
-  m.customProgramCacheKey = () => 'yapi' + tur;
+  m.customProgramCacheKey = () => 'yapi';
   /* Doku onay görmüş aynı renkteki malzemeler yine birleşebilir. */
   return m;
 }

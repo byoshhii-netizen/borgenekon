@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { ayarlar, GOLGE_COZUNURLUK } from './Settings.js';
 import { varliklar } from './Assets.js';
 import { kistir, hataGoster } from './Utils.js';
+import { golgelendiricileriHafiflet } from './Hafif.js';
+
+golgelendiricileriHafiflet();
 
 /* ---------- son işlem gölgelendiricisi ----------
    FXAA + parlaklık/kontrast + film taneciği + vinyet
@@ -24,6 +27,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D tKaynak;
 uniform vec2  uPiksel;      // 1/çözünürlük
+uniform float uOran;        // hedefin kullanılan dilimi (dinamik çözünürlük)
 uniform float uZaman;
 uniform float uParlaklik;
 uniform float uKontrast;
@@ -87,9 +91,10 @@ vec3 sRGBeCevir(vec3 d){
 }
 
 void main(){
+  vec2 kUv = min(vUv * uOran, vec2(uOran) - uPiksel);
   vec3 renk = (uFxaa > 0.5)
-    ? fxaa(tKaynak, vUv, uPiksel)
-    : texture2D(tKaynak, vUv).rgb;
+    ? fxaa(tKaynak, kUv, uPiksel)
+    : texture2D(tKaynak, kUv).rgb;
 
   // parlaklık (doğrusal uzayda)
   renk = filmik(renk * uParlaklik);
@@ -207,45 +212,63 @@ export class Motor {
       }
       return;
     }
-    const u = gokMalzeme.uniforms;
-    if (!u?.uUfukRenk) return;
-    const imza = u.uUfukRenk.value.getHex() * 7 + u.uTepeRenk.value.getHex()
-      + Math.round((u.uGunesGuc?.value ?? 0) * 40) * 131;
-    if (!zorla && this._ortamImza !== undefined) {
-      const fark = Math.abs(imza - this._ortamImza);
-      if (fark < 180000) return;               // renk neredeyse aynı
-    }
-    /* ÖLÇÜLDÜ: environment'ı yeni bir dokuyla değiştirmek de
-       yeniden derleme tetikliyor. Ortam haritası artık oturumda
-       BİR KEZ üretilir; gün içindeki renk kayması yansımalarda
-       görülmez ama oyun hiç donmaz. */
+    /* Ortam haritası oturumda BİR KEZ üretilir (değiştirmek bütün
+       gölgelendiricileri yeniden derletir). Eskiden sabah altıdaki
+       turuncu gökten alınıyor, bütün gün her duvarı pembeye
+       boyuyordu; artık nötr bir gündüz göğüdür. Dünyada yalnızca
+       metal ve cam yüzeylere verilir: mat yüzeyde hem görünmüyor
+       hem her piksele dört doku okuması ekliyordu. */
     if (this._ortamKuruldu && !zorla) return;
     this._ortamKuruldu = true;
-    this._ortamImza = imza;
     try {
-      if (!this._pmrem) {
-        this._pmrem = new THREE.PMREMGenerator(this.render);
-        this._pmrem.compileEquirectangularShader?.();
-      }
+      this._pmrem ??= new THREE.PMREMGenerator(this.render);
       const sahne = new THREE.Scene();
-      const kure = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), gokMalzeme);
-      kure.scale.setScalar(12);
-      kure.frustumCulled = false;
+      const geo = new THREE.SphereGeometry(10, 32, 20), p = geo.attributes.position, renk = new Float32Array(p.count * 3);
+      const zem = new THREE.Color(0x6b5c45), uf = new THREE.Color(0xd9e0e4), tepe = new THREE.Color(0x4f83b8), gc = new THREE.Color();
+      const gunes = new THREE.Vector3(-0.5, 0.62, 0.38).normalize(), v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).normalize();
+        if (v.y < 0) gc.copy(uf).lerp(zem, Math.min(1, -v.y * 6)); else gc.copy(uf).lerp(tepe, Math.pow(v.y, 0.55));
+        const g = Math.pow(Math.max(0, v.dot(gunes)), 60) * 14;
+        renk.set([gc.r + g, gc.g + g * 0.94, gc.b + g * 0.82], i * 3);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(renk, 3));
+      const kure = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }));
       sahne.add(kure);
       const hedef = this._pmrem.fromScene(sahne, 0.02, 0.1, 60);
       this._ortamHedef?.dispose?.();
       this._ortamHedef = hedef;
-      this.sahne.environment = hedef.texture;
       this.silahSahnesi.environment = hedef.texture;
-      if ('environmentIntensity' in this.sahne) {
-        this.sahne.environmentIntensity = 0.5;
-        this.silahSahnesi.environmentIntensity = 0.62;
-      }
+      this.silahSahnesi.environmentIntensity = 0.62;
+      this.yansimaVer(this.sahne);
       kure.geometry.dispose();
     } catch (e) {
       /* PMREM desteklenmiyorsa oyun yansımasız devam eder. */
       this._ortamImza = Infinity;
     }
+  }
+
+  /** Ağaçtaki metal ve cam malzemelere ortam haritasını takar. */
+  yansimaVer(kok) {
+    const doku = this._ortamHedef?.texture;
+    if (!doku) return;
+    this.yansiyanlar ??= new Set();
+    kok.traverse((n) => {
+      if (!n.isMesh) return;
+      for (const m of Array.isArray(n.material) ? n.material : [n.material]) {
+        if (!m?.isMeshStandardMaterial || this.yansiyanlar.has(m)) continue;
+        if (m.metalness < 0.3 && !(m.isMeshPhysicalMaterial && m.roughness < 0.3)) continue;
+        m.envMap = doku; m.envMapIntensity = 0.7; m.needsUpdate = true;
+        this.yansiyanlar.add(m);
+      }
+    });
+  }
+
+  /** Gece yansımalar da söner. */
+  yansimaGucu(k) {
+    if (!this.yansiyanlar || Math.abs((this._yansimaK ?? -1) - k) < 0.02) return;
+    this._yansimaK = k;
+    for (const m of this.yansiyanlar) m.envMapIntensity = 0.7 * k;
   }
 
   /* ------------------------------------------------------------
@@ -302,6 +325,10 @@ export class Motor {
        kez bile değişse bütün gölgelendiriciler yeniden derlenir
        (ölçüm: ilk mermide 750 ms donma). */
     this.parlamaIsiklari ??= this._isikHavuzu.splice(-2, 2);
+    /* Yüz yüze konuşurken karşıdakinin yüzünü açan yumuşak ışık;
+       havuzun içinden ödünç alınır, ışık sayısını artırmaz. */
+    this.sohbetIsigi = { konum: new THREE.Vector3(), renk: new THREE.Color(0xffe6c8), guc: 0, mesafe: 4.5, sonum: 1.6, dis: false };
+    this._sanalIsiklar.push(this.sohbetIsigi);
     this._isikSayac = 0;
   }
 
@@ -398,7 +425,8 @@ export class Motor {
 
     this.dolguIsigi = new THREE.DirectionalLight(0x8fb4d8, 0.4);
     this.dolguIsigi.position.set(80, 60, -110);
-    this.sahne.add(this.dolguIsigi);
+    /* Sahneye EKLENMEZ: payı gök ışığının içinde hesaplanır
+       (bkz. Hafif.js); ayrı yön ışığı her piksele yük bindiriyordu. */
 
     // Silah sahnesi ışıkları (dünyadan bağımsız, hep okunur dursun)
     const sIsik = new THREE.DirectionalLight(0xffffff, 2.3);
@@ -412,7 +440,11 @@ export class Motor {
 
   _sonIslemOlustur() {
     this.hedef = new THREE.WebGLRenderTarget(2, 2, {
-      type: THREE.HalfFloatType,
+      /* 32 bitlik R11G11B10: 64 bitlik HalfFloat'ın yarı bant
+         genişliği; tümleşik ekran kartlarında belirgin kazanç. */
+      ...(this.render.extensions.has('EXT_color_buffer_float') && THREE.UnsignedInt101111Type
+        ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat }
+        : { type: THREE.HalfFloatType }),
       depthBuffer: true,
       samples: 0
     });
@@ -436,7 +468,8 @@ export class Motor {
         uVinyet: { value: 0.32 },
         uFxaa: { value: 1 },
         uKanDurumu: { value: 0 },
-        uPozlama: { value: 1 }
+        uPozlama: { value: 1 },
+        uOran: { value: 1 }
       }
     });
     const dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.sonIslemMalzemesi);
@@ -633,20 +666,12 @@ export class Motor {
       this.render.setRenderTarget(eski);
       await Promise.all(isler);
     };
-    /* Projektörler gündüz kapalı, gece ve alarmda açıktır; ışık
-       sayısı değiştiği için iki hâl de ayrı ayrı derlenir. */
-    const projektorler = [];
-    this.sahne.traverse((n) => { if (n.isSpotLight) projektorler.push([n, n.visible]); });
     try {
-      for (const acik of [true, false]) {
-        for (const [n] of projektorler) n.visible = acik;
-        await derle();
-        this._isinmaKaresi();
-      }
+      await derle();
+      this._isinmaKaresi();
     } catch (e) {
       console.warn('[motor] ön derleme yapılamadı', e);
     }
-    for (const [n, v] of projektorler) n.visible = v;
     for (const n of gizlenecek) n.visible = false;
   }
 
@@ -660,6 +685,7 @@ export class Motor {
     const kirpilan = [], R = this.render;
     this.sahne.traverse((n) => { if (n.frustumCulled) { n.frustumCulled = false; kirpilan.push(n); } });
     const eski = R.getRenderTarget(), golge = R.shadowMap.needsUpdate;
+    this.hedef.viewport.set(0, 0, this.hedef.width, this.hedef.height);
     this.hedef.scissorTest = true;
     this.hedef.scissor.set(0, 0, 8, 8);
     R.shadowMap.needsUpdate = true;
@@ -750,6 +776,7 @@ export class Motor {
 
     // 1) dünyayı hedefe çiz
     this.render.info.reset();
+    this._oranUygula();
     this.render.setRenderTarget(this.hedef);
     this.render.clear(true, true, true);
     // Ana menü arka planı tam kapatıyorsa 3B sahneyi çizmeye gerek yok.
@@ -769,6 +796,7 @@ export class Motor {
     this.render.clear(true, true, true);
     this.render.render(this.sonIslemSahnesi, this.sonIslemKamerasi);
 
+    this._dinamikCozunurluk(dt);
     this._otomatikKalite(dt);
 
     // ölçümler
@@ -779,6 +807,42 @@ export class Motor {
       this.olcumler.cizimCagri = this.render.info.render.calls;
       this.olcumler.ucgen = this.render.info.render.triangles;
       this._fpsBirikim = 0; this._fpsKare = 0;
+    }
+  }
+
+  /* ------------------------------------------------------------
+     DİNAMİK ÇÖZÜNÜRLÜK
+     Hedef doku hiç yeniden ayrılmaz; yalnızca sol alt dilimine
+     çizilir, son işlem o dilimi ekrana büyütür. Bu yüzden oran
+     her an, donma olmadan değişebilir. Kare süresi hedefi aşınca
+     küçülür, rahatlayınca adım adım geri büyür.
+     ------------------------------------------------------------ */
+  _oranUygula() {
+    const o = this._oran ?? 1, g = this.hedef.width, y = this.hedef.height;
+    const w = Math.max(2, Math.floor(g * o)), h = Math.max(2, Math.floor(y * o));
+    this.hedef.viewport.set(0, 0, w, h);
+    this.hedef.scissor.set(0, 0, w, h);
+    this.hedef.scissorTest = o < 0.999;
+    this.sonIslemMalzemesi.uniforms.uOran.value = o < 0.999 ? w / g : 1;
+  }
+
+  _dinamikCozunurluk(dt) {
+    if (!ayarlar.al('otomatikKalite')) { this._oran = 1; return; }
+    if (dt > 0.25) return;
+    const hedef = 1 / Math.max(24, Math.min(Number(ayarlar.al('otomatikKaliteHedefi')) || 60, this._hedefKareSuresi > 0 ? 1 / this._hedefKareSuresi : 240));
+    this._doOrt = (this._doOrt ?? hedef) * 0.92 + dt * 0.08;
+    this._doSure = (this._doSure ?? 0) + dt;
+    if (this._doSure < 0.5) return;
+    this._doSure = 0;
+    const o = this._oran ?? 1;
+    if (this._doOrt > hedef * 1.18 && o > 0.6) {
+      /* ne kadar geride kaldıysa o kadar küçül */
+      this._oran = Math.max(0.6, o - Math.min(0.12, 0.04 + (this._doOrt / hedef - 1.18) * 0.12));
+      this._doBekle = Math.min(30, (this._doBekle ?? 3) * (this._doYukseldi ? 1.8 : 1));
+      this._doYukseldi = false; this._doRahat = 0;
+    } else if (this._doOrt < hedef * 1.06 && o < 1) {
+      this._doRahat = (this._doRahat ?? 0) + 0.5;
+      if (this._doRahat >= (this._doBekle ?? 3)) { this._oran = Math.min(1, o + 0.05); this._doRahat = 0; this._doYukseldi = true; }
     }
   }
 

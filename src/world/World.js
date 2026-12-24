@@ -18,6 +18,10 @@ import { IkmalDukkani } from './Market.js';
 import { Karakollar } from './Outpost.js';
 import { Yapilar } from './Buildings.js';
 import { Kasaba, SEHIR_MERKEZ } from './Sehir.js';
+import { kapiKaydi, KapiYonetici } from './Kapilar.js';
+import { Cimen } from './Cimen.js';
+import { icMekanlar } from './Mimar.js';
+import { YAPI_UNI } from './YapiMalzeme.js';
 import { SihhiyePaketleri } from './SihhiyePaketleri.js';
 import { Hayvanlar } from '../entities/Hayvanlar.js';
 import { SilahDeposu } from './Depot.js';
@@ -148,6 +152,7 @@ export class Dunya {
     this.kok = new THREE.Group();
     this.kok.name = 'dunya';
 
+    kapiKaydi.sifirla(); icMekanlar.sifirla();
     this.arazi = new Arazi(tohum);
     this.gokyuzu = new Gokyuzu(motor);
     this.zaman = new ZamanSistemi(motor, this.gokyuzu);
@@ -182,10 +187,6 @@ export class Dunya {
     this.kok.add(this.cephaneNoktalari.nesne);
     this.kok.add(this.kasaba.nesne);
     this.kok.add(this.sihhiyePaketleri.nesne);
-    for (const k of this.kasaba.isiklar) {
-      const isik = k.isik ?? k;
-      this.kok.add(isik);
-    }
 
     this._bolgeGostergesi();
 
@@ -194,10 +195,17 @@ export class Dunya {
        oluşturulmaz. */
     /* Hayvanlar kasaba çarpışma kutularına göre yerleşir:
        bina ve duvar içine ne doğar ne de yürür. */
+    this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist].flatMap((s) => s.icZeminler ?? []).concat(this.kasaba.yolAlanlari ?? []));
+    this.kok.add(this.cimen.nesne);
+
     this.hayvanlar = new Hayvanlar(this.arazi, SEHIR_MERKEZ, this.kasaba.carpisanlar);
     this.kok.add(this.hayvanlar.nesne);
 
+    /* bütün çalışan kapılar: ev, dükkân, kışla, sığınak odaları */
+    this.kapilar = new KapiYonetici(kapiKaydi.liste);
+
     this._sabitCarpisanlar = [
+      ...this.kapilar.carpisanlar,
       ...this.sinir.carpisanlar,
       ...this.dekor.carpisanlar,
       ...this.yapilar.carpisanlar,
@@ -210,9 +218,9 @@ export class Dunya {
       ...this.kasaba.carpisanlar
     ];
     this.carpisanlar = [...this._sabitCarpisanlar];
-    this._carpisanlariTazele();
+    this._icZeminKur();
     this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler,
-      ...this.karakollar.siperler, ...this.tesisler.siperler];
+      ...this.karakollar.siperler, ...this.tesisler.siperler, ...this.kasaba.siperler];
 
     // Işın atışı için hedef listesi (arazi + büyük nesneler)
     this.carpisanlariYenile();
@@ -237,6 +245,9 @@ export class Dunya {
     topla(this.sinir.nesne);
     topla(this.tesisler.nesne);
     topla(this.kasaba.nesne);
+    topla(this.karakollar.nesne);
+    topla(this.dukkan.nesne);
+    topla(this.pist.nesne);
 
     for (const n of this.isinHedefleri) hizliIsin(n);
 
@@ -301,10 +312,8 @@ export class Dunya {
   zemin(x, y, z) {
     const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
     if (h && y < h.tavan - 0.05) return h.taban;
-    const yapininZemini = this.yapilar.zemin(x, y, z)
-      ?? this.karakollar.zemin(x, y, z)
-      ?? this.tesisler.zemin(x, y, z);
-    if (yapininZemini !== null) return yapininZemini;
+    const oda = this._icZemin(x, y, z);
+    if (oda) return oda.y;
     if (this.pist) {
       const dx = x - this.pist.konum.x, dz = z - this.pist.konum.z;
       if (dx * dx + dz * dz <= this.pist.yaricap ** 2) return this.pist.taban + 0.42;
@@ -320,25 +329,55 @@ export class Dunya {
 
   akustikKapaliMi(x, y, z) {
     if (this.siginaktaMi(x, y, z)) return true;
-    const binaZemini = this.yapilar.zemin(x, y, z);
-    if (binaZemini !== null && binaZemini !== undefined) return true;
-    const karakolZemini = this.karakollar.zemin(x, y, z);
-    if (karakolZemini !== null && karakolZemini !== undefined) return true;
-    const tesisZemini = this.tesisler.zemin(x, y, z);
-    return tesisZemini !== null && tesisZemini !== undefined;
+    const oda = this._icZemin(x, y, z);
+    return !!oda && !oda.basamak && !oda.acik;
+  }
+
+  /* ------------------------------------------------------------
+     Yapı döşemeleri tek listede, 6 m'lik ızgarada tutulur: her
+     ajan her karede zemin sorduğu için bütün binaları tek tek
+     dolaşmak pahalıydı.
+     ------------------------------------------------------------ */
+  _icZeminKur() {
+    this._zeminIzgara = new Map();
+    for (const S of [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.pist, this.kasaba, this.dekor]) {
+      for (const o of S.icZeminler ?? []) {
+        const r = Math.sqrt(o.r2);
+        for (let i = Math.floor((o.x - r) / 6); i <= Math.floor((o.x + r) / 6); i++) {
+          for (let k = Math.floor((o.z - r) / 6); k <= Math.floor((o.z + r) / 6); k++) {
+            const a = i * 4096 + k; let L = this._zeminIzgara.get(a);
+            if (!L) this._zeminIzgara.set(a, L = []);
+            L.push(o);
+          }
+        }
+      }
+    }
+  }
+
+  /** Noktanın üstünde durduğu döşeme kaydı (yoksa null). */
+  _icZemin(x, y, z) {
+    const L = this._zeminIzgara?.get(Math.floor(x / 6) * 4096 + Math.floor(z / 6));
+    if (!L) return null;
+    let en = null;
+    for (const o of L) {
+      if (y > o.tavan) continue;
+      const dx = x - o.x, dz = z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c;
+      if (Math.abs(lx) >= o.yarimG || Math.abs(lz) >= o.yarimD) continue;
+      if (!en || o.y > en.y) en = o;
+    }
+    return en;
   }
 
   /** Yakındaki etkileşim noktası (yatak, sığınak vb.). */
   /** Sığınak kapıları açılıp kapandığında engel listesini tazeler. */
   _carpisanlariTazele() {
-    if (!this._sabitCarpisanlar) return;
-    const kapilar = this.yapilar.kapiCarpisanlari?.() ?? [];
-    this.carpisanlar.length = 0;
-    this.carpisanlar.push(...this._sabitCarpisanlar, ...kapilar);
-    this.carpisanlariYenile?.();
+    /* Kapı kutuları kalıcıdır, açıkken `pasif` işaretlenir:
+       ızgarayı yeniden kurmak gerekmez. */
   }
 
-  etkilesimBul(konum) {
+  etkilesimBul(konum, yaw = null) {
+    const kapi = this.kapilar.bul(konum, yaw);
+    if (kapi) return { tur: 'kapi', kapi, konum: kapi.konum, yaricap: 2.1, metin: kapi.metin };
     return this.cephaneNoktalari.etkilesimBul(konum)
       ?? this.yapilar.etkilesimBul(konum)
       ?? this.karakollar.etkilesimBul(konum)
@@ -408,7 +447,7 @@ export class Dunya {
   carpisanlariYenile() {
     // görüş hattını gerçekten kesen (yeterince yüksek ve geniş) kutular
     this._gorusKutulari = this.carpisanlar.filter(
-      (k) => (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
+      (k) => !k.cam && !k.korkuluk && !k.temel && (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
     );
     /* çarpışma ve görüş hattı ayrı tamponlar kullanır, böylece
        bir sorgu diğerinin sonucunu bozmaz */
@@ -461,19 +500,33 @@ export class Dunya {
        şişirme bölgesinden çıkarmak için kullanılır. */
     const ham_ = new Uint8Array(gx * gz);
     const isaretle = (dizi, c, pay) => {
+      const don = !!c.aciY, cs = don ? Math.cos(c.aciY) : 1, sn = don ? Math.sin(c.aciY) : 0;
       const x0 = Math.max(0, Math.floor((c.min.x - pay - minX) / hucre));
       const x1 = Math.min(gx - 1, Math.floor((c.max.x + pay - minX) / hucre));
       const z0 = Math.max(0, Math.floor((c.min.z - pay - minZ) / hucre));
       const z1 = Math.min(gz - 1, Math.floor((c.max.z + pay - minZ) / hucre));
       for (let z = z0; z <= z1; z++) {
-        for (let x = x0; x <= x1; x++) dizi[z * gx + x] = 1;
+        for (let x = x0; x <= x1; x++) {
+          /* Dönük duvar kendi eksenlerinde sınanır. Dünya eksenli
+             kutusu alınınca eğik binaların kapıları haritada kapalı
+             görünüyor, içeride kalan asker rota bulamıyordu. */
+          if (don) {
+            const px = minX + (x + 0.5) * hucre - c.mx, pz = minZ + (z + 0.5) * hucre - c.mz;
+            if (Math.abs(px * cs - pz * sn) > c.yx + pay + hucre * 0.35 || Math.abs(px * sn + pz * cs) > c.yz + pay + hucre * 0.35) continue;
+          }
+          dizi[z * gx + x] = 1;
+        }
       }
     };
     for (const c of this.carpisanlar) {
+      if (c.max.x < minX - 2 || c.min.x > maxX + 2 || c.max.z < minZ - 2 || c.min.z > maxZ + 2) continue;
+      /* temel döşemenin altındadır; kapıyı asker kendisi açar */
+      if (c.temel || c.tavan || c.basamak || (c.kapi && !c.kapi.kirik && c.kapi.ac)) continue;
+      if (c.pasif) continue;
       const zy = this.arazi.yukseklik((c.min.x + c.max.x) / 2, (c.min.z + c.max.z) / 2);
       /* Alçak kutunun üstünden geçilir — ama gövde hizasında asılı
          duran ince kutu (merdiven basamağı) yolu keser. */
-      if (c.max.y - c.min.y < 0.9 && !(c.min.y > zy + 0.7 && c.min.y < zy + 1.9)) continue;
+      if (c.max.y - c.min.y < 0.56 && !(c.min.y > zy + 0.7 && c.min.y < zy + 1.9)) continue;
       /* Baş üstünde kalan korkuluk ve lento yolu kapatmaz: kapının
          üstünden geçen parapet yüzünden binadan çıkış rotası hiç
          bulunamıyordu. */
@@ -680,6 +733,7 @@ export class Dunya {
       ? this._gorusIzgarasi.dogruUzerindekiler(a.x, a.z, b.x, b.z)
       : (this._gorusKutulari ?? this.carpisanlar);
     for (const k of adaylar) {
+      if (k.pasif) continue;
       let t0 = 0, t1 = uzunluk;
       // x
       if (Math.abs(ix) < 1e-6) { if (ox < k.min.x || ox > k.max.x) continue; }
@@ -752,6 +806,9 @@ export class Dunya {
     return Math.max(zemin, engel + klerans);
   }
 
+  /* HATA (giderildi): 2 cm'den az gömülmede "üstüne çık" yerine
+     "yana it" çalışıyordu; döşemenin ya da sandığın üstünde duran
+     oyuncu kenara ışınlanıyordu. */
   carpismaCoz(konum, yaricap = 0.42, yukseklik = 1.75, basamak = 0) {
     let degisti = false;
     let cikilacak = -Infinity;   // 0 olursa deniz seviyesinin altında ışınlar
@@ -761,7 +818,7 @@ export class Dunya {
       ? this._izgara.yakindakiler(konum.x, konum.z, yaricap + 0.05)
       : this.carpisanlar;
     for (const k of adaylar) {
-      if (ustY <= k.min.y || altY >= k.max.y - 0.001) continue;
+      if (k.pasif || ustY <= k.min.y || altY >= k.max.y - 0.001) continue;
       if (konum.x + yaricap <= k.min.x || konum.x - yaricap >= k.max.x
           || konum.z + yaricap <= k.min.z || konum.z - yaricap >= k.max.z) continue;
 
@@ -771,6 +828,17 @@ export class Dunya {
          duvar 3,5 m'lik bir engele dönüşüyor, oda ve kapı boşlukları
          görünmez duvarla doluyordu. Artık kutunun kendi ekseninde
          çözülüyor. */
+      /* tavana kafa çarptı: yana değil aşağı itilir (eskiden
+         zıplayan oyuncu binanın dışına ışınlanıyordu) */
+      if (k.tavan && altY < k.min.y - 0.9) {
+        if (k.aciY !== undefined) {
+          const c = Math.cos(k.aciY), s = Math.sin(k.aciY), px = konum.x - k.mx, pz = konum.z - k.mz;
+          if (Math.abs(c * px - s * pz) > k.yx || Math.abs(s * px + c * pz) > k.yz) continue;
+        }
+        konum.y = Math.min(konum.y, k.min.y - yukseklik - 0.002); degisti = true;
+        continue;
+      }
+
       if (k.aciY !== undefined) {
         const c = Math.cos(k.aciY), s = Math.sin(k.aciY);
         const px = konum.x - k.mx, pz = konum.z - k.mz;
@@ -784,7 +852,7 @@ export class Dunya {
 
         if (basamak > 0) {
           const fark = k.max.y - konum.y;
-          if (fark > 0.02 && fark <= basamak) {
+          if (fark <= basamak) {
             if (k.max.y > cikilacak) cikilacak = k.max.y;
             continue;
           }
@@ -824,7 +892,7 @@ export class Dunya {
         if (uzaklik > k.yaricap + yaricap) continue;
         if (basamak > 0) {
           const fark = k.max.y - konum.y;
-          if (fark > 0.02 && fark <= basamak) {
+          if (fark <= basamak) {
             if (k.max.y > cikilacak) cikilacak = k.max.y;
             continue;
           }
@@ -844,7 +912,7 @@ export class Dunya {
       // küçük engel: it değil, üstüne çık
       if (basamak > 0) {
         const fark = k.max.y - konum.y;
-        if (fark > 0.02 && fark <= basamak) {
+        if (fark <= basamak) {
           if (k.max.y > cikilacak) cikilacak = k.max.y;
           continue;
         }
@@ -921,13 +989,18 @@ export class Dunya {
     this.cephaneNoktalari?.guncelle(dt);
     this.sihhiyePaketleri?.guncelle(dt);
     this.hayvanlar?.guncelle(dt, kameraKonumu);
+    this.cimen.guncelle(dt, zaman, kameraKonumu);
     this._yolButce = 2;              // kare başına en çok iki A* araması
     this.zaman.guncelle(dt, zaman, kameraKonumu);
     /* Gökyüzü rengi kaydıkça yansımalar da güncellensin.
        Saniyede bir bakılır, gerçek üretim ancak renk belirgin
        değiştiyse yapılır. */
     /* Sığınak kapıları: açılma/kapanma ve kapalıyken engel. */
-    if (this.yapilar.kapilariGuncelle?.(dt)) this._carpisanlariTazele?.();
+    this.yapilar.kapilariGuncelle(dt);
+    const bg = this.komutaBaglami;
+    this.kapilar.guncelle(dt, bg?.oyuncu ?? kameraKonumu, [bg?.dostlar ?? [], bg?.dusmanlar ?? [], bg?.siviller ?? []]);
+    YAPI_UNI.uGece.value = this.zaman?.geceOrani ?? 0;
+    this._icGizle(dt, kameraKonumu);
 
     /* Komuta odası: televizyon ekranı ve harita pimleri.
        Oyuncu merkez sığınağın yakınında değilse hiç çizilmez. */
@@ -953,7 +1026,7 @@ export class Dunya {
       this.motor.ortamHaritasiTazele?.(this.gokyuzu?.malzeme);
     }
     this._projektorleriYonet();
-    if (kameraKonumu) this.yapilar.yakinIsiklariYonet(kameraKonumu, 4);
+    this.kasaba.guncelle(dt, this.zaman?.saat ?? null);
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
     this.dukkan.guncelle(dt, zaman, this.zaman.karanlikMi);
     this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik);
@@ -965,13 +1038,23 @@ export class Dunya {
     }
   }
 
+  /** Uzaktaki binaların iç eşyası çizilmez (kapı/pencereden seçilmez). */
+  _icGizle(dt, k) {
+    this._icSayac = (this._icSayac ?? 0) - dt;
+    if (this._icSayac > 0 || !k) return;
+    this._icSayac = 0.25;
+    for (const m of icMekanlar.liste) {
+      const u = m.konum.distanceToSquared(k), r = m.r + (m.ic.visible ? 4 : 0);
+      m.ic.visible = u < r * r;
+    }
+  }
+
   /** Karanlıkta ya da alarmda projektörler yansın. */
   _projektorleriYonet() {
     const gerekli = this.zaman.karanlikMi || this.alarmAcik === true;
     if (this._projektorDurum === gerekli) return;
     this._projektorDurum = gerekli;
     this.sinir.projektorAyarla(gerekli, this.zaman.karanlikMi ? 3.0 : 2.2);
-    this.yapilar.isiklariAyarla(this.zaman.karanlikMi, 6.5);
   }
 
   /** Dalga başlangıcında alarm: projektörler yanar. */

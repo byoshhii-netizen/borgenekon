@@ -104,6 +104,14 @@ export const EMIRLER = [
     ses: EMIR_SESI_KOKU + 'rahat.mp3',
     renk: '#8a99a4',
     gorunur: (a) => !!a.emir && !a.selamDuruyor
+  },
+  {
+    anahtar: 'konus',
+    ad: 'KONUŞ',
+    ipucu: 'Emir değil, sohbet: memleketini, evini, hâlini sor',
+    soz: '',
+    renk: '#e6d9b8',
+    gorunur: (a) => !a.selamDuruyor
   }
 ];
 

@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { silahiHesapla, ATIS_MODU, bolgeHasari } from './WeaponRegistry.js';
-import { modelYap, elYap } from './ViewModel.js';
+import { modelYap } from './ViewModel.js';
+import { elYap, elYonu } from './El.js';
 import { kistir, karistir, yaklas, rastgele, isaretliRastgele, gauss } from '../core/Utils.js';
 
 /* Kalça (bel) ve nişan konumları */
@@ -23,8 +24,11 @@ const KOSU_KONUM = new THREE.Vector3(0.10, -0.235, -0.44);
 const KOSU_ACI = new THREE.Euler(-0.2, 0.62, -0.42);
 
 /* Yumruk duruşunda ellerin model uzayındaki temel konumları */
-const YUMRUK_SAG = new THREE.Vector3(0.44, -0.135, 0.125);
-const YUMRUK_SOL = new THREE.Vector3(0.53, -0.105, -0.118);
+const YUMRUK_SAG = new THREE.Vector3(0.470, -0.142, 0.160);
+const YUMRUK_SOL = new THREE.Vector3(0.555, -0.128, -0.145);
+/* Gard: boğumlar ileri ve yukarı, başparmak içeride */
+const YUMRUK_ACI_SAG = elYonu([0.86, 0.44, -0.26], [-0.40, 0.80, 0.45]);
+const YUMRUK_ACI_SOL = elYonu([0.86, 0.44, 0.26], [-0.40, 0.80, -0.45]);
 
 export class Silah {
   constructor(anahtar, motor, { takviyeler = [], baslangicMermi = null } = {}) {
@@ -104,31 +108,19 @@ export class Silah {
       /* Boksör duruşu: eller kameranın önünde, sağ el geride
          (vuruş eli), sol el ileride korumada. Model uzayında
          +X ileriyi gösterir. */
-      /* Sıkı yumruk: parmak uçları avuç içine girsin diye kavrama
-         1'in üstünde verilir. Bileğe de sargı eklenir. */
-      const SIKI = [1.34, 1.4, 1.38, 1.32];
-      const sag = elYap('sag', true, { sargi: true });
-      sag.grup.position.copy(YUMRUK_SAG);
-      sag.grup.rotation.set(0.05, 0.58, 0.46);
-      sag.parmaklariAyarla(SIKI, 1.05);
-      this.modelKok.add(sag.grup);
-
-      const sol = elYap('sol', true, { sargi: true });
-      sol.grup.position.copy(YUMRUK_SOL);
-      sol.grup.rotation.set(-0.05, -0.54, 0.42);
-      sol.parmaklariAyarla(SIKI, 1.05);
-      this.modelKok.add(sol.grup);
-
-      this.eller.sag = sag;
-      this.eller.sol = sol;
+      const SIKI = [[1.42, 1.72, 0.98], [1.46, 1.74, 0.98], [1.46, 1.74, 0.98], [1.42, 1.70, 0.95]];
+      for (const [taraf, konum, aci] of [['sag', YUMRUK_SAG, YUMRUK_ACI_SAG], ['sol', YUMRUK_SOL, YUMRUK_ACI_SOL]]) {
+        const el = elYap(taraf);
+        el.grup.position.copy(konum);
+        el.grup.rotation.copy(aci);
+        el.parmaklariAyarla(SIKI, [0.46, -0.10, 0.72, 0.85]);
+        this.modelKok.add(el.grup);
+        this.eller[taraf] = el;
+      }
       return;
     }
 
     for (const taraf of ['sag', 'sol']) {
-      /* Sol (destek) el silahın ucunda havada duruyor gibi
-         görünüyordu; ateşli silahlarda yalnızca kabzayı tutan
-         sağ el çizilir. */
-      if (taraf === 'sol' && this.tanim.tur === 'atesli') continue;
       const tutus = this.model.sigara && taraf === 'sag'
         ? (t.paket ?? t[taraf])
         : t[taraf];
@@ -136,28 +128,23 @@ export class Silah {
       const el = elYap(taraf);
       el.grup.position.copy(tutus.konum);
       el.grup.rotation.copy(tutus.aci);
-      // Avuç, önkoldan bağımsız döner: parmak sarma düzlemi
-      // kabzanın eksenine dik gelsin diye.
-      if (tutus.avucAci) {
-        el.avucAcisi(tutus.avucAci.x, tutus.avucAci.y, tutus.avucAci.z);
-      }
-      if (tutus.parmakBukumu) {
-        el.parmaklariAyarla(tutus.parmakBukumu, tutus.basparmakBukumu ?? 0.6);
-      } else {
-        el.kavra(tutus.kavrama ?? 0.9, tutus.basKavrama ?? 0.6);
-      }
+      if (tutus.avucAci) el.avucAcisi(tutus.avucAci.x, tutus.avucAci.y, tutus.avucAci.z);
+      this._parmaklariKur(el, tutus);
+      /* Bardak gibi elle birlikte kalkan parçaya bağlı eller */
+      const ana = tutus.baglan ? this.model.hareketli[tutus.baglan] : null;
+      (ana ?? this.modelKok).add(el.grup);
+      if (tutus.kiskac) { el.kiskacla(tutus.kiskac, !tutus.kiskacTek); tutus.konum.copy(el.grup.position); }
       if (this.model.sigara && taraf === 'sag') {
-        this._sigaraElBukum = [...(tutus.parmakBukumu ?? [0.8, 0.85, 0.9, 0.95])];
-        this._sigaraBasparmakBukum = tutus.basparmakBukumu ?? 0.85;
-        /* Sigara dalını İŞARET PARMAĞININ orta boğumuna bağla.
-           Böylece el nereye giderse sigara da oraya gider; eskiden
-           model köküne sabitlenmişti ve avuçtan kopuk, havada
-           duruyordu. */
+        this._sigaraPoz = JSON.parse(JSON.stringify({ p: tutus.parmakBukumu, b: tutus.basparmakBukumu }));
         this._daliEleBagla(el);
       }
-      this.modelKok.add(el.grup);
       this.eller[taraf] = el;
     }
+  }
+
+  _parmaklariKur(el, tutus) {
+    if (tutus.parmakBukumu) el.parmaklariAyarla(tutus.parmakBukumu, tutus.basparmakBukumu ?? 0.6);
+    else el.kavra(tutus.kavrama ?? 0.9, tutus.basKavrama ?? 0.6);
   }
 
   /**
@@ -169,14 +156,14 @@ export class Silah {
   _daliEleBagla(el) {
     const dal = this.model.hareketli?.dal;
     if (!dal || !el?.parmaklar?.length) return;
-    const isaretParmak = el.parmaklar[0];
-    /* eklemler[0] = ilk (proksimal) boğum. Sigara iki parmağın
-       KÖKÜNDE sıkışır, uçları arasında değil: böylece yanan uç
-       parmak uçlarının ötesine taşar ve ekranda görünür. */
-    const bogum = isaretParmak?.eklemler?.[0];
+    /* İşaret parmağının ORTA boğumu: sigara, orta parmakla arasında
+       kalan boşluğa oturur. Kemiğin +Y'si parmak sırtıdır; dalın
+       filtresi avuç (ağız), közü dış tarafta kalır. */
+    const bogum = el.parmaklar[0]?.eklemler?.[1];
     if (!bogum) return;
-    const taraf = el.grup.name === 'el-sol' ? -1 : 1;
-    dal.position.z = -taraf * 0.0082;      // işaret ve orta parmağın tam ortası
+    const taraf = el.taraf === 'sol' ? -1 : 1;
+    dal.position.set(0.0125, 0.004, taraf * 0.0128);
+    dal.rotation.set(taraf * 0.05, 0, -0.16);
     bogum.add(dal);
   }
 
@@ -406,15 +393,15 @@ export class Silah {
     /* İçecek (çay / kahve): sağ elde, bel hizasında, tabağıyla
        birlikte. Yudumlarken ağza doğru kalkar. */
     if (this.model.icecek) {
-      this.belKonum.set(0.105, -0.175, -0.345);
-      this.belAci.set(-0.12, 0.42, 0.10);
+      this.belKonum.set(0.012, -0.178, -0.395);
+      this.belAci.set(0.04, 0, 0);
     }
     if (this.model.sigara) {
       /* Sigara elde tutulur: el, ekranın sağ alt üçte birinde
          rahatça görünsün. Eskiden çok aşağıdaydı, parmaklar
          kadrajın dışına taşıyordu. */
-      this.belKonum.set(0.040, -0.052, -0.315);
-      this.belAci.set(-0.34, 0.70, 0.24);
+      this.belKonum.set(0.112, -0.128, -0.345);
+      this.belAci.set(0, 0, 0);
       this.nisanKonum = this.belKonum.clone();
       this.nisanAci = this.belAci.clone();
       this.tasiyici.position.copy(this.belKonum);
@@ -1013,19 +1000,19 @@ export class Silah {
     /* İçecek (çay / kahve): sağ elde, bel hizasında, tabağıyla
        birlikte. Yudumlarken ağza doğru kalkar. */
     if (this.model.icecek) {
-      this.belKonum.set(0.105, -0.175, -0.345);
-      this.belAci.set(-0.12, 0.42, 0.10);
+      this.belKonum.set(0.012, -0.178, -0.395);
+      this.belAci.set(0.04, 0, 0);
     }
     if (this.model.sigara) {
       const d = this._sigaraDurum;
       const kalk = d?.nefes > 0 ? 1 : 0;
       this._sigaraKalk = yaklas(this._sigaraKalk ?? 0, kalk, 14, dt);
       const k = this._sigaraKalk;
-      hedefKonum.x = karistir(hedefKonum.x, 0.035, k);
-      hedefKonum.y = karistir(hedefKonum.y, -0.06, k);
-      hedefKonum.z = karistir(hedefKonum.z, -0.2, k);
-      hedefAci.z = karistir(hedefAci.z, -0.35, k);
-      hedefAci.y = karistir(hedefAci.y, 0.75, k);
+      hedefKonum.x = karistir(hedefKonum.x, 0.058, k);
+      hedefKonum.y = karistir(hedefKonum.y, -0.070, k);
+      hedefKonum.z = karistir(hedefKonum.z, -0.205, k);
+      hedefAci.x = karistir(hedefAci.x, 0.10, k);
+      hedefAci.y = karistir(hedefAci.y, 0.16, k);
     }
 
     // yere yatma: silah aşağı ve içeri alınır
@@ -1064,15 +1051,14 @@ export class Silah {
       hedefAci.z += 0.4 * e;
     }
 
-    /* ---- içecek: ağza kaldırma ---- */
-    if (this.tanim.sinif === 'icecek' && this._icecekDurum?.kaldirma > 0.001) {
-      const a = this._icecekDurum.kaldirma;
-      hedefKonum.x = karistir(hedefKonum.x, -0.045, a);
-      hedefKonum.y = karistir(hedefKonum.y, -0.075, a);
-      hedefKonum.z = karistir(hedefKonum.z, -0.26, a);
-      hedefAci.x = karistir(hedefAci.x, -0.5, a);
-      hedefAci.y = karistir(hedefAci.y, 0.3, a);
-      hedefAci.z = karistir(hedefAci.z, -0.55, a);
+    /* ---- içecek: kadeh ağza kalkar, tabak sol elde bekler ---- */
+    if (this.model.icecek && this.model.hareketli.kadeh) {
+      const a = this._icecekDurum?.kaldirma ?? 0, k = a * a * (3 - 2 * a);
+      const g = this.model.hareketli.kadeh, dolu = this._icecekDurum?.doluluk ?? 1;
+      hedefKonum.y -= 0.018 * k;
+      /* önce dik kalkar, ağza varınca bardak boşaldıkça daha çok eğilir */
+      g.position.set(-0.205 * k, (this.model.hareketli.agizY ?? 0.07) * k + Math.sin(k * Math.PI) * 0.016, -0.016 * k);
+      g.rotation.z = Math.max(0, (k - 0.55) / 0.45) * (0.52 + (1 - dolu) * 0.55);
     }
 
     /* ---- atölye duruşu ----
@@ -1301,16 +1287,10 @@ export class Silah {
         el.grup.rotation.x = yaklas(el.grup.rotation.x, poz.aci.x, hiz, dt);
         el.grup.rotation.y = yaklas(el.grup.rotation.y, poz.aci.y, hiz, dt);
         el.grup.rotation.z = yaklas(el.grup.rotation.z, poz.aci.z, hiz, dt);
-        el.avucAcisi(
-          yaklas(el.avuc.rotation.x, poz.avucAci.x, hiz, dt),
-          yaklas(el.avuc.rotation.y, poz.avucAci.y, hiz, dt),
-          yaklas(el.avuc.rotation.z, poz.avucAci.z, hiz, dt)
-        );
-        this._sigaraElBukum = this._sigaraElBukum.map((b, i) =>
-          yaklas(b, poz.parmakBukumu[i], hiz, dt));
-        this._sigaraBasparmakBukum = yaklas(
-          this._sigaraBasparmakBukum, poz.basparmakBukumu, hiz, dt);
-        el.parmaklariAyarla(this._sigaraElBukum, this._sigaraBasparmakBukum);
+        const P = this._sigaraPoz;
+        poz.parmakBukumu.forEach((d, i) => d.forEach((v, k) => { P.p[i][k] = yaklas(P.p[i][k], v, hiz, dt); }));
+        poz.basparmakBukumu.forEach((v, k) => { P.b[k] = yaklas(P.b[k], v, hiz, dt); });
+        el.parmaklariAyarla(P.p, P.b);
       }
     }
 
@@ -1381,11 +1361,13 @@ export class Silah {
           karistir(t.konum.z, 0.02, kavis)
         );
         this.eller.sol.kavra(karistir(0.78, 1, kavis));
+        this._solBozuk = true;
       }
     } else if (this.eller?.sol && !this.savuruyor) {
       const t = this.model.elTutuslari?.sol;
       if (t) {
         this.eller.sol.grup.position.lerp(t.konum, 1 - Math.exp(-16 * dt));
+        if (this._solBozuk) { this._solBozuk = false; this._parmaklariKur(this.eller.sol, t); }
       }
     }
 
@@ -1410,6 +1392,14 @@ export class Silah {
         this.eller.sol.grup.position.lerp(temelSol, 1 - Math.exp(-12 * dt));
       }
     }
+    this.kollariBagla();
+  }
+
+  /** Önkollar ekran dışındaki dirseklere uzanır (her kare). */
+  kollariBagla() {
+    if (!this.modelKok.visible) return;
+    this.eller?.sag?.kolBagla();
+    this.eller?.sol?.kolBagla();
   }
 
   /* ------------------------------------------------------------

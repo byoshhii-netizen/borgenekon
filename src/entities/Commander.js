@@ -7,7 +7,8 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { Asker, ASKER_TURLERI } from './Friendly.js';
+import { Asker } from './Friendly.js';
+import { gorunumDegistir } from './Enemy.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { DEPO_KONUM } from '../world/Depot.js';
 
@@ -21,7 +22,7 @@ const KOMUTAN_TUR = {
   atisAraligi: [1.2, 2.0], hasar: 16, menzil: 55, isabet: 1.3,
   renkler: { ust: '#4d5440', alt: '#3e4436', yelek: '#2b3126', bas: '#9c7c5c' },
   baslik: 'bere', yelek: true, olcek: 1.06,
-  silah: 'tufek', dost: true
+  silah: 'tufek', dost: true, bere: '#5a1f1c', yuz: 0
 };
 
 export class Komutan {
@@ -37,6 +38,7 @@ export class Komutan {
 
     this.asker = new Asker('onbasi', dunya, { nobetNoktasi: this.konum.clone() });
     this.asker.tur = KOMUTAN_TUR;
+    gorunumDegistir(this.asker, KOMUTAN_TUR, 'general');   // miğfer değil bordo bere
     this.asker.ad = 'GENERAL';
     this.asker.kimlik = {
       rutbe: { anahtar: 'general', kisa: 'GEN.', ad: 'GENERAL', sira: 9 },

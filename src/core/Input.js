@@ -46,6 +46,8 @@ export class Girdi extends OlayYayici {
     this.fare = { dx: 0, dy: 0, x: 0, y: 0, tekerlek: 0 };
     this.fareBasili = new Set();
     this.kilitli = false;
+    /** Diyalog açıkken tuşlar yalnızca diyaloğa gider. */
+    this.sustur = false;
     this.etkin = true;
     this.atamaBekleyen = null;      // tuş atama modunda eylem adı
     this._bagla();
@@ -176,15 +178,15 @@ export class Girdi extends OlayYayici {
   }
   eylemBasildi(ad) {
     const kod = ayarlar.al(ad);
-    return this.bubasildi.has(kod);
+    return !this.sustur && this.bubasildi.has(kod);
   }
   kodBasili(kod) {
-    if (!kod) return false;
+    if (!kod || this.sustur) return false;
     if (kod.startsWith('Mouse')) return this.fareBasili.has(Number(kod.slice(5)));
     return this.basili.has(kod);
   }
-  tusBasili(kod) { return this.basili.has(kod); }
-  fareTusu(n) { return this.fareBasili.has(n); }
+  tusBasili(kod) { return !this.sustur && this.basili.has(kod); }
+  fareTusu(n) { return !this.sustur && this.fareBasili.has(n); }
 
   /** Hareket vektörü (-1..1) — ayar tuşlarına göre. */
   hareketVektoru() {

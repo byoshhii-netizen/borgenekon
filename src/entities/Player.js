@@ -257,6 +257,7 @@ export class Oyuncu {
     // küçük engelleri (kum torbası, sandık, duvar dibi) aşma
     const basamak = this.yerde && !this.egilmekIstiyor ? 0.68 : 0.22;
     this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
+    if (this.konum.y < oncekiY - 0.001 && this.hiz.y > 0) this.hiz.y = 0;   // tavana çarptı
     if (this.konum.y > oncekiY + 0.02) {
       // ani sıçramayı görsel olarak yumuşat
       this.basamakOfset = (this.basamakOfset ?? 0) - (this.konum.y - oncekiY);
@@ -339,7 +340,8 @@ export class Oyuncu {
     const temelFov = ayarlar.al('gorusAlani');
     const nisanFov = silah?.etkinNisanFov ?? silah?.tanim.nisanFov ?? temelFov;
     const kosuFov = this.kosuyor ? 3.5 : 0;
-    const hedefFov = karistir(temelFov + kosuFov, Math.min(nisanFov, temelFov), silah?.nisanOrani ?? 0);
+    let hedefFov = karistir(temelFov + kosuFov, Math.min(nisanFov, temelFov), silah?.nisanOrani ?? 0);
+    if (this.sohbetBakisi) hedefFov = Math.min(hedefFov, 46);
     if (Math.abs(kam.fov - hedefFov) > 0.01) {
       kam.fov = yaklas(kam.fov, hedefFov, 13, dt);
       kam.updateProjectionMatrix();

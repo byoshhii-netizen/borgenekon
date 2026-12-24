@@ -239,6 +239,10 @@ export class Diyalog {
 
   /* ------------------------------------------------------------ */
   ac({ yer = '', portre = 'komutan' } = {}) {
+    /* Yüz yüze sohbette telsiz cızırtısı olmaz. */
+    const yuz = portre === 'yuz', telsizli = !yuz;
+    this.kok.classList.toggle('yuzyuze', yuz);
+    document.body.classList.toggle('sohbette', yuz);
     this.aktif = true;
     this._atlandi = false;
     this.yer.textContent = yer;
@@ -248,7 +252,7 @@ export class Diyalog {
       this.portre = el('div', { class: 'komutan-portre', html: KOMUTAN_PORTRE });
       this.sahne.append(this.portre);
     }
-    ses.telsiz(true);
+    if (telsizli) ses.telsiz(true);
   }
 
   /** Atlanabilir akışta "ATLA" düğmesini öne çıkarır. */
@@ -274,12 +278,16 @@ export class Diyalog {
     this.cevaplar.innerHTML = '';
     this.metin.innerHTML = '';
     ses.telsiz(false);
+    this.kutu.classList.remove('eylem');
+    document.body.classList.remove('sohbette');
     if (this.portre) { this.portre.remove(); this.portre = null; }
   }
 
   atla() {
     this._atlandi = true;
     this.yaziyor = false;
+    /* Seçenek beklerken ESC: eskiden hiçbir şey olmuyordu. */
+    if (this._cevapCoz) { const c = this._cevapCoz; this._cevapCoz = null; this.cevaplar.innerHTML = ''; c(); }
     this._cozumle?.('atla');
     this._cozumle = null;
   }
@@ -297,11 +305,14 @@ export class Diyalog {
   /* ------------------------------------------------------------
      Konuşma
      ------------------------------------------------------------ */
-  async konus(konusan, metin, { avatar = 'komutan', bekleme = true, otomatikSure = 0, atlanabilir = false } = {}) {
+  async konus(konusan, metin, { avatar = 'komutan', bekleme = true, otomatikSure = 0, atlanabilir = false,
+    svg = null, eylem = false, perde = 1 } = {}) {
     if (this._atlandi) return 'atla';
     this.konusanAd.textContent = konusan;
     const avatarSvg = (avatar === 'komutan' || avatar === 'general') ? AVATAR_KOMUTAN
-      : (avatar === 'asker' ? AVATAR_ASKER : '');
+      : (avatar === 'asker' ? AVATAR_ASKER : (svg ?? ''));
+    this.kutu.classList.toggle('eylem', eylem);
+    this._perde = perde;
     if (this.konusanAvatar.dataset.avatar !== avatar) {
       this.konusanAvatar.innerHTML = avatarSvg;
       this.konusanAvatar.dataset.avatar = avatar;
@@ -389,7 +400,7 @@ export class Diyalog {
       else if (',;:'.includes(metin[i])) bekleSure *= 3.5;
 
       if (metin[i] !== ' ' && performance.now() - sonSes > 42) {
-        ses.konusmaTik();
+        if (!this.kutu.classList.contains('eylem')) ses.konusmaTik(this._perde);
         sonSes = performance.now();
       }
       await bekle(bekleSure);
@@ -408,7 +419,9 @@ export class Diyalog {
     this.devam.classList.add('gizli');
     this.cevaplar.innerHTML = '';
 
-    return new Promise((coz) => {
+    return new Promise((c0) => {
+      const coz = (v) => { this._cevapCoz = null; c0(v); };
+      this._cevapCoz = () => c0(secenekler[0]?.deger);
       secenekler.forEach((s, i) => {
         const d = el('button', {
           class: 'cevap' + (s.onemli ? ' onemli' : ''),

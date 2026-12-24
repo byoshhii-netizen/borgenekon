@@ -26,8 +26,9 @@ import { hesap, HESAP_DURUMU } from './core/Hesap.js';
 import { HesapMenusu } from './ui/HesapMenusu.js';
 import { DUSMAN_TURLERI, butunGorunumler } from './entities/Enemy.js';
 import { ASKER_TURLERI } from './entities/Friendly.js';
-import { SIVIL_TURLERI } from './entities/Civilian.js';
+import { halkGorunumleri } from './entities/Civilian.js';
 import { bedenleriHazirla } from './entities/Beden.js';
+import { elleriHazirla } from './weapons/El.js';
 import { CepheModu } from './modes/Frontline.js';
 import { HikayeModu } from './modes/Story.js';
 
@@ -93,11 +94,20 @@ class Oyun {
          Bütün asker, düşman ve sivil gövdeleri burada yontulur;
          oyun içinde ilk temasta model üretimi yapılmaz. */
       let _son = performance.now();
-      for (const _ of bedenleriHazirla(butunGorunumler([
-        ['dusman', DUSMAN_TURLERI], ['dost', ASKER_TURLERI], ['sivil', SIVIL_TURLERI]
-      ]))) {
+      for (const _ of bedenleriHazirla([...butunGorunumler([
+        ['dusman', DUSMAN_TURLERI], ['dost', ASKER_TURLERI]
+      ]), ...halkGorunumleri()])) {
         if (performance.now() - _son > 40) { await kareBekle(); _son = performance.now(); }
       }
+
+      /* Mermi ağaçları: hepsi burada kurulur, ilk atış takılmaz. */
+      for (const n of this.dunya.isinHedefleri) {
+        n.userData.isinHazirla?.();
+        if (performance.now() - _son > 40) { await kareBekle(); _son = performance.now(); }
+      }
+
+      elleriHazirla();
+      await kareBekle();
 
       /* --- arayüz --- */
       await this.yukleme.ilerlemeAyarla(0.76);
@@ -738,7 +748,7 @@ class Oyun {
     /* Silah ve dünya katmanları yalnızca sahada çizilir;
        menü ve sinematikte GPU boşa çalışmasın. */
     const sahada = oyun.oyunSahnesiAcikMi && this.cephe.aktif;
-    this.motor.silahGoster = sahada;
+    this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi;
     this.motor.dunyaGoster = sahada;
 
     if (sahada) {

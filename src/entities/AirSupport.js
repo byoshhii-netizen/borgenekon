@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { ses } from '../core/Audio.js';
 import { ayarlar } from '../core/Settings.js';
 import { varliklar } from '../core/Assets.js';
+import { helikopterYap, ucakYap, fuzeYap } from './HavaAraclari.js';
 import { kistir, rastgele, isaretliRastgele, karistir as karistirSayi } from '../core/Utils.js';
 
 const HELI_KALKIS_SURE = 9;
@@ -58,92 +59,18 @@ export class HavaDestegi {
   }
 
   _modelKur() {
-    /* --- helikopter --- */
-    const g = new THREE.Group();
-    g.visible = false;
-    const govdeMal = new THREE.MeshStandardMaterial({ color: 0x3c4238, roughness: 0.68, metalness: 0.42 });
-    const koyuMal = new THREE.MeshStandardMaterial({ color: 0x1e211d, roughness: 0.6, metalness: 0.5 });
-    const camMal = new THREE.MeshStandardMaterial({ color: 0x20303a, roughness: 0.18, metalness: 0.3 });
-
-    const govde = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 3.6, 4, 12), govdeMal);
-    govde.rotation.z = Math.PI / 2;
-    govde.castShadow = true;
-    g.add(govde);
-
-    const kabin = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10), camMal);
-    kabin.position.set(2.3, 0.1, 0);
-    kabin.scale.set(1.15, 0.85, 0.9);
-    g.add(kabin);
-
-    const kuyruk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.42, 0.34), govdeMal);
-    kuyruk.position.set(-3.5, 0.3, 0);
-    kuyruk.castShadow = true;
-    g.add(kuyruk);
-
-    const kuyrukKanat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.12), govdeMal);
-    kuyrukKanat.position.set(-5.1, 0.85, 0);
-    g.add(kuyrukKanat);
-
-    // ana pervane
-    this.pervane = new THREE.Group();
-    this.pervane.position.set(0.3, 1.25, 0);
-    const mil = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.5, 8), koyuMal);
-    this.pervane.add(mil);
-    for (let i = 0; i < 4; i++) {
-      const kanat = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.07, 0.4), koyuMal);
-      kanat.rotation.y = (i / 4) * Math.PI * 2;
-      kanat.position.y = 0.26;
-      this.pervane.add(kanat);
-    }
-    g.add(this.pervane);
-
-    // kuyruk pervanesi
-    this.kuyrukPervane = new THREE.Group();
-    this.kuyrukPervane.position.set(-5.1, 0.85, 0.22);
-    for (let i = 0; i < 3; i++) {
-      const kanat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.7, 0.2), koyuMal);
-      kanat.rotation.z = (i / 3) * Math.PI * 2;
-      this.kuyrukPervane.add(kanat);
-    }
-    g.add(this.kuyrukPervane);
-
-    // kızaklar
-    for (const yon of [-1, 1]) {
-      const kizak = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.14), koyuMal);
-      kizak.position.set(0.2, -1.25, yon * 0.85);
-      g.add(kizak);
-      for (const dx of [-0.9, 0.9]) {
-        const ayak = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), koyuMal);
-        ayak.position.set(0.2 + dx, -0.95, yon * 0.85);
-        g.add(ayak);
-      }
-    }
-
-    // kanatçık + roket yuvaları
-    for (const yon of [-1, 1]) {
-      const kanatcik = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 1.5), govdeMal);
-      kanatcik.position.set(0.4, -0.2, yon * 1.3);
-      g.add(kanatcik);
-      const roketKutu = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.3, 10), koyuMal);
-      roketKutu.rotation.x = Math.PI / 2;
-      roketKutu.position.set(0.4, -0.5, yon * 1.9);
-      g.add(roketKutu);
-    }
-
-    // seyir ışıkları
-    this.isiklar = [];
-    for (const [ix, iz, renk] of [[2.8, 0, 0xffffff], [0.4, -2.1, 0xff3322], [0.4, 2.1, 0x33ff55]]) {
-      const l = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: renk }));
-      l.position.set(ix, -0.3, iz);
-      g.add(l);
-      this.isiklar.push(l);
-    }
-
-    this.helikopter = g;
-    // helikopter artık hep sahnede: pistte park hâlinde durur
-    g.visible = true;
+    /* --- helikopter: hep sahnede, görev yokken pistte park hâlinde --- */
+    const h = helikopterYap();
+    this.helikopter = h.grup;
+    this.pervane = h.pervane;
+    this.kuyrukPervane = h.kuyrukPervane;
+    this.rotorDisk = h.disk;
+    this.rotorPal = h.paller;
+    this.isiklar = h.isiklar;
+    this.roketNoktalari = h.roketNoktalari;
+    this._rotorHizi = 0;
     this.helikopterDurum = 'park';     // park | kalkis | gorev | donus | inis
-    this.motor.sahne.add(g);
+    this.motor.sahne.add(this.helikopter);
 
     /* --- patlama efekti havuzu --- */
     this.patlamalar = [];
@@ -159,95 +86,19 @@ export class HavaDestegi {
       this.patlamalar.push({ sprite: s, omur: 0, sure: 0.6, boyut: 10 });
     }
     /* --- taarruz uçağı --- */
-    const u = new THREE.Group();
-    u.visible = false;
-    const uGovdeMal = new THREE.MeshStandardMaterial({ color: 0x4a5147, roughness: 0.55, metalness: 0.6 });
-    const uKoyu = new THREE.MeshStandardMaterial({ color: 0x23261f, roughness: 0.5, metalness: 0.7 });
-    const uCam = new THREE.MeshStandardMaterial({ color: 0x1c2b36, roughness: 0.12, metalness: 0.4 });
-
-    const uGovde = new THREE.Mesh(new THREE.CapsuleGeometry(0.85, 7.2, 4, 12), uGovdeMal);
-    uGovde.rotation.z = Math.PI / 2;
-    u.add(uGovde);
-    const burun = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.4, 12), uGovdeMal);
-    burun.rotation.z = -Math.PI / 2;
-    burun.position.x = 4.8;
-    u.add(burun);
-    const kokpit = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8), uCam);
-    kokpit.position.set(2.6, 0.5, 0);
-    kokpit.scale.set(1.8, 0.7, 0.85);
-    u.add(kokpit);
-    // delta kanatlar
-    for (const yon of [-1, 1]) {
-      const kanatSekil = new THREE.Shape();
-      kanatSekil.moveTo(0, 0); kanatSekil.lineTo(-3.4, 0); kanatSekil.lineTo(-2.2, 5.0); kanatSekil.lineTo(0.6, 4.4);
-      const kanat = new THREE.Mesh(new THREE.ExtrudeGeometry(kanatSekil,
-        { depth: 0.16, bevelEnabled: false }), uGovdeMal);
-      kanat.rotation.x = -Math.PI / 2 * yon;
-      kanat.rotation.z = 0;
-      kanat.position.set(0.4, -0.1, 0);
-      kanat.scale.z = 1;
-      if (yon < 0) kanat.rotation.x = Math.PI / 2;
-      u.add(kanat);
-      // kanat altı pilonlar
-      for (const d of [2.2, 3.4]) {
-        const pilon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.16), uKoyu);
-        pilon.position.set(-0.6, -0.45, yon * d);
-        u.add(pilon);
-        const fuzeAsili = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.2, 3, 8), uKoyu);
-        fuzeAsili.rotation.z = Math.PI / 2;
-        fuzeAsili.position.set(-0.5, -0.68, yon * d);
-        u.add(fuzeAsili);
-      }
-    }
-    // dikey dümen
-    const dumen = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 0.16), uGovdeMal);
-    dumen.position.set(-3.4, 1.3, 0);
-    u.add(dumen);
-    for (const yon of [-1, 1]) {
-      const yatay = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 1.6), uGovdeMal);
-      yatay.position.set(-3.6, 0, yon * 1.1);
-      u.add(yatay);
-    }
-    // motor egzozu
-    const egzoz = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.6, 1.0, 12), uKoyu);
-    egzoz.rotation.z = Math.PI / 2;
-    egzoz.position.x = -4.2;
-    u.add(egzoz);
-    this.alev = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.2, 10),
-      new THREE.MeshBasicMaterial({ color: 0x8fd2ff, transparent: true, opacity: 0.7 }));
-    this.alev.rotation.z = Math.PI / 2;
-    this.alev.position.x = -5.4;
-    u.add(this.alev);
-    u.traverse((n) => { if (n.isMesh) n.castShadow = true; });
-    this.ucak = u;
-    this.motor.sahne.add(u);
+    const u = ucakYap();
+    this.ucak = u.grup;
+    this.alev = u.alev;
+    this.ucak.visible = false;
+    this.motor.sahne.add(this.ucak);
 
     /* --- füze havuzu --- */
     this.fuzeler = [];
-    const fuzeMal = new THREE.MeshStandardMaterial({ color: 0x3a3d35, roughness: 0.5, metalness: 0.6 });
     for (let i = 0; i < 8; i++) {
-      const f = new THREE.Group();
-      const g2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 1.25, 3, 8), fuzeMal);
-      g2.rotation.z = Math.PI / 2;
-      f.add(g2);
-      const b = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 8), fuzeMal);
-      b.rotation.z = -Math.PI / 2;
-      b.position.x = 0.84;
-      f.add(b);
-      for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-        const kanatcik = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.04), fuzeMal);
-        kanatcik.position.set(-0.6, Math.cos(a) * 0.18, Math.sin(a) * 0.18);
-        kanatcik.rotation.x = a;
-        f.add(kanatcik);
-      }
-      const itki = new THREE.Mesh(new THREE.ConeGeometry(0.19, 1.1, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffbb55, transparent: true, opacity: 0.85 }));
-      itki.rotation.z = Math.PI / 2;
-      itki.position.x = -1.3;
-      f.add(itki);
-      f.visible = false;
-      this.motor.sahne.add(f);
-      this.fuzeler.push({ nesne: f, aktif: false, hedef: new THREE.Vector3(), hiz: new THREE.Vector3(), itki });
+      const f = fuzeYap();
+      f.grup.visible = false;
+      this.motor.sahne.add(f.grup);
+      this.fuzeler.push({ nesne: f.grup, aktif: false, hedef: new THREE.Vector3(), hiz: new THREE.Vector3(), itki: f.itki });
     }
 
     // pist varsa helikopteri oraya park et
@@ -372,9 +223,12 @@ export class HavaDestegi {
     nesne.rotation.y += fark * Math.min(1, dt * 3.2);
 
     /* ileri hızlanınca burun aşağı, tırmanırken burun yukarı */
-    const hedefYunuslama = kistir(
-      (yatayHiz * 0.012 - dikeyHiz * 0.03) * yunuslamaKat,
-      -enCokYunuslama, enCokYunuslama);
+    /* Burun +X'te: artı açı burnu KALDIRIR. Uçak gittiği yöne bakar;
+       helikopter ileri giderken burnunu eğer, tırmanırken kaldırır. */
+    const hedefYunuslama = kistir(nesne === this.ucak
+      ? Math.atan2(dikeyHiz, Math.max(yatayHiz, 1)) + 0.05
+      : (dikeyHiz * 0.03 - yatayHiz * 0.012) * yunuslamaKat,
+    -enCokYunuslama, enCokYunuslama);
     /* dönerken içeri yatar */
     const hedefYatis = kistir(-donusHizi * 0.22 * yatisKat, -enCokYatis, enCokYatis);
 
@@ -461,6 +315,17 @@ export class HavaDestegi {
     return enIyi.konum.clone();
   }
 
+  /** Rotor: hızlanınca paller yerini bulanık diske bırakır. */
+  _rotorDondur(dt, hiz) {
+    this.pervane.rotation.y += dt * 30 * hiz;
+    this.kuyrukPervane.rotation.z += dt * 55 * hiz;
+    const hizli = hiz > 0.62;
+    if (this.rotorDisk.visible !== hizli) {
+      this.rotorDisk.visible = hizli;
+      for (const p of this.rotorPal) p.material.opacity = 1;
+    }
+  }
+
   _patlamaEfekti(konum, yaricap) {
     const p = this.patlamalar.find((x) => !x.sprite.visible) ?? this.patlamalar[0];
     p.sprite.visible = true;
@@ -513,15 +378,13 @@ export class HavaDestegi {
         this._ucusDurusu(this.helikopter, dt, {
           oncekiKonum: this._heliOnceki, yatisKat: 1.1, enCokYatis: 0.4
         });
-        this.pervane.rotation.y += dt * 42;
-        this.kuyrukPervane.rotation.z += dt * 68;
+        this._rotorDondur(dt, 1);
         if (k >= 1) { this.helikopterDurum = 'inis'; this.inisSure = 0; }
       } else if (this.helikopterDurum === 'inis') {
         this.inisSure += dt;
         // pervane yavaşlayıp durur
         const h = Math.max(0, 1 - this.inisSure / 6);
-        this.pervane.rotation.y += dt * 42 * h;
-        this.kuyrukPervane.rotation.z += dt * 68 * h;
+        this._rotorDondur(dt, h);
         this.helikopter.position.copy(this.parkNoktasi);
         this.helikopter.rotation.set(0, this.parkYaw ?? 0, 0);
         if (h <= 0) this.helikopterDurum = 'park';
@@ -567,8 +430,7 @@ export class HavaDestegi {
         );
         this._ucusDurusu(this.helikopter, dt, { oncekiKonum: this._heliOnceki });
       }
-      this.pervane.rotation.y += dt * 42;
-      this.kuyrukPervane.rotation.z += dt * 68;
+      this._rotorDondur(dt, this.helikopterDurum === 'kalkis' ? kistir(this.kalkisSure / 2.2, 0.15, 1) : 1);
       this._helikopterDurdur?.(this.helikopter.position);
     }
 
@@ -597,7 +459,7 @@ export class HavaDestegi {
       f.hiz.lerp(istenen, Math.min(1, dt * 4.5));
       f.nesne.position.addScaledVector(f.hiz, dt);
       f.nesne.lookAt(f.nesne.position.clone().add(f.hiz));
-      f.nesne.rotateY(Math.PI / 2);
+      f.nesne.rotateY(-Math.PI / 2);      // burun +X yönünde yontuldu
       f.itki.scale.setScalar(0.8 + Math.random() * 0.5);
       // duman izi
       if (Math.random() < 0.8) {
@@ -655,16 +517,25 @@ export class HavaDestegi {
         }
         nokta.y = this.dunya.yukseklik(nokta.x, nokta.z);
 
-        const f = this.tur.fuzeli ? this.fuzeler.find((x) => !x.aktif) : null;
+        /* Helikopter de artık podlarından gerçek roket bırakır. */
+        const heli = this.turAnahtari === 'helikopter';
+        const f = (this.tur.fuzeli || heli) ? this.fuzeler.find((x) => !x.aktif) : null;
         if (f) {
           // füze fırlat: patlama hedefe varınca olur
           f.aktif = true; f.omur = 0;
           f.nesne.visible = true;
-          f.nesne.position.copy(this.ucak.position);
-          f.nesne.position.y -= 1.2;
+          const arac = heli ? this.helikopter : this.ucak;
+          if (heli) {
+            this._podNo = ((this._podNo ?? 0) + 1) % 2;
+            arac.updateMatrixWorld();
+            f.nesne.position.copy(this.roketNoktalari[this._podNo]).applyMatrix4(arac.matrixWorld);
+          } else {
+            f.nesne.position.copy(arac.position);
+            f.nesne.position.y -= 1.2;
+          }
           f.hedef.copy(nokta);
-          f.hiz.copy(new THREE.Vector3().subVectors(this.bitis, this.baslangic).normalize().multiplyScalar(80));
-          ses.atis('tufek', this.ucak.position);
+          f.hiz.copy(new THREE.Vector3().subVectors(this.bitis, this.baslangic).normalize().multiplyScalar(heli ? 34 : 80));
+          ses.atis('tufek', arac.position);
         } else {
         this._patlamaEfekti(nokta, this.tur.yaricap);
         const vurulanlar = this.dalgalar.alanHasari(nokta, this.tur.yaricap, this.tur.hasar, baglam);
@@ -727,7 +598,10 @@ export class HavaDestegi {
     }
     this._dumanDoku?.dispose?.();
     this.motor.sahne.remove(this.helikopter);
-    this.helikopter.traverse((n) => n.geometry?.dispose?.());
+    for (const a of [this.helikopter, this.ucak, ...this.fuzeler.map((f) => f.nesne)]) {
+      this.motor.sahne.remove(a);
+      a.traverse((n) => n.geometry?.dispose?.());
+    }
     for (const p of this.patlamalar) {
       this.motor.sahne.remove(p.sprite);
       p.sprite.material.dispose();

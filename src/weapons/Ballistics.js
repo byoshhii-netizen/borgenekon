@@ -215,6 +215,7 @@ export class Balistik {
     const mal = Array.isArray(nesne.material) ? nesne.material[0] : nesne.material;
     const m = mal?.metalness ?? 0;
     if (m > 0.5) return 'metal';
+    if (ad.startsWith('kapi') || ad.startsWith('siginak-kanat')) return ad.includes('siginak') ? 'metal' : 'beton';
     if ((mal?.roughness ?? 1) > 0.9) return 'beton';
     return 'beton';
   }

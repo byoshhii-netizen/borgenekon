@@ -91,6 +91,30 @@ export class Arazi {
     return alan.y;
   }
 
+  /** Birçok düzlüğü tek geçişte işler: [[x, z, yarıçap, geçiş], ...] */
+  duzleToplu(liste) {
+    this._duzAlanlar ??= [];
+    const son = liste.pop();
+    let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+    for (const [x, z, r, g] of liste) {
+      this._duzAlanlar.push({ x, z, yaricap: r, gecis: g, y: this.yukseklikHam(x, z) });
+      a = Math.min(a, x - r - g); b = Math.max(b, x + r + g); c = Math.min(c, z - r - g); d = Math.max(d, z + r + g);
+    }
+    const p = this.nesne.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (x > a - 3 && x < b + 3 && z > c - 3 && z < d + 3) p.setY(i, this.yukseklikHam(x, z));
+    }
+    liste.push(son);
+    return this.duzle(...son);
+  }
+
+  /** 0 kuru bozkır … 1 yeşil: dere yatağı, kasaba çevresi, lekeler. */
+  yesillik(x, z) {
+    const n = fbm(this.gurultu, x * 0.018 + 300, z * 0.018, 3, 0.5, 2), kasaba = kistir(1 - Math.hypot(x / 130, (z - 215) / 70), 0, 1);
+    return kistir((n - 0.34) * 2.1 + kasaba * 0.5, 0, 1);
+  }
+
   /** Yüzey normali (sonlu farklar). */
   normal(x, z, hedef = new THREE.Vector3()) {
     const e = 1.2;
@@ -113,32 +137,18 @@ export class Arazi {
 
     const konum = geo.attributes.position;
     const renkler = new Float32Array(konum.count * 3);
-    const renk = new THREE.Color();
 
     for (let i = 0; i < konum.count; i++) {
       const x = konum.getX(i), z = konum.getZ(i);
       const y = this.yukseklikHam(x, z);
       konum.setY(i, y);
 
-      // yüksekliğe ve eğime göre tonlama (vertex renk)
+      /* köşe rengi renk değil KARIŞIM ORANI taşır: r kaya, g yeşillik,
+         b yükseklik açılması. Asıl renk gölgelendiricide kurulur. */
       const egim = this.egim(x, z);
-      const kuraklik = kistir(fbm(this.gurultu, x * 0.018 + 300, z * 0.018, 3, 0.5, 2), 0, 1);
-
-      if (egim > 0.42) {
-        renk.setRGB(0.40, 0.37, 0.33);              // kayalık yamaç
-      } else {
-        const r = karistir(0.46, 0.56, kuraklik);
-        const g = karistir(0.44, 0.49, kuraklik);
-        const b = karistir(0.30, 0.33, kuraklik);
-        renk.setRGB(r, g, b);
-      }
-      // yükseklikte açılma
-      const acilma = kistir((y + 10) / 60, 0, 1) * 0.16;
-      renk.offsetHSL(0, -acilma * 0.3, acilma * 0.5);
-
-      renkler[i * 3] = renk.r;
-      renkler[i * 3 + 1] = renk.g;
-      renkler[i * 3 + 2] = renk.b;
+      renkler[i * 3] = kistir((egim - 0.2) / 0.22, 0, 1);
+      renkler[i * 3 + 1] = this.yesillik(x, z);
+      renkler[i * 3 + 2] = kistir((y + 10) / 60, 0, 1);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(renkler, 3));
     geo.computeVertexNormals();
@@ -169,8 +179,17 @@ export class Arazi {
         .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ;')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cukurKesimi())
         .replace('#include <map_fragment>', `#include <map_fragment>
-          vec3 genis = texture2D(map, vMapUv * .083 + .37).rgb, orta = texture2D(map, vMapUv * .29).rgb;
-          diffuseColor.rgb *= .42 + genis * 1.5 + orta * .75;`);
+          vec3 genis = texture2D(map, vMapUv * .083 + .37).rgb;
+          /* bozkır: kuru ot, yeşil ot, çıplak toprak, kayalık */
+          float ince = dot(diffuseColor.rgb, vec3(.333)) * 5.2, gn = genis.g * 5.;
+          float yes = smoothstep(.55, 1.25, vColor.g * 1.5 + (gn - 1.) * 1.1);
+          float cip = smoothstep(.92, 1.3, gn + (ince - 1.) * .35) * (1. - vColor.g * .7);
+          vec3 zr = mix(vec3(.235, .186, .092), vec3(.108, .130, .046), yes);
+          zr = mix(zr, vec3(.205, .148, .092), cip * .8);
+          zr = mix(zr, vec3(.190, .178, .158), smoothstep(.15, .8, vColor.r + (ince - 1.) * .4));
+          zr = mix(zr, vec3(.27, .24, .19), vColor.b * .3);
+          diffuseColor.rgb = zr * (.34 + ince * .68) * (.7 + gn * .3);`)
+        .replace('#include <color_fragment>', '');
     };
     this.nesne = new THREE.Mesh(geo, this.malzeme);
     /* Işın testi 80 bin üçgeni denemez: yükseklik alanı üzerinde

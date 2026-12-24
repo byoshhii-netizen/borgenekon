@@ -807,6 +807,29 @@ export class SesMotoru {
     k.start(t); k.stop(t + 0.18);
   }
 
+  /** Kapı: tür 'ahsap' | 'demir' | 'cam'. Önce mandal, sonra menteşe. */
+  kapi(tur = 'ahsap', acilis = true, konum = null) {
+    if (!this.hazir) return;
+    const t = this.ctx.currentTime, agir = tur === 'demir';
+    const tik = (an, f0, guc, sure) => {
+      const k = this._gurultuKaynak(rastgele(0.9, 1.3)), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      f.type = 'bandpass'; f.frequency.value = f0; f.Q.value = agir ? 5 : 2.2;
+      k.connect(f); f.connect(g);
+      g.gain.setValueAtTime(guc, an); g.gain.exponentialRampToValueAtTime(0.0004, an + sure);
+      this._bagla(g, 'efekt', konum, 0.2); k.start(an); k.stop(an + sure + 0.02);
+    };
+    if (acilis) tik(t, agir ? 1500 : 2300, 0.32, 0.05);
+    /* menteşe gıcırtısı: yavaşça kayan dar bantlı testere */
+    if (tur !== 'cam') {
+      const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(), b = agir ? 62 : 150;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(b, t + 0.05); o.frequency.linearRampToValueAtTime(b * rastgele(1.15, 1.5), t + 0.24); o.frequency.linearRampToValueAtTime(b * 0.9, t + 0.46);
+      f.type = 'bandpass'; f.frequency.value = agir ? 620 : 1350; f.Q.value = 7;
+      g.gain.setValueAtTime(0, t + 0.04); g.gain.linearRampToValueAtTime(agir ? 0.2 : 0.09, t + 0.14); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.5);
+      o.connect(f); f.connect(g); this._bagla(g, 'efekt', konum, 0.25); o.start(t + 0.04); o.stop(t + 0.52);
+    }
+    if (!acilis) { tik(t + 0.4, agir ? 340 : 520, agir ? 0.8 : 0.45, 0.13); tik(t + 0.44, agir ? 1900 : 2600, 0.25, 0.04); }
+  }
+
   /** Patlama (hava desteği / el bombası). */
   patlama(konum = null, buyukluk = 1) {
     if (!this.hazir) return;
@@ -915,14 +938,15 @@ export class SesMotoru {
   }
 
   /** Diyalog harf sesi (radyo cızırtısı karakterinde). */
-  konusmaTik() {
+  /** Harf sesi. perde: konuşanın ses kalınlığı (0.6 kalın .. 1.8 çocuk). */
+  konusmaTik(perde = 1) {
     if (!this.hazir) return;
     const t = this.ctx.currentTime;
     const o = this.ctx.createOscillator();
     o.type = 'square';
-    o.frequency.value = rastgele(140, 260);
+    o.frequency.value = rastgele(150, 235) * perde;
     const f = this.ctx.createBiquadFilter();
-    f.type = 'bandpass'; f.frequency.value = rastgele(700, 1500); f.Q.value = 3;
+    f.type = 'bandpass'; f.frequency.value = rastgele(700, 1400) * Math.sqrt(perde); f.Q.value = 3;
     const kaz = this.ctx.createGain();
     kaz.gain.setValueAtTime(0.045, t);
     kaz.gain.exponentialRampToValueAtTime(0.0003, t + 0.045);

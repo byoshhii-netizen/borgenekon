@@ -4,9 +4,8 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { varliklar } from '../core/Assets.js';
-import { rastgele, kistir } from '../core/Utils.js';
-import { yuzeyVer } from './YapiYuzey.js';
+import { kistir } from '../core/Utils.js';
+import { cephanelikKur } from './AskeriYapilar.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 
 export const DEPO_KONUM = new THREE.Vector3(34, 0, 46);
@@ -16,6 +15,8 @@ export class SilahDeposu {
     this.arazi = arazi;
     this.nesne = new THREE.Group();
     this.nesne.name = 'silah-deposu';
+    this.nesneYapi = new THREE.Group();      // dünya ekseninde duran yapı
+    this.icZeminler = [];
     this.carpisanlar = [];
     this.etkilesimYaricap = 5.2;
     this.taban = this.arazi.duzle(DEPO_KONUM.x, DEPO_KONUM.z, 10.5, 5) - 0.1;
@@ -29,159 +30,16 @@ export class SilahDeposu {
     this._olustur();
   }
 
-  /** Ayak izi içindeki en düşük zemin — platform havada kalmasın. */
-  _tabanYuksekligi(x, z, g, d) {
-    let enDusuk = Infinity;
-    for (let i = -1; i <= 1; i++) {
-      for (let k = -1; k <= 1; k++) {
-        const y = this.arazi.yukseklik(x + (i * g) / 2, z + (k * d) / 2);
-        if (y < enDusuk) enDusuk = y;
-      }
-    }
-    return enDusuk;
-  }
-
   _olustur() {
-    const grup = this.nesne;
+    const grup = new THREE.Group();
     grup.position.copy(this.konum);
+    this.nesne.add(grup, this.nesneYapi);
 
-    const metal = new THREE.MeshStandardMaterial({
-      map: varliklar.metalDokusu(), roughness: 0.62, metalness: 0.74, color: 0x5f6a5a
-    });
-    const metalKoyu = new THREE.MeshStandardMaterial({
-      map: varliklar.metalDokusu(), roughness: 0.7, metalness: 0.6, color: 0x3f4a3c
-    });
-    const beton = new THREE.MeshStandardMaterial({
-      map: varliklar.betonDokusu(), roughness: 0.93, metalness: 0.02, color: 0xa39d90
-    });
-    const ahsap = new THREE.MeshStandardMaterial({ color: 0x6d5537, roughness: 0.9 });
-    yuzeyVer(beton, 'beton'); yuzeyVer(ahsap, 'ahsap'); yuzeyVer(metal, 'sac', 0.5);
-    this._malzemeler = [metal, metalKoyu, beton, ahsap];
-
-    /* ---- beton platform ve temeli ---- */
-    const temel = new THREE.Mesh(new THREE.BoxGeometry(14, 3.2, 11), beton);
-    temel.position.y = -1.6;
-    temel.receiveShadow = true;
-    grup.add(temel);
-
-    const platform = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 11), beton);
-    platform.position.y = 0.15;
-    platform.receiveShadow = true;
-    grup.add(platform);
-
-    /* ---- konteyner gövde ---- */
-    const g = 9, y = 3.1, d = 5.6;
-    const govde = new THREE.Mesh(new THREE.BoxGeometry(g, y, d), metal);
-    govde.position.set(-1.2, y / 2 + 0.3, -1.4);
-    govde.castShadow = govde.receiveShadow = true;
-    grup.add(govde);
-
-    // oluklu yüzey hissi: dikey çıkıntılar
-    for (let i = 0; i < 18; i++) {
-      const cub = new THREE.Mesh(new THREE.BoxGeometry(0.1, y * 0.94, 0.1), metalKoyu);
-      cub.position.set(-1.2 - g / 2 + 0.3 + i * (g - 0.6) / 17, y / 2 + 0.3, -1.4 + d / 2 + 0.03);
-      grup.add(cub);
-    }
-
-    // çatı kenarı
-    const cati = new THREE.Mesh(new THREE.BoxGeometry(g + 0.5, 0.18, d + 0.5), metalKoyu);
-    cati.position.set(-1.2, y + 0.42, -1.4);
-    cati.castShadow = true;
-    grup.add(cati);
-
-    // açık kapı (iki kanat)
-    for (const yon of [-1, 1]) {
-      const kanat = new THREE.Mesh(new THREE.BoxGeometry(2.3, y * 0.88, 0.1), metalKoyu);
-      kanat.position.set(-1.2 + yon * 2.6, y * 0.44 + 0.3, -1.4 + d / 2 + 0.1);
-      kanat.rotation.y = yon * 1.05;
-      kanat.castShadow = true;
-      grup.add(kanat);
-    }
-
-    // iç karanlık
-    const ic = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, y * 0.86),
-      new THREE.MeshBasicMaterial({ color: 0x0a0c0b })
-    );
-    ic.position.set(-1.2, y * 0.43 + 0.3, -1.4 + d / 2 - 0.02);
-    grup.add(ic);
-
-    /* ---- silah rafı ---- */
-    const raf = new THREE.Group();
-    raf.position.set(-1.2, 0.3, -1.4 + d / 2 - 0.5);
-    for (let k = 0; k < 2; k++) {
-      const tahta = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 0.5), ahsap);
-      tahta.position.set(0, 0.75 + k * 0.85, 0);
-      raf.add(tahta);
-    }
-    for (const sx of [-2.05, 2.05]) {
-      const dik = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.8, 0.5), ahsap);
-      dik.position.set(sx, 0.9, 0);
-      raf.add(dik);
-    }
-    // rafta duran silah silüetleri
-    for (let i = 0; i < 6; i++) {
-      const s = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.75, 0.07),
-        new THREE.MeshStandardMaterial({ color: 0x25282a, roughness: 0.55, metalness: 0.6 })
-      );
-      s.position.set(-1.7 + i * 0.68, 1.22, 0.02);
-      s.rotation.z = rastgele(-0.08, 0.08);
-      raf.add(s);
-    }
-    grup.add(raf);
-
-    /* ---- cephane sandıkları ---- */
-    const sandikler = [
-      [4.3, 0, -2.6, 0.2], [4.3, 0.62, -2.6, -0.1], [5.4, 0, -1.2, 0.5],
-      [3.4, 0, 0.6, -0.4], [-6.2, 0, 1.4, 0.3], [-5.4, 0, -3.2, 0.1]
-    ];
-    for (const [sx, sy, sz, ra] of sandikler) {
-      const sandik = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.6, 0.78), ahsap);
-      sandik.position.set(sx, 0.3 + sy + 0.3, sz);
-      sandik.rotation.y = ra;
-      sandik.castShadow = sandik.receiveShadow = true;
-      grup.add(sandik);
-      // kapak çizgisi
-      const kapak = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.07, 0.81), metalKoyu);
-      kapak.position.set(sx, 0.3 + sy + 0.63, sz);
-      kapak.rotation.y = ra;
-      grup.add(kapak);
-    }
-
-    /* ---- ikmal masası (market noktası) ---- */
-    const masa = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 1.2), ahsap);
-    masa.position.set(2.2, 1.1, 2.6);
-    masa.castShadow = masa.receiveShadow = true;
-    grup.add(masa);
-    for (const [mx, mz] of [[1.0, 2.1], [3.4, 2.1], [1.0, 3.1], [3.4, 3.1]]) {
-      const ayak = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.05, 0.1), metalKoyu);
-      ayak.position.set(mx, 0.83, mz);
-      grup.add(ayak);
-    }
-
-    // market ışıklı tabela
-    const tabelaTuval = document.createElement('canvas');
-    tabelaTuval.width = 256; tabelaTuval.height = 64;
-    const tg = tabelaTuval.getContext('2d');
-    tg.fillStyle = '#10151a'; tg.fillRect(0, 0, 256, 64);
-    tg.strokeStyle = '#e2b857'; tg.lineWidth = 3; tg.strokeRect(3, 3, 250, 58);
-    tg.fillStyle = '#f6dd9b'; tg.font = 'bold 24px Arial'; tg.textAlign = 'center';
-    tg.fillText('İKMAL', 128, 28);
-    tg.font = '15px Arial'; tg.fillStyle = '#8a99a4';
-    tg.fillText('CEPHANE · TAKVİYE', 128, 50);
-    const tabelaDoku = new THREE.CanvasTexture(tabelaTuval);
-    tabelaDoku.colorSpace = THREE.SRGBColorSpace;
-    const tabela = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 0.65),
-      new THREE.MeshBasicMaterial({ map: tabelaDoku, transparent: false })
-    );
-    tabela.position.set(2.2, 2.25, 2.1);
-    grup.add(tabela);
-
-    this.tabelaIsik = new THREE.PointLight(0xffd79a, 6, 12, 2);
-    this.tabelaIsik.position.set(2.2, 2.1, 2.9);
-    grup.add(this.tabelaIsik);
+    /* bina: içine girilen cephanelik (AskeriYapilar.js) */
+    const S = { arazi: this.arazi, nesne: this.nesneYapi, carpisanlar: this.carpisanlar, icZeminler: this.icZeminler, etkilesimler: [], siperler: [] };
+    cephanelikKur(S, { x: this.konum.x, z: this.konum.z, y: this.taban });
+    const metalKoyu = new THREE.MeshStandardMaterial({ color: 0x4b5148, roughness: 0.6, metalness: 0.4 });
+    this._malzemeler = [metalKoyu];
 
     /* ---- etkileşim halkası ---- */
     const halkaGeo = new THREE.RingGeometry(1.5, 1.75, 44);
@@ -191,7 +49,7 @@ export class SilahDeposu {
     this.halka = new THREE.Mesh(halkaGeo, this.halkaMalzeme);
     this.halka.userData.birlestirme = false;   // nabız animasyonu var
     this.halka.rotation.x = -Math.PI / 2;
-    this.halka.position.set(2.2, 0.33, 3.9);
+    this.halka.position.set(2.2, 0.33, 4.35);
     grup.add(this.halka);
 
     this.etkilesimKonumu = new THREE.Vector3(
@@ -417,10 +275,10 @@ export class SilahDeposu {
     /* ---- hareketsiz parçaları tek ağda birleştir ---- */
     grubuBirlestir(grup, { golge: { castShadow: true, receiveShadow: true } });
 
-    /* ---- çarpışma ---- */
+    /* bayrak kaidesi engeldir */
     this.carpisanlar.push({
-      min: new THREE.Vector3(this.konum.x - 1.2 - g / 2, this.taban, this.konum.z - 1.4 - d / 2),
-      max: new THREE.Vector3(this.konum.x - 1.2 + g / 2, this.taban + y + 0.6, this.konum.z - 1.4 + d / 2)
+      min: new THREE.Vector3(this.konum.x + this._gonder.x - 0.8, this.taban, this.konum.z + this._gonder.z - 0.8),
+      max: new THREE.Vector3(this.konum.x + this._gonder.x + 0.8, this.taban + 2, this.konum.z + this._gonder.z + 0.8)
     });
   }
 

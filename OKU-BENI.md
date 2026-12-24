@@ -47,6 +47,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `3` | İkincil silah — Glock 19 |
 | `4` | Bıçak |
 | `Tekerlek` | Silahlar arası geçiş (aynı sırayla) |
+| `F` | Kapı aç/kapat, konuş, alışveriş yap, uyu, sandıktan al |
 | `E` | Market / etkileşim (silah deposunun yanında) |
 | `H` | Harekât haritası (büyük harita) |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada en fazla 3 hedef işaretle |
@@ -106,6 +107,9 @@ Borgenekon/
     │   ├── Birlestir.js    Hareketsiz geometrileri birleştirip çizim çağrısını düşürür
     │   ├── Settings.js     Şema tabanlı ayar sistemi + hazır kalite profilleri
     │   ├── Input.js        Klavye/fare, fare kilidi, tuş atama
+    │   ├── Kurucu.js      Tek malzemede toplu model kurucusu (bina, eşya, hava aracı)
+    │   ├── Hafif.js       Ucuz ışık hesabı
+    │   ├── Isin.js        Mermi ışınları için sınır kutusu ağacı
     │   ├── Audio.js        Web Audio ile sentezlenen tüm sesler
     │   ├── Assets.js       Prosedürel doku ve sprite üretimi
     │   ├── GameState.js    Durum makinesi, asker künyesi, kalıcı ilerleme
@@ -115,6 +119,13 @@ Borgenekon/
     │   ├── Sky.js          Gölgelendirici tabanlı gökyüzü ve güneş
     │   ├── BorderLine.js   Tel örgü, direkler, kuleler, tabelalar, projektörler
     │   ├── Props.js        Kayalar, çalılar, ağaçlar, yıkık yapılar, mevziler
+    │   ├── Mimar.js        Duvar, kapı, pencere, merdiven, çatı yapı taşları
+    │   ├── Kapilar.js      Çalışan bütün kapılar
+    │   ├── YapiMalzeme.js  Yapı dokuları, cam ve tabela atlası
+    │   ├── Esya.js · Urunler.js   Mobilya; market ve pazar ürünleri
+    │   ├── Evler.js · Dukkanlar.js · Sehir.js   Kasaba
+    │   ├── AskeriYapilar.js · Siginak.js   Karargâh, kışla, hastane, sığınaklar
+    │   ├── Araclar.js · Cimen.js   Park hâlindeki araçlar, çimen
     │   ├── Depot.js        Silah deposu ve market noktası
     │   └── World.js        Birleştirme, çarpışma, koruma bölgesi
     ├── weapons/
@@ -133,6 +144,13 @@ Borgenekon/
     │   ├── Enemy.js        Model, isabet bölgeleri, can barı, yapay zekâ
     │   ├── Spawner.js      Dalga planı ve zorluk eğrisi
     │   └── AirSupport.js   Helikopter ve topçu desteği
+    ├── diyalog/
+    │   ├── Sohbet.js       Konuşma motoru: konular, seçenekler, hafıza
+    │   ├── Kasabali.js     On dört kasabalı
+    │   ├── Esnaf.js        Dükkân sahipleri, pazarcılar, ürün ve fiyatlar
+    │   ├── Asker.js        Asker hayatları, hastane ve aday görüşmeleri
+    │   ├── General.js · Kidemli.js   Brifing, rapor, kıdemli uyarıları
+    │   └── Avatar.js       Konuşan kişinin yüz çizimi
     ├── ui/
     │   ├── HUD.js          Can, silah kutusu, envanter, bildirim, hasar sayıları
     │   ├── Minimap.js      Küçük harita + kaydırılıp işaretlenebilen büyük harita
@@ -198,6 +216,13 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.2.0** — Bütün yapılar baştan; içine girilen, eşyalı binalar ve çalışan
+160 kapı. Kasabada on iki dükkân, pazar yeri ve alışveriş. Yüz yüze konuşma
+sahnesi ile baştan yazılmış diyaloglar. Yeni eller, çay, kahve ve sigara; yeni
+helikopter ve uçak. Daha ucuz ışık ve gölgelendirici, hızlı mermi hesabı.
+Yıkıntıda takılıp dalgayı kilitleyen düşman, içeri sızan güneş ve toprağın
+altında kalan sığınak sıhhiye paketi düzeltildi.
 
 **s1.1.0** — Yeni asker, silah ve bina modelleri; dört bölümlük hikâye;
 yol işaretleri; baskını kilitleyen takılma hataları ve ilk atış donması giderildi.

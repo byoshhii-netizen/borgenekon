@@ -9,8 +9,10 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { Dusman } from './Enemy.js';
-import { rastgele, rastgeleTam, rastgeleSec, yaklas } from '../core/Utils.js';
+import { Dusman, gorunumSec } from './Enemy.js';
+import { KASABALILAR } from '../diyalog/Kasabali.js';
+import { ESNAF, PAZARCI } from '../diyalog/Esnaf.js';
+import { rastgele, rastgeleTam, yaklas } from '../core/Utils.js';
 
 /* ------------------------------------------------------------
    Sivil tipleri
@@ -62,147 +64,19 @@ export const SIVIL_TURLERI = {
   }
 };
 
-/* ------------------------------------------------------------
-   İsimler
-   ------------------------------------------------------------ */
-const ERKEK_AD = [
-  'Mehmet', 'Hüseyin', 'Rıza', 'Necmettin', 'Şükrü', 'Cemil', 'Orhan',
-  'Kadir', 'Yaşar', 'Bekir', 'Turgut', 'Sabri', 'Erdoğan', 'Nurettin',
-  'Tahsin', 'Lütfü', 'Hikmet', 'Selahattin', 'Vedat', 'Hamdi', 'Muharrem',
-  'Zekeriya', 'Fikret', 'Nazmi', 'Sadık', 'İlyas', 'Memduh', 'Cevdet'
-];
-const KADIN_AD = [
-  'Hatice', 'Zehra', 'Sultan', 'Nazlı', 'Emine', 'Şerife', 'Gülten',
-  'Hanife', 'Saadet', 'Nuriye', 'Fadime', 'Melek', 'Sabahat', 'Münevver',
-  'Hayriye', 'Perihan', 'Hediye', 'Rukiye', 'Şaziye', 'Nebahat'
-];
-const COCUK_AD = [
-  'Emir', 'Poyraz', 'Çınar', 'Kerem', 'Ömer', 'Elif', 'Zeynep',
-  'Duru', 'Asya', 'Miraç', 'Bilal', 'Ayaz'
-];
-const SOYAD = [
-  'Közlü', 'Tandıroğlu', 'Akpınar', 'Taşdelen', 'Yurdakul', 'Bozkurt',
-  'Demirtaş', 'Karakuş', 'Çetinkaya', 'Üzümcü', 'Gökmen', 'Sarıca',
-  'Kayalar', 'Orhun', 'Dağdeviren', 'Böğürtlen', 'Avcıoğlu', 'Gürleyen',
-  'Alacalı', 'Kurtoğlu', 'Haydaroğlu', 'Mavikuş', 'Serinkaya', 'Tunçbilek'
-];
-
-const KULLANILAN = new Set();
-
-/**
- * Benzersiz sivil kimliği üretir.
- * @param {string} tur SIVIL_TURLERI anahtarı
- */
-export function sivilKimligiUret(tur) {
-  const kadinMi = tur === 'kadin';
-  const cocukMu = tur === 'cocuk';
-  const havuz = cocukMu ? COCUK_AD : (kadinMi ? KADIN_AD : ERKEK_AD);
-  let ad, soyad, tamAd, deneme = 0;
-  do {
-    ad = rastgeleSec(havuz);
-    soyad = rastgeleSec(SOYAD);
-    tamAd = ad + ' ' + soyad;
-  } while (KULLANILAN.has(tamAd) && ++deneme < 120);
-  KULLANILAN.add(tamAd);
-
-  /* Hitap: yaşa ve cinsiyete göre mahalle âdeti. */
-  let hitap = '';
-  if (cocukMu) hitap = '';
-  else if (tur === 'emekli') hitap = kadinMi ? 'Teyze' : 'Amca';
-  else hitap = kadinMi ? 'Abla' : 'Abi';
-
-  return { ad, soyad, tamAd, hitap, gorunenAd: hitap ? ad + ' ' + hitap : tamAd };
+/** Kişinin yüz kartından gövde tarifi. Sokakta da aynı insan görünür. */
+export function kisiTuru(turAnahtari, kisi) {
+  const t0 = SIVIL_TURLERI[turAnahtari] ?? SIVIL_TURLERI.esnaf, g = kisi.gor ?? {}, ust = g.ust ?? t0.renkler.ust;
+  const koyu = '#' + new THREE.Color(ust).multiplyScalar(0.62).getHexString();
+  return { ...t0, kisi: g, renkler: { ...t0.renkler, ust, yelek: koyu, onluk: kisi.k === 'kasap' ? '#c9b7ab' : g.baslik === 'onlukkep' ? '#f0ece2' : '#7d8a70' } };
+}
+/** Kasabadaki herkesin görünümü (yükleme ekranında önceden yontulur). */
+export function halkGorunumleri() {
+  return [...KASABALILAR, ...Object.values(ESNAF), ...Object.values(PAZARCI).flat()]
+    .map((k) => gorunumSec(kisiTuru(k.tur ?? 'esnaf', k), 'sivil', k.tur ?? 'esnaf', 0));
 }
 
-/* ------------------------------------------------------------
-   Karakter çizgileri
-   Her sivilin bir mizacı var; diyalogları buradan seçilir.
-   ------------------------------------------------------------ */
-export const MIZAÇLAR = {
-  gevezeci: {
-    ad: 'geveze',
-    selam: [
-      'Hoş geldin komutanım, otur bir çay iç bari.',
-      'Gel gel, tam da senden bahsediyorduk.',
-      'Allah allah, asker millet hiç durmaz mı yahu?'
-    ],
-    sohbet: [
-      'Dün gece gümbürtüyü duydun mu? Bizim kedi sabaha kadar yatağın altından çıkmadı.',
-      'Fırıncı Bekir yine ekmeği erken bitirdi. Sabah altıda gelmen lazım, altıda!',
-      'Benim oğlan da askere gidecek seneye. Sen de ona bir akıl ver hele.',
-      'Bu kasabada herkes herkesi bilir. Sen de üç güne bizden sayılırsın.'
-    ],
-    veda: ['Yolun açık olsun.', 'Hadi görüşürüz, çaya beklerim.']
-  },
-  suskun: {
-    ad: 'suskun',
-    selam: ['...', 'Hı.', 'Geçmiş olsun.'],
-    sohbet: [
-      'Çok konuşmam ben.',
-      'Burası eskiden kalabalıktı. Şimdi bak.',
-      'Sen işine bak, ben işime.'
-    ],
-    veda: ['Hı.', 'Eyvallah.']
-  },
-  sikayetci: {
-    ad: 'şikâyetçi',
-    selam: [
-      'Geldin mi? Bir de sen dinle bakalım.',
-      'Ooo, devlet kapısı ayağımıza geldi.'
-    ],
-    sohbet: [
-      'Elektrik yine gitti dün. Üç saat mumla oturduk, üç saat.',
-      'Su geliyor ama akmıyor. Akıyor ama bulanık. Sen bunu bir yaz bir yere.',
-      'Belediye yolu yapacakmış. On iki senedir yapacakmış.',
-      'Fiyatlar bir aldı başını gitti. Çayın parasını söylesem inanmazsın.'
-    ],
-    veda: ['Hadi bakalım, kolay gelsin.', 'Sen de dinlemedin zaten.']
-  },
-  babacan: {
-    ad: 'babacan',
-    selam: [
-      'Gel evladım, gel. Yorulmuşsun.',
-      'Eline sağlık oğlum, zor iş sizinki.'
-    ],
-    sohbet: [
-      'Ben de askerliğimi hudut taburunda yaptım. Kırk altı sene oldu.',
-      'Gece nöbetinde en zoru sessizliktir evladım. Ses olsa korkmazsın.',
-      'Üşüme sakın. Üşüyen asker uyur, uyuyan asker vurulur.',
-      'Anan baban var mı? Haber yolla ara sıra, merak ederler.'
-    ],
-    veda: ['Allah yardımcın olsun.', 'Kendine iyi bak evladım.']
-  },
-  esnafca: {
-    ad: 'esnaf',
-    selam: [
-      'Buyur komutanım, ne alırdın?',
-      'Hoş geldin, hoş geldin. Taze geldi bugün.'
-    ],
-    sohbet: [
-      'Mal gelmiyor artık, yollar kapalı. Elimizde ne varsa o.',
-      'Veresiye defterim şu kalınlıkta oldu, bak. Kimseye de hayır diyemiyorum.',
-      'Asker gelirse dükkân şenlenir. Sizden para almam ben zaten, utandırma.',
-      'Çay ocağını da biz işletiyoruz. İki kapı yan.'
-    ],
-    veda: ['Güle güle, yine bekleriz.', 'Sağ ol komutanım.']
-  },
-  cocukca: {
-    ad: 'çocuk',
-    selam: [
-      'Abi abi! Senin silahın gerçek mi?',
-      'Askerler geldi! Askerler geldi!'
-    ],
-    sohbet: [
-      'Ben büyüyünce pilot olacağım. Uçak uçuracağım, tak tak tak.',
-      'Dedem diyor ki sen bizi koruyormuşsun. Doğru mu?',
-      'Bana bir madalya verir misin? Bir tane olsun.',
-      'Topum bahçeye kaçtı. Köpek var orada, korkuyorum.'
-    ],
-    veda: ['Görüşürüz abi!', 'Yine gel ha!']
-  }
-};
-
-const MIZAC_ANAHTARLARI = Object.keys(MIZAÇLAR);
+/* Kimlikler, mizaçlar ve sözler: src/diyalog/Kasabali.js, Esnaf.js */
 
 /* ============================================================ */
 export class Sehirli extends Dusman {
@@ -211,20 +85,21 @@ export class Sehirli extends Dusman {
    * @param {object} dunya
    * @param {object} s {yol: THREE.Vector3[], duraklar: [], ev: THREE.Vector3}
    */
-  constructor(turAnahtari, dunya, { yol = null, oturak = null } = {}) {
+  constructor(turAnahtari, dunya, { yol = null, oturak = null, kisi = null, yer = null } = {}) {
+    const t0 = SIVIL_TURLERI[turAnahtari] ?? SIVIL_TURLERI.esnaf;
     super(turAnahtari, dunya, {
       zorlukCarpan: 1, dalga: 1, taraf: 'sivil',
-      turTanimi: SIVIL_TURLERI[turAnahtari] ?? SIVIL_TURLERI.esnaf
+      turTanimi: kisi ? kisiTuru(turAnahtari, kisi) : t0
     });
 
     this.turAnahtari = turAnahtari;
-    this.kimlik = sivilKimligiUret(turAnahtari);
-    this.ad = this.kimlik.gorunenAd;
-    this.mizacAnahtari = turAnahtari === 'cocuk' ? 'cocukca'
-      : turAnahtari === 'esnaf' ? 'esnafca'
-      : turAnahtari === 'emekli' ? rastgeleSec(['babacan', 'sikayetci'])
-      : rastgeleSec(MIZAC_ANAHTARLARI.filter((m) => m !== 'cocukca' && m !== 'esnafca'));
-    this.mizac = MIZAÇLAR[this.mizacAnahtari];
+    this.kisi = kisi;
+    this.ad = kisi?.ad ?? t0.ad;
+    this.kimlik = { ad: this.ad, soyad: '', tamAd: this.ad, gorunenAd: this.ad };
+    /** Sabit yer: dükkân sahibi tezgâhından ayrılmaz. */
+    this.yer = yer;
+    this.dukkan = yer?.dukkan ?? null;
+    this.mal = yer?.mal ?? null;
 
     /* Sivil can barı ve düşman işareti taşımaz. */
     if (this.canBariGrup) this.canBariGrup.visible = false;
@@ -237,7 +112,6 @@ export class Sehirli extends Dusman {
     this.bekleme = rastgele(0, 4);
     this.konusmaKilidi = 0;
     this.oyuncuyaDonuk = false;
-    this._sonSoz = -1;
   }
 
   /** Sivillerde muharebe yok: hasar almazlar, ölmezler. */
@@ -254,21 +128,6 @@ export class Sehirli extends Dusman {
   konusmayiBitir() {
     this.konusmaKilidi = 0;
     this.oyuncuyaDonuk = false;
-  }
-
-  /**
-   * Mizacına göre bir cümle seçer. Aynı cümleyi üst üste
-   * söylemez.
-   * @param {'selam'|'sohbet'|'veda'} tur
-   */
-  soz(tur = 'sohbet') {
-    const liste = this.mizac[tur] ?? this.mizac.sohbet;
-    if (!liste?.length) return '';
-    if (liste.length === 1) return liste[0];
-    let i;
-    do { i = rastgeleTam(0, liste.length - 1); } while (i === this._sonSoz);
-    this._sonSoz = i;
-    return liste[i];
   }
 
   /**
@@ -320,6 +179,9 @@ export class Sehirli extends Dusman {
         this._oyuncuKonum.x - this.konum.x, this._oyuncuKonum.z - this.konum.z);
     } else if (oturuyor) {
       if (this.oturak?.yaw !== undefined) this.hedefYaw = this.oturak.yaw;
+    } else if (this.yer) {
+      /* Esnaf ayakta, işinin başında: arada sağa sola bakınır. */
+      this.hedefYaw = this.yer.yaw + Math.sin((baglam?.zaman ?? 0) * 0.31 + this.yer.konum.x) * 0.5;
     } else if (this.yol?.length) {
       const hedef = this.yol[this.yolIndis];
       const dx = hedef.x - this.konum.x, dz = hedef.z - this.konum.z;
@@ -343,10 +205,14 @@ export class Sehirli extends Dusman {
       this.hiz.z = yaklas(this.hiz.z, 0, 7, dt);
     }
 
-    this.konum.x += this.hiz.x * dt;
-    this.konum.z += this.hiz.z * dt;
-    this.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
-    this.dunya.carpismaCoz(this.konum, 0.38 * this.boyCarpan, 1.7 * this.boyCarpan, 0.5);
+    if (this.yer) {
+      this.konum.copy(this.yer.konum);
+    } else if (!oturuyor) {
+      this.konum.x += this.hiz.x * dt;
+      this.konum.z += this.hiz.z * dt;
+      this.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
+      this.dunya.carpismaCoz(this.konum, 0.38 * this.boyCarpan, 1.7 * this.boyCarpan, 0.5);
+    }
 
     /* Oturan sivil sandalyeye yerleşir. Kök ayak hizasındadır;
        kalça oturağa gelsin diye 0.46 m indirilir. */
@@ -390,39 +256,69 @@ export class Halk {
     if (!this.kasaba) return;
 
     const yol = this.kasaba.gezinmeYolu ?? [];
-    const oturaklar = [...(this.kasaba.oturaklar ?? [])];
-    /* Oturakların bir kısmı dolu olsun; hepsi değil. */
-    const oturanSayi = Math.min(Math.floor(sayi * 0.4), oturaklar.length);
-
-    const turler = ['esnaf', 'emekli', 'genc', 'kadin', 'cocuk', 'isci',
-      'emekli', 'genc', 'kadin', 'isci', 'esnaf', 'cocuk', 'genc', 'emekli'];
-
-    for (let i = 0; i < sayi; i++) {
-      const tur = turler[i % turler.length];
-      let oturak = null;
-      if (i < oturanSayi && oturaklar.length) {
-        oturak = oturaklar.splice(rastgeleTam(0, oturaklar.length - 1), 1)[0];
-      }
-      const kisi = new Sehirli(tur, dunya, {
-        yol: oturak ? null : yol,
-        oturak
-      });
-      const baslangic = oturak
-        ? oturak.konum.clone()
-        : (yol.length ? yol[rastgeleTam(0, yol.length - 1)].clone()
-          : new THREE.Vector3(0, 0, 215));
-      kisi.dogur(baslangic);
-      if (oturak) {
-        kisi.konum.copy(oturak.konum);
-        kisi.yaw = oturak.yaw;
-      }
+    const ekle = (tur, konum, s) => {
+      const kisi = new Sehirli(tur, dunya, s);
+      kisi.dogur(konum);
       this.siviller.push(kisi);
       dunya.kok.add(kisi.kok);
+      return kisi;
+    };
+
+    /* --- Çarşı: her dükkânın kendi sahibi, her tezgâhın pazarcısı --- */
+    const sira = {};
+    for (const yer of this.kasaba.esnafYerleri ?? []) {
+      let kisi = ESNAF[yer.dukkan];
+      if (yer.dukkan === 'pazar') {
+        const L = PAZARCI[yer.mal] ?? PAZARCI.sebze, no = sira[yer.mal] = (sira[yer.mal] ?? -1) + 1;
+        kisi = L[no];                  // havuz bittiyse o tezgâh sahipsiz kalır
+      }
+      if (!kisi) continue;
+      const k = ekle(kisi.tur ?? 'esnaf', yer.konum, { kisi, yer });
+      k.yaw = k.hedefYaw = yer.yaw;
+    }
+
+    /* --- Halk: on dört komşu, bir kısmı oturur, kalanı dolaşır --- */
+    const oturaklar = [...(this.kasaba.oturaklar ?? [])];
+    const OTURAN = new Set(['hikmet', 'hayriye', 'elif', 'turgut', 'serife']);
+    for (const kisi of KASABALILAR.slice(0, sayi)) {
+      const oturak = OTURAN.has(kisi.k) && oturaklar.length
+        ? oturaklar.splice(rastgeleTam(0, oturaklar.length - 1), 1)[0] : null;
+      const bas = oturak ? oturak.konum : yol.length ? yol[rastgeleTam(0, yol.length - 1)] : new THREE.Vector3(0, 0, 215);
+      const k = ekle(kisi.tur, bas.clone(), { yol: oturak ? null : yol, oturak, kisi });
+      if (oturak) { k.konum.copy(oturak.konum); k.yaw = oturak.yaw; }
     }
   }
 
+  /** O dükkânın sahibi (aynı türden birkaç tane varsa en yakını). */
+  esnafBul(dukkan, konum) {
+    let en = null, d = 81;
+    for (const s of this.siviller) {
+      if (s.dukkan !== dukkan) continue;
+      const m = s.konum.distanceToSquared(konum);
+      if (m < d) { d = m; en = s; }
+    }
+    return en;
+  }
+
+  /**
+   * Kasaba hattan yüz metre geride. Uzaktakiler ne çizilir ne
+   * hesaplanır; orta mesafede üç karede bir güncellenir.
+   */
   guncelle(dt, baglam) {
-    for (const s of this.siviller) s.guncelle(dt, baglam);
+    const o = baglam?.oyuncu?.konum;
+    this._kare = (this._kare ?? 0) + 1;
+    this.siviller.forEach((s, i) => {
+      const m = o ? s.konum.distanceToSquared(o) : 0;
+      /* Tezgâhtar içeridedir: dükkânın içi görünmeyen mesafede o da görünmez. */
+      const gor = m < (s.dukkan && s.dukkan !== 'pazar' ? 1000 : 6400);
+      if (s.kok.visible !== gor) s.kok.visible = gor;
+      if (!gor && (s.yer || s.oturak)) return;
+      s._birikenDt = (s._birikenDt ?? 0) + dt;
+      const ara = m < 900 ? 1 : gor ? 3 : 12;
+      if ((this._kare + i) % ara) return;
+      s.guncelle(Math.min(0.25, s._birikenDt), baglam);
+      s._birikenDt = 0;
+    });
   }
 
   /** Oyuncuya en yakın, konuşulabilir sivil. */

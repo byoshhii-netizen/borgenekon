@@ -6,7 +6,6 @@
   position:fixed; inset:0; z-index:165;
   display:none; align-items:center; justify-content:center;
   background:rgba(3,4,6,.55);
-  backdrop-filter:blur(3px);
   padding:2rem 1rem;
 }
 /* katmanGoster() satır içi display:block yazıyor; ortalama için

@@ -483,7 +483,8 @@ export class SinirHatti {
     grup.add(lamba);
 
     const isik = new THREE.SpotLight(0xfff0cc, 0, 110, Math.PI / 9, 0.45, 1.4);
-    isik.visible = false;   // kapalıyken ışık listesinden çıkar
+    /* Görünürlüğü hiç değişmez: ışık sayısı sabit kalsın ki
+       gölgelendiriciler gece ve alarmda yeniden derlenmesin. */
     isik.position.set(x + 1.0, y + yuk + 2.1, SINIR_Z + 7.6);
     isik.target.position.set(x, y, SINIR_Z - 40);
     this.nesne.add(isik);
@@ -580,7 +581,7 @@ export class SinirHatti {
   /** Projektörleri gece/alarm durumunda yakar. */
   projektorAyarla(acik, siddet = 2.4) {
     for (const p of this.projektorler) {
-      p.isik.visible = !!acik;
+      p.acik = !!acik;
       p.isik.intensity = acik ? siddet : 0;
       p.lamba.material.color.setHex(acik ? 0xfff3d0 : 0x4a4740);
     }
@@ -590,7 +591,7 @@ export class SinirHatti {
   guncelle(dt, zaman) {
     for (let i = 0; i < this.projektorler.length; i++) {
       const p = this.projektorler[i];
-      if (!p.isik.visible) continue;
+      if (!p.acik) continue;
       const a = Math.sin(zaman * 0.22 + i * 2.1) * 42;
       p.isik.target.position.set(p.taban.x + a, this.arazi.yukseklik(p.taban.x + a, -46), -46);
       p.isik.target.updateMatrixWorld();

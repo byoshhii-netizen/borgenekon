@@ -157,7 +157,7 @@ export class ZamanSistemi extends OlayYayici {
     /* şimşek ışığı */
     this.simsekIsigi = new THREE.DirectionalLight(0xcfe2ff, 0);
     this.simsekIsigi.position.set(60, 180, -120);
-    this.motor.sahne.add(this.simsekIsigi);
+    /* Sahneye eklenmez: çakma anında gök ışığı parlatılır. */
   }
 
   /* ------------------------------------------------------------
@@ -340,10 +340,9 @@ export class ZamanSistemi extends OlayYayici {
     this._dolguGunduz ??= m.dolguIsigi.color.clone();
     /* Yansıma ortamı sabit ve sıcak tonludur; geceyi kızıla boyayan
        oydu. Güneşle birlikte kısılır, yerini gök ve ay ışığı alır. */
-    this._ortamGuc ??= m.sahne.environmentIntensity ?? 1;
     const gun = kistir(gunesGuc / 1.5, 0, 1);
-    m.sahne.environmentIntensity = this._ortamGuc * karistir(0.12, 1, gun);
-    m.gokIsigi.intensity *= karistir(8.5, 1, gun);
+    m.yansimaGucu?.(karistir(0.12, 1, gun));
+    m.gokIsigi.intensity *= karistir(8.5, 1.55, gun);
     if (yon.y < 0.02) m.gunes.intensity *= 3.2;
     m.dolguIsigi.color.setHex(0x6d8cc4).lerp(this._dolguGunduz, kistir(etkinGunes / 0.9, 0, 1));
 
@@ -398,6 +397,7 @@ export class ZamanSistemi extends OlayYayici {
 
     /* --- şimşek --- */
     this._simsekGuncelle(dt, kameraKonumu);
+    if (this.simsekIsigi.intensity > 0) this.motor.gokIsigi.intensity += this.simsekIsigi.intensity * 0.5;
   }
 
   _yagmurGuncelle(dt, kameraKonumu) {

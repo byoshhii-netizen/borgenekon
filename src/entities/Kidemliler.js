@@ -16,78 +16,19 @@
    ============================================================ */
 
 import { rastgele, rastgeleSec, kistir } from '../core/Utils.js';
+import { PROFILLER, CEVAP_SOZ } from '../diyalog/Kidemli.js';
+import { Sohbet, degisik } from '../diyalog/Sohbet.js';
+import { askerKisisi } from '../diyalog/Asker.js';
 
-/** Kıdemli profilleri: her birinin üslubu farklı. */
-export const KIDEMLI_PROFILLERI = [
-  {
-    anahtar: 'sert', ad: 'SERT',
-    acilis: [
-      'Komutanım, müsaade edin açık konuşayım. Böyle giderse bu hattı kaybederiz.',
-      'Siz oradan emir veriyorsunuz, burada adamlarım düşüyor. Bu iş böyle olmaz.'
-    ],
-    israr: [
-      'Ben yirmi senedir bu hudutta duruyorum. Siz daha mürekkebi kurumadan geldiniz.',
-      'Emirlerinizi uyguladık, sonucu ortada. Bir de beni dinleyin.'
-    ]
-  },
-  {
-    anahtar: 'olcülü', ad: 'ÖLÇÜLÜ',
-    acilis: [
-      'Komutanım, bir şey arz edebilir miyim? Hat beklediğimiz gibi gitmiyor.',
-      'Müsaadenizle: adamları açıkta bıraktık, kayıplarımız artıyor.'
-    ],
-    israr: [
-      'Ben sadece birliği düşünüyorum komutanım, başka bir niyetim yok.',
-      'Tecrübem konuşuyor, karşı gelmiyorum.'
-    ]
-  },
-  {
-    anahtar: 'yorgun', ad: 'YORGUN',
-    acilis: [
-      'Komutanım... Bugün üç kişiyi sedyeyle geri taşıdık. Üçü de benim bölüğümdendi.',
-      'Kaç senedir buradayım, böylesini görmedim. Bir düşünün diyorum.'
-    ],
-    israr: [
-      'Ben kimseyi suçlamıyorum. Sadece bir daha olmasın istiyorum.',
-      'Siz bilirsiniz komutanım. Ben söyleyeceğimi söyledim.'
-    ]
-  }
-];
+/** Kıdemli profilleri: sözleri src/diyalog/Kidemli.js içinde. */
+export const KIDEMLI_PROFILLERI = PROFILLER;
 
 /** Oyuncunun verebileceği cevaplar ve sonuçları. */
 const CEVAPLAR = [
-  {
-    metin: 'Haklısın. Emri değiştiriyorum, birliği sipere çekiyorum.',
-    tur: 'kabul', kin: -2, moral: +2,
-    karsilik: [
-      'Sağ olun komutanım. Adamlara haber veriyorum.',
-      'Emredersiniz. Bunu duymak iyi geldi.'
-    ]
-  },
-  {
-    metin: 'Anlattıklarını dinledim. Değerlendireceğim.',
-    tur: 'notr', kin: 0, moral: 0,
-    karsilik: [
-      'Peki komutanım. Değerlendirin.',
-      'Anladım. Müsaadenizle.'
-    ]
-  },
-  {
-    metin: 'Burada emri ben veririm. Sen işine bak.',
-    tur: 'sert', kin: +2, moral: -2,
-    karsilik: [
-      'Emredersiniz. (Dişlerini sıkıyor.)',
-      'Baş üstüne komutanım. Nasıl isterseniz.'
-    ]
-  },
-  {
-    metin: 'Yirmi sene durmuşsun da ne olmuş? Korkaklığına kılıf arama.',
-    tur: 'asagilama', kin: +4, moral: -4,
-    karsilik: [
-      '...Peki komutanım. (Arkasını dönüp gidiyor.)',
-      'Bunu duymamış olayım. (Sesi titriyor.)'
-    ]
-  }
+  { tur: 'kabul', kin: -2, moral: +2 },
+  { tur: 'notr', kin: 0, moral: 0 },
+  { tur: 'sert', kin: +2, moral: -2 },
+  { tur: 'asagilama', kin: +4, moral: -4 }
 ];
 
 const KIN_ESIGI = 10;
@@ -126,10 +67,10 @@ export class Kidemliler {
     const simdi = performance.now() / 1000;
     if (simdi - this.sonUyari < 90) return;
     this.sonUyari = simdi;
-    this._kidemliCagir(0.6);
+    this._kidemliCagir(0.6, 'kayip');
   }
 
-  _kidemliCagir(denge) {
+  _kidemliCagir(denge, sebep = 'denge') {
     const c = this.cephe;
     const birlik = c.birlik;
     if (!birlik || c.diyalog?.aktif) return;
@@ -143,6 +84,7 @@ export class Kidemliler {
     kidemli.profil = kidemli.profil
       ?? rastgeleSec(KIDEMLI_PROFILLERI);
     this.bekleyen = kidemli;
+    this.sebep = sebep;
 
     /* Asker oyuncunun yanına koşar; vardığında konuşma başlar. */
     birlik.yaninaCagir?.(kidemli, c.oyuncu.konum);
@@ -171,28 +113,45 @@ export class Kidemliler {
     const profil = asker.profil ?? KIDEMLI_PROFILLERI[0];
 
     c.girdi.kilidiBirak();
-    c.diyalog.ac({ yer: 'HAT · ' + (c.takvim?.baslik ?? ''), portre: 'yok' });
+    c._sohbetBasla?.(asker);
+    c.diyalog.ac({ yer: 'HAT · ' + (c.takvim?.baslik ?? ''), portre: 'yuz' });
+    const kisi = { ...askerKisisi(asker), perde: profil.perde };
+    const g = new Sohbet(c.diyalog, kisi, c._sohbetBaglami?.() ?? {}, (e) => c._sohbetEtkisi?.(e));
+    const L = profil[this.sebep] ?? profil.denge, n = kisi.k + profil.anahtar;
+    const soyle = async (x) => { if ((await g.oyna(x)) === 'bitir') throw new Error('atlandı'); };
     try {
-      await c.diyalog.konus(asker.tamAd ?? asker.ad,
-        rastgeleSec(profil.acilis), { avatar: 'asker' });
+      /* Eylem satırı taşıyan açılışlar bir bütündür; diğerlerinden biri seçilir. */
+      await soyle(L.some((x) => x.startsWith('* ')) ? L : degisik(n + this.sebep, L));
+      let duydu = false, cevap = null;
+      while (!cevap) {
+        const secim = await c.diyalog.cevapSor([
+          ...CEVAPLAR.map((x, i) => ({ metin: degisik(n + x.tur, CEVAP_SOZ[x.tur]), deger: i, onemli: i === 0 })),
+          ...(duydu ? [] : [{ metin: 'Dinliyorum. Sen olsan ne yapardın?', deger: 'oneri' }])
+        ]);
+        if (secim === 'oneri') { duydu = true; await soyle(degisik(n + 'oneri', profil.oneri)); continue; }
+        cevap = CEVAPLAR[secim] ?? CEVAPLAR[1];
+      }
+      if (c.diyalog._atlandi) cevap = CEVAPLAR[1];
 
-      const secim = await c.diyalog.cevapSor(
-        CEVAPLAR.map((x, i) => ({ metin: x.metin, deger: i, onemli: i === 0 })));
-      const cevap = CEVAPLAR[secim] ?? CEVAPLAR[1];
-
-      this.kin = Math.max(0, this.kin + cevap.kin);
+      this.kin = Math.max(0, this.kin + cevap.kin - (duydu && cevap.tur === 'kabul' ? 1 : 0));
       this.moral += cevap.moral;
+      await soyle(profil[cevap.tur]);
 
-      await c.diyalog.konus(asker.tamAd ?? asker.ad,
-        rastgeleSec(cevap.karsilik), { avatar: 'asker' });
-
-      /* Sert cevaplarda kıdemli ısrar eder: ikinci bir fırsat. */
-      if (cevap.tur === 'asagilama' && Math.random() < 0.7) {
-        await c.diyalog.konus(asker.tamAd ?? asker.ad,
-          rastgeleSec(profil.israr), { avatar: 'asker' });
+      /* Sert cevaplarda kıdemli ısrar eder: geri adım atma fırsatı. */
+      if (cevap.kin > 0 && Math.random() < 0.7) {
+        await soyle(degisik(n + 'israr', profil.israr));
+        const geri = await c.diyalog.cevapSor([
+          { metin: '...Sözümü geri alıyorum. Haklılık payın var.', deger: true, onemli: true },
+          { metin: 'Konuşma bitti dedim.', deger: false }
+        ]);
+        if (geri && !c.diyalog._atlandi) {
+          this.kin = Math.max(0, this.kin - cevap.kin); this.moral -= cevap.moral;
+          await soyle(['* Omuzları biraz iniyor.', 'Bunu söylemek emir vermekten zordur komutanım. Sağ olun.']);
+        }
       }
     } catch { /* atlandı */ }
     c.diyalog.kapat();
+    c._sohbetBitir?.(asker);
     if (c.aktif && !c.bitti) c.girdi.kilitle();
 
     /* Sonuç bildirimi */

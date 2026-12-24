@@ -133,11 +133,24 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
     if (baslik === 'kask') ozellik = 'maske';
   }
   const renkler = { ...tur.renkler };
-  if (turAnahtari === 'emekli') renkler.sac = '#8d8780';
-  if (taraf === 'dost') renkler.bere = turAnahtari === 'sihhiyeci' ? '#5c1f26' : '#22324a';
+  let yuz = varyant % 3;
+  if (tur.kisi) {
+    /* Adı olan sivil: yüz kartındaki tarif gövdeye de işlenir. */
+    const k = tur.kisi, kadin = !!k.kadin;
+    baslik = { kasket: 'kasket', onlukkep: 'kasket', bere: 'bere', esarp: 'basortu', fes: 'takke' }[k.baslik]
+      ?? (kadin ? (k.cocuk || k.yasli || k.gozluk ? 'topuz' : 'uzunSac') : k.sacTip === 2 ? 'kel' : 'yok');
+    if (kadin && !k.cocuk) kalip = 'sivilKadin';
+    ozellik = [k.cocuk ? 'cocuk' : '', kadin ? 'kadin' : '', k.gozluk ? 'gozluk' : '', k.onluk || k.baslik === 'onlukkep' ? 'onluk' : ''].filter(Boolean).join(' ');
+    yuz = k.sakal ? 2 : k.biyik ? 0 : 1;
+    renkler.sac = k.yasli ? '#a8a39a' : (k.sac ?? '#19130e');
+    renkler.bere = k.baslik === 'onlukkep' || k.baslik === 'fes' ? '#e6e2d8' : k.renk;
+    renkler.ortu = k.renk;
+  }
+  if (turAnahtari === 'emekli' && !tur.kisi) renkler.sac = '#8d8780';
+  if (taraf === 'dost') renkler.bere = tur.bere ?? (turAnahtari === 'sihhiyeci' ? '#5c1f26' : '#22324a');
   /* Tür renklerindeki 'bas' gri-yeşildi; yüzler ölü gibi duruyordu. */
   if (taraf === 'dusman') renkler.bas = TEN_TONLARI[varyant % TEN_TONLARI.length];
-  return { kalip, baslik, ozellik, desen, yuz: varyant % 3, renkler };
+  return { kalip, baslik, ozellik, desen, yuz: tur.yuz ?? yuz, renkler };
 }
 
 /** Oyunda görülebilecek bütün görünümler (yükleme ekranı ısıtması). */
@@ -152,6 +165,13 @@ export function butunGorunumler(haritalar) {
     }
   }
   return [...hepsi.values()];
+}
+
+/** Uzaktan yakına bütün ayrıntı düzeylerini yeni görünümle değiştirir. */
+export function gorunumDegistir(k, tur, turAnahtari) {
+  k.gorunum = gorunumSec(tur, k.taraf, turAnahtari, 0);
+  k._lod = -1;
+  k.beden.geometry = bedenGeometrisi(k.gorunum, 2);
 }
 
 /** Karakterlerin paylaştığı malzemeler: gölgelendirici ön ısıtması. */
@@ -467,7 +487,7 @@ export class Dusman {
     this._kacinmaSure = 0; this._kacinmaYon = 1; this._takiliSure = 0;
     this._gorus = false; this._gorusSayac = 0;
     this._tikanma = 0; this._zorlaGecis = false; this._sonZ = konum.z; this._ilerlemeSayac = 0;
-    this._cikisRota = null; this._yersiz = 0; this._izX = undefined;
+    this._cikisRota = null; this._yersiz = 0; this._denemeNo = 0; this._izX = undefined;
     this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this._kusatmaHedefi = null;
     this.kok.visible = true;
     this.kok.rotation.set(0, 0, 0);
@@ -593,8 +613,18 @@ export class Dusman {
     const yol = Math.hypot(this.konum.x - (this._izX ?? 1e9), this.konum.z - (this._izZ ?? 1e9));
     this._izX = this.konum.x; this._izZ = this.konum.z;
     this._yersiz = yol < 1.1 ? (this._yersiz ?? 0) + 1 : Math.max(0, (this._yersiz ?? 0) - 1);
+    if (this._yersiz === 0) this._denemeNo = 0;
     if (this._yersiz < 3) return;
     this._yersiz = 1;
+    const deneme = this._denemeNo = (this._denemeNo ?? 0) + 1;
+    /* Son çare: rotaya rağmen on saniyedir aynı kapı pervazına
+       dayanıyorsa ve oyuncu yakında değilse sıradaki ara noktaya
+       alınır. Tek takılan düşman dalgayı sonsuza kadar açık tutuyordu. */
+    const oy = this.dunya.motor?.kamera?.position;
+    if (deneme > 4 && this._cikisRota && (!oy || oy.distanceTo(this.konum) > 22)) {
+      const n = this._cikisNoktasi();
+      if (n) { this.konum.set(n.x, this.dunya.zemin(n.x, this.konum.y + 1, n.z), n.z); this._denemeNo = 0; return; }
+    }
     /* Duvara dayanmış başlangıç hücresi duvarın öte yanına
        sızmasın: önce duvardan bir adım içeri al. */
     const bas = this.konum.clone();
@@ -605,9 +635,10 @@ export class Dusman {
     son.y = 0;
     son.clampLength(0, 24).add(this.konum);
     this._cikisRota = this.dunya.yolBul?.(bas, son,
-      { hucre: 0.45, pay: 15, sisme: 0.3, enFazlaHucre: 30000 }) || null;
+      { hucre: 0.45, pay: 15, sisme: [0.42, 0.3, 0.5][deneme % 3], enFazlaHucre: 30000 }) || null;
     this._cikisNo = 0;
     this._rotaSure = 14;
+    if (!this._cikisRota) this._yersiz = 3;      // bütçe doluydu: bir saniye sonra yine dene
   }
 
   /** Çıkış rotasındaki sıradaki ara nokta; rota bittiyse null. */
@@ -1310,6 +1341,7 @@ export class Dusman {
     if (this._canBariSayac > 0) return;
     this._canBariSayac = 0.1;
 
+    if (this.sohbette) { this.canBariGrup.visible = false; this._canBariSayac = 0; return; }
     const mod = ayarlar.al('dusmanCanBari');
     if (mod === 'kapali') { this.canBariGrup.visible = false; return; }
 

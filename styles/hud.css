@@ -87,7 +87,7 @@
   padding:8px 10px;
   background:linear-gradient(180deg,rgba(13,17,20,.68),rgba(13,17,20,.4));
   border:1px solid rgba(226,184,87,.16);border-left:2px solid var(--altın);
-  border-radius:2px;backdrop-filter:blur(2px);
+  border-radius:2px;
 }
 .gorev-baslik{
   font-family:var(--f-baslik);font-size:15px;letter-spacing:.12em;
@@ -116,7 +116,7 @@
 .para-kutu{
   display:flex;align-items:center;gap:8px;padding:8px 14px;
   background:linear-gradient(180deg,rgba(13,17,20,.82),rgba(13,17,20,.55));
-  border:1px solid rgba(226,184,87,.25);border-radius:2px;backdrop-filter:blur(3px);
+  border:1px solid rgba(226,184,87,.25);border-radius:2px;
 }
 .para-ikon{font:700 15px/1 var(--f-mono);color:var(--altın);}
 .para-kutu b{font:700 19px/1 var(--f-mono);color:var(--altın-parlak);letter-spacing:.04em;}
@@ -138,7 +138,7 @@
   display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
   width:290px;padding:9px 13px;
   background:linear-gradient(180deg,rgba(13,17,20,.82),rgba(13,17,20,.55));
-  border:1px solid rgba(138,153,164,.18);border-radius:2px;backdrop-filter:blur(3px);
+  border:1px solid rgba(138,153,164,.18);border-radius:2px;
 }
 .can-ikon{font:700 16px/1 var(--f-govde);color:var(--iyi);}
 .can-bar{position:relative;height:9px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.1);overflow:hidden;}
@@ -163,7 +163,7 @@
   display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;
   width:290px;padding:11px 14px;
   background:linear-gradient(180deg,rgba(13,17,20,.86),rgba(13,17,20,.6));
-  border:1px solid rgba(226,184,87,.22);border-radius:2px;backdrop-filter:blur(3px);
+  border:1px solid rgba(226,184,87,.22);border-radius:2px;
 }
 .silah-kutu.degisti{animation:silahDegis 300ms ease;}
 @keyframes silahDegis{from{transform:translateX(-12px);opacity:.3}to{transform:none;opacity:1}}
@@ -270,7 +270,7 @@
 .bildirim{
   max-width:100%;box-sizing:border-box;padding:6px 12px;text-align:center;
   background:rgba(13,17,20,.72);border:1px solid rgba(226,184,87,.24);
-  border-radius:2px;backdrop-filter:blur(3px);
+  border-radius:2px;
   font:600 11px/1.3 var(--f-govde);letter-spacing:.1em;text-transform:uppercase;
   color:var(--altın-parlak);
   animation:bildirimGir 300ms ease both;
@@ -333,7 +333,6 @@
   padding:9px 12px 8px;background:rgba(7,9,11,.82);
   border:1px solid rgba(138,153,164,.22);border-radius:3px;
   font:600 10.5px/1.5 var(--f-mono);color:var(--duman);text-align:right;
-  backdrop-filter:blur(3px);
   box-shadow:0 10px 26px rgba(0,0,0,.45);
 }
 .perf-gosterge.sade{min-width:0;padding:5px 11px;}
@@ -384,7 +383,7 @@
   display:flex;flex-direction:column;align-items:flex-end;gap:2px;
   padding:7px 14px;
   background:linear-gradient(180deg,rgba(10,12,15,.86),rgba(10,12,15,.58));
-  border:1px solid rgba(194,52,33,.26);border-radius:2px;backdrop-filter:blur(3px);
+  border:1px solid rgba(194,52,33,.26);border-radius:2px;
 }
 .zk-saat{
   font:700 21px/1 var(--f-mono);letter-spacing:.05em;color:var(--beyaz);
@@ -534,7 +533,7 @@
 .telsiz-kisayol.aktif{background:rgba(64,112,54,.38);border-color:#a6e28f;box-shadow:0 0 14px rgba(111,191,90,.3);}
 .telsiz-kisayol>span{font-size:17px;color:#8ee17d;}
 .telsiz-kisayol kbd{margin-left:auto;color:#c8e9b9;background:rgba(111,191,90,.12);border-color:rgba(111,191,90,.35);}
-#telsiz-panel{z-index:90;align-items:center;justify-content:center;padding:18px;background:rgba(2,5,5,.72);backdrop-filter:blur(5px);}
+#telsiz-panel{z-index:90;align-items:center;justify-content:center;padding:18px;background:rgba(2,5,5,.72);}
 .katman#telsiz-panel.aktif{display:flex;}
 #telsiz-panel,#telsiz-panel *{cursor:auto;}
 #telsiz-panel button{cursor:pointer;}
@@ -722,7 +721,6 @@
     radial-gradient(95% 80% at 50% 48%, rgba(4,7,9,0) 0%, rgba(4,7,9,.55) 78%),
     linear-gradient(90deg,rgba(4,7,9,.94) 0%,rgba(4,7,9,.42) 26%,
     rgba(4,7,9,.36) 64%,rgba(4,7,9,.95) 100%);
-  backdrop-filter:blur(2px);
   font-family:var(--f-govde);
   opacity:1;transition:opacity 180ms ease;
 }
@@ -865,7 +863,6 @@
   background:
     radial-gradient(90% 70% at 50% 40%, rgba(9,13,10,.82) 0%, rgba(5,8,6,.96) 80%),
     linear-gradient(180deg, rgba(14,20,14,.96), rgba(6,9,7,.98));
-  backdrop-filter:blur(3px);
   color:#dfe6dc;
   transition:opacity .18s ease;
 }
@@ -957,6 +954,10 @@
   border-top:1px solid rgba(255,255,255,.08); padding-top:8px;
   font:600 .6rem/1 var(--f-govde); letter-spacing:.14em;
   color:rgba(223,230,220,.45); }
+
+/* Not: oyun içi arayüzde backdrop-filter KULLANILMAZ. Arkasındaki
+   3B görüntü her kare değiştiği için tarayıcı bulanıklığı her
+   karede baştan hesaplıyor, tek başına 3-6 ms yiyordu. */
 
 /* ============================================================
    HEDEF İŞARETİ — gidilecek nokta (görev / son düşman / ranza)

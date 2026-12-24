@@ -57,11 +57,14 @@ export class SihhiyePaketleri {
 
     const noktalar = [];
 
-    /* Sığınak içleri: her sığınağa bir paket. */
+    /* Sığınak içleri: revir odasının girişine bırakılır. Taban
+       yüksekliği sığınağınkiyle aynı yerden okunur; eskiden çukur
+       iki kez çıkarılıyor, paket toprağın dört metre altında kalıyordu. */
     for (const s of SIGINAK_LISTESI) {
+      const lx = 13.1, lz = 5.05, c = Math.cos(s.aci), n = Math.sin(s.aci);
       noktalar.push({
-        x: s.x + 1.6, z: s.z - 1.2,
-        derin: s.derinlik ?? 4, ad: `${s.no} NUMARALI SIĞINAK`
+        x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c,
+        taban: this.arazi.yukseklikHam(s.x, s.z) - (s.derinlik ?? 4) + 0.02, ad: `${s.no} NUMARALI SIĞINAK`
       });
     }
     /* Saha noktaları */
@@ -70,9 +73,7 @@ export class SihhiyePaketleri {
     }
 
     for (const n of noktalar) {
-      const taban = n.derin > 0
-        ? this.arazi.yukseklik(n.x, n.z) - n.derin + 0.06
-        : this.arazi.yukseklik(n.x, n.z);
+      const taban = n.taban ?? this.arazi.yukseklik(n.x, n.z);
       const g = new THREE.Group();
       g.position.set(n.x, taban, n.z);
       g.rotation.y = Math.random() * Math.PI * 2;

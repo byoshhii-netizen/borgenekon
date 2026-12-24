@@ -460,7 +460,7 @@ export class Hayvanlar {
     this._dogur('kedi', 4, M, 22);
     this._dogur('tavuk', 5, new THREE.Vector3(M.x + 22, 0, M.z + 14), 7);
     /* Kasabanın batısında küçük bir koyun sürüsü */
-    this._dogur('koyun', 7, new THREE.Vector3(M.x - 46, 0, M.z + 8), 13);
+    this._dogur('koyun', 9, new THREE.Vector3(M.x - 78, 0, M.z - 38), 13);
 
     for (const h of this.hayvanlar) this.nesne.add(h.kok);
   }

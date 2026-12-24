@@ -12,7 +12,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { elYap } from './ViewModel.js';
+import { elYap, elYonu } from './El.js';
 import { yaklas, kistir } from '../core/Utils.js';
 
 /* Duruşlar (silah kamerası uzayında) */
@@ -21,6 +21,7 @@ const DINLENME_ACI = new THREE.Euler(-0.09, -0.62, 0.15);
 const KONUSMA_KONUM = new THREE.Vector3(0.030, -0.048, -0.306);
 const KONUSMA_ACI = new THREE.Euler(-0.27, -0.52, 0.05);
 const KOSU_KONUM = new THREE.Vector3(0.112, -0.238, -0.350);
+const EL_BUKUM = [[0.40, 0.84, 0.50], [0.42, 0.86, 0.50], [0.46, 0.86, 0.50], [0.52, 0.84, 0.50]];
 const KOSU_ACI = new THREE.Euler(0.26, -0.95, 0.46);
 
 export class TelsizModeli {
@@ -184,24 +185,14 @@ export class TelsizModeli {
        uzanır; önkol ekranın sağ alt köşesine doğru iner. */
     const el = elYap('sag');
     this._el = el;
-    /* Avuç gövdenin SAĞ arka köşesine oturur. Parmaklar -X yönüne
-       (gövdenin önüne doğru) uzansın diye el Y çevresinde çevrilir;
-       gövde ekseni dikey olduğu için sarma düzlemi XZ: avuç X
-       çevresinde 90° döner. */
-    el.grup.position.set(0.104, -0.030, -0.002);
-    el.grup.rotation.set(0.10, Math.PI, 0.14);
-    el.avucAcisi(-Math.PI / 2, 0, -0.10);
-    el.parmaklariAyarla([0.62, 0.68, 0.68, 0.62], 0.45);
+    /* Telsiz telefon gibi tutulur: avuç gövdenin arkasında,
+       parmaklar sol kenardan, başparmak sağdan sarar. Model küçük
+       ölçekte çizildiği için el ters oranda büyütülür. */
+    el.grup.scale.setScalar(1.95);
+    el.grup.position.set(0.062, -0.070, -DER / 2 - 0.034);
+    el.grup.rotation.copy(elYonu([-0.66, 0.75, 0.02], [0.06, 0.04, -1]));
+    el.parmaklariAyarla(EL_BUKUM, [0.36, 0.05, 0.42, 0.30]);
     this.tasiyici.add(el.grup);
-
-    // önkol: elin bileğinden sağ alta uzanır
-    const onkol = mesh(new THREE.CapsuleGeometry(0.036, 0.22, 4, 8), kilif,
-      0.150, -0.192, -0.052);
-    onkol.rotation.set(-0.40, 0, 0.52);
-    // bilek kılıfı
-    const bilek = mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.038, 10), lastik,
-      0.112, -0.092, -0.026);
-    bilek.rotation.set(-0.40, 0, 0.52);
 
     /* ---------------- kayış ---------------- */
     const kayis = mesh(new THREE.TorusGeometry(0.03, 0.0045, 6, 14), lastik,
@@ -334,7 +325,8 @@ export class TelsizModeli {
     }
     /* başparmak konuşurken PTT'ye bastırır */
     if (this._el) {
-      this._el.parmaklariAyarla([0.62, 0.68, 0.68, 0.62], 0.45 + p * 0.28);
+      this._el.basparmakAyarla([0.36 + p * 0.10, 0.05, 0.42 + p * 0.14, 0.30 + p * 0.20]);
+      this._el.kolBagla();
     }
   }
 
