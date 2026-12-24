@@ -132,9 +132,9 @@ export class Balistik {
     // silah sahnesine ekle (silahla birlikte hareket eder)
     this.motor.silahSahnesi.add(this.alev);
 
-    this.alevIsigi = new THREE.PointLight(0xffb060, 0, 22, 2.2);
-    this.alevIsigi.visible = false;   // sahnedeki aktif ışık sayısı gölgelendirici maliyetidir
-    this.motor.sahne.add(this.alevIsigi);
+    this.alevIsigi = this.motor.parlamaIsiklari?.[0] ?? new THREE.PointLight();
+    this.alevIsigi.color.setHex(0xffb060);
+    this.alevIsigi.distance = 22; this.alevIsigi.decay = 2.2; this.alevIsigi.intensity = 0;
     this._alevSure = 0;
   }
 
@@ -363,7 +363,6 @@ export class Balistik {
     if (dunyaKonumu) {
       this.alevIsigi.position.copy(dunyaKonumu);
       this.alevIsigi.intensity = 26 * buyukluk;
-      this.alevIsigi.visible = true;
     }
 
     // namlu dumanı
@@ -416,7 +415,7 @@ export class Balistik {
       if (this._alevSure <= 0) {
         this.alev.visible = false;
         this.alevIsigi.intensity = 0;
-        this.alevIsigi.visible = false;
+        this.alevIsigi.intensity = 0;
       }
     }
 

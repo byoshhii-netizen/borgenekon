@@ -12,6 +12,7 @@ varying vec3 vYon;
 void main(){
   vYon = normalize(position);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position.z = gl_Position.w;     // hep en arkada
 }`;
 
 const GOK_FRAGMENT = /* glsl */`
@@ -132,7 +133,10 @@ export class Gokyuzu {
     this.nesne = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), this.malzeme);
     this.nesne.scale.setScalar(900);
     this.nesne.frustumCulled = false;
-    this.nesne.renderOrder = -1000;
+    /* Opak nesnelerden SONRA çizilir: ekranın yalnız gökyüzü görünen
+       pikselleri bulut hesabı yapar. Eskiden ilk çiziliyor, üstü
+       binayla kapanan piksellerde bile bulut hesaplanıyordu. */
+    this.nesne.renderOrder = 1000;
   }
 
   get u() { return this.malzeme.uniforms; }

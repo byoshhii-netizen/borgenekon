@@ -20,6 +20,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { yuzeyVer, yuzeyleriVer } from './YapiYuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { rastgele, rastgeleTam, rastgeleSec } from '../core/Utils.js';
 
@@ -146,6 +147,10 @@ export class Kasaba {
       tabela: M(0x2a2e2a, 0.86)
     };
     this.mal.cam.userData.mermiGecirir = true;
+    yuzeyleriVer(this.mal, {
+      asfalt: 'asfalt', kaldirim: 'karo', siva: 'siva', sivaKoyu: 'siva', tas: 'tas', beton: 'beton',
+      cati: 'kiremit', ahsap: 'ahsap', ahsapKoyu: 'ahsap', kapi: 'ahsap'
+    });
   }
 
   _kutu(g, y, d, mal, x, yy, z, ebeveyn = this.nesne) {
@@ -338,6 +343,7 @@ export class Kasaba {
     const duvarMal = new THREE.MeshStandardMaterial({
       color: t.renk ?? 0xcbbb9d, roughness: 0.93, metalness: 0.02
     });
+    yuzeyVer(duvarMal, 'siva');
     const K = 0.3;              // duvar kalınlığı
     const kapiG = 1.3, kapiY = 2.2;
 

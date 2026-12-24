@@ -23,6 +23,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { yuzeyVer, yuzeyleriVer } from './YapiYuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { rastgele } from '../core/Utils.js';
 
@@ -91,6 +92,9 @@ export class AskeriTesisler {
       })
     };
     this.mal.cam.userData.mermiGecirir = true;
+    yuzeyleriVer(this.mal, {
+      beton: 'beton', betonKoyu: 'tas', siva: 'siva', sivaIc: 'siva', ahsap: 'ahsap', ahsapKoyu: 'ahsap'
+    });
 
     this.kislaKapisi = KISLA_KAPI.clone();
     this.hastaneYataklari = [];
@@ -508,25 +512,38 @@ export class AskeriTesisler {
        ince, koyu bir şerit. */
     const yolMal = new THREE.MeshStandardMaterial({ color: 0x6b5c45, roughness: 1 });
     const yolNoktalari = [
-      [KISLA_KONUM.x, KISLA_KONUM.z - 14],
-      [-10, 92], [12, 88], [HASTANE_KONUM.x, HASTANE_KONUM.z + 10],
-      [26, 76], [34, 62]
-    ];
-    for (let i = 0; i < yolNoktalari.length - 1; i++) {
-      const [ax, az] = yolNoktalari[i];
-      const [bx, bz] = yolNoktalari[i + 1];
-      const uzun = Math.hypot(bx - ax, bz - az);
-      const seg = Math.ceil(uzun / 6);
-      for (let k = 0; k < seg; k++) {
-        const t = k / seg;
-        const px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
-        const parca = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.06, uzun / seg + 0.6), yolMal);
-        parca.position.set(px, this.arazi.yukseklik(px, pz) + 0.035, pz);
-        parca.rotation.y = Math.atan2(bx - ax, bz - az);
-        parca.receiveShadow = true;
-        g.add(parca);
+      [KISLA_KONUM.x, KISLA_KONUM.z - 17],
+      [-10, 86], [12, 84], [HASTANE_KONUM.x - 11.5, HASTANE_KONUM.z - 2],
+      [16, 76], [26, 57]
+    ].map(([x, z]) => new THREE.Vector3(x, 0, z));
+    /* Araziye giydirilen tek şerit. Eskiden ayrı ayrı düz levhalar
+       diziliyordu; eğimde levhaların ucu havada kalıyordu. */
+    const egri = new THREE.CatmullRomCurve3(yolNoktalari, false, 'centripetal');
+    const adim = 96, enler = [-2.6, -1.3, 0, 1.3, 2.6], pos = [], nor = [], uv = [], ind = [];
+    const nk = new THREE.Vector3(), te = new THREE.Vector3(), nn = new THREE.Vector3();
+    for (let i = 0; i <= adim; i++) {
+      egri.getPointAt(i / adim, nk); egri.getTangentAt(i / adim, te);
+      for (const e of enler) {
+        const x = nk.x - te.z * e, z = nk.z + te.x * e;
+        this.arazi.normal(x, z, nn);
+        pos.push(x, this.arazi.yukseklik(x, z) + (Math.abs(e) > 2 ? -0.03 : 0.07), z);
+        nor.push(nn.x, nn.y, nn.z); uv.push(0, 0);
+      }
+      if (i < adim) for (let k = 0; k < 4; k++) {
+        const a = i * 5 + k;
+        ind.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
       }
     }
+    const yolGeo = new THREE.BufferGeometry();
+    yolGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    yolGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    yolGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    yolGeo.setIndex(ind);
+    yolMal.side = THREE.DoubleSide;
+    const yol = new THREE.Mesh(yolGeo, yuzeyVer(yolMal, 'asfalt'));
+    yol.receiveShadow = true;
+    yol.userData.birlestirme = false;
+    g.add(yol);
 
     /* Aydınlatma direkleri */
     for (const [px, pz] of [

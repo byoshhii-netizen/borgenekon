@@ -350,6 +350,7 @@ export class Harita {
 
     this._katmanlariCiz(g, olcek, 1);
     this._birimleriCiz(g, olcek, dusmanlar, 1);
+    this._gorevCiz(g, olcek, 1, m / olcek * 0.9);
 
     g.restore();
 
@@ -431,6 +432,7 @@ export class Harita {
     this._menzilHalkalari(g, olcek, dpr);
     this._birimleriCiz(g, olcek, dusmanlar, 2, dpr);
     this._oyuncuCiz(g, olcek, dpr);
+    this._gorevCiz(g, olcek, dpr);
     this._isaretleriCiz(g, olcek, dpr);
 
     g.restore();
@@ -521,6 +523,25 @@ export class Harita {
     g.strokeStyle = 'rgba(78,201,255,.55)';
     g.lineWidth = 1.2 * dpr;
     g.strokeRect(-13 * dpr, -13 * dpr, 26 * dpr, 26 * dpr);
+    g.restore();
+  }
+
+  /** Görev noktası: küçük haritada kenara yapışır, yön hep belli olur. */
+  _gorevCiz(g, olcek, dpr, sinir = Infinity) {
+    const n = this.gorevNoktasi;
+    if (!n) return;
+    const o = this.oyuncu.konum;
+    let dx = n.x - o.x, dz = n.z - o.z;
+    const u = Math.hypot(dx, dz);
+    if (u > sinir) { dx *= sinir / u; dz *= sinir / u; }
+    const r = 9 * dpr;
+    g.save();
+    g.translate((o.x + dx) * olcek, (o.z + dz) * olcek);
+    g.rotate(Math.PI / 4);
+    g.fillStyle = n.tur === 'dusman' ? '#ff6b4a' : n.tur === 'dinlen' ? '#9fd6c2' : '#f2d79a';
+    g.strokeStyle = 'rgba(6,8,10,.9)'; g.lineWidth = 1.5 * dpr;
+    g.fillRect(-r / 2, -r / 2, r, r);
+    g.strokeRect(-r / 2, -r / 2, r, r);
     g.restore();
   }
 

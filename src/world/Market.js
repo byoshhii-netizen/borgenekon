@@ -5,6 +5,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { yuzeyVer } from './YapiYuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { DEPO_KONUM } from './Depot.js';
 
@@ -47,6 +48,8 @@ export class IkmalDukkani {
     const metal = new THREE.MeshStandardMaterial({ color: 0x5a5d5f, roughness: 0.5, metalness: 0.7 });
     const tente = new THREE.MeshStandardMaterial({ color: 0x7a2a22, roughness: 0.92 });
     const tenteAk = new THREE.MeshStandardMaterial({ color: 0xd8cdb6, roughness: 0.92 });
+
+    yuzeyVer(siva, 'siva'); yuzeyVer(sivaKoyu, 'beton'); yuzeyVer(ahsap, 'ahsap'); yuzeyVer(ahsapKoyu, 'ahsap');
 
     /* --- temel ve zemin --- */
     const temel = new THREE.Mesh(new THREE.BoxGeometry(G + 0.7, 1.2, D + 0.7), sivaKoyu);

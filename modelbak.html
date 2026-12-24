@@ -9,7 +9,7 @@
   #ad{position:fixed;left:14px;top:10px;color:#dfe6ec;font:600 18px/1 monospace;letter-spacing:.08em;}
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js" } }
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
 </head>
 <body>
@@ -27,7 +27,7 @@ document.body.append(ren.domElement);
 
 const sahne = new THREE.Scene();
 sahne.background = new THREE.Color(0x2a2f36);
-const kam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 20);
+const kam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 20);
 
 sahne.add(new THREE.HemisphereLight(0xcfe2f2, 0x40423c, 1.5));
 const a1 = new THREE.DirectionalLight(0xffffff, 2.6); a1.position.set(-1.2, 1.6, 2.2); sahne.add(a1);
@@ -48,7 +48,7 @@ window.MODEL_GOSTER = (anahtar, takviyeler = [], aci = 0) => {
   const boy = kutu.getSize(new THREE.Vector3());
   g.position.sub(merkez);
   g.rotation.y = aci;
-  const r = Math.max(boy.x, boy.y) * 0.62;
+  const r = Math.max(boy.x / kam.aspect, boy.y) * 0.56;
   const uzak = r / Math.tan((kam.fov * Math.PI / 180) / 2) * 1.05;
   kam.position.set(0, 0.04, uzak);
   kam.lookAt(0, 0, 0);

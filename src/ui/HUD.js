@@ -927,8 +927,14 @@ export class HUD {
     if (metin) this.e.havaDestekMetin.textContent = metin;
   }
 
+  /** Görev panelindeki ilk satırın adı: cephede 'Gün', hikâyede 'Aşama'. */
+  gorevKipi(ad) {
+    const n = this.e.gorevDalga?.previousElementSibling;
+    if (n) n.textContent = ad;
+  }
+
   gorevBasligi(metin) {
-    this.e.gorevBaslik.textContent = metin;
+    metinYaz(this.e.gorevBaslik, metin);
   }
 
   temizle() {

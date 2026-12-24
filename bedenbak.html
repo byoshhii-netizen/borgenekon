@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>Beden bakıcı</title><style>body{margin:0;background:#20242a;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="module">
+/* Karakter modellerini oyundan bağımsız incelemek için (modelbak.html gibi). */
+import * as THREE from 'three';
+import { Dusman, DUSMAN_TURLERI } from './src/entities/Enemy.js';
+import { ASKER_TURLERI } from './src/entities/Friendly.js';
+import { SIVIL_TURLERI } from './src/entities/Civilian.js';
+const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;ren.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(ren.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(0x8fa0ab);const k=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.05,60);
+s.add(new THREE.HemisphereLight(0xb8d2ea,0x7d6e51,1.5));const g=new THREE.DirectionalLight(0xfff4e0,3.2);g.position.set(-3,6,5);g.castShadow=true;g.shadow.mapSize.set(2048,2048);Object.assign(g.shadow.camera,{left:-6,right:6,top:6,bottom:-6});s.add(g);
+const y=new THREE.Mesh(new THREE.PlaneGeometry(40,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x9a8560}));y.receiveShadow=true;s.add(y);
+const dunya={motor:{sahne:s},zemin:()=>0};
+window.KUR=(liste,{aralik=.95,ates=0,hiz=0,faz=0,lod=0,yaw=0}={})=>{window.L?.forEach(d=>s.remove(d.kok));let t=performance.now();
+ window.L=liste.map(([taraf,ad],i)=>{const T={dusman:DUSMAN_TURLERI,dost:ASKER_TURLERI,sivil:SIVIL_TURLERI}[taraf][ad];const d=new Dusman(ad,dunya,{taraf,turTanimi:T});d.canBariGrup.visible=false;d.konum.set((i-(liste.length-1)/2)*aralik,0,0);d.kok.position.copy(d.konum);d.kok.rotation.y=yaw;d.hiz.set(0,0,hiz);d.durum=ates?'ates':'yaklasiyor';d._bakisYaw=0;
+ for(let n=0;n<40;n++)d._animasyon(1/30,n/30);d.yurumeFazi=faz+i;d._animasyon(.0001,1);
+ if(taraf==='sivil'){d.kollar.sag.omuz.rotation.set(0,0,.1);d.kollar.sol.omuz.rotation.set(0,0,-.1);d.kollar.sag.dirsek.rotation.x=d.kollar.sol.dirsek.rotation.x=-.22}
+ d._lod=-1;d._ayrintiSec([10,900,9000][lod]);return d});return {ms:Math.round(performance.now()-t),ucgen:L.map(d=>d.beden.geometry.index.count/3)}};
+window.CIZ=(p,h,fov=30)=>{k.position.set(...p);k.lookAt(...h);k.fov=fov;k.updateProjectionMatrix();ren.render(s,k);return ren.info.render.calls};
+window.HAZIR=true;
+</script></html>

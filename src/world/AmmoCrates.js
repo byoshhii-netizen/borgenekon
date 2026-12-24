@@ -40,14 +40,14 @@ function noktalariUret() {
   for (const s of SIGINAK_LISTESI) ekle(s.x + 3.2, s.z + 3.2, 'SIĞINAK AĞZI');
 
   // karakollar ve köy içi kilit noktalar
-  ekle(-58, 20, 'KARAKOL');
-  ekle(54, 22, 'KARAKOL');
-  ekle(16, 29, 'KÖY KARAKOLU');
-  ekle(34, 42, 'DEPO');
-  ekle(-46, 25, 'KÖY GİRİŞİ');
-  ekle(-8, 21, 'ORTA MEVZİ');
-  ekle(70, 41, 'DOĞU DEPO');
-  ekle(-74, 45, 'BATI UCU');
+  ekle(-55.5, 22.6, 'KARAKOL');
+  ekle(51, 24.6, 'KARAKOL');
+  ekle(18, 26.6, 'KÖY KARAKOLU');
+  ekle(28.4, 39, 'DEPO');
+  ekle(-39, 27.6, 'KÖY GİRİŞİ');
+  ekle(-5, 21.6, 'ORTA MEVZİ');
+  ekle(69, 28, 'DOĞU DEPO');
+  ekle(-72, 45, 'BATI UCU');
 
   return liste;
 }

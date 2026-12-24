@@ -968,6 +968,9 @@ export class Asker extends Dusman {
       const dx = d.konum.x - this.konum.x, dz = d.konum.z - this.konum.z;
       const m2 = dx * dx + dz * dz;
       if (m2 > menzil2) continue;
+      /* Habersiz nöbetçiye uzaktan ateş açıp baskını bozma:
+         ilk mermi komutanındır. */
+      if (d.nobet && m2 > 196) continue;
       const m = Math.sqrt(m2);
       let puan = 100 / (8 + m);
       if (d.tur?.intihar) puan *= 3.2;                       // bombacı önce

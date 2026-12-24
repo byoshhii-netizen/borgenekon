@@ -6,6 +6,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { yuzeyleriVer } from './YapiYuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { rastgele } from '../core/Utils.js';
 
@@ -40,6 +41,8 @@ export class Karakollar {
         transparent: true, opacity: 0.22
       })
     };
+
+    yuzeyleriVer(this.mal, { beton: 'beton', betonKoyu: 'tas', siva: 'siva', ahsap: 'ahsap' });
 
     for (const k of KARAKOL_LISTESI) this._kur(k);
   }

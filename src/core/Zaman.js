@@ -157,7 +157,6 @@ export class ZamanSistemi extends OlayYayici {
     /* şimşek ışığı */
     this.simsekIsigi = new THREE.DirectionalLight(0xcfe2ff, 0);
     this.simsekIsigi.position.set(60, 180, -120);
-    this.simsekIsigi.visible = false;
     this.motor.sahne.add(this.simsekIsigi);
   }
 
@@ -336,6 +335,17 @@ export class ZamanSistemi extends OlayYayici {
     m.gokIsigi.intensity = karistir(a.hemi, b.hemi, t) * karistir(1, 0.78, hava.bulutKoyu);
 
     m.dolguIsigi.intensity = 0.14 + 0.3 * kistir(etkinGunes / 3, 0, 1);
+    /* Dolgu ışığı gündüz topraktan seken sıcak ışıktır; gece aynı
+       renkte kalınca köy kırmızımsı görünüyordu. Geceleri ay mavisi. */
+    this._dolguGunduz ??= m.dolguIsigi.color.clone();
+    /* Yansıma ortamı sabit ve sıcak tonludur; geceyi kızıla boyayan
+       oydu. Güneşle birlikte kısılır, yerini gök ve ay ışığı alır. */
+    this._ortamGuc ??= m.sahne.environmentIntensity ?? 1;
+    const gun = kistir(gunesGuc / 1.5, 0, 1);
+    m.sahne.environmentIntensity = this._ortamGuc * karistir(0.12, 1, gun);
+    m.gokIsigi.intensity *= karistir(8.5, 1, gun);
+    if (yon.y < 0.02) m.gunes.intensity *= 3.2;
+    m.dolguIsigi.color.setHex(0x6d8cc4).lerp(this._dolguGunduz, kistir(etkinGunes / 0.9, 0, 1));
 
     /* --- sis --- */
     g.setHex(a.sisRenk).lerp(g2.setHex(b.sisRenk), t);
@@ -345,7 +355,8 @@ export class ZamanSistemi extends OlayYayici {
     m.sis.density = 0.0013 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1);
 
     /* --- pozlama --- */
-    m.render.toneMappingExposure = karistir(a.pozlama, b.pozlama, t);
+    /* Gece göz karanlığa alışır: mevzi ve siluetler seçilebilsin. */
+    m.render.toneMappingExposure = karistir(a.pozlama, b.pozlama, t) * karistir(2.1, 1, gun);
 
     /* --- yağmur --- */
     const yogunluk = hava.yagmur * (ayarlar.al('parcacikYogunlugu') ?? 1);
@@ -421,10 +432,7 @@ export class ZamanSistemi extends OlayYayici {
   _simsekGuncelle(dt, kameraKonumu) {
     const olasilik = this.aktifHava?.simsek ?? 0;
     if (olasilik <= 0.001) {
-      if (this.simsekIsigi.visible) {
-        this.simsekIsigi.intensity = 0;
-        this.simsekIsigi.visible = false;
-      }
+      this.simsekIsigi.intensity = 0;
       return;
     }
 
@@ -435,9 +443,7 @@ export class ZamanSistemi extends OlayYayici {
       const kuvvet = t > 0.72 ? (1 - (t - 0.72) / 0.28)
         : (t > 0.5 ? 0.25 : Math.max(0, t / 0.5) * 0.9);
       this.simsekIsigi.intensity = kuvvet * 9 * this._simsekGucu;
-      this.simsekIsigi.visible = this.simsekIsigi.intensity > 0.05;
       if (this._simsekParlama <= 0) {
-        this.simsekIsigi.visible = false;
         this.simsekIsigi.intensity = 0;
       }
       return;

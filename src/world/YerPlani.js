@@ -1,0 +1,47 @@
+/* ============================================================
+   BORGENEKON — yer planı
+   Hangi zemin hangi yapıya ait? Kaya, ağaç, varil, sandık gibi
+   dekorlar rastgele serpildiği için evin duvarından, pistin
+   ortasından, sığınak merdiveninden kaya çıkıyordu. Dekor artık
+   önce buraya sorar.
+   ============================================================ */
+
+import { SIGINAK_LISTESI, CUKUR, SIGINAK_ODA } from './BunkerAlanlari.js';
+import { YAPI_LISTESI } from './Buildings.js';
+import { KARAKOL_LISTESI } from './Outpost.js';
+import { DEPO_KONUM } from './Depot.js';
+import { PIST_KONUM } from './Helipad.js';
+import { DUKKAN_KONUM } from './Market.js';
+import { KISLA_KONUM, HASTANE_KONUM } from './Kisla.js';
+import { SEHIR_ALAN } from './Sehir.js';
+
+let ALANLAR = null;
+function alanlar() {
+  if (ALANLAR) return ALANLAR;
+  const kutu = (x, z, g, d) => ({ x0: x - g / 2, x1: x + g / 2, z0: z - d / 2, z1: z + d / 2 });
+  ALANLAR = [
+    ...YAPI_LISTESI.map((y) => kutu(y.x, y.z, y.g + 2, y.d + 4)),
+    ...KARAKOL_LISTESI.map((k) => kutu(k.x, k.z, 12.5, 12)),
+    kutu(DEPO_KONUM.x, DEPO_KONUM.z, 17, 20), kutu(PIST_KONUM.x, PIST_KONUM.z, 25, 23),
+    kutu(DUKKAN_KONUM.x, DUKKAN_KONUM.z + 1.5, 12, 13),
+    kutu(KISLA_KONUM.x + 8, KISLA_KONUM.z - 4, 44, 32), kutu(HASTANE_KONUM.x, HASTANE_KONUM.z, 22, 20),
+    kutu(DEPO_KONUM.x - 3, DEPO_KONUM.z - 14, 7, 10),          // başlangıç noktasının önü
+    { x0: SEHIR_ALAN.xMin, x1: SEHIR_ALAN.xMax, z0: SEHIR_ALAN.zMin + 12, z1: SEHIR_ALAN.zMax - 12 }
+  ];
+  /* sığınak: çukur + merdiven (oda yer altında, üstü serbest) */
+  for (const s of SIGINAK_LISTESI) {
+    const a = -CUKUR.arka - CUKUR.merdiven - 2.5, b = SIGINAK_ODA.baslangic + 1.5, y = CUKUR.yan + 1.8;
+    const c = Math.cos(s.aci), n = Math.sin(s.aci), X = [], Z = [];
+    for (const lx of [a, b]) for (const lz of [-y, y]) { X.push(s.x + lx * c + lz * n); Z.push(s.z - lx * n + lz * c); }
+    ALANLAR.push({ x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z) });
+  }
+  return ALANLAR;
+}
+
+/** (x,z) çevresinde `pay` metre boş mu? */
+export function yerBosMu(x, z, pay = 1) {
+  for (const a of alanlar()) {
+    if (x > a.x0 - pay && x < a.x1 + pay && z > a.z0 - pay && z < a.z1 + pay) return false;
+  }
+  return true;
+}

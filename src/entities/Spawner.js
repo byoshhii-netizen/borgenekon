@@ -191,7 +191,7 @@ export class DalgaYoneticisi {
     const isitmaGrubu = new THREE.Group();
     isitmaGrubu.name = 'malzeme-isitma';
     try {
-      const malzemeler = karakterMalzemeleriniUret([DUSMAN_TURLERI, ASKER_TURLERI]);
+      const malzemeler = karakterMalzemeleriniUret();
       const kucukKutu = new THREE.BoxGeometry(0.02, 0.02, 0.02);
       for (let i = 0; i < malzemeler.length; i++) {
         const m = new THREE.Mesh(kucukKutu, malzemeler[i]);
@@ -227,6 +227,26 @@ export class DalgaYoneticisi {
     }
     this.dunya.dogmaNoktasi(this._gecici);
     d.dogur(this._gecici);
+    this.dusmanlar.push(d);
+    this.toplamDogan++;
+    this.olaylar.dogdu?.(d);
+    return d;
+  }
+
+  /**
+   * Senaryo için: belirli türü belirli noktada doğurur.
+   * @param {{nobet?:boolean, gorus?:number}} secenek
+   */
+  dogurTur(tur, konum, { nobet = false, gorus = 34 } = {}) {
+    if (!this.plan) this.plan = this.dalgaPlani(Math.max(1, this.dalga));
+    let d = this._havuzdanAl(tur);
+    if (d) d.zorluguAyarla(this.plan.zorlukCarpan, this.dalga);
+    else d = new Dusman(tur, this.dunya, { zorlukCarpan: this.plan.zorlukCarpan, dalga: this.dalga });
+    d.dogur(konum);
+    if (nobet) {
+      d.nobeteAl(gorus);
+      d.sizmaz = true;       // zaten içeride: sızma hakkı yemesin
+    }
     this.dusmanlar.push(d);
     this.toplamDogan++;
     this.olaylar.dogdu?.(d);

@@ -282,17 +282,19 @@ export class Sehirli extends Dusman {
     if (!k?.sag) return;
     if (oturuyor) {
       /* eller dizlerin üstünde */
-      k.sag.omuz.rotation.set(-0.5, 0, 0.12);
-      k.sol.omuz.rotation.set(-0.5, 0, -0.12);
-      k.sag.dirsek.rotation.x = 0.85;
-      k.sol.dirsek.rotation.x = 0.85;
+      k.sag.omuz.rotation.set(-0.42, 0, 0.08);
+      k.sol.omuz.rotation.set(-0.42, 0, -0.08);
+      /* Dirsek öne bükülür (eksi yön); artı değer kolu GERİYE
+         kırıyordu. */
+      k.sag.dirsek.rotation.x = -0.95;
+      k.sol.dirsek.rotation.x = -0.95;
     } else {
       const hiz = Math.hypot(this.hiz.x, this.hiz.z);
       const salinim = Math.sin(this.yurumeFazi) * Math.min(1, hiz / 1.4);
       k.sag.omuz.rotation.set(-salinim * 0.5, 0, 0.1);
       k.sol.omuz.rotation.set(salinim * 0.5, 0, -0.1);
-      k.sag.dirsek.rotation.x = 0.28 + Math.max(0, salinim) * 0.3;
-      k.sol.dirsek.rotation.x = 0.28 + Math.max(0, -salinim) * 0.3;
+      k.sag.dirsek.rotation.x = -0.22 - Math.max(0, salinim) * 0.35;
+      k.sol.dirsek.rotation.x = -0.22 - Math.max(0, -salinim) * 0.35;
     }
     k.sag.el.rotation.set(0, 0, 0);
     k.sol.el.rotation.set(0, 0, 0);

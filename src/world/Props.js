@@ -8,7 +8,10 @@ import * as THREE from 'three';
 import { varliklar } from '../core/Assets.js';
 import { ayarlar } from '../core/Settings.js';
 import { rastgele, rastgeleTam, tohumluRastgele, kistir } from '../core/Utils.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
+import { yerBosMu } from './YerPlani.js';
+import { yuzeyleriVer } from './YapiYuzey.js';
 import { HAT_UZUNLUK, SINIR_Z, GECIT_GENISLIK } from './BorderLine.js';
 
 export class Dekor {
@@ -33,6 +36,8 @@ export class Dekor {
       pasli: new THREE.MeshStandardMaterial({ map: varliklar.metalDokusu(), roughness: 0.92, metalness: 0.5, color: 0x8a5a38 })
     };
 
+    yuzeyleriVer(this.malzemeler, { beton: 'beton', ahsap: 'ahsap', kaya: 'kaya' });
+
     this._kayalar();
     this._calilar();
     this._agaclar();
@@ -46,19 +51,16 @@ export class Dekor {
     const yogunluk = ayarlar.al('bitkiYogunlugu') ?? 1;
     const sayi = Math.floor(260 * yogunluk);
     if (sayi <= 0) return;
-    const geolar = [
-      new THREE.DodecahedronGeometry(1, 0),
-      new THREE.IcosahedronGeometry(1, 0),
-      new THREE.DodecahedronGeometry(1, 1)
-    ];
+    const geolar = [this._kayaGeo(3), this._kayaGeo(11), this._kayaGeo(29)];
     // her geometri için ayrı instanced mesh
     const sayaclar = geolar.map(() => []);
     for (let i = 0; i < sayi; i++) {
       const x = rastgele(-this.arazi.sinirYaricap, this.arazi.sinirYaricap) * this.rnd() ** 0.4;
       const z = rastgele(-this.arazi.sinirYaricap, this.arazi.sinirYaricap);
       if (Math.abs(z) < 7 && Math.abs(x) < HAT_UZUNLUK / 2) continue;   // hat üstü boş kalsın
-      const y = this.arazi.yukseklik(x, z);
       const olcek = rastgele(0.35, 2.6);
+      if (!yerBosMu(x, z, olcek * 1.3)) continue;
+      const y = this.arazi.yukseklik(x, z);
       const k = rastgeleTam(0, geolar.length - 1);
       sayaclar[k].push({ x, y, z, olcek });
     }
@@ -84,6 +86,28 @@ export class Dekor {
       ornek.instanceMatrix.needsUpdate = true;
       this.nesne.add(ornek);
     });
+  }
+
+  /** Kırık yüzlü ama yumuşak kenarlı kaya: küre, düzlemlerle kesilir. */
+  _kayaGeo(tohum) {
+    const r = tohumluRastgele(tohum), geo = mergeVertices(new THREE.IcosahedronGeometry(1, 2).deleteAttribute('uv').deleteAttribute('normal'));
+    const kes = Array.from({ length: 13 }, () => {
+      const y = r() * 2 - 1, a = r() * 6.283, k = Math.sqrt(1 - y * y);
+      return [Math.cos(a) * k, y, Math.sin(a) * k, 0.62 + r() * 0.3];
+    });
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      for (const [a, b, c, u] of kes) {
+        const t = x * a + y * b + z * c - u;
+        if (t > 0) { x -= a * t * 0.94; y -= b * t * 0.94; z -= c * t * 0.94; }
+      }
+      const g = 1 + Math.sin(x * 9 + z * 7) * Math.sin(y * 8 + 1.3) * 0.022;
+      p.setXYZ(i, x * g, y * g, z * g);
+    }
+    geo.computeVertexNormals();
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
+    return geo;
   }
 
   /* ---------------- çalılar ---------------- */
@@ -123,7 +147,7 @@ export class Dekor {
     for (let i = 0; i < sayi; i++) {
       const x = rastgele(-this.arazi.sinirYaricap, this.arazi.sinirYaricap);
       const z = rastgele(-this.arazi.sinirYaricap, this.arazi.sinirYaricap);
-      if (this.arazi.egim(x, z) > 0.5) continue;
+      if (this.arazi.egim(x, z) > 0.5 || !yerBosMu(x, z, 0.6)) continue;
       const y = this.arazi.yukseklik(x, z);
       const olcek = rastgele(0.7, 2.1);
       q.setFromEuler(new THREE.Euler(0, rastgele(0, 6.28), 0));
@@ -134,6 +158,24 @@ export class Dekor {
     ornek.count = n;
     ornek.instanceMatrix.needsUpdate = true;
     this.nesne.add(ornek);
+  }
+
+  _yaprakDokusu() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d'), r = tohumluRastgele(41);
+    for (let i = 0; i < 620; i++) {
+      const a = r() * 6.283, u = Math.sqrt(r()) * 112, x = 128 + Math.cos(a) * u, y = 128 + Math.sin(a) * u;
+      if (r() < u / 190) continue;
+      const t = r() * 0.6 + (1 - y / 256) * 0.4;
+      g.save(); g.translate(x, y); g.rotate(r() * 6.283);
+      g.fillStyle = `rgb(${62 + t * 62 | 0},${80 + t * 62 | 0},${38 + t * 26 | 0})`;
+      g.beginPath(); g.ellipse(0, 0, 9 + r() * 6, 3.6 + r() * 2.4, 0, 0, 6.3); g.fill();
+      g.restore();
+    }
+    const d = new THREE.CanvasTexture(c);
+    d.colorSpace = THREE.SRGBColorSpace;
+    return d;
   }
 
   _caliDokusu() {
@@ -168,7 +210,7 @@ export class Dekor {
       const x = rastgele(-this.arazi.sinirYaricap * 0.95, this.arazi.sinirYaricap * 0.95);
       const z = rastgele(-this.arazi.sinirYaricap * 0.95, this.arazi.sinirYaricap * 0.95);
       if (Math.abs(z) < 18) continue;
-      if (this.arazi.egim(x, z) > 0.4) continue;
+      if (this.arazi.egim(x, z) > 0.4 || !yerBosMu(x, z, 3)) continue;
       const y = this.arazi.yukseklik(x, z);
       kap.add(this._agac(x, y, z));
       this.carpisanlar.push(this._aabb(x, y, z, 0.9, 7, 0.9));
@@ -181,28 +223,50 @@ export class Dekor {
     const grup = new THREE.Group();
     // gövdeyi biraz gömerek eğimli zeminde boşluk kalmasını engelle
     grup.position.set(x, y - 0.35, z);
-    const h = rastgele(4.2, 8.4);
-    const govde = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.33, h, 7),
-      this.malzemeler.ahsap
-    );
-    govde.position.y = h / 2;
-    govde.castShadow = true;
-    grup.add(govde);
+    const h = rastgele(4.2, 7.4);
+    const mal = this.malzemeler.ahsap;
+    const dal = (ax, ay, az, bx, by, bz, r1, r2) => {
+      const v = new THREE.Vector3(bx - ax, by - ay, bz - az), u = v.length();
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, u, 7, 1, true), mal);
+      m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
+      grup.add(m);
+    };
+    const eg = rastgele(-0.35, 0.35);
+    dal(0, 0, 0, eg, h * 0.5, 0, 0.3, 0.2);
+    dal(eg, h * 0.5, 0, eg * 1.7, h * 0.86, 0.1, 0.2, 0.09);
 
-    // dağınık yapraklı taç (çam/meşe karışımı silüet)
-    const kat = rastgeleTam(2, 4);
-    for (let i = 0; i < kat; i++) {
-      const r = rastgele(1.1, 2.5) * (1 - i * 0.16);
-      const top = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(r, 0),
-        this.malzemeler.yaprak
-      );
-      top.position.set(rastgele(-0.5, 0.5), h * 0.68 + i * r * 0.75, rastgele(-0.5, 0.5));
-      top.scale.y = rastgele(0.6, 0.95);
-      top.castShadow = true;
-      grup.add(top);
+    /* taç: dal uçlarında yaprak kümeleri; normaller küreden
+       alınır, ışık kümeyi top gibi değil yaprak yığını gibi yalar */
+    this._yaprakMal ??= new THREE.MeshStandardMaterial({
+      map: this._yaprakDokusu(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9
+    });
+    const tacR = h * rastgele(0.3, 0.38), my = h * 0.86, kume = 15;
+    const pos = [], nor = [], uv = [];
+    const q = new THREE.Quaternion(), k = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let i = 0; i < kume; i++) {
+      const a = i * 2.4 + rastgele(-0.4, 0.4), yy = rastgele(-0.55, 0.8), rr = Math.sqrt(1 - yy * yy * 0.8) * tacR * rastgele(0.35, 0.85);
+      const cx = eg * 1.5 + Math.cos(a) * rr, cy = my + yy * tacR * 0.72, cz = Math.sin(a) * rr;
+      if (i % 3 === 0) dal(eg * 1.3, h * 0.62, 0, cx * 0.85, cy - 0.15, cz * 0.85, 0.08, 0.03);
+      const s = tacR * rastgele(0.62, 0.85);
+      for (let j = 0; j < 3; j++) {
+        q.setFromEuler(new THREE.Euler(rastgele(-0.7, 0.7), j * 1.05 + rastgele(0, 0.5), rastgele(-0.5, 0.5)));
+        for (const [x2, y2] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+          k.set(x2 * s, y2 * s, 0).applyQuaternion(q);
+          pos.push(cx + k.x, cy + k.y, cz + k.z);
+          n.set(cx - eg + k.x * 0.7, (cy - my) * 1.1 + k.y * 0.7 + tacR * 0.45, cz + k.z * 0.7).normalize();
+          nor.push(n.x, n.y, n.z);
+          uv.push((x2 + 1) / 2, (y2 + 1) / 2);
+        }
+      }
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const yaprak = new THREE.Mesh(geo, this._yaprakMal);
+    yaprak.castShadow = true;
+    grup.add(yaprak);
     grup.rotation.y = rastgele(0, 6.28);
     return grup;
   }
@@ -252,42 +316,76 @@ export class Dekor {
     zemin.receiveShadow = true;
     grup.add(zemin);
 
+    /* Duvarlar gerçek boşluklarla örülür. Eskiden dört yanı kapalı
+       bir kutuydu; "pencere" denen şey duvara yapıştırılmış siyah
+       bir düzlemdi ve içine düşen düşman bir daha çıkamıyor,
+       baskın hiç bitmiyordu. Artık ön ve arkada kapı ağzı, yanlarda
+       gerçek pencere var: içinden geçilir, camından ateş edilir. */
+    const engeller = [];      // çarpışma parçaları (yerel)
+    const parca = (yatay, u, y, uz, yu2, px, pz) => {
+      if (uz < 0.05 || yu2 < 0.05) return;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(
+        yatay ? uz : duvarKalin, yu2, yatay ? duvarKalin : uz), this.malzemeler.beton);
+      m.position.set(yatay ? u : px, y + yu2 / 2, yatay ? pz : u);
+      m.castShadow = m.receiveShadow = true;
+      grup.add(m);
+    };
+    const kapiKay = (this.rnd() < 0.5 ? -1 : 1) * g * 0.18;
     for (let kat = 0; kat < k; kat++) {
-      const yy = kat * katYuksek;
-      // 4 duvar; bazıları kırık
+      const yy = kat * katYuksek + 0.22;
       const duvarlar = [
-        { w: g, h: katYuksek, dd: duvarKalin, px: 0, pz: -d / 2 },
-        { w: g, h: katYuksek, dd: duvarKalin, px: 0, pz: d / 2 },
-        { w: duvarKalin, h: katYuksek, dd: d, px: -g / 2, pz: 0 },
-        { w: duvarKalin, h: katYuksek, dd: d, px: g / 2, pz: 0 }
+        { uz: g, yatay: true, px: 0, pz: -d / 2, kapi: kat === 0 ? -kapiKay : null },
+        { uz: g, yatay: true, px: 0, pz: d / 2, kapi: kat === 0 ? kapiKay : null },
+        { uz: d, yatay: false, px: -g / 2, pz: 0, kapi: null },
+        { uz: d, yatay: false, px: g / 2, pz: 0, kapi: null }
       ];
-      duvarlar.forEach((dv, i) => {
-        const kirik = this.rnd() < 0.38;
-        const yuk = kirik ? dv.h * rastgele(0.35, 0.8) : dv.h;
-        const duvar = new THREE.Mesh(new THREE.BoxGeometry(dv.w, yuk, dv.dd), this.malzemeler.beton);
-        duvar.position.set(dv.px, yy + yuk / 2 + 0.22, dv.pz);
-        duvar.castShadow = duvar.receiveShadow = true;
-        grup.add(duvar);
-
-        // pencere boşluğu izlenimi: koyu dikdörtgen düzlem
-        if (!kirik && dv.w > 2) {
-          for (let p = 0; p < 2; p++) {
-            const pen = new THREE.Mesh(
-              new THREE.PlaneGeometry(1.25, 1.35),
-              new THREE.MeshBasicMaterial({ color: 0x0b0e10 })
-            );
-            const ofs = (p === 0 ? -1 : 1) * Math.min(dv.w, dv.dd) * 0.0 + (p === 0 ? -g * 0.22 : g * 0.22);
-            if (Math.abs(dv.pz) > 0.1) {
-              pen.position.set(ofs, yy + 1.7, dv.pz + (dv.pz > 0 ? 0.19 : -0.19));
-              pen.rotation.y = dv.pz > 0 ? 0 : Math.PI;
-            } else {
-              pen.position.set(dv.px + (dv.px > 0 ? 0.19 : -0.19), yy + 1.7, ofs);
-              pen.rotation.y = dv.px > 0 ? Math.PI / 2 : -Math.PI / 2;
-            }
-            grup.add(pen);
-          }
+      for (const dv of duvarlar) {
+        const yari = dv.uz / 2;
+        const kirik = kat === k - 1 && this.rnd() < 0.55;
+        const bosluk = [];
+        if (dv.kapi !== null) bosluk.push({ c: dv.kapi, w: 2.7, alt: 0, ust: 2.25 });
+        for (const c of [-0.28, 0.28]) {
+          const u = c * dv.uz;
+          if (dv.kapi !== null && Math.abs(u - dv.kapi) < 2.4) continue;
+          bosluk.push({ c: u, w: 1.2, alt: 1.0, ust: 2.2 });
         }
-      });
+        bosluk.sort((p, q) => p.c - q.c);
+        /* Kırık duvarın tepesi basamak basamak alçalır. */
+        const egim = this.rnd() < 0.5 ? 1 : -1;
+        const tepe = (u) => {
+          if (!kirik) return katYuksek;
+          const t = 0.5 + egim * u / dv.uz;
+          return katYuksek * (0.38 + 0.6 * t) + (this.rnd() - 0.5) * 0.45;
+        };
+        let u0 = -yari;
+        const dolu = (a, b) => {
+          const n = Math.max(1, kirik ? Math.round((b - a) / 0.75) : 1);
+          for (let i = 0; i < n; i++) {
+            const p = a + ((b - a) * i) / n, q = a + ((b - a) * (i + 1)) / n;
+            parca(dv.yatay, (p + q) / 2, yy, q - p, tepe((p + q) / 2), dv.px, dv.pz);
+          }
+        };
+        for (const b of bosluk) {
+          dolu(u0, b.c - b.w / 2);
+          if (b.alt > 0) parca(dv.yatay, b.c, yy, b.w, b.alt, dv.px, dv.pz);
+          const t = tepe(b.c);
+          if (t > b.ust + 0.12) parca(dv.yatay, b.c, yy + b.ust, b.w, t - b.ust, dv.px, dv.pz);
+          u0 = b.c + b.w / 2;
+        }
+        dolu(u0, yari);
+        if (kat > 0) continue;
+        /* Çarpışma: kapı dışında her yer; eğik duvarı tek kutuya
+           sarmak kapıyı da kapattığı için kısa parçalara bölünür. */
+        const yaz = (a, b) => {
+          const n = Math.max(1, Math.ceil((b - a) / 1.3));
+          for (let i = 0; i < n; i++) {
+            const u = a + ((b - a) * (i + 0.5)) / n, l = (b - a) / n;
+            engeller.push(dv.yatay ? [u, dv.pz, l, 0.42] : [dv.px, u, 0.42, l]);
+          }
+        };
+        if (dv.kapi === null) yaz(-yari, yari);
+        else { yaz(-yari, dv.kapi - 1.35); yaz(dv.kapi + 1.35, yari); }
+      }
 
       // kat döşemesi (üst kat varsa)
       if (kat < k - 1) {
@@ -319,18 +417,12 @@ export class Dekor {
        binanın içine girilemiyor, kapı boşluğunda görünmez
        duvara çarpılıyordu. Artık yalnızca duvar hatları engel. */
     const yu = k * 3.1 + 0.3;
-    const kal = 0.5;
     const aciY2 = grup.rotation.y;
-    const duvarEkle = (lx, lz, dg, dd) => {
-      const c2 = Math.cos(aciY2), s2 = Math.sin(aciY2);
-      const wx = x + lx * c2 + lz * s2;
-      const wz = z - lx * s2 + lz * c2;
-      this.carpisanlar.push(this._aabb(wx, taban, wz, dg, yu, dd, aciY2));
-    };
-    duvarEkle(0, -d / 2, g + 0.4, kal);          // ön (açıklıklı ama kaba)
-    duvarEkle(0, d / 2, g + 0.4, kal);           // arka
-    duvarEkle(-g / 2, 0, kal, d + 0.4);          // sol
-    duvarEkle(g / 2, 0, kal, d + 0.4);           // sağ
+    const c2 = Math.cos(aciY2), s2 = Math.sin(aciY2);
+    for (const [lx, lz, dg, dd] of engeller) {
+      this.carpisanlar.push(this._aabb(
+        x + lx * c2 + lz * s2, taban, z - lx * s2 + lz * c2, dg, yu, dd, aciY2));
+    }
     this.siperler.push({ konum: new THREE.Vector3(x, taban, z + d / 2 + 1), yuksek: 1.4 });
     this.siperler.push({ konum: new THREE.Vector3(x, taban, z - d / 2 - 1), yuksek: 1.4 });
   }
@@ -338,9 +430,9 @@ export class Dekor {
   /* ---------------- kum torbası mevzileri ---------------- */
   _mevziler() {
     const yerler = [
-      { x: -14, z: 12, a: 0 },
+      { x: -22, z: 11, a: 0 },
       { x: 16, z: 12, a: 0 },
-      { x: 0, z: 20, a: 0 },
+      { x: 3.5, z: 22, a: 0 },
       { x: -40, z: 9, a: 0.3 },
       { x: 44, z: 9, a: -0.3 }
     ];
@@ -394,6 +486,7 @@ export class Dekor {
     // variller
     for (let i = 0; i < 24; i++) {
       const x = rastgele(-90, 90), z = rastgele(6, 60);
+      if (!yerBosMu(x, z, 0.5)) continue;
       const y = this.arazi.yukseklik(x, z);
       const varil = new THREE.Mesh(
         new THREE.CylinderGeometry(0.33, 0.33, 0.92, 14),
@@ -409,6 +502,7 @@ export class Dekor {
     // ahşap sandıklar
     for (let i = 0; i < 18; i++) {
       const x = rastgele(-80, 80), z = rastgele(8, 58);
+      if (!yerBosMu(x, z, 0.6)) continue;
       const y = this.arazi.yukseklik(x, z);
       const s = rastgele(0.5, 0.9);
       const sandik = new THREE.Mesh(new THREE.BoxGeometry(s * 1.4, s, s), this.malzemeler.ahsap);
@@ -419,7 +513,7 @@ export class Dekor {
       this.carpisanlar.push(this._aabb(x, y, z, s * 1.5, s, s * 1.1));
     }
     // yanmış araç iskeleti
-    for (const [x, z] of [[-30, 26], [48, 30]]) {
+    for (const [x, z] of [[-22, 4.5], [31, 7.5]]) {
       const y = this._tabanYuksekligi(x, z, 4.6, 2.4) - 0.08;
       const grup = new THREE.Group();
       grup.position.set(x, y, z);

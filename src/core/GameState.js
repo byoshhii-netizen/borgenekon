@@ -47,6 +47,7 @@ const VARSAYILAN_KUNYE = {
   takviyeler: {},           // silahAdi -> SAHİP OLUNAN eklenti anahtarları
   takili: {},               // silahAdi -> O AN TAKILI olanlar (yuva başına tek)
   tamamlananBolumler: [],
+  hikayeNoktasi: null,         // {anahtar, adim}: bölüm içi kontrol noktası
   egitimGorulduMu: false,
   ilkGirisYapildi: false,
   cepheBrifingiGoruldu: false,

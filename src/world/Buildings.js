@@ -12,6 +12,7 @@ import { varliklar } from '../core/Assets.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { rastgele, rastgeleTam, tohumluRastgele, kistir } from '../core/Utils.js';
 import { SIGINAK_LISTESI, SIGINAK_ODA, CUKUR } from './BunkerAlanlari.js';
+import { yuzeyVer, yuzeyleriVer } from './YapiYuzey.js';
 import { SiginakKapisi } from './BunkerKapisi.js';
 import { KomutaOdasi } from './KomutaOdasi.js';
 
@@ -23,14 +24,17 @@ import { KomutaOdasi } from './KomutaOdasi.js';
    Köyün elle kurulmuş hâli korunsun diye küçük bir sapma bırakıldı;
    eskiden 0,22 – 0,35 rad (13–20°) idi, binalar yan yatmış gibi
    görünüyordu. 0,05 rad ≈ 3°: doğal, ama yamuk değil. */
-const YAPILAR = [
-  { x: -46, z: 30, g: 12, d: 10, aci: 0.022,  kat: 2, tur: 'ev',      yatak: true },
-  { x: -18, z: 44, g: 10, d: 9,  aci: -0.040, kat: 1, tur: 'ev',      yatak: true },
-  { x: 16,  z: 34, g: 14, d: 11, aci: 0.030,  kat: 2, tur: 'karakol', yatak: true },
-  { x: 48,  z: 24, g: 10, d: 9,  aci: -0.026, kat: 1, tur: 'ev',      yatak: false },
-  { x: 70,  z: 46, g: 12, d: 10, aci: 0.048,  kat: 1, tur: 'depo',    yatak: false },
-  { x: -74, z: 50, g: 11, d: 10, aci: -0.052, kat: 2, tur: 'ev',      yatak: true },
-  { x: -8,  z: 16, g: 9,  d: 8,  aci: 0.014,  kat: 1, tur: 'depo',    yatak: false }
+/* Yerleşim denetlendi: hiçbir yapı pistin, karakolun, deponun ya da
+   sığınak çukurunun üstüne binmez (eskiden 70,46'daki depo helikopter
+   pistine, 48,24'teki ev doğu karakoluna giriyordu). */
+export const YAPI_LISTESI = [
+  { x: -46, z: 34, g: 12, d: 10, aci: 0.022,  kat: 2, tur: 'ev',      yatak: true,  renk: 0xc6b596, cati: 'duz' },
+  { x: -18, z: 44, g: 10, d: 9,  aci: -0.040, kat: 1, tur: 'ev',      yatak: true,  renk: 0xb9c0b4, cati: 'kiremit' },
+  { x: 16,  z: 34, g: 14, d: 11, aci: 0.030,  kat: 2, tur: 'karakol', yatak: true,  renk: 0xc4b896, cati: 'duz' },
+  { x: 67,  z: 21, g: 10, d: 9,  aci: -0.026, kat: 1, tur: 'ev',      yatak: false, renk: 0xbfa483, cati: 'kiremit' },
+  { x: -44, z: 52, g: 12, d: 10, aci: 0.048,  kat: 1, tur: 'depo',    yatak: false, renk: 0xa89f8c, cati: 'sac' },
+  { x: -78, z: 52, g: 11, d: 10, aci: -0.052, kat: 2, tur: 'ev',      yatak: true,  renk: 0xb7a98f, cati: 'kiremit' },
+  { x: -8,  z: 16, g: 9,  d: 8,  aci: 0.014,  kat: 1, tur: 'depo',    yatak: false, renk: 0xb3a68d, cati: 'sac' }
 ];
 
 const KAT_YUKSEK = 3.2;
@@ -52,8 +56,11 @@ export class Yapilar {
     this.icZeminler = [];
 
     this._malzemeler();
-    for (const y of YAPILAR) this._yapiKur(y);
+    for (const y of YAPI_LISTESI) this._yapiKur(y);
     for (const s of SIGINAK_LISTESI) this._siginakKur(s);
+    /* Yapı yapı değil, bölge bölge: aynı malzemeli duvarlar bütün
+       köy için tek çağrıda çizilir. */
+    grubuBirlestir(this.nesne, { golge: { castShadow: true, receiveShadow: true } });
   }
 
   _malzemeler() {
@@ -110,6 +117,30 @@ export class Yapilar {
       })
     };
     this.mal.cam.userData.mermiGecirir = true;
+    Object.assign(this.mal, {
+      cerceve: new THREE.MeshStandardMaterial({ color: 0x8a8272, roughness: 0.7 }),
+      kepenk: new THREE.MeshStandardMaterial({ color: 0x4d6152, roughness: 0.82 }),
+      sacCati: new THREE.MeshStandardMaterial({ color: 0x7d827c, roughness: 0.6, metalness: 0.35 }),
+      demir: new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.55, metalness: 0.6 }),
+      siginakDemir: new THREE.MeshStandardMaterial({ color: 0x7a6a35, roughness: 0.6, metalness: 0.4 }),
+      zemin: new THREE.MeshStandardMaterial({ color: 0x9a8a72, roughness: 0.8 })
+    });
+    this.mal.siginakBeton.color.setHex(0x857f73);
+    this.mal.siginakZemin.color.setHex(0x77726a);
+    this.mal.sivaIc.color.setHex(0xc2b9a4);
+    yuzeyleriVer(this.mal, {
+      siva: 'siva', sivaIc: 'siva', siginakBeton: 'beton', siginakZemin: 'beton', beton: 'beton', tasTemel: 'tas',
+      ahsap: 'ahsap', ahsapKoyu: 'ahsap', kiremit: 'kiremit', sacCati: 'sac', kepenk: 'ahsap', zemin: 'karo'
+    });
+    /* Her evin sıva rengi kendine ait: köy tek kalıptan çıkmış
+       gibi durmasın. */
+    this._sivalar = new Map();
+    this.sivaAl = (renk) => {
+      if (!this._sivalar.has(renk)) {
+        this._sivalar.set(renk, yuzeyVer(new THREE.MeshStandardMaterial({ color: renk, roughness: 0.94 }), 'siva'));
+      }
+      return this._sivalar.get(renk);
+    };
   }
 
   /* ------------------------------------------------------------
@@ -191,7 +222,7 @@ export class Yapilar {
     for (const p of parcalar) {
       const yuk = p.ustY - p.altY;
       if (yuk <= 0.02 || p.g <= 0.02) continue;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(p.g, yuk, kalinlik), mal ?? this.mal.siva);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.g, yuk, kalinlik), mal ?? this._duvarMal ?? this.mal.siva);
       m.position.set(p.x, p.altY + yuk / 2, 0);
       m.castShadow = true; m.receiveShadow = true;
       kok.add(m);
@@ -216,6 +247,7 @@ export class Yapilar {
      ------------------------------------------------------------ */
   _yapiKur(tanim) {
     const { x, z, g, d, aci, kat, tur, yatak } = tanim;
+    this._duvarMal = this.sivaAl(tanim.renk ?? 0xbdb3a1);
     const araziYukseklikleri = this._ayakIziYukseklikleri(x, z, g, d, aci);
     const taban = araziYukseklikleri.min - 0.12;
     const zy = (araziYukseklikleri.max - taban) + 0.14;
@@ -235,7 +267,7 @@ export class Yapilar {
     const temelAlt = Math.min(-1.12, (genisAyak.min - taban) - 0.9);
     const temelUst = zy - 0.15;
     const temel = new THREE.Mesh(
-      new THREE.BoxGeometry(g + 0.5, temelUst - temelAlt, d + 0.5), this.mal.beton
+      new THREE.BoxGeometry(g + 0.5, temelUst - temelAlt, d + 0.5), this.mal.tasTemel
     );
     temel.position.y = (temelAlt + temelUst) / 2;
     temel.receiveShadow = true;
@@ -243,7 +275,7 @@ export class Yapilar {
 
     /* --- zemin döşemesi (araziyi tamamen örter) --- */
     const dosemeKalin = zy + 0.4;
-    const zemin = new THREE.Mesh(new THREE.BoxGeometry(g, dosemeKalin, d), this.mal.beton);
+    const zemin = new THREE.Mesh(new THREE.BoxGeometry(g, dosemeKalin, d), this.mal.zemin);
     zemin.position.y = zy - dosemeKalin / 2;
     zemin.receiveShadow = true;
     grup.add(zemin);
@@ -325,24 +357,19 @@ export class Yapilar {
       }
     }
 
-    /* --- pencere camları --- */
-    const camYerleri = [
-      [g * 0.18, 1.62, d / 2 - DUVAR / 2, 1.5, 0],
-      [-g * 0.2, 1.7, -d / 2 + DUVAR / 2, 1.4, 0],
-      [g / 2 - DUVAR / 2, 1.68, 0, 1.5, Math.PI / 2],
-      [-g / 2 + DUVAR / 2, 1.68, -d * 0.22, 1.3, Math.PI / 2]
+    /* --- pencereler ve kapı kasaları ---
+       Her boşluğun kendi ölçüsüyle: eskiden camlar sabit 1,2 m
+       boyundaydı, açıklığa uymuyor, üçüncü pencere ve bütün üst
+       kat camsız kalıyordu. */
+    const on = d / 2 - DUVAR / 2, yanX = g / 2 - DUVAR / 2;
+    const pencereler = [
+      [g * 0.18, 1.0, 2.25, on, 1.5, 0], [-g * 0.2, 1.1, 2.3, -on, 1.4, Math.PI],
+      [yanX, 1.05, 2.3, 0, 1.5, Math.PI / 2], [-yanX, 1.05, 2.3, -d * 0.22, 1.3, -Math.PI / 2]
     ];
-    for (const [cx, cy, cz, cg, cr] of camYerleri) {
-      const cam = new THREE.Mesh(new THREE.PlaneGeometry(cg, 1.2), this.mal.cam);
-      cam.position.set(cx, zy + cy, cz);
-      cam.rotation.y = cr;
-      grup.add(cam);
-      // kasa
-      const kasa = new THREE.Mesh(new THREE.BoxGeometry(cg + 0.12, 0.08, DUVAR + 0.06), this.mal.ahsap);
-      kasa.position.set(cx, zy + cy - 0.63, cz);
-      kasa.rotation.y = cr;
-      grup.add(kasa);
-    }
+    if (g > 11) pencereler.push([g * 0.38, 1.0, 2.25, on, 1.2, 0]);
+    for (const [px, alt, ust, pz, pg, pr] of pencereler) this._pencere(grup, px, zy + alt, pz, pg, ust - alt, pr, tur !== 'depo');
+    this._kapiKasasi(grup, -g * 0.22, zy, on, kapiG, kapiY);
+    this._kapiKasasi(grup, g * 0.26, zy, -on, kapiG, kapiY);
 
     /* --- üst kat ve çatı --- */
     const catiY = zy + icYukseklik;
@@ -387,6 +414,14 @@ export class Yapilar {
       });
     }
 
+    if (kat > 1) {
+      const u = catiY + 0.26;
+      this._pencere(grup, 0, u + 0.9, on, 1.6, 1.3, 0, true);
+      this._pencere(grup, -g * 0.2, u + 0.95, -on, 1.4, 1.25, Math.PI, true);
+      this._pencere(grup, yanX, u + 0.95, 0, 1.4, 1.25, Math.PI / 2, true);
+      this._pencere(grup, -yanX, u + 0.95, 0, 1.4, 1.25, -Math.PI / 2, true);
+    }
+
     const ustY = kat > 1 ? catiY + 0.26 + icYukseklik * 0.92 : catiY;
     this.icZeminler.push({
       x, z, aci, yarimG: g / 2 - DUVAR, yarimD: d / 2 - DUVAR,
@@ -400,21 +435,13 @@ export class Yapilar {
     grup.add(cati);
     this._carpisan(grup, new THREE.Vector3(0, ustY + 0.15, 0), new THREE.Vector3(g + 0.4, 0.3, d + 0.4));
 
-    for (const [px, pz, pg, pd] of [
-      [0, (d + 0.4) / 2, g + 0.4, 0.2], [0, -(d + 0.4) / 2, g + 0.4, 0.2],
-      [(g + 0.4) / 2, 0, 0.2, d + 0.4], [-(g + 0.4) / 2, 0, 0.2, d + 0.4]
-    ]) {
-      const kor = new THREE.Mesh(new THREE.BoxGeometry(pg, 0.65, pd), this.mal.siva);
-      kor.position.set(px, ustY + 0.62, pz);
-      kor.castShadow = true;
-      grup.add(kor);
-    }
+    this._catiKur(grup, tanim, ustY + 0.3);
 
     /* --- iç mobilya --- */
     this._icDoseme(grup, tanim, icYukseklik, zy);
 
     /* --- dış kaplama detayı: taş kaide + sıva çatlakları --- */
-    const kaide = new THREE.Mesh(new THREE.BoxGeometry(g + 0.26, 0.85, d + 0.26), this.mal.beton);
+    const kaide = new THREE.Mesh(new THREE.BoxGeometry(g + 0.26, 0.85, d + 0.26), this.mal.tasTemel);
     kaide.position.y = zy - 0.2;
     kaide.receiveShadow = true;
     grup.add(kaide);
@@ -431,6 +458,111 @@ export class Yapilar {
 
     grubuBirlestir(grup, { golge: { castShadow: true, receiveShadow: true } });
     this.nesne.add(grup);
+  }
+
+  /** Kasalı, kayıtlı, camlı pencere; istenirse açık kepenkli. */
+  _pencere(grup, x, y, z, g, h, donus, kepenk) {
+    const k = new THREE.Group();
+    k.position.set(x, y, z);
+    k.rotation.y = donus;
+    const kutu = (a, b, c, mal, px, py, pz) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), mal);
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      k.add(m);
+      return m;
+    };
+    const M = this.mal, t = 0.07;
+    kutu(g, t, 0.12, M.cerceve, 0, t / 2, 0.02); kutu(g, t, 0.12, M.cerceve, 0, h - t / 2, 0.02);
+    kutu(t, h, 0.12, M.cerceve, -g / 2 + t / 2, h / 2, 0.02); kutu(t, h, 0.12, M.cerceve, g / 2 - t / 2, h / 2, 0.02);
+    kutu(0.045, h, 0.07, M.cerceve, 0, h / 2, 0.02); kutu(g, 0.04, 0.06, M.cerceve, 0, h * 0.68, 0.02);
+    kutu(g + 0.3, 0.09, 0.26, M.beton, 0, -0.03, DUVAR / 2 + 0.05);         // denizlik
+    kutu(g + 0.36, 0.16, 0.07, M.beton, 0, h + 0.07, DUVAR / 2 + 0.03);     // lento
+    const cam = new THREE.Mesh(new THREE.PlaneGeometry(g - t, h - t), M.cam);
+    cam.position.set(0, h / 2, 0.01);
+    k.add(cam);
+    if (kepenk) {
+      for (const s of [-1, 1]) {
+        const px = s * (g / 2 + g / 4 + 0.03);
+        kutu(g / 2, h, 0.05, M.kepenk, px, h / 2, DUVAR / 2 + 0.05);
+        for (let i = 0; i < 4; i++) kutu(g / 2 - 0.1, 0.035, 0.03, M.ahsapKoyu, px, h * (0.16 + i * 0.226), DUVAR / 2 + 0.085);
+      }
+    }
+    grup.add(k);
+  }
+
+  _kapiKasasi(grup, x, y, z, g, h) {
+    const M = this.mal, yon = Math.sign(z);
+    for (const [a, b, px, py] of [[0.12, h, -g / 2 + 0.04, h / 2], [0.12, h, g / 2 - 0.04, h / 2], [g + 0.2, 0.14, 0, h - 0.02]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, DUVAR + 0.12), M.ahsapKoyu);
+      m.position.set(x + px, y + py, z);
+      m.castShadow = true;
+      grup.add(m);
+    }
+    /* küçük beton saçak */
+    const sacak = new THREE.Mesh(new THREE.BoxGeometry(g + 0.9, 0.12, 0.9), M.beton);
+    sacak.position.set(x, y + h + 0.22, z + yon * 0.5);
+    sacak.castShadow = true;
+    grup.add(sacak);
+  }
+
+  /** Çatı: korkuluklu düz dam, kırma kiremit ya da eğimli sac. */
+  _catiKur(grup, tanim, y) {
+    const { g, d, cati, tur } = tanim, M = this.mal;
+    const ekle = (geo, mal, px, py, pz, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mal);
+      m.position.set(px, py, pz); m.rotation.set(rx, 0, rz);
+      m.castShadow = m.receiveShadow = true;
+      grup.add(m);
+      return m;
+    };
+    const kutu = (a, b, c, mal, ...k) => ekle(new THREE.BoxGeometry(a, b, c), mal, ...k);
+
+    if (cati === 'kiremit') {
+      /* gerçek kırma çatı: iki yamuk, iki üçgen yüz */
+      const G = g / 2 + 0.55, D = d / 2 + 0.55, h = Math.min(G, D) * 0.5, s = Math.max(0.4, G - D);
+      const n = [[-G, 0, D], [G, 0, D], [G, 0, -D], [-G, 0, -D], [-s, h, 0], [s, h, 0]];
+      const yuz = [[0, 1, 5], [0, 5, 4], [2, 3, 4], [2, 4, 5], [1, 2, 5], [3, 0, 4]];
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(yuz.flat().flatMap((i) => n[i]), 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(yuz.length * 6), 2));
+      geo.computeVertexNormals();
+      ekle(geo, M.kiremit, 0, y + 0.06, 0);
+      kutu(G * 2, 0.1, D * 2, M.ahsapKoyu, 0, y + 0.02, 0);
+      kutu(s * 2 + 0.2, 0.12, 0.24, M.kiremit, 0, y + h + 0.06, 0);
+      kutu(0.6, 1.5, 0.6, this._duvarMal, g * 0.24, y + h * 0.75, -d * 0.16);
+      kutu(0.76, 0.1, 0.76, M.beton, g * 0.24, y + h * 0.75 + 0.78, -d * 0.16);
+    } else {
+      /* korkuluk + harpuşta */
+      const K = 0.2, G = g + 0.4, D = d + 0.4;
+      for (const [px, pz, a, c] of [[0, D / 2 - K / 2, G, K], [0, -D / 2 + K / 2, G, K], [G / 2 - K / 2, 0, K, D], [-G / 2 + K / 2, 0, K, D]]) {
+        kutu(a, 0.62, c, this._duvarMal, px, y + 0.31, pz);
+        kutu(a + 0.1, 0.08, c + 0.1, M.beton, px, y + 0.66, pz);
+      }
+      if (cati === 'sac') {
+        kutu(g + 0.1, 0.08, d + 0.5, M.sacCati, 0, y + 0.72, 0, 0.055);
+      } else {
+        /* damda su deposu, anten, merdiven evi */
+        const depo = ekle(new THREE.CylinderGeometry(0.55, 0.55, 1.25, 16), M.sacCati, -g * 0.28, y + 1.05, -d * 0.24);
+        depo.rotation.z = 0;
+        for (const s of [-1, 1]) kutu(0.08, 0.45, 1.0, M.demir, -g * 0.28 + s * 0.36, y + 0.22, -d * 0.24);
+        ekle(new THREE.CylinderGeometry(0.025, 0.035, 2.6, 6), M.demir, g * 0.34, y + 1.3, d * 0.28);
+        for (let i = 0; i < 4; i++) kutu(0.9 - i * 0.16, 0.025, 0.025, M.demir, g * 0.34, y + 1.7 + i * 0.24, d * 0.28);
+        kutu(1.7, 1.5, 1.9, this._duvarMal, g * 0.3, y + 0.75, -d * 0.26);
+        kutu(1.9, 0.1, 2.1, M.beton, g * 0.3, y + 1.55, -d * 0.26);
+      }
+    }
+    /* yağmur olukları */
+    for (const [px, pz] of [[-g / 2 - 0.07, d / 2 - 0.25], [g / 2 + 0.07, -d / 2 + 0.25]]) {
+      const boy = y - 0.4;
+      ekle(new THREE.CylinderGeometry(0.05, 0.05, boy, 7), M.demir, px, boy / 2 + 0.2, pz);
+    }
+    if (tur === 'karakol') {
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+        const t = ekle(new THREE.CapsuleGeometry(0.2, 0.42, 3, 7), M.yastik, s * g * 0.18 + (i - 1.5) * 0.66, y + 0.86, d / 2, 0, Math.PI / 2);
+        t.scale.y = 1;
+      }
+    }
   }
 
   /* ------------------------------------------------------------
@@ -566,62 +698,55 @@ export class Yapilar {
        bozulması" dediği şey buydu. Çukur artık beton istinat
        duvarıyla kaplanıyor: ham arazi kesiti hiçbir yerden
        görünmüyor, giriş de bilinçli bir mimariye dönüşüyor. */
-    const platform = new THREE.Mesh(
-      new THREE.BoxGeometry(CUKUR.arka + CUKUR.on, 0.3, CUKUR.yan * 2), zeminMal);
-    platform.position.set((CUKUR.on - CUKUR.arka) / 2, 0.05, 0);
+    const istinat = this.mal.siginakBeton, demir = this.mal.siginakDemir;
+    const cukurG = CUKUR.arka + CUKUR.on, orta = (CUKUR.on - CUKUR.arka) / 2;
+    const K2 = CUKUR.duvar, bG = CUKUR.merdivenGen;
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(cukurG + K2, 0.3, CUKUR.yan * 2 + K2), zeminMal);
+    platform.position.set(orta, -0.1, 0);
     platform.receiveShadow = true;
     grup.add(platform);
 
-    /* --- istinat duvarları --- */
-    const duvarY = derinlik + 0.35;
-    const istinat = this.mal.siginakBeton;
-    const cukurG = CUKUR.arka + CUKUR.on;
-    const K2 = 0.55;
-    /* arka duvar (merdivenin olduğu taraf hariç orta boşluk) */
-    const basamakGen = 3.0;
-    const yanParca = (CUKUR.yan * 2 - basamakGen) / 2;
+    /* --- istinat duvarları: zeminden 35 cm yukarıda biter --- */
+    const duvarY = derinlik + 0.75, duvarM = duvarY / 2 - 0.4, tepe = derinlik + 0.35;
+    const duvar = (g, d, px, pz) => {
+      kutu(g, duvarY, d, istinat, px, duvarM, pz);
+      kutu(g + 0.12, 0.1, d + 0.12, this.mal.beton, px, tepe + 0.05, pz);
+      /* korkuluk payı da engeldir: çukura düşülmez */
+      carp(px, (tepe + 0.65) / 2, pz, g, tepe + 0.65, d);
+    };
+    const yanParca = (CUKUR.yan * 2 - bG) / 2 + K2;
     for (const yon of [-1, 1]) {
-      kutu(K2, duvarY, yanParca, istinat,
-        -CUKUR.arka - K2 / 2, duvarY / 2 - 0.35,
-        yon * (basamakGen / 2 + yanParca / 2));
-      carp(-CUKUR.arka - K2 / 2, duvarY / 2 - 0.35,
-        yon * (basamakGen / 2 + yanParca / 2), K2, duvarY, yanParca);
-    }
-    /* yan duvarlar */
-    for (const yon of [-1, 1]) {
-      kutu(cukurG + K2 * 2, duvarY, K2, istinat,
-        (CUKUR.on - CUKUR.arka) / 2, duvarY / 2 - 0.35,
-        yon * (CUKUR.yan + K2 / 2));
-      carp((CUKUR.on - CUKUR.arka) / 2, duvarY / 2 - 0.35,
-        yon * (CUKUR.yan + K2 / 2), cukurG + K2 * 2, duvarY, K2);
-      /* duvar üstü korkuluk */
-      for (let i = 0; i < 7; i++) {
-        kutu(0.1, 0.75, 0.1, this.mal.siginakDemir ?? istinat,
-          -CUKUR.arka + i * (cukurG / 6), duvarY + 0.02,
-          yon * (CUKUR.yan + K2 / 2));
-      }
-      kutu(cukurG + K2, 0.09, 0.09, this.mal.siginakDemir ?? istinat,
-        (CUKUR.on - CUKUR.arka) / 2, duvarY + 0.4, yon * (CUKUR.yan + K2 / 2));
-    }
-    /* portal yanlarındaki ön duvar: odanın girmediği kısım */
-    for (const yon of [-1, 1]) {
-      const g2 = (CUKUR.yan * 2 - (kapiG + 2.2)) / 2;
-      if (g2 > 0.2) {
-        kutu(K2, duvarY, g2, istinat, CUKUR.on + K2 / 2, duvarY / 2 - 0.35,
-          yon * ((kapiG + 2.2) / 2 + g2 / 2));
-        carp(CUKUR.on + K2 / 2, duvarY / 2 - 0.35,
-          yon * ((kapiG + 2.2) / 2 + g2 / 2), K2, duvarY, g2);
-      }
+      duvar(K2, yanParca, -CUKUR.arka - K2 / 2, yon * (bG / 2 + yanParca / 2));
+      duvar(cukurG + K2, K2, orta + K2 / 2, yon * (CUKUR.yan + K2 / 2));
+      /* korkuluk */
+      const L = cukurG, rz = yon * (CUKUR.yan + K2 / 2);
+      for (let i = 0; i < 7; i++) kutu(0.06, 0.62, 0.06, demir, -CUKUR.arka + i * (L / 6), tepe + 0.38, rz);
+      kutu(L, 0.05, 0.05, demir, orta, tepe + 0.68, rz);
+      kutu(L, 0.04, 0.04, demir, orta, tepe + 0.4, rz);
+      /* portal yanı */
+      const g2 = CUKUR.yan - (kapiG + 1.1) / 2;
+      if (g2 > 0.2) duvar(K2, g2, CUKUR.on + K2 / 2, yon * ((kapiG + 1.1) / 2 + g2 / 2));
     }
 
-    /* --- inen merdiven --- */
-    const basamakSay = Math.max(5, Math.round(derinlik / 0.42));
-    for (let i = 0; i < basamakSay; i++) {
-      const h = derinlik * (1 - i / basamakSay);
-      kutu(0.72, 0.3, basamakGen, istinat,
-        -CUKUR.arka - 0.36 - i * 0.72, h - derinlik + 0.15 + 0.3, 0);
-      carp(-CUKUR.arka - 0.36 - i * 0.72, h - derinlik + 0.3, 0,
-        0.72, 0.3, basamakGen);
+    /* --- merdiven: dışarı doğru YUKARI çıkar ---
+       Basamakların eğimi, zemin fonksiyonundaki rampayla birebir
+       aynıdır; oyuncu basamağa takılmaz, havada da yürümez. */
+    const bSay = Math.round(derinlik / 0.2), bEn = CUKUR.merdiven / bSay;
+    for (let i = 0; i < bSay; i++) {
+      const y = derinlik * (i + 0.5) / bSay;
+      const h = Math.min(y + 0.4, 0.9);
+      kutu(bEn + 0.02, h, bG, istinat, -CUKUR.arka - (i + 0.5) * bEn, y - h / 2, 0);
+      if (i % 2 === 0) kutu(0.05, 0.025, bG - 0.2, demir, -CUKUR.arka - i * bEn - 0.03, y + 0.004, 0);
+    }
+    const mX = -CUKUR.arka - K2 - (CUKUR.merdiven - K2) / 2;
+    for (const yon of [-1, 1]) {
+      const pz = yon * (bG / 2 + 0.2);
+      kutu(CUKUR.merdiven - K2, duvarY, 0.4, istinat, mX, duvarM, pz);
+      kutu(CUKUR.merdiven - K2, 0.1, 0.5, this.mal.beton, mX, tepe + 0.05, pz);
+      carp(mX, (tepe + 0.55) / 2, pz, CUKUR.merdiven - K2, tepe + 0.55, 0.4);
+      const kol = kutu(Math.hypot(CUKUR.merdiven, derinlik), 0.055, 0.055, demir,
+        -CUKUR.arka - CUKUR.merdiven / 2, derinlik / 2 + 0.95, yon * (bG / 2 - 0.08));
+      kol.rotation.z = -Math.atan2(derinlik, CUKUR.merdiven);
     }
 
     // portal

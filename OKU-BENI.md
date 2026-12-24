@@ -75,8 +75,10 @@ Hücre Sorumlusu. Hepsi benzer ama birbirinden ayrışan model, renk, başlık v
 davranışa sahip.
 
 ### Hikâye Modu
-Harekât günlüğü. Bölüm 1 (**İlk Nöbet**) oynanabilir: brifing sineması ve
-üç dalgalık hedef. Bölüm 2–4 yapı olarak hazır, içerikleri eklenecek.
+Harekât günlüğü. Dört bölüm sırayla açılır: **İlk Nöbet**, **Meskûn Mahal**,
+**Gece Baskını**, **Hücre Sorumlusu**. Hedefler ekranda işaretlenir; vurulunca
+son kontrol noktasından devam edilir. Çömelmek, bıçak ve ses bastırıcı
+nöbetteki düşmanlara fark ettirmeden yaklaşmayı sağlar.
 
 ### Atış Poligonu
 Düşman doğmadan serbest atış; silah tanıma ve nişan alma pratiği.
@@ -118,6 +120,7 @@ Borgenekon/
     ├── weapons/
     │   ├── WeaponRegistry.js  Tüm denge değerleri, takviyeler, market eşyaları
     │   ├── ViewModel.js       Elle modellenmiş M416, Glock 19, bıçak, eller
+    │   ├── TufekUstasi.js     Tüfek ve tabanca modelleri
     │   ├── Weapon.js          Ateş, şarjör, nişan, geri tepme, animasyon
     │   ├── Ballistics.js      Işın atışı, mermi izi, isabet, kan, namlu alevi
     │   ├── Casings.js         Fırlayan ve yerde kalan boş kovanlar
@@ -125,6 +128,8 @@ Borgenekon/
     │   └── Icons.js           HUD ve market siluetleri (SVG)
     ├── entities/
     │   ├── Player.js       Hareket, kamera, can/zırh, etkileşim
+    │   ├── Beden.js        Karakter gövdeleri (yontulmuş tek ağ, 3 ayrıntı düzeyi)
+    │   ├── AskerSilahi.js  Karakterlerin elindeki silahlar
     │   ├── Enemy.js        Model, isabet bölgeleri, can barı, yapay zekâ
     │   ├── Spawner.js      Dalga planı ve zorluk eğrisi
     │   └── AirSupport.js   Helikopter ve topçu desteği
@@ -137,7 +142,8 @@ Borgenekon/
     │   └── Menus.js        Yükleme, ana menü, duraklatma, görev sonu
     └── modes/
         ├── Frontline.js    Cephe modu oynanış döngüsü
-        └── Story.js        Hikâye modu ve bölüm yapısı
+        ├── Story.js        Hikâye bölümleri (adım listeleri)
+        └── Senaryo.js      Bölüm adımlarını yürüten akış motoru
 ```
 
 ---
@@ -167,7 +173,8 @@ açıklama paneli var.
 
 ## Sonraki adımlar için hazır altyapı
 
-- `modes/Story.js` içindeki `BOLUMLER` dizisine yeni bölüm eklemek yeterli
+- `modes/Story.js` içindeki `BOLUMLER` dizisine yeni bölüm eklemek yeterli;
+  adım türleri `modes/Senaryo.js` başında anlatılır
 - `weapons/WeaponRegistry.js`'e yeni silah/takviye eklenince market ve
   envanter kendiliğinden güncellenir
 - `entities/Enemy.js` içindeki `DUSMAN_TURLERI`'ne yeni tür eklemek yeterli
@@ -191,6 +198,9 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.1.0** — Yeni asker, silah ve bina modelleri; dört bölümlük hikâye;
+yol işaretleri; baskını kilitleyen takılma hataları ve ilk atış donması giderildi.
 
 **s1.0.1** — Cephe modu, hikâye modu Bölüm 1, atış poligonu.
 Düzeltmeler: hareket yönleri, zemine oturan yapılar, kavrama animasyonu,

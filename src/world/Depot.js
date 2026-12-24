@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { varliklar } from '../core/Assets.js';
 import { rastgele, kistir } from '../core/Utils.js';
+import { yuzeyVer } from './YapiYuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 
 export const DEPO_KONUM = new THREE.Vector3(34, 0, 46);
@@ -54,6 +55,7 @@ export class SilahDeposu {
       map: varliklar.betonDokusu(), roughness: 0.93, metalness: 0.02, color: 0xa39d90
     });
     const ahsap = new THREE.MeshStandardMaterial({ color: 0x6d5537, roughness: 0.9 });
+    yuzeyVer(beton, 'beton'); yuzeyVer(ahsap, 'ahsap'); yuzeyVer(metal, 'sac', 0.5);
     this._malzemeler = [metal, metalKoyu, beton, ahsap];
 
     /* ---- beton platform ve temeli ---- */
@@ -422,6 +424,18 @@ export class SilahDeposu {
     });
   }
 
+  /** Yeni harekât: kendi bayrağımız yeniden gönderin tepesinde. */
+  bayragiGeriCek() {
+    if (this.bayrakDusman && this._ozBayrakDoku) {
+      this.bayrakMal.map?.dispose?.();
+      this.bayrakMal.map = this._ozBayrakDoku;
+      this.bayrakMal.emissive.copy(this._ozBayrakIsima);
+      this.bayrakMal.needsUpdate = true;
+    }
+    this.bayrakDusman = false;
+    this.bayrakSeviye = 1;
+  }
+
   /** Düşman bayrağını gönderin tepesine çeker (üs düştüğünde). */
   dusmanBayragiCek() {
     const tuval = document.createElement('canvas');
@@ -446,7 +460,11 @@ export class SilahDeposu {
     c.globalAlpha = 1;
     const doku = new THREE.CanvasTexture(tuval);
     doku.colorSpace = THREE.SRGBColorSpace;
-    this.bayrakMal.map?.dispose?.();
+    /* Kendi bayrağımızı atma: sonraki harekâtta geri çekilecek. */
+    if (!this._ozBayrakDoku) {
+      this._ozBayrakDoku = this.bayrakMal.map;
+      this._ozBayrakIsima = this.bayrakMal.emissive.clone();
+    }
     this.bayrakMal.map = doku;
     this.bayrakMal.emissive.set(0x3a120d);
     this.bayrakMal.emissiveIntensity = 0.45;

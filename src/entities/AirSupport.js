@@ -258,9 +258,9 @@ export class HavaDestegi {
       this.helikopter.rotation.set(0, this.parkYaw, 0);
     }
 
-    this.patlamaIsigi = new THREE.PointLight(0xffa040, 0, 70, 2);
-    this.patlamaIsigi.visible = false;
-    this.motor.sahne.add(this.patlamaIsigi);
+    this.patlamaIsigi = this.motor.parlamaIsiklari?.[1] ?? new THREE.PointLight();
+    this.patlamaIsigi.color.setHex(0xffa040);
+    this.patlamaIsigi.distance = 70; this.patlamaIsigi.decay = 2; this.patlamaIsigi.intensity = 0;
   }
 
   /* ------------------------------------------------------------ */
@@ -472,7 +472,6 @@ export class HavaDestegi {
     p.sprite.material.opacity = 1;
     this.patlamaIsigi.position.copy(konum).setY(konum.y + 4);
     this.patlamaIsigi.intensity = 240;
-    this.patlamaIsigi.visible = true;
     ses.patlama(konum, 1.4);
   }
 
@@ -486,9 +485,9 @@ export class HavaDestegi {
       p.sprite.scale.setScalar(p.boyut * (0.4 + t * 1.1));
       p.sprite.material.opacity = 1 - t;
     }
-    if (this.patlamaIsigi.visible) {
+    if (this.patlamaIsigi.intensity > 0) {
       this.patlamaIsigi.intensity *= Math.pow(0.0004, dt);
-      if (this.patlamaIsigi.intensity < 0.5) this.patlamaIsigi.visible = false;
+      if (this.patlamaIsigi.intensity < 0.5) this.patlamaIsigi.intensity = 0;
     }
 
     /* --- pistte park / dönüş: görev dışında da işler --- */

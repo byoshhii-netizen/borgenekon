@@ -23,6 +23,7 @@ import { Hayvanlar } from '../entities/Hayvanlar.js';
 import { SilahDeposu } from './Depot.js';
 import { AskeriTesisler, GERI_BOLGE } from './Kisla.js';
 import { kistir } from '../core/Utils.js';
+import { hizliIsin } from '../core/Isin.js';
 
 /* Koruma bölgesi: oyuncunun tutması gereken şerit */
 export const BOLGE = {
@@ -237,6 +238,8 @@ export class Dunya {
     topla(this.tesisler.nesne);
     topla(this.kasaba.nesne);
 
+    for (const n of this.isinHedefleri) hizliIsin(n);
+
     motor.sahne.add(this.kok);
 
     /* --- ışık ve gölge bütçesi ---
@@ -431,7 +434,7 @@ export class Dunya {
      hesaplanır (emir verildiğinde), sonra asker ara noktaları
      sırayla takip eder.
      ============================================================ */
-  yolBul(baslangic, hedef, { hucre = 3, pay = 26, enFazlaHucre = 24000, zorla = false } = {}) {
+  yolBul(baslangic, hedef, { hucre = 3, pay = 26, enFazlaHucre = 24000, zorla = false, sisme = hucre * 0.5 + 0.5 } = {}) {
     /* Kare başına rota bütçesi. Tek bir A* araması birkaç
        milisaniye sürüyor; aynı karede dört asker birden rota
        isteyince oyun gözle görülür takılıyordu. Kare başına bir
@@ -457,7 +460,6 @@ export class Dunya {
        kalıyordu. Ham ızgara, askeri duvarın içine sokmadan
        şişirme bölgesinden çıkarmak için kullanılır. */
     const ham_ = new Uint8Array(gx * gz);
-    const sisme = hucre * 0.5 + 0.5;
     const isaretle = (dizi, c, pay) => {
       const x0 = Math.max(0, Math.floor((c.min.x - pay - minX) / hucre));
       const x1 = Math.min(gx - 1, Math.floor((c.max.x + pay - minX) / hucre));
@@ -468,7 +470,16 @@ export class Dunya {
       }
     };
     for (const c of this.carpisanlar) {
-      if (c.max.y - c.min.y < 0.9) continue;      // alçak: üstünden geçilir
+      const zy = this.arazi.yukseklik((c.min.x + c.max.x) / 2, (c.min.z + c.max.z) / 2);
+      /* Alçak kutunun üstünden geçilir — ama gövde hizasında asılı
+         duran ince kutu (merdiven basamağı) yolu keser. */
+      if (c.max.y - c.min.y < 0.9 && !(c.min.y > zy + 0.7 && c.min.y < zy + 1.9)) continue;
+      /* Baş üstünde kalan korkuluk ve lento yolu kapatmaz: kapının
+         üstünden geçen parapet yüzünden binadan çıkış rotası hiç
+         bulunamıyordu. */
+      if (c.min.y > zy + 2) continue;
+      /* Toprağın altında kalan sığınak duvarları yüzeyi kesmez. */
+      if (c.max.y < zy - 0.2 && baslangic.y > zy - 1) continue;
       isaretle(engel, c, sisme);
       isaretle(ham_, c, 0);
     }

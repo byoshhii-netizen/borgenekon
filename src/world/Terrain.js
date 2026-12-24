@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { varliklar } from '../core/Assets.js';
 import { ayarlar } from '../core/Settings.js';
 import { tohumluRastgele, gurultu2B, fbm, kistir, karistir } from '../core/Utils.js';
-import { siginakCukuru } from './BunkerAlanlari.js';
+import { siginakCukuru, cukurKesimi, SIGINAK_LISTESI, CUKUR } from './BunkerAlanlari.js';
 
 export const ARAZI_BOYUT = 620;     // metre (kare)
 export const ARAZI_BOLME = 200;     // ızgara bölmesi
@@ -21,6 +21,12 @@ export class Arazi {
     this.gurultu = gurultu2B(this.rnd);
     this.boyut = ARAZI_BOYUT;
     this._yukseklikOnbellek = null;
+    /* Sığınak çevresi düzdür: istinat duvarı araziye tam oturur. */
+    this._duzAlanlar = SIGINAK_LISTESI.map((b) => {
+      const m = -CUKUR.arka / 2 - 1.5;
+      const x = b.x + m * Math.cos(b.aci), z = b.z - m * Math.sin(b.aci);
+      return { x, z, yaricap: 12, gecis: 7, y: this.yukseklikHam(b.x, b.z) };
+    });
     this.olustur();
   }
 
@@ -77,7 +83,7 @@ export class Arazi {
     for (let i = 0; i < konum.count; i++) {
       const vx = konum.getX(i), vz = konum.getZ(i);
       if (Math.hypot(vx - x, vz - z) > yaricap + gecis + 3) continue;
-      konum.setY(i, this.yukseklik(vx, vz));
+      konum.setY(i, this.yukseklikHam(vx, vz));
     }
     konum.needsUpdate = true;
     this.nesne.geometry.computeVertexNormals();
@@ -88,8 +94,8 @@ export class Arazi {
   /** Yüzey normali (sonlu farklar). */
   normal(x, z, hedef = new THREE.Vector3()) {
     const e = 1.2;
-    const hL = this.yukseklik(x - e, z), hR = this.yukseklik(x + e, z);
-    const hD = this.yukseklik(x, z - e), hU = this.yukseklik(x, z + e);
+    const hL = this.yukseklikHam(x - e, z), hR = this.yukseklikHam(x + e, z);
+    const hD = this.yukseklikHam(x, z - e), hU = this.yukseklikHam(x, z + e);
     return hedef.set(hL - hR, 2 * e, hD - hU).normalize();
   }
 
@@ -111,7 +117,7 @@ export class Arazi {
 
     for (let i = 0; i < konum.count; i++) {
       const x = konum.getX(i), z = konum.getZ(i);
-      const y = this.yukseklik(x, z);
+      const y = this.yukseklikHam(x, z);
       konum.setY(i, y);
 
       // yüksekliğe ve eğime göre tonlama (vertex renk)
@@ -153,7 +159,44 @@ export class Arazi {
       dithering: true
     });
 
+    /* Çukurların üstündeki arazi çizilmez; ayrıca yakın/uzak iki
+       ölçekte örneklenen toprak, tekrar eden karo desenini kırar. */
+    this.malzeme.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAraziXZ = position.xz;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ;')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cukurKesimi())
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 genis = texture2D(map, vMapUv * .083 + .37).rgb, orta = texture2D(map, vMapUv * .29).rgb;
+          diffuseColor.rgb *= .42 + genis * 1.5 + orta * .75;`);
+    };
     this.nesne = new THREE.Mesh(geo, this.malzeme);
+    /* Işın testi 80 bin üçgeni denemez: yükseklik alanı üzerinde
+       yürür, zemine girince ikiye bölerek noktayı bulur. Çukurları
+       da kendiliğinden bilir (aynı yükseklik fonksiyonu). */
+    const arazi = this;
+    this.nesne.raycast = function (isin, sonuc) {
+      const o = isin.ray.origin, y = isin.ray.direction, yari = arazi.boyut / 2;
+      const alti = (t) => o.y + y.y * t - arazi.yukseklik(o.x + y.x * t, o.z + y.z * t);
+      if (alti(0) < 0) return;
+      let once = 0, t = 0;
+      while (t < isin.far) {
+        const h = alti(t);
+        if (h < 0) {
+          let a = once, b = t;
+          for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (alti(m) < 0) b = m; else a = m; }
+          const point = isin.ray.at(b, new THREE.Vector3());
+          sonuc.push({ distance: b, point, object: this, face: { normal: arazi.normal(point.x, point.z) } });
+          return;
+        }
+        if (Math.abs(o.x + y.x * t) > yari || Math.abs(o.z + y.z * t) > yari) return;
+        if (h > 60 && y.y >= 0) return;
+        once = t;
+        t += Math.min(12, Math.max(0.6, h * 0.5));
+      }
+    };
     this.nesne.receiveShadow = true;
     this.nesne.name = 'arazi';
     this.nesne.userData.yuzey = 'toprak';

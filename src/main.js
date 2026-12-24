@@ -24,6 +24,10 @@ import { OyunKonsolu } from './ui/Console.js';
 import { YuklemeEkrani, AnaMenu, DuraklatmaMenusu, GorevSonu } from './ui/Menus.js';
 import { hesap, HESAP_DURUMU } from './core/Hesap.js';
 import { HesapMenusu } from './ui/HesapMenusu.js';
+import { DUSMAN_TURLERI, butunGorunumler } from './entities/Enemy.js';
+import { ASKER_TURLERI } from './entities/Friendly.js';
+import { SIVIL_TURLERI } from './entities/Civilian.js';
+import { bedenleriHazirla } from './entities/Beden.js';
 import { CepheModu } from './modes/Frontline.js';
 import { HikayeModu } from './modes/Story.js';
 
@@ -84,6 +88,16 @@ class Oyun {
       this.dunya = new Dunya(this.motor, { tohum: 20261205 });
       await this.yukleme.ilerlemeAyarla(0.68);
       await kareBekle();
+
+      /* --- karakter kalıpları ---
+         Bütün asker, düşman ve sivil gövdeleri burada yontulur;
+         oyun içinde ilk temasta model üretimi yapılmaz. */
+      let _son = performance.now();
+      for (const _ of bedenleriHazirla(butunGorunumler([
+        ['dusman', DUSMAN_TURLERI], ['dost', ASKER_TURLERI], ['sivil', SIVIL_TURLERI]
+      ]))) {
+        if (performance.now() - _son > 40) { await kareBekle(); _son = performance.now(); }
+      }
 
       /* --- arayüz --- */
       await this.yukleme.ilerlemeAyarla(0.76);
@@ -333,8 +347,7 @@ class Oyun {
       switch (eylem) {
         case 'cephe': this.cepheBaslat(); break;
         case 'hikaye':
-          this.anaMenu.yakindaBildir('HİKÂYE MODU YAKINDA',
-            'Harekât günlüğü bölümleri hazırlanıyor. Şimdilik cephe modu açık.');
+          this.hikayeBaslat();
           break;
         case 'egitim': this.egitimBaslat(); break;
         case 'hesap':
@@ -385,7 +398,17 @@ class Oyun {
           break;
         case 'yeniden':
           this.duraklatma.kapat();
-          this.cephe.bitirVeTemizle();
+          {
+            const bolum = this.cephe.bolum;
+            this.cephe.bitirVeTemizle();
+            if (bolum) {
+              this.cephe.basla({ sinematik: false, hedef: bolum.hedef, mod: 'hikaye', bolum });
+              break;
+            }
+          }
+          /* bitirVeTemizle() harekâtı kaydeder; kayıt silinmezse
+             "yeniden başlat" yalnızca kaldığı yere dönüyordu. */
+          oyun.oturumTemizle();
           this.cepheBaslat(false);
           break;
         case 'anamenu':
@@ -408,6 +431,7 @@ class Oyun {
 
     /* --- görev sonu --- */
     this.cephe.olaylar.gorevSonu = (veri) => {
+      this._sonSonuc = veri;
       this.gorevSonu.ac(veri);
       this.anaMenu.kunyeGuncelle();
     };
@@ -420,8 +444,17 @@ class Oyun {
       const yataktanDogur = this.cephe.sehitOldu;
       this.cephe.bitirVeTemizle();
       if (eylem === 'yeniden') {
-        if (bolum) this.cephe.basla({
-          sinematik: false, hedef: bolum.hedef, mod: 'hikaye', bolum, yataktanDogur
+        /* Bölüm bittiyse doğrudan sıradakinin brifingine geç;
+           başarısızsa son kontrol noktasından devam et. */
+        const sonraki = this._sonSonuc?.basarili && bolum?.sonraki
+          ? this.hikaye.bolumBul(bolum.sonraki) : null;
+        if (sonraki) {
+          this._menuGizle();
+          oyun.durumaGec(DURUM.SINEMATIK);
+          this.hikaye.bolumBaslat(sonraki);
+        } else if (bolum) this.cephe.basla({
+          sinematik: false, hedef: bolum.hedef, mod: 'hikaye', bolum, yataktanDogur,
+          devam: !this._sonSonuc?.basarili
         });
         else if (yataktanDogur) this.cephe.basla({ sinematik: false, yataktanDogur: true });
         else this.cepheBaslat(false);
@@ -432,10 +465,10 @@ class Oyun {
 
     /* --- hikâye --- */
     this.hikaye.olaylar.anaMenu = () => this.anaMenuyeDon();
-    this.hikaye.olaylar.harekatBaslat = ({ hedef, bolum }) => {
+    this.hikaye.olaylar.harekatBaslat = ({ hedef, bolum, devam }) => {
       this._menuGizle();
       this._tamEkranSagla();
-      this.cephe.basla({ sinematik: false, hedef, mod: 'hikaye', bolum, baslik: bolum.ad });
+      this.cephe.basla({ sinematik: false, hedef, mod: 'hikaye', bolum, baslik: bolum.ad, devam });
     };
 
     /* --- genel tuşlar --- */

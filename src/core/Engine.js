@@ -31,6 +31,22 @@ uniform float uTanecik;
 uniform float uVinyet;
 uniform float uFxaa;
 uniform float uKanDurumu;   // düşük canda kırmızı baskı
+uniform float uPozlama;
+
+/* Filmik ton eşleme. Sahne ara hedefe doğrusal çizildiği için
+   three.js'in kendi ton eşlemesi HİÇ çalışmıyordu: güneş alan
+   duvarlar düz beyaza patlıyor, saat sisteminin pozlama değerleri
+   boşa gidiyordu. Orta tonlar korunur, parlaklar yumuşar. */
+float egri(float x){ return (x * (2.35 * x + 0.10)) / (x * (2.20 * x + 0.72) + 0.16); }
+vec3 filmik(vec3 x){
+  x *= uPozlama * 1.12;
+  /* Eğri çoğunlukla PARLAKLIĞA uygulanır: kanal kanal uygulanınca
+     gölgelerdeki mavi eziliyor, şafakta toprak kıpkırmızı kesiliyordu. */
+  float L = max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+  vec3 a = x * (egri(L) / L);
+  vec3 b = vec3(egri(x.r), egri(x.g), egri(x.b));
+  return clamp(mix(a, b, 0.3), 0.0, 1.0);
+}
 
 vec3 fxaa(sampler2D tex, vec2 uv, vec2 piksel){
   vec3 rgbNW = texture2D(tex, uv + vec2(-1.0,-1.0)*piksel).rgb;
@@ -76,7 +92,8 @@ void main(){
     : texture2D(tKaynak, vUv).rgb;
 
   // parlaklık (doğrusal uzayda)
-  renk *= uParlaklik;
+  renk = filmik(renk * uParlaklik);
+  renk = mix(vec3(dot(renk, vec3(0.2126, 0.7152, 0.0722))), renk, 0.92);
 
   // doğrusal -> ekran (sRGB)
   renk = sRGBeCevir(max(renk, vec3(0.0)));
@@ -280,6 +297,11 @@ export class Motor {
         this._isikHavuzu.push(l);
       }
     }
+    /* Son iki ışık anlık parlamalara ayrılır: namlu alevi ve
+       patlama. Sahneye sonradan ışık EKLENMEZ — ışık sayısı bir
+       kez bile değişse bütün gölgelendiriciler yeniden derlenir
+       (ölçüm: ilk mermide 750 ms donma). */
+    this.parlamaIsiklari ??= this._isikHavuzu.splice(-2, 2);
     this._isikSayac = 0;
   }
 
@@ -413,7 +435,8 @@ export class Motor {
         uTanecik: { value: 0.03 },
         uVinyet: { value: 0.32 },
         uFxaa: { value: 1 },
-        uKanDurumu: { value: 0 }
+        uKanDurumu: { value: 0 },
+        uPozlama: { value: 1 }
       }
     });
     const dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.sonIslemMalzemesi);
@@ -596,18 +619,57 @@ export class Motor {
     for (const n of geciciGorunur) {
       if (n && n.visible === false) { n.visible = true; gizlenecek.push(n); }
     }
+    /* HATA: derleme, ekrana çizilecekmiş gibi yapılıyordu. Oysa
+       sahne ara hedefe (this.hedef) çiziliyor ve three.js bunun
+       için AYRI program üretir: önceden derlenenlerin hiçbiri
+       kullanılmıyor, her malzeme oyun içinde ilk göründüğünde
+       yeniden derleniyordu. */
+    const eski = this.render.getRenderTarget();
+    const derle = async () => {
+      this.render.setRenderTarget(this.hedef);
+      const isler = this.render.compileAsync
+        ? [this.render.compileAsync(this.sahne, this.kamera), this.render.compileAsync(this.silahSahnesi, this.silahKamerasi)]
+        : (this.render.compile(this.sahne, this.kamera), this.render.compile(this.silahSahnesi, this.silahKamerasi), []);
+      this.render.setRenderTarget(eski);
+      await Promise.all(isler);
+    };
+    /* Projektörler gündüz kapalı, gece ve alarmda açıktır; ışık
+       sayısı değiştiği için iki hâl de ayrı ayrı derlenir. */
+    const projektorler = [];
+    this.sahne.traverse((n) => { if (n.isSpotLight) projektorler.push([n, n.visible]); });
     try {
-      if (this.render.compileAsync) {
-        await this.render.compileAsync(this.sahne, this.kamera);
-        await this.render.compileAsync(this.silahSahnesi, this.silahKamerasi);
-      } else {
-        this.render.compile(this.sahne, this.kamera);
-        this.render.compile(this.silahSahnesi, this.silahKamerasi);
+      for (const acik of [true, false]) {
+        for (const [n] of projektorler) n.visible = acik;
+        await derle();
+        this._isinmaKaresi();
       }
     } catch (e) {
       console.warn('[motor] ön derleme yapılamadı', e);
     }
+    for (const [n, v] of projektorler) n.visible = v;
     for (const n of gizlenecek) n.visible = false;
+  }
+
+  /**
+   * Görünür her şeyi, kameranın baktığı yere bakmadan, 8x8 piksellik
+   * bir alana bir kez çizer: geometri ve dokular ekran kartına
+   * yüklenir, gölge programları da derlenir. Köşeyi ilk dönüşte
+   * yaşanan takılmalar yükleme ekranının arkasında kalır.
+   */
+  _isinmaKaresi() {
+    const kirpilan = [], R = this.render;
+    this.sahne.traverse((n) => { if (n.frustumCulled) { n.frustumCulled = false; kirpilan.push(n); } });
+    const eski = R.getRenderTarget(), golge = R.shadowMap.needsUpdate;
+    this.hedef.scissorTest = true;
+    this.hedef.scissor.set(0, 0, 8, 8);
+    R.shadowMap.needsUpdate = true;
+    R.setRenderTarget(this.hedef);
+    R.render(this.sahne, this.kamera);
+    R.render(this.silahSahnesi, this.silahKamerasi);
+    this.hedef.scissorTest = false;
+    R.setRenderTarget(eski);
+    R.shadowMap.needsUpdate = golge;
+    for (const n of kirpilan) n.frustumCulled = true;
   }
 
   /** Güncelleme geri çağrısı ekler: (dt, gecenSure) => void */
@@ -684,6 +746,7 @@ export class Motor {
     const u = this.sonIslemMalzemesi.uniforms;
     u.uZaman.value = zaman;
     u.uKanDurumu.value = this._kanDurumu;
+    u.uPozlama.value = this.render.toneMappingExposure;
 
     // 1) dünyayı hedefe çiz
     this.render.info.reset();

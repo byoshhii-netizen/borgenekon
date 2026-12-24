@@ -16,24 +16,28 @@ export const SIGINAK_LISTESI = [
   { no: 1, ad: 'MERKEZ SIĞINAK', merkez: true,
     x: -30, z: 22,  aci: 0,            yatak: true,  derinlik: 4.2 },
   { no: 2, ad: 'DOĞU MEVZİSİ',
-    x: 40,  z: 52,  aci: Math.PI,      yatak: true,  derinlik: 4.0 },
+    x: 44,  z: 64,  aci: Math.PI,      yatak: true,  derinlik: 4.0 },
   { no: 3, ad: 'BATI MEVZİSİ',
     x: -66, z: 34,  aci: Math.PI / 2,  yatak: false, derinlik: 3.8 }
 ];
 
 /* Çukur, girişin ÖNÜNDE açılır; oda toprağın altında gömülü kalır.
-   Yerel eksende [-CUKUR_ARKA, CUKUR_ON] x [-CUKUR_YAN, CUKUR_YAN]
-   dikdörtgeni tam derinlikte, dışına doğru CUKUR_RAMPA metre rampa. */
+   Yerel eksende [-arka, on] x [-yan, yan] dikdörtgeni tam
+   derinliktedir ve kenarları DİKTİR (beton istinat duvarı).
+   İniş, arka duvarın ortasındaki merdivenle yapılır.
+
+   Eskiden çukurun çevresinde 6,5 metrelik bir toprak rampası
+   vardı: kaba arazi ızgarası bu rampada kırılıyor, duvarların
+   dışında kara dilimler ve boşta kalan bina temelleri oluşuyordu.
+   Şimdi arazi ağı düz kalır, çukurun üstü piksel piksel kesilir. */
 export const CUKUR = {
   arka: 7.5,
-  on: 5.0,        // portalın hemen dibi (oda 5.5'te başlar)
+  on: 5.0,            // portalın hemen dibi (oda 5.5'te başlar)
   yan: 4.6,
-  rampa: 6.5
+  merdiven: 6.8,      // merdivenin yatay boyu
+  merdivenGen: 3.0,
+  duvar: 0.55
 };
-const CUKUR_ARKA = CUKUR.arka;
-const CUKUR_ON = CUKUR.on;
-const CUKUR_YAN = CUKUR.yan;
-const CUKUR_RAMPA = CUKUR.rampa;
 
 /** Oda ölçüleri (tüm sığınaklarda ortak). */
 export const SIGINAK_ODA = {
@@ -48,28 +52,35 @@ export const SIGINAK_ODA = {
 
 /**
  * Verilen noktada sığınak çukurunun zemini ne kadar düşürdüğü.
- * 0 veya negatif döner.
+ * 0 veya negatif döner. Merdiven boyunca doğrusal iner.
  */
 export function siginakCukuru(x, z) {
-  let enDerin = 0;
   for (const s of SIGINAK_LISTESI) {
     const dx = x - s.x, dz = z - s.z;
+    if (dx * dx + dz * dz > 420) continue;
     const c = Math.cos(s.aci), sn = Math.sin(s.aci);
     const lx = dx * c - dz * sn;
     const lz = dx * sn + dz * c;
-    // dikdörtgene uzaklık
-    const ux = Math.max(-CUKUR_ARKA - lx, lx - CUKUR_ON, 0);
-    const uz = Math.max(Math.abs(lz) - CUKUR_YAN, 0);
-    const d = Math.sqrt(ux * ux + uz * uz);
-    if (d >= CUKUR_RAMPA) continue;
-    const u = d / CUKUR_RAMPA;
-    const t = 1 - u * u * (3 - 2 * u);
-    const dusus = -s.derinlik * t;
-    if (dusus < enDerin) enDerin = dusus;
+    if (lx > CUKUR.on || Math.abs(lz) > CUKUR.yan) continue;
+    if (lx >= -CUKUR.arka) return -s.derinlik;
+    if (Math.abs(lz) > CUKUR.merdivenGen / 2) continue;
+    const t = (-CUKUR.arka - lx) / CUKUR.merdiven;
+    if (t < 1) return -s.derinlik * (1 - t);
   }
-  return enDerin;
+  return 0;
 }
 
+/** Arazi gölgelendiricisi için çukur dikdörtgenleri (GLSL). */
+export function cukurKesimi() {
+  const f = (n) => n.toFixed(4);
+  return SIGINAK_LISTESI.map((s) => {
+    const c = Math.cos(s.aci), n = Math.sin(s.aci);
+    return `{ vec2 d = vAraziXZ - vec2(${f(s.x)}, ${f(s.z)});
+      float lx = d.x * ${f(c)} - d.y * ${f(n)}, lz = abs(d.x * ${f(n)} + d.y * ${f(c)});
+      if (lx < ${f(CUKUR.on + 0.3)} && ((lx > ${f(-CUKUR.arka - 0.3)} && lz < ${f(CUKUR.yan + 0.3)})
+        || (lx > ${f(-CUKUR.arka - CUKUR.merdiven)} && lz < ${f(CUKUR.merdivenGen / 2 + 0.2)}))) discard; }`;
+  }).join('\n');
+}
 
 /**
  * Sığınak iç hacmi. Verilen yatay nokta bir sığınağın koridor veya
