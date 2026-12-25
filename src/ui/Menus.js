@@ -3,26 +3,53 @@
    künye ve görev sonu ekranı
    ============================================================ */
 
-import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
-import { oyun } from '../core/GameState.js';
-import { $, $$, el, katmanGoster, bekle, sayiBicim, sureBicim, kareBekle } from '../core/Utils.js';
+import { oyun, RUTBELER } from '../core/GameState.js';
+import { $, $$, el, katmanGoster, sayiBicim, sureBicim, kareBekle } from '../core/Utils.js';
+import { GUNLER } from '../core/Takvim.js';
+import { BOLUMLER } from '../modes/Story.js';
+
+/* ------------------------------------------------------------
+   Rütbe nişanı: er ve erbaşlarda kol sırması, subaylarda yıldız
+   ------------------------------------------------------------ */
+export function rutbeNisani(sira) {
+  const y = (cx, cy, r) => { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, u = i % 2 ? r * 0.4 : r; p += (i ? 'L' : 'M') + (cx + Math.cos(a) * u).toFixed(1) + ' ' + (cy + Math.sin(a) * u).toFixed(1); } return `<path d="${p}Z"/>`; };
+  const s = (n) => Array.from({ length: n }, (_, i) => `<path d="M8 ${20 + i * 8 - n * 3}L20 ${28 + i * 8 - n * 3}L32 ${20 + i * 8 - n * 3}V${24.6 + i * 8 - n * 3}L20 ${32.6 + i * 8 - n * 3}L8 ${24.6 + i * 8 - n * 3}Z"/>`).join('');
+  const ic = [`<path d="M8 17h24v5H8z"/>`, s(1), s(2), s(3), y(13, 20, 6.5) + y(27, 20, 6.5), y(20, 12, 6) + y(12, 26, 6) + y(28, 26, 6),
+    y(20, 14, 8.5) + '<path d="M8 28h24v3.6H8z"/>', y(20, 11, 6.5) + y(12, 23.4, 5.4) + y(28, 23.4, 5.4) + '<path d="M8 32h24v3H8z"/>'][Math.min(7, Math.max(0, sira))];
+  return `<svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">${ic}</svg>`;
+}
 
 /* ------------------------------------------------------------
    Yükleme ekranı
    ------------------------------------------------------------ */
+const IPUCLARI = [
+  ['Siper', 'Eğilmek ve yatmak dağılmayı daraltır. Uzak hedefe ayakta ateş etme.'],
+  ['Birlik', 'Telsizle çağırdığın asker çatışmadan sağ çıkmaya çalışır; sipersiz yere gönderme.'],
+  ['Bıçak', 'Sağ tık ağır saplar, F bıçağı parmağında çevirir. Arkadan yaklaşırsan tek hamle yeter.'],
+  ['Silah menüsü', 'Y ile silahını parçalarına ayır. Her parçanın bir bedeli vardır; çubuklara bak.'],
+  ['Komuta', 'Merkez sığınaktaki masa kameraları, nöbeti ve ikmali yönetir. Uzak bölgeleri ihmal etme.'],
+  ['Hava desteği', 'G kısa basınca helikopteri çağırır, basılı tutunca hedefi sen gösterirsin.'],
+  ['Yaralılar', 'Yaralı askeri bırakma: sıhhiye hastaneye taşır, iyileşince hatta döner.']
+];
 export class YuklemeEkrani {
   constructor() {
     this.kok = $('#yukleme-ekrani');
     this.dolgu = $('#yukleme-dolgu');
+    this.oran = $('#yukleme-oran');
+    let i = Math.floor(Math.random() * IPUCLARI.length);
+    const yaz = () => { const [b, m] = IPUCLARI[i++ % IPUCLARI.length], k = $('#yk-ipucu'); if (k) k.replaceChildren(el('b', { metin: b }), el('span', { metin: m })); };
+    yaz(); this._ipucu = setInterval(yaz, 5200);
   }
 
   async ilerlemeAyarla(oran) {
     this.dolgu.style.width = (oran * 100).toFixed(1) + '%';
+    if (this.oran) this.oran.textContent = Math.round(oran * 100) + '%';
     await kareBekle();
   }
 
   kapat() {
+    clearInterval(this._ipucu);
     katmanGoster(this.kok, false);
   }
 }
@@ -34,6 +61,7 @@ export class AnaMenu {
   constructor() {
     this.kok = $('#ana-menu');
     this.liste = $('#menu-liste');
+    this.detay = $('#menu-detay');
     this.ogeler = $$('.menu-ogesi', this.liste);
     this.secili = 0;
     this.acik = false;
@@ -43,11 +71,8 @@ export class AnaMenu {
 
   _bagla() {
     this.ogeler.forEach((d, i) => {
-      d.addEventListener('mouseenter', () => {
-        if (d.classList.contains('devre-disi')) return;
-        this._seciliYap(i, false);
-        ses.arayuz('gez');
-      });
+      d.addEventListener('mouseenter', () => { if (this.secili !== i) this._seciliYap(i, true); });
+      d.addEventListener('focus', () => { if (this.secili !== i) this._seciliYap(i, false); });
       d.addEventListener('click', () => {
         if (d.classList.contains('devre-disi')) { ses.arayuz('hata'); return; }
         ses.arayuz('sec');
@@ -57,6 +82,8 @@ export class AnaMenu {
 
     this._tusDinleyici = (ev) => {
       if (!this.acik) return;
+      /* üstte başka bir pencere açıksa oklar oraya aittir */
+      if (document.querySelector('#ayarlar-ekrani.aktif,#kunye-ekrani.aktif,#hesap-ekrani.aktif')) return;
       const etkin = this.ogeler.filter((d) => !d.classList.contains('devre-disi'));
       if (ev.code === 'ArrowDown' || ev.code === 'ArrowUp') {
         ev.preventDefault();
@@ -75,6 +102,7 @@ export class AnaMenu {
     $('#kunye-kapat')?.addEventListener('click', () => {
       katmanGoster('kunye-ekrani', false);
       ses.arayuz('geri');
+      this.olaylar.kunyeKapandi?.();
     });
   }
 
@@ -82,12 +110,37 @@ export class AnaMenu {
     this.secili = i;
     this.ogeler.forEach((d, k) => d.classList.toggle('secili', k === i));
     if (sesCal) ses.arayuz('gez');
+    this._detayYaz();
+  }
+
+  /** Sağ alttaki künye: seçili modun GERÇEK durumu. */
+  _detayYaz() {
+    if (!this.detay) return;
+    const k = oyun.kunye, o = oyun.devamEdenOturum, e = this.ogeler[this.secili]?.dataset.eylem;
+    const saat = (s) => String(Math.floor(s)).padStart(2, '0') + '.' + String(Math.floor((s % 1) * 60)).padStart(2, '0');
+    const gun = o?.takvim?.gun, bitti = k.tamamlananBolumler?.length ?? 0, sira = BOLUMLER.find((b) => !k.tamamlananBolumler?.includes(b.anahtar));
+    const D = {
+      cephe: ['Cephe', o ? 'Harekât kaldığın yerden sürer: birliğin, silahların ve hattaki durum olduğu gibi bekliyor.' : 'Sınır hattını tut. Birliğini yerleştir, baskınları karşıla, geceyi çıkar.',
+        o ? [['Gün', gun ? `${gun}. gün, ${GUNLER[(gun - 1) % 7]?.toLocaleLowerCase('tr-TR') ?? ''}` : `${o.dalga ?? 1}. baskın`], ['Saat', o.zaman ? saat(o.zaman.saat) : '—'], ['Hattaki asker', String(o.birlik?.askerler?.length ?? '—')], ['Sızan', String(o.sizan ?? 0)]]
+          : [['En uzun direniş', k.rekorDalga ? `${k.rekorDalga}. baskın` : 'Henüz yok'], ['En çok etkisiz', String(k.rekorKill ?? 0)]]],
+      hikaye: ['Hikâye', sira ? `Sıradaki: ${sira.ad.replace(/^BÖLÜM (\d+) — /, '$1. bölüm, ').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (c) => c.toLocaleUpperCase('tr-TR'))}. ${sira.aciklama ?? ''}` : 'Dört bölüm de tamamlandı. Dilediğini yeniden oynayabilirsin.',
+        [['Tamamlanan', `${bitti} / ${BOLUMLER.length}`], ['Kontrol noktası', k.hikayeNoktasi ? 'Var, oradan sürdürebilirsin' : 'Yok']]],
+      egitim: ['Atış poligonu', 'Baskın yok, süre yok. Silahlarını ve parçalarını burada dene.', [['Silahların', String(k.sahipSilahlar?.length ?? 2)], ['Toplam kafa isabeti', String(k.toplamKafa ?? 0)]]],
+      hesap: ['Hesap', $('#menu-hesap-alt')?.textContent ?? '', []],
+      ayarlar: ['Ayarlar', 'Görüntü kalitesi, ses, fare ve tuşlar.', []],
+      kunye: ['Künye', 'Oyunu yapanlar ve sürüm.', []],
+      online: ['Çok oyunculu', 'Bu mod henüz oynanamıyor.', []]
+    }[e];
+    if (!D) return;
+    this.detay.replaceChildren(el('h3', { metin: D[0] }), el('p', { metin: D[1] }),
+      el('dl', {}, ...D[2].map(([a, b]) => el('div', {}, el('dt', { metin: a }), el('dd', { metin: b })))));
   }
 
   ac() {
     this.acik = true;
     this.kunyeGuncelle();
     katmanGoster(this.kok, true);
+    this._seciliYap(this.secili, false);
     ses.muzik('menu');
   }
   kapat() {
@@ -96,29 +149,33 @@ export class AnaMenu {
   }
 
   kunyeGuncelle() {
-    $('#menu-rutbe').textContent = oyun.rutbe.ad;
+    const r = oyun.rutbe, i = Math.max(0, RUTBELER.findIndex((x) => x.ad === r.ad)), s = RUTBELER[i + 1], t = oyun.kunye.toplamKill ?? 0;
+    $('#menu-rutbe').innerHTML = rutbeNisani(i);
+    $('#menu-rutbe-ad').textContent = r.ad;
     $('#menu-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺';
-    $('#menu-rekor').textContent = 'Rekor: ' + oyun.kunye.rekorKill;
+    $('#menu-rekor').textContent = s ? `${t - r.esik} / ${s.esik - r.esik}` : 'En yüksek rütbe';
+    const c = $('#menu-rutbe-dolgu'); if (c) c.style.width = (s ? Math.min(1, (t - r.esik) / (s.esik - r.esik)) * 100 : 100).toFixed(1) + '%';
+    if (this.acik) this._detayYaz();
   }
 
   kunyeEkraniGoster() {
     katmanGoster('kunye-ekrani', true);
   }
 
-  /** Menü ortasında kısa bir "yakında" bildirimi gösterir. */
+  /** Menünün sağ üstünde kısa bir bildirim gösterir. */
   yakindaBildir(baslik, aciklama = '') {
     this._bildirim?.remove();
-    const n = el('div', { class: 'menu-yakinda' },
+    const n = el('div', { class: 'menu-yakinda', role: 'status' },
       el('div', { class: 'my-baslik', metin: baslik }),
       aciklama ? el('div', { class: 'my-aciklama', metin: aciklama }) : null
     );
     this.kok.append(n);
     this._bildirim = n;
-    ses.arayuz('hata');
+    ses.arayuz('gez');
     setTimeout(() => {
       n.classList.add('cikis');
       setTimeout(() => n.remove(), 380);
-    }, 2800);
+    }, 3600);
   }
 }
 
@@ -132,7 +189,7 @@ export class DuraklatmaMenusu {
     this.acik = false;
     this.olaylar = {};
 
-    for (const d of $$('.duraklatma-dugmeler .dugme')) {
+    for (const d of $$('.duraklatma-dugmeler .dr-oge')) {
       d.addEventListener('click', () => {
         ses.arayuz(d.dataset.eylem === 'devam' ? 'sec' : 'gez');
         this.olaylar.eylem?.(d.dataset.eylem);
@@ -143,18 +200,14 @@ export class DuraklatmaMenusu {
 
   ac(bilgi = {}) {
     this.acik = true;
-    this.ozet.innerHTML = '';
-    const satirlar = [
-      ['DALGA', bilgi.dalga ?? '—'],
-      ['ETKİSİZ', bilgi.kill ?? 0],
-      ['SIZAN', bilgi.sizan ?? 0],
-      ['PARA', sayiBicim(oyun.kunye.para) + ' ₺'],
-      ['SÜRE', sureBicim(bilgi.sure ?? 0)]
-    ];
-    for (const [etiket, deger] of satirlar) {
-      this.ozet.append(el('span', {}, etiket + ' ', el('b', { metin: String(deger) })));
-    }
+    $('#dr-durum').textContent = bilgi.baslik ?? 'Duraklatıldı';
+    $('#dr-hedef').textContent = bilgi.hedef || 'Hattı tut.';
+    this.ozet.replaceChildren(...[
+      ['Etkisiz', bilgi.kill ?? 0], ['Sızan', bilgi.sizan ?? 0], ['Hattaki asker', bilgi.asker ?? '—'], ['Yaralı', bilgi.yarali ?? 0],
+      ['İsabet', bilgi.isabet ?? '—'], ['Kafa', bilgi.kafa ?? 0], ['Süre', sureBicim(bilgi.sure ?? 0)], ['Para', sayiBicim(oyun.kunye.para) + ' ₺']
+    ].map(([a, b]) => el('div', {}, el('b', { metin: String(b) }), el('span', { metin: a }))));
     katmanGoster(this.kok, true);
+    const c = $('#dr-harita-tuval'); if (c && bilgi.haritaCiz) { try { bilgi.haritaCiz(c); } catch (e) { console.warn('[harita]', e); } }
   }
 
   kapat() {
@@ -189,14 +242,21 @@ export class GorevSonu {
     const yeniden = this.kok.querySelector('.gs-dugmeler [data-eylem="yeniden"]');
     if (yeniden) yeniden.textContent = yenidenMetni;
     this.istatistik.innerHTML = '';
-    for (const [etiket, deger] of istatistikler) {
-      this.istatistik.append(el('div', { class: 'sat' },
-        el('span', { metin: etiket }),
-        el('b', { metin: String(deger) })
-      ));
-    }
+    const sayaclar = [];
+    istatistikler.forEach(([etiket, deger], i) => {
+      const b = el('b', { metin: String(deger) });
+      this.istatistik.append(el('div', { class: 'sat', stil: { animationDelay: 320 + i * 70 + 'ms' } }, el('span', { metin: etiket }), b));
+      if (/^\d{1,6}$/.test(String(deger)) && Number(deger) > 2) { sayaclar.push([b, Number(deger), 420 + i * 70]); b.textContent = '0'; }
+    });
     katmanGoster(this.kok, true);
     ses.arayuz(basarili ? 'satin' : 'hata');
+    /* sayılar yerine sayarak oturur */
+    const t0 = performance.now(), say = () => {
+      const t = performance.now() - t0; let sur = false;
+      for (const [b, n, g] of sayaclar) { const p = Math.min(1, Math.max(0, (t - g) / 700)); b.textContent = String(Math.round(n * (1 - (1 - p) ** 3))); if (p < 1) sur = true; }
+      if (sur && this.kok.classList.contains('aktif')) requestAnimationFrame(say); else for (const [b, n] of sayaclar) b.textContent = String(n);
+    };
+    if (sayaclar.length) requestAnimationFrame(say);
   }
 
   kapat() { katmanGoster(this.kok, false); }

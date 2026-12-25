@@ -85,7 +85,7 @@ export class DalgaYoneticisi {
        dalgalarda düşmanlar pratikte öldürülemez oluyordu. */
     const temelCarpan = 1 + (dalga - 1) * 0.05 + Math.pow(Math.max(0, dalga - 10), 1.3) * 0.02;
     const zorlukCarpan = Math.min(temelCarpan, 3.2);
-    return { adet, araSure, dogmaAraligi, zorlukCarpan };
+    return { adet, araSure, dogmaAraligi, zorlukCarpan, baskin: this._baskinPlani(dalga) };
   }
 
   /** Kayıttan dönüşte belirli bir dalgadan devam et. */
@@ -227,10 +227,28 @@ export class DalgaYoneticisi {
     }
     this.dunya.dogmaNoktasi(this._gecici);
     d.dogur(this._gecici);
+    this._goreviVer(d);
     this.dusmanlar.push(d);
     this.toplamDogan++;
     this.olaylar.dogdu?.(d);
     return d;
+  }
+
+  /* ------------------------------------------------------------
+     Baskın planı: asıl yüklenme bir açıklıktan, oyalama öbüründen
+     gelir. Komuta sığınağındaki telsiz dinlemesi bu planı önceden
+     öğrenebilir; plan dalga hazırlanırken belli olur.
+     ------------------------------------------------------------ */
+  _baskinPlani(dalga) {
+    const ic = [-58, 0, 58], tum = dalga > 2 ? [-124, ...ic, 124] : ic, asil = rastgeleSec(dalga > 2 && Math.random() < 0.24 ? [-124, 124] : ic), kalan = tum.filter((x) => x !== asil);
+    return { asil, oyalama: rastgeleSec(kalan), oran: dalga > 1 ? rastgele(0.58, 0.72) : 0.55, saat: null };
+  }
+  _goreviVer(d) {
+    const b = this.plan?.baskin; if (!b || d.tur.intihar) { if (b) d.gecit = b.asil; return; }
+    const r = Math.random(); d.gecit = r < b.oran ? b.asil : r < b.oran + 0.24 ? b.oyalama : undefined; const x = d.gecit ?? d.konum.x;
+    /* dörderli gruplar geçidin önünde toplanır */
+    const G = this._gruplar ??= new Map(), a = d.gecit ?? 'serbest'; let g = G.get(a); if (!g || g.sayi >= g.gerek || g.dalga !== this.dalga || g.yuklen) G.set(a, g = { sayi: 0, gerek: 3 + ((Math.random() * 3) | 0), dalga: this.dalga, yuklen: false, x: x + rastgele(-10, 10), z: rastgele(-46, -30) });
+    g.sayi++; const yer = new THREE.Vector3(g.x + rastgele(-6, 6), 0, g.z + rastgele(-4, 4)); yer.y = this.dunya.yukseklik(yer.x, yer.z); this.dunya.carpismaCoz?.(yer, 0.5, 1.7, 0.4); if (d.tur.silah !== 'nisanci') d.toplan = { grup: g, yer, bekliyor: false, bitti: false, sure: 0 }; d._hedefSec();
   }
 
   /**

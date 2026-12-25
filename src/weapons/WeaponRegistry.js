@@ -497,7 +497,7 @@ export const SILAHLAR = {
 
   bicak: {
     ad: 'BIÇAK',
-    tamAd: 'KAMA BIÇAK',
+    tamAd: 'KOMANDO SÜNGÜSÜ',
     sinif: 'yakin',
     tur: 'kesici',
     yuva: 3,
@@ -515,7 +515,7 @@ export const SILAHLAR = {
     nisanAlabilir: false,
     geriTepme: { dikey: 0.3, yatay: 0.5, toparlanma: 8, kick: 0.01 },
     sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
-    aciklama: 'Sessiz ve ölümcül. Arkadan vurulduğunda tek hamlede etkisiz bırakır.',
+    aciklama: 'Halkalı balçaklı komando süngüsü. Sol tık savurur, sağ tık ağır saplar; arkadan tek hamlede etkisiz bırakır. F: parmakta çevir.',
     ozellikler: { hasar: 0.9, atisHizi: 0.25, isabet: 1, geriTepme: 0.1, hareket: 1 },
     ses: 'bicak'
   }

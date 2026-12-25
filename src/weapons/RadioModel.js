@@ -12,16 +12,28 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { elYap, elYonu } from './El.js';
+import { elYap } from './El.js';
+import { pahliKutu, yanProfil, torna } from './Shapes.js';
+import { tufekMalzemeleri } from './TufekUstasi.js';
+import { silahYuzeyi } from '../core/Yuzey.js';
+import { grubuBirlestir } from '../core/Birlestir.js';
 import { yaklas, kistir } from '../core/Utils.js';
 
 /* Duruşlar (silah kamerası uzayında) */
-const DINLENME_KONUM = new THREE.Vector3(0.050, -0.118, -0.380);
+const DINLENME_KONUM = new THREE.Vector3(0.078, -0.098, -0.300);
 const DINLENME_ACI = new THREE.Euler(-0.09, -0.62, 0.15);
-const KONUSMA_KONUM = new THREE.Vector3(0.030, -0.048, -0.306);
+const KONUSMA_KONUM = new THREE.Vector3(0.040, -0.052, -0.245);
 const KONUSMA_ACI = new THREE.Euler(-0.27, -0.52, 0.05);
 const KOSU_KONUM = new THREE.Vector3(0.112, -0.238, -0.350);
-const EL_BUKUM = [[0.40, 0.84, 0.50], [0.42, 0.86, 0.50], [0.46, 0.86, 0.50], [0.52, 0.84, 0.50]];
+/* Tutuş: parmak açıları telsizin GERÇEK kutusuna göre sayısal
+   çözüldü (gövde 66×144×37 mm). Avuç arkada, dört parmak ucu sol
+   kenara basar, başparmak sağ yanda konuşma mandalının üstünde.
+   Eskiden kutu elden büyüktü ve parmak uçları ekranın içinden
+   çıkıyordu; telsiz ele "gömülmüş" görünüyordu. */
+const EL_BUKUM = [[0.69, 0.89, 0.42, 0.08], [0.60, 1.05, 0.62, 0.05], [0.72, 1.00, 0.51, 0.02], [0.52, 1.25, 0.32, -0.02]];
+const KUTU_ELDE = { konum: new THREE.Vector3(0.0164, -0.0453, -0.0097), aci: new THREE.Euler(-0.3795, -0.1744, -0.1315) };
+const BAS_DUR = [-0.306, -0.575, 0.339, 0.203], BAS_BAS = [-0.24, -0.575, 0.40, 0.30];
+const GEN = 0.066, YUK = 0.144, DER = 0.037;
 const KOSU_ACI = new THREE.Euler(0.26, -0.95, 0.46);
 
 export class TelsizModeli {
@@ -47,168 +59,80 @@ export class TelsizModeli {
     this._hedefAci = new THREE.Euler();
     sahne.add(this.grup);
 
-    const malzeme = (ayar) => {
-      const m = new THREE.MeshStandardMaterial(ayar);
-      this._malzemeler.push(m);
-      return m;
-    };
-    const mesh = (geometry, material, x = 0, y = 0, z = 0, ebeveyn = this.tasiyici) => {
-      this._geometriler.push(geometry);
-      const m = new THREE.Mesh(geometry, material);
-      m.position.set(x, y, z);
-      m.castShadow = false;
-      m.receiveShadow = false;
-      ebeveyn.add(m);
-      return m;
-    };
-
     /* ---------------- malzemeler ---------------- */
-    const govdeMal = malzeme({ color: 0x2b312b, roughness: 0.76, metalness: 0.22 });
-    const lastik = malzeme({ color: 0x151815, roughness: 0.95, metalness: 0.02 });
-    const kenar = malzeme({ color: 0x1b201d, roughness: 0.42, metalness: 0.78 });
-    const tus = malzeme({ color: 0x4d5546, roughness: 0.62, metalness: 0.14 });
-    const parlak = malzeme({ color: 0xd7b65d, roughness: 0.3, metalness: 0.85 });
-    const kirmizi = malzeme({
-      color: 0xc4452c, roughness: 0.5, metalness: 0.1,
-      emissive: 0x3a0f06, emissiveIntensity: 0.5
-    });
-    const kilif = malzeme({ color: 0x3a4133, roughness: 0.92, metalness: 0.04 });
+    const T = tufekMalzemeleri();
+    const mal = (renk, puruz, metal, yuzey) => { const m = silahYuzeyi(new THREE.MeshStandardMaterial({ color: renk, roughness: puruz, metalness: metal }), yuzey); this._malzemeler.push(m); return m; };
+    const govde = mal(0x3c4334, 0.72, 0.08, { tane: 0.34, asinma: 0.12 }), koyu = mal(0x1c1f1c, 0.80, 0.06, { tane: 0.30 });
+    const lastik = T.kaucuk, celik = T.celik, turuncu = mal(0xc9541c, 0.55, 0.05, { tane: 0.12 });
+    const duz = (o) => { const m = new THREE.MeshBasicMaterial(o); this._malzemeler.push(m); return m; };
+    const G = new THREE.Group(); this.tasiyici.add(G);
+    const k = (g, y, d, m, x, yy, z, pah = 0.0016, h = G) => { const q = pahliKutu(g, y, d, m, x, yy, z, pah); h.add(q); return q; };
+    const tor = (p, m, x, y, z, dilim = 22, h = G) => { const q = torna(p, m, 0, 0, 0, dilim); q.rotation.z = Math.PI / 2; q.position.set(x, y, z); h.add(q); return q; };
+    const ON = DER / 2;
 
-    /* ---------------- gövde ---------------- */
-    const GEN = 0.172, YUK = 0.268, DER = 0.062;
+    /* gövde: üstte telsiz bloğu, altta sürgülü batarya */
+    k(GEN, 0.090, DER, govde, 0, 0.027, 0, 0.0045);
+    k(GEN, 0.052, DER * 0.98, koyu, 0, -0.0455, 0, 0.0045);
+    k(GEN * 0.99, 0.0016, DER * 0.965, T.bosluk, 0, -0.0186, 0, 0.0004);
+    k(0.020, 0.006, 0.004, celik, 0, -0.0665, ON - 0.0005, 0.001);                       // batarya mandalı
+    for (let i = 0; i < 5; i++) k(GEN * 0.70, 0.0022, 0.0016, govde, 0, -0.030 - i * 0.0062, ON - 0.0004, 0.0006);
+    /* darbe köşeleri: ince lastik kuşak */
+    for (const x of [-1, 1]) { k(0.0052, 0.082, DER * 0.62, lastik, x * (GEN / 2 - 0.0012), 0.026, -0.002, 0.0018); for (let i = 0; i < 9; i++) k(0.0016, 0.0024, DER * 0.56, koyu, x * (GEN / 2 + 0.0014), -0.006 + i * 0.0078, -0.002, 0.0006); }
 
-    mesh(new THREE.BoxGeometry(GEN, YUK, DER), govdeMal);
-    // ön çerçeve (ekran ve ızgarayı çevreler)
-    mesh(new THREE.BoxGeometry(GEN * 0.94, YUK * 0.62, 0.008), kenar, 0, 0.043, DER / 2 + 0.002);
-    // üst kapak
-    mesh(new THREE.BoxGeometry(GEN * 1.05, 0.042, DER * 1.08), kenar, 0, YUK / 2 - 0.012, 0);
-    // alt kapak
-    mesh(new THREE.BoxGeometry(GEN * 1.05, 0.03, DER * 1.08), kenar, 0, -YUK / 2 + 0.01, 0);
+    /* ön yüz: hoparlör ızgarası, ekran, tuşlar */
+    k(GEN * 0.86, 0.0225, 0.0030, koyu, 0, 0.0585, ON, 0.0012);
+    for (let i = 0; i < 6; i++) k(GEN * 0.70, 0.0013, 0.0020, T.bosluk, 0, 0.0500 + i * 0.0034, ON + 0.0012, 0.0004);
+    k(GEN * 0.86, 0.0290, 0.0034, koyu, 0, 0.0300, ON, 0.0014);
+    k(GEN * 0.76, 0.0220, 0.0010, T.bosluk, 0, 0.0304, ON + 0.0015, 0.0003);
+    const tuval = document.createElement('canvas'); tuval.width = 384; tuval.height = 168;
+    this._tuval = tuval; this._ekran = new THREE.CanvasTexture(tuval); this._ekran.colorSpace = THREE.SRGBColorSpace; this._dokular.push(this._ekran);
+    this._ekranCiz(false);
+    const ek = new THREE.Mesh(new THREE.PlaneGeometry(GEN * 0.735, 0.0208), duz({ map: this._ekran })); ek.position.set(0, 0.0304, ON + 0.0022); ek.userData.birlestirme = false; G.add(ek);
+    const tusDoku = document.createElement('canvas'); tusDoku.width = 384; tusDoku.height = 210;
+    { const c = tusDoku.getContext('2d'); c.fillStyle = '#20231f'; c.fillRect(0, 0, 384, 210); c.textAlign = 'center'; c.textBaseline = 'middle';
+      ['1', '2', '3', 'MENÜ', '4', '5', '6', '▲', '7', '8', '9', '▼'].forEach((t, i) => { const x = 8 + (i % 4) * 94, y = 7 + Math.floor(i / 4) * 68; c.fillStyle = i % 4 === 3 ? '#4a4f3e' : '#2f332d'; c.beginPath(); c.roundRect(x, y, 86, 58, 9); c.fill(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#d9dcc8'; c.font = `600 ${t.length > 2 ? 21 : 32}px "Arial Narrow", Arial`; c.fillText(t, x + 43, y + 31); }); }
+    const td = new THREE.CanvasTexture(tusDoku); td.colorSpace = THREE.SRGBColorSpace; this._dokular.push(td);
+    const tusMal = new THREE.MeshStandardMaterial({ map: td, roughness: 0.75 }); this._malzemeler.push(tusMal);
+    const tk = new THREE.Mesh(new THREE.PlaneGeometry(GEN * 0.80, 0.0290), tusMal); tk.position.set(0, -0.0010, ON + 0.0012); tk.userData.birlestirme = false; G.add(tk);
 
-    // yan lastik zırh dilimleri (kavrama yüzeyi)
-    for (const yan of [-1, 1]) {
-      for (let i = 0; i < 7; i++) {
-        mesh(new THREE.BoxGeometry(0.012, 0.018, DER * 0.92), lastik,
-          yan * (GEN / 2 + 0.002), -0.085 + i * 0.026, 0);
-      }
-    }
+    /* üst: anten, kanal ve ses düğmesi, imdat düğmesi, lamba */
+    const U = YUK / 2;
+    k(GEN * 0.94, 0.0060, DER * 0.90, koyu, 0, U + 0.0012, 0, 0.0018);
+    tor([[0, 0.0098], [0.006, 0.0098], [0.008, 0.0080], [0.020, 0.0072], [0.022, 0.0058]], koyu, -0.0205, U + 0.003, 0);
+    tor([[0, 0.0050], [0.070, 0.0043], [0.135, 0.0034], [0.150, 0.0030], [0.154, 0.0012]], lastik, -0.0205, U + 0.024, 0, 14);
+    for (let i = 0; i < 4; i++) tor([[0, 0.0056], [0.0015, 0.0059], [0.003, 0.0055]], koyu, -0.0205, U + 0.028 + i * 0.0045, 0, 14);
+    for (const [x, r, h] of [[0.004, 0.0075, 0.0125], [0.0225, 0.0064, 0.0150]]) { tor([[0, r], [h - 0.002, r * 0.94], [h, r * 0.80], [h, 0.0002]], koyu, x, U + 0.004, 0.001, 20); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; k(0.0011, h * 0.72, 0.0011, lastik, x + Math.cos(a) * r, U + 0.004 + h * 0.42, 0.001 + Math.sin(a) * r, 0.0003); } k(0.0010, 0.0008, r * 0.8, turuncu, x, U + 0.0045 + h, 0.001 + r * 0.4, 0.0002); }
+    tor([[0, 0.0040], [0.0040, 0.0040], [0.0048, 0.0030], [0.0048, 0.0002]], turuncu, -0.0055, U + 0.004, -0.0105, 16);
+    this._lamba = new THREE.Mesh(new THREE.SphereGeometry(0.0021, 10, 6), duz({ color: 0x2e4a20 })); this._lamba.position.set(0.0135, U + 0.0048, ON - 0.0065); this._lamba.userData.birlestirme = false; G.add(this._lamba);
 
-    // arka batarya paketi
-    mesh(new THREE.BoxGeometry(GEN * 0.9, YUK * 0.6, 0.022), lastik, 0, -0.03, -DER / 2 - 0.009);
-    // kemer klipsi
-    const klips = mesh(new THREE.BoxGeometry(0.052, 0.082, 0.009), kenar, 0, 0.012, -DER / 2 - 0.024);
-    klips.rotation.x = 0.06;
+    /* arka: kemer klipsi */
+    k(0.024, 0.062, 0.0030, celik, 0, 0.018, -ON - 0.0075, 0.0010); k(0.024, 0.012, 0.0080, koyu, 0, 0.046, -ON - 0.0035, 0.0014);
 
-    /* ---------------- ekran ---------------- */
-    const tuval = document.createElement('canvas');
-    tuval.width = 256; tuval.height = 160;
-    const c = tuval.getContext('2d');
-    c.fillStyle = '#16200f';
-    c.fillRect(0, 0, 256, 160);
-    // ızgara dokusu
-    c.globalAlpha = 0.18;
-    c.strokeStyle = '#8fc45f';
-    for (let y = 0; y < 160; y += 6) {
-      c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(256, y + 0.5); c.stroke();
-    }
-    c.globalAlpha = 1;
-    // üst satır: birlik adı
-    c.fillStyle = '#b9e585';
-    c.font = 'bold 24px monospace';
-    c.fillText('BOLUK HATTI', 12, 32);
-    // kanal
-    c.font = 'bold 54px monospace';
-    c.fillText('CH 06', 12, 92);
-    // sinyal çubukları
-    for (let i = 0; i < 5; i++) {
-      c.fillStyle = i < 4 ? '#b9e585' : '#38491f';
-      c.fillRect(176 + i * 15, 46 - i * 8, 10, 12 + i * 8);
-    }
-    // alt satır: pil ve mod
-    c.fillStyle = '#7fae55';
-    c.font = 'bold 20px monospace';
-    c.fillText('PIL 78%', 12, 134);
-    c.fillText('SIFRELI', 150, 134);
-    const ekranDokusu = new THREE.CanvasTexture(tuval);
-    ekranDokusu.colorSpace = THREE.SRGBColorSpace;
-    this._dokular.push(ekranDokusu);
-    const ekranMal = new THREE.MeshBasicMaterial({ map: ekranDokusu });
-    this._malzemeler.push(ekranMal);
-    mesh(new THREE.PlaneGeometry(GEN * 0.76, YUK * 0.3), ekranMal, 0, 0.072, DER / 2 + 0.007);
+    /* sol yan: iki yan tuş; sağ yan: bas-konuş mandalı */
+    for (const y of [0.050, 0.036]) k(0.0032, 0.0095, 0.0115, lastik, -GEN / 2 - 0.0010, y, 0.001, 0.0010);
+    this.ptt = new THREE.Group(); this.tasiyici.add(this.ptt);
+    k(0.0046, 0.034, 0.0165, turuncu, GEN / 2 + 0.0016, 0.030, 0.001, 0.0016, this.ptt);
+    for (let i = 0; i < 5; i++) k(0.0012, 0.0016, 0.0130, lastik, GEN / 2 + 0.0040, 0.020 + i * 0.0050, 0.001, 0.0004, this.ptt);
 
-    /* ---------------- hoparlör ızgarası ---------------- */
-    const delikGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.003, 6);
-    this._geometriler.push(delikGeo);
-    for (let satir = 0; satir < 4; satir++) {
-      for (let sutun = 0; sutun < 6; sutun++) {
-        const d = new THREE.Mesh(delikGeo, kenar);
-        d.rotation.x = Math.PI / 2;
-        d.position.set(-0.044 + sutun * 0.0176, -0.012 - satir * 0.0155, DER / 2 + 0.004);
-        this.tasiyici.add(d);
-      }
-    }
+    /* bilek kayışı */
+    const egri = new THREE.CatmullRomCurve3([[0.022, -0.070, -0.010], [0.030, -0.088, -0.014], [0.026, -0.116, -0.008], [0.014, -0.120, 0.000], [0.010, -0.096, -0.002], [0.018, -0.072, -0.008]].map((p) => new THREE.Vector3(...p)));
+    G.add(new THREE.Mesh(new THREE.TubeGeometry(egri, 30, 0.0017, 6), lastik));
 
-    /* ---------------- tuş takımı ---------------- */
-    for (let i = 0; i < 3; i++) {
-      mesh(new THREE.BoxGeometry(0.03, 0.016, 0.01), tus,
-        -0.04 + i * 0.04, -0.092, DER / 2 + 0.004);
-    }
-    // durum lambası
-    mesh(new THREE.SphereGeometry(0.0075, 8, 6), kirmizi, 0.062, 0.113, DER / 2 + 0.003);
+    grubuBirlestir(G, { geometrileriAt: false, golge: { castShadow: false, receiveShadow: false } });
+    this.tasiyici.traverse((n) => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } });
 
-    /* ---------------- PTT (bas-konuş) ---------------- */
-    this.ptt = mesh(new THREE.BoxGeometry(0.014, 0.05, 0.03), tus,
-      -GEN / 2 - 0.006, 0.028, 0);
-    // yan kanal düğmeleri
-    mesh(new THREE.BoxGeometry(0.012, 0.018, 0.024), lastik, -GEN / 2 - 0.005, -0.028, 0);
-
-    /* ---------------- üst düğmeler ---------------- */
-    const kanalDugmesi = mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.019, 12), kenar,
-      0.05, YUK / 2 + 0.016, 0);
-    kanalDugmesi.rotation.x = 0;
-    const sesDugmesi = mesh(new THREE.CylinderGeometry(0.0125, 0.0145, 0.017, 12), tus,
-      -0.048, YUK / 2 + 0.015, 0);
-    sesDugmesi.rotation.x = 0;
-
-    /* ---------------- anten ---------------- */
-    const antenKaide = mesh(new THREE.CylinderGeometry(0.0115, 0.014, 0.026, 10), kenar,
-      -0.012, YUK / 2 + 0.02, 0);
-    const antenGovde = mesh(new THREE.CylinderGeometry(0.0045, 0.0085, 0.2, 8), lastik,
-      -0.012, YUK / 2 + 0.133, 0);
-    antenGovde.rotation.z = -0.07;
-    const antenUcu = mesh(new THREE.SphereGeometry(0.006, 8, 6), parlak,
-      -0.0205, YUK / 2 + 0.235, 0);
-    antenUcu.scale.set(0.85, 1.25, 0.85);
-
-    /* ---------------- el ve önkol ----------------
-       Tek el gövdenin sağ kenarını sarar, başparmak PTT'ye
-       uzanır; önkol ekranın sağ alt köşesine doğru iner. */
-    const el = elYap('sag');
-    this._el = el;
-    /* Telsiz telefon gibi tutulur: avuç gövdenin arkasında,
-       parmaklar sol kenardan, başparmak sağdan sarar. Model küçük
-       ölçekte çizildiği için el ters oranda büyütülür. */
-    el.grup.scale.setScalar(1.95);
-    el.grup.position.set(0.062, -0.070, -DER / 2 - 0.034);
-    el.grup.rotation.copy(elYonu([-0.66, 0.75, 0.02], [0.06, 0.04, -1]));
-    el.parmaklariAyarla(EL_BUKUM, [0.36, 0.05, 0.42, 0.30]);
+    /* ---------------- el ----------------
+       KUTU_ELDE kutunun el içindeki yeridir; tersi elin telsize
+       göre yerini verir. Kutunun eksenleri ele göre (X parmaklara,
+       ön yüz avucun karşısına, yukarısı başparmağa) olduğundan önce
+       telsizin kendi eksenlerine çevrilir. */
+    const el = elYap('sag'); this._el = el;
+    const B = new THREE.Matrix4().compose(KUTU_ELDE.konum, new THREE.Quaternion().setFromEuler(KUTU_ELDE.aci), new THREE.Vector3(1, 1, 1)).invert();
+    const D = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)).transpose();
+    B.premultiply(D).decompose(el.grup.position, el.grup.quaternion, el.grup.scale);
+    el.parmaklariAyarla(EL_BUKUM, BAS_DUR);
     this.tasiyici.add(el.grup);
 
-    /* ---------------- kayış ---------------- */
-    const kayis = mesh(new THREE.TorusGeometry(0.03, 0.0045, 6, 14), lastik,
-      0.052, -YUK / 2 - 0.016, -0.004);
-    kayis.rotation.set(Math.PI / 2, 0, 0.3);
-
-    /* geometrileri topla (elYap içindekiler dâhil) */
-    const gorulen = new Set(this._geometriler);
-    this.grup.traverse((n) => {
-      if (n.geometry && !gorulen.has(n.geometry)) {
-        gorulen.add(n.geometry);
-        this._geometriler.push(n.geometry);
-      }
-    });
-
-    this.tasiyici.scale.setScalar(0.44);
     this.grup.position.copy(DINLENME_KONUM);
     this.grup.rotation.copy(DINLENME_ACI);
   }
@@ -315,19 +239,27 @@ export class TelsizModeli {
     this.grup.rotation.y = yaklas(this.grup.rotation.y, aci.y, 16, dt);
     this.grup.rotation.z = yaklas(this.grup.rotation.z, aci.z, 16, dt);
 
-    /* PTT düğmesi konuşurken basılı durur */
-    if (this.ptt) {
-      this.ptt.position.x = yaklas(
-        this.ptt.position.x,
-        (-0.172 / 2 - 0.006) + (p > 0.5 ? 0.004 : 0),
-        18, dt
-      );
-    }
-    /* başparmak konuşurken PTT'ye bastırır */
+    /* başparmak mandala basar, lamba kırmızıya döner, ekran GÖNDER yazar */
+    this.ptt.position.x = yaklas(this.ptt.position.x, p > 0.5 ? -0.0016 : 0, 18, dt);
     if (this._el) {
-      this._el.basparmakAyarla([0.36 + p * 0.10, 0.05, 0.42 + p * 0.14, 0.30 + p * 0.20]);
+      this._el.basparmakAyarla(BAS_DUR.map((v, i) => v + (BAS_BAS[i] - v) * p));
       this._el.kolBagla();
     }
+    const gonder = p > 0.5;
+    if (gonder !== this._gonder) { this._gonder = gonder; this._lamba.material.color.setHex(gonder ? 0xff3a1c : 0x2e4a20); this._ekranCiz(gonder); }
+  }
+
+  _ekranCiz(gonder) {
+    const c = this._tuval.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 168);
+    g.addColorStop(0, gonder ? '#c9a05a' : '#a9bd86'); g.addColorStop(1, gonder ? '#a97e3c' : '#8ba36c'); c.fillStyle = g; c.fillRect(0, 0, 384, 168);
+    c.fillStyle = '#141a0e'; c.textBaseline = 'middle'; c.textAlign = 'left';
+    for (let i = 0; i < 5; i++) c.fillRect(14 + i * 9, 30 - i * 4, 6, 8 + i * 4);
+    c.font = '600 20px "Arial Narrow", Arial'; c.fillText(gonder ? 'GÖNDERİYOR' : 'ŞİFRELİ', 72, 26);
+    c.strokeStyle = '#141a0e'; c.lineWidth = 3; c.strokeRect(326, 15, 38, 19); c.fillRect(364, 20, 5, 9); c.fillRect(330, 19, 24, 11);
+    c.font = '700 60px "Arial Narrow", Arial'; c.fillText('KNL 06', 14, 84);
+    c.font = '600 26px "Arial Narrow", Arial'; c.fillText('46.250', 296, 92); c.fillRect(14, 118, 356, 2);
+    c.font = '600 24px "Arial Narrow", Arial'; c.fillText('BÖLÜK HATTI', 14, 142); c.textAlign = 'right'; c.fillText('5W', 370, 142);
+    this._ekran.needsUpdate = true;
   }
 
   yikim() {

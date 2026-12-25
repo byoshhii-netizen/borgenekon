@@ -17,6 +17,9 @@
 
 import * as THREE from 'three';
 
+/** [güneş yönü, güç] [güneş saçılması] [gök tonu]: Zaman.js yazar. */
+export const ATMOS = new Float32Array(12);
+
 let yapildi = false;
 export function golgelendiricileriHafiflet() {
   if (yapildi) return; yapildi = true;
@@ -71,4 +74,53 @@ export function golgelendiricileriHafiflet() {
 				+ gy.z * dot( gx, vec3( GO( -1., 1. ), GO( 0., 1. ), GO( 1., 1. ) ) );
 		` + g.slice(j);
   } else console.warn('[hafif] gölge parçası bulunamadı');
+
+  /* 7. İki halkalı güneş gölgesi (bkz. Golge.js): yakın harita
+     kenarda yumuşakça geniş haritaya geçer. */
+  const lf = C.lights_fragment_begin, yakin = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  if (lf.includes(yakin)) {
+    C.lights_fragment_begin = lf.replace(yakin, /* glsl */`
+      #if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1
+        if ( directLight.visible && receiveShadow ) {
+          vec2 gk = abs( vDirectionalShadowCoord[ 0 ].xy - 0.5 ) * 2.0;
+          float gy = smoothstep( 0.86, 0.97, max( gk.x, gk.y ) ), gs = 1.0;
+          if ( gy < 1.0 ) gs = getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, 1.0, vDirectionalShadowCoord[ 0 ] );
+          if ( gy > 0.0 ) gs = mix( gs, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, 1.0, directionalLightShadows[ 1 ].shadowBias, 1.0, vDirectionalShadowCoord[ 1 ] ), gy );
+          directLight.color *= gs;
+        }
+      #else
+        ${yakin}
+      #endif`);
+  } else console.warn('[hafif] güneş gölgesi parçası bulunamadı');
+
+  /* 8. HAVA PERSPEKTİFİ. Eski sis tek renkti ve yalnız uzaklığa
+     bakıyordu; tepeler boyanmış karton gibi duruyordu. Artık
+     güneşe doğru sıcak, tersine soğuk; alçakta yoğun, yüksekte
+     incedir. ATMOS dizisi bütün malzemelerce paylaşılır. */
+  C.fog_pars_vertex = '#ifdef USE_FOG\n\tvarying vec3 vSisYer;\n#endif';
+  C.fog_vertex = '#ifdef USE_FOG\n\tvSisYer = mvPosition.xyz;\n#endif';
+  C.fog_pars_fragment = /* glsl */`#ifdef USE_FOG
+    uniform vec3 fogColor; varying vec3 vSisYer; uniform vec4 uAtmos[ 3 ];
+    #ifdef FOG_EXP2
+      uniform float fogDensity;
+    #else
+      uniform float fogNear; uniform float fogFar;
+    #endif
+    vec3 havaPus( vec3 renk ) {
+      float u = length( vSisYer ); if ( u < 4.0 ) return renk;
+      vec3 y = ( vec4( vSisYer / u, 0.0 ) * viewMatrix ).xyz;
+      #ifdef FOG_EXP2
+        float yg = fogDensity;
+      #else
+        float yg = 0.0014;
+      #endif
+      float incel = exp( - max( 0.0, y.y * u * 0.5 + 2.0 ) * 0.011 );
+      float k = 1.0 - exp( - u * yg * incel * 1.05 );
+      float g = pow( max( dot( y, uAtmos[ 0 ].xyz ), 0.0 ), 5.0 ) * uAtmos[ 0 ].w;
+      vec3 sr = mix( fogColor, uAtmos[ 2 ].rgb, clamp( 0.30 - g * 0.3, 0.0, 1.0 ) );
+      return mix( renk, sr + uAtmos[ 1 ].rgb * g, k );
+    }
+  #endif`;
+  C.fog_fragment = '#ifdef USE_FOG\n\tgl_FragColor.rgb = havaPus( gl_FragColor.rgb );\n#endif';
+  for (const m of Object.values(THREE.ShaderLib)) if (m.uniforms?.fogColor) m.uniforms.uAtmos = { value: ATMOS };
 }

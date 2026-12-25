@@ -601,7 +601,14 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
       sag: { ...KABZA, konum: new THREE.Vector3(T.kabzaX - 0.012, -0.052, 0.030) },
       sol: { ...KUNDAK, konum: new THREE.Vector3(kx, (T.solY !== undefined ? T.solY - 0.044 : ka) - 0.016, -0.014) }
     },
-    durbunVar, nisanYuksekligi: nisanY
+    durbunVar, nisanYuksekligi: nisanY,
+    /* silah menüsündeki okların değdiği yerler (model uzayı) */
+    noktalar: {
+      optik: [optX + 0.02, durbunVar ? nisanY - 0.006 : T.rayY + 0.002], namlu: [(uc + namluUc) / 2, by],
+      altray: [kx + 0.03, ka - (t.has('dikeyKabza') ? 0.05 : 0.012)], sarjor: T.pompa ? [T.pompa[0], T.pompa[1]] : [sj.x + 0.01, sj.y - 0.055],
+      dipcik: [(T.arka ?? -0.2) * 0.62 + (T.dipX ?? -0.11) * 0.38, -0.002], mermi: [T.pencere[0], T.pencere[1]]
+    },
+    olcu: { arka: T.arka ?? -0.3, uc: namluUc, namluBas: T.pencere[0], namluY: by, ust: T.rayY }
   };
 }
 
@@ -680,6 +687,8 @@ export function tabancaKur(takviyeler = [], { buyuk = false } = {}) {
       sag: { ...KABZA, konum: new THREE.Vector3(-0.036, -0.034, 0.028) },
       sol: { konum: new THREE.Vector3(-0.022, -0.050, -0.036), aci: elYonu([0.92, -0.30, 0.25], [0.12, -0.10, -1]), parmakBukumu: [[0.95, 1.05, 0.5], [0.98, 1.05, 0.5], [1.0, 1.05, 0.5], [1.0, 1.05, 0.5]], basparmakBukumu: [0.05, 0.1, 0.1, 0.05] }
     },
-    nisanYuksekligi: 0.0525
+    nisanYuksekligi: 0.0525,
+    noktalar: { optik: [-0.03, 0.05], namlu: [sus ? 0.18 : 0.113, bore], altray: [0.07, 0.002], sarjor: [-0.078, -0.105], dipcik: [-0.07, 0.01], mermi: [0.03, 0.04] },
+    olcu: { arka: -0.076, uc: sus ? 0.243 : 0.1135, namluBas: 0.03, namluY: bore, ust: 0.0445 }
   };
 }

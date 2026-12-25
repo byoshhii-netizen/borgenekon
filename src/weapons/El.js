@@ -66,11 +66,11 @@ function dinlenmeMatrisleri() {
 }
 
 /* ---------------- renk bölgeleri ---------------- */
-const B = { ten: 0, eldiven: 1, sirt: 2, avuc: 3, ped: 4, kayis: 5, yen: 6, manset: 7, tirnak: 8, saat: 9, ekran: 10, dikis: 11 };
+const B = { ten: 0, eldiven: 1, sirt: 2, avuc: 3, ped: 4, kayis: 5, yen: 6, manset: 7, tirnak: 8, saat: 9, ekran: 10, dikis: 11, kadran: 12 };
 const RENK = {
   [B.ten]: [0xc08d68, 0.62], [B.eldiven]: [0x5a5f49, 0.9], [B.sirt]: [0x474d3a, 0.92], [B.avuc]: [0x6d5a43, 0.88],
   [B.ped]: [0x1d1f1a, 0.55], [B.kayis]: [0x24261f, 0.8], [B.yen]: [0x747a5c, 0.95], [B.manset]: [0x5d6349, 0.95],
-  [B.tirnak]: [0xd9b39a, 0.35], [B.saat]: [0x17181a, 0.45], [B.ekran]: [0x7f9a86, 0.2], [B.dikis]: [0x767c5e, 0.95]
+  [B.tirnak]: [0xd9b39a, 0.35], [B.saat]: [0x17181a, 0.45], [B.ekran]: [0x7f9a86, 0.2], [B.dikis]: [0x767c5e, 0.95], [B.kadran]: [0x0d1512, 0.25]
 };
 
 /* ---------------- yontma ---------------- */
@@ -272,16 +272,24 @@ function geometriler() {
   }
   ekle(yont(kolParcalari(), [-0.50, -0.062, -0.062, -0.078, 0.062, 0.062], 0.0082), 'kol');
   const sag = topla(L, false);
-  /* kol saati yalnız solda */
-  const saat = [];
+  /* Kol saati yalnız solda ve İÇE DÖNÜK: kadran bileğin iç yüzünde
+     durur, güneşte parlayıp yer belli etmez; tüfek omuzdayken de
+     kolu çevirmeden okunur. Bütün parçalar kol ekseni (X)
+     çevresinde yarım tur çevrilir. */
+  const saat = [], TERS = new THREE.Matrix4().makeRotationX(Math.PI);
   const s = (geo, b, x, y, z, rx = 0, ry = 0, rz = 0) => saat.push(agirlikVer(renklendir(parca(geo, b,
-    new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z))), 'kol'));
-  s(new THREE.TorusGeometry(0.0345, 0.0034, 8, 28).scale(1.10, 0.98, 2.6), B.saat, -0.094, 0, 0, 0, Math.PI / 2);
-  s(new THREE.CylinderGeometry(0.0180, 0.0195, 0.0105, 20), B.saat, -0.094, 0.0385, 0);
-  s(new THREE.CylinderGeometry(0.0145, 0.0145, 0.0010, 20), B.ekran, -0.094, 0.0440, 0);
-  s(new THREE.BoxGeometry(0.0012, 0.0010, 0.0110), B.saat, -0.094, 0.0448, -0.0045);
-  s(new THREE.BoxGeometry(0.0080, 0.0010, 0.0014), B.saat, -0.0975, 0.0448, 0);
-  s(new THREE.CylinderGeometry(0.0028, 0.0028, 0.0060, 8), B.saat, -0.094, 0.0385, 0.0245, Math.PI / 2);
+    new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z).premultiply(TERS))), 'kol'));
+  const X = -0.094, Y = 0.0365;
+  s(new THREE.TorusGeometry(0.0338, 0.0021, 6, 30).scale(1.10, 1.0, 4.6), B.kayis, X, 0, 0, 0, Math.PI / 2);
+  s(new THREE.TorusGeometry(0.0345, 0.0023, 6, 26).scale(1.10, 1.0, 1.4), B.saat, X, 0.0002, 0, 0, Math.PI / 2, 0);
+  s(new THREE.CylinderGeometry(0.0178, 0.0192, 0.0075, 26), B.saat, X, Y, 0);
+  s(new THREE.TorusGeometry(0.0163, 0.0017, 6, 26).rotateX(Math.PI / 2), B.ped, X, Y + 0.0040, 0);
+  s(new THREE.CylinderGeometry(0.0150, 0.0150, 0.0008, 24), B.kadran, X, Y + 0.0038, 0);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, u = i % 3 ? 0.0010 : 0.0017; s(new THREE.BoxGeometry(i % 3 ? 0.0018 : 0.0030, 0.0006, u), B.ekran, X + Math.cos(a) * 0.0122, Y + 0.0044, Math.sin(a) * 0.0122, 0, -a, 0); }
+  /* 10:08 */
+  for (const [a, b, k] of [[-2.62, 0.0075, 0.0017], [-0.84, 0.0108, 0.0012]]) s(new THREE.BoxGeometry(b, 0.0006, k), B.ekran, X + Math.sin(-a) * 0 + Math.cos(a) * b * 0.5, Y + 0.0049, Math.sin(a) * b * 0.5, 0, -a, 0);
+  for (const z of [0.0205, -0.0205]) s(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0040, 8), B.saat, X + (z > 0 ? 0 : 0.006), Y, z, Math.PI / 2);
+  for (const q of [1, -1]) s(new THREE.BoxGeometry(0.0150, 0.0035, 0.0065), B.saat, X, Y - 0.0025, q * 0.0205, q * 0.55);
   const sol = topla([...L, ...saat], true);
   return (ORTAK = { sag, sol });
 }

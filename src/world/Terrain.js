@@ -6,7 +6,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { varliklar } from '../core/Assets.js';
+import { zeminDokulari } from './ZeminDoku.js';
 import { ayarlar } from '../core/Settings.js';
 import { tohumluRastgele, gurultu2B, fbm, kistir, karistir } from '../core/Utils.js';
 import { siginakCukuru, cukurKesimi, SIGINAK_LISTESI, CUKUR } from './BunkerAlanlari.js';
@@ -154,42 +154,65 @@ export class Arazi {
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
 
-    const doku = varliklar.toprakDokusu();
-    doku.repeat.set(this.boyut / 7, this.boyut / 7);
-    const normalDoku = varliklar.toprakNormal();
-    normalDoku.repeat.set(this.boyut / 7, this.boyut / 7);
+    this.malzeme = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+    this.uni = { uZr: { value: null }, uZk: { value: null } };
 
-    this.malzeme = new THREE.MeshStandardMaterial({
-      map: doku,
-      normalMap: normalDoku,
-      normalScale: new THREE.Vector2(0.75, 0.75),
-      vertexColors: true,
-      roughness: 0.94,
-      metalness: 0.02,
-      dithering: true
-    });
-
-    /* Çukurların üstündeki arazi çizilmez; ayrıca yakın/uzak iki
-       ölçekte örneklenen toprak, tekrar eden karo desenini kırar. */
+    /* Çukurların üstündeki arazi çizilmez.
+       Her noktada en baskın iki zemin seçilir ve YÜKSEKLİĞE göre
+       karışır: çakıl otun arasından çıkar, ot çatlağa dolar. Uzakta
+       tekrar eden karo görünmesin diye ikinci, dört kat geniş ölçek
+       ve büyük lekeler devreye girer; tepeler kaya damarı ve çalı
+       lekesi taşır. */
     this.malzeme.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, this.uni);
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAraziXZ = position.xz;');
+        .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ; varying vec3 vAN; varying float vAY;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAraziXZ = position.xz; vAN = normal; vAY = position.y;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ;')
+        .replace('#include <common>', /* glsl */`#include <common>
+          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk;
+          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt;
+          float zh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+          float zn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(zh(i), zh(i + vec2(1., 0.)), f.x), mix(zh(i + vec2(0., 1.)), zh(i + vec2(1., 1.)), f.x), f.y); }`)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cukurKesimi())
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          vec3 genis = texture2D(map, vMapUv * .083 + .37).rgb;
-          /* bozkır: kuru ot, yeşil ot, çıplak toprak, kayalık */
-          float ince = dot(diffuseColor.rgb, vec3(.333)) * 5.2, gn = genis.g * 5.;
-          float yes = smoothstep(.55, 1.25, vColor.g * 1.5 + (gn - 1.) * 1.1);
-          float cip = smoothstep(.92, 1.3, gn + (ince - 1.) * .35) * (1. - vColor.g * .7);
-          vec3 zr = mix(vec3(.235, .186, .092), vec3(.108, .130, .046), yes);
-          zr = mix(zr, vec3(.205, .148, .092), cip * .8);
-          zr = mix(zr, vec3(.190, .178, .158), smoothstep(.15, .8, vColor.r + (ince - 1.) * .4));
-          zr = mix(zr, vec3(.27, .24, .19), vColor.b * .3);
-          diffuseColor.rgb = zr * (.34 + ince * .68) * (.7 + gn * .3);`)
-        .replace('#include <color_fragment>', '');
+        .replace('#include <map_fragment>', /* glsl */`
+          vec2 zp = vAraziXZ; float zu = length(vViewPosition);
+          float l1 = zn(zp * .031), l2 = zn(zp * .11 + 9.), l3 = zn(zp * .47 + 31.);
+          float leke = l1 * .5 + l2 * .33 + l3 * .17, dik = 1. - normalize(vAN).y;
+          /* ağırlıklar: toprak, kuru ot, yeşil ot, kaya, çakıl */
+          float gYes = smoothstep(.38, .72, vColor.g * .80 + (leke - .5) * 1.1);
+          float gCip = smoothstep(.50, .66, leke + (l3 - .5) * .22 - vColor.g * .16);
+          float gKaya = smoothstep(.13, .30, dik + (l2 - .5) * .12 + (l3 - .5) * .07) * step(.02, dik);
+          float gCak = smoothstep(.66, .74, l2 * .6 + l3 * .4 + (1. - vColor.g) * .06) * (1. - gYes * .6);
+          float w[5]; w[0] = gCip; w[1] = (1. - gCip) * (1. - gYes); w[2] = (1. - gCip * .55) * gYes; w[4] = gCak * .55; w[3] = gKaya * 1.6;
+          for (int i = 0; i < 3; i++) w[i] *= 1. - gKaya * .8;
+          int b1 = 0, b2 = 1; float w1 = -1., w2 = -1.;
+          for (int i = 0; i < 5; i++) { if (w[i] > w1) { w2 = w1; b2 = b1; w1 = w[i]; b1 = i; } else if (w[i] > w2) { w2 = w[i]; b2 = i; } }
+          vec2 uv1 = zp * .42, dx = dFdx(uv1), dy = dFdy(uv1);
+          vec4 c1 = textureGrad(uZr, vec3(uv1, float(b1)), dx, dy), c2 = c1; float kr = 0.;
+          if (w2 > .02) { c2 = textureGrad(uZr, vec3(uv1, float(b2)), dx, dy);
+            float a1 = c1.a * .55 + w1, a2 = c2.a * .55 + w2, en = max(a1, a2) - .22; a1 = max(a1 - en, 0.); a2 = max(a2 - en, 0.); kr = a2 / (a1 + a2); }
+          vec3 zr = mix(c1.rgb * c1.rgb, c2.rgb * c2.rgb, kr);
+          /* geniş ölçek: karo izini kırar, uzakta deseni taşır */
+          float uz = smoothstep(7., 46., zu);
+          vec2 uv2 = mat2(.8, .6, -.6, .8) * zp * .067;
+          vec3 g1 = textureGrad(uZr, vec3(uv2, float(b1)), dFdx(uv2), dFdy(uv2)).rgb; g1 *= g1;
+          zr = mix(zr, mix(zr, g1, .5) * 1.06, uz);
+          zr *= .70 + leke * .62;
+          /* uzak yamaç: çalı lekesi ve akıntı izi */
+          float ys = smoothstep(70., 170., zu), cl = smoothstep(.60, .70, zn(zp * .34 + 5.) * .62 + zn(zp * .92) * .38) * (1. - gKaya);
+          float dam = zn(vec2(zp.x * .05 + zp.y * .012, zp.y * .05 - zp.x * .012) * vec2(1., 1.) + l1 * 2.);
+          zr = mix(zr, vec3(.052, .066, .030), cl * ys * .72); zr *= 1. - ys * (dam - .5) * .45;
+          diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24);
+          zEg = vec2(0.); zOrt = 1.;
+          if (zu < 48.) { float ya = clamp((48. - zu) * .06, 0., 1.);
+            vec4 n1 = textureGrad(uZk, vec3(uv1, float(b1)), dx, dy); if (kr > .02) n1 = mix(n1, textureGrad(uZk, vec3(uv1, float(b2)), dx, dy), kr);
+            zEg = (n1.xy * 2. - 1.) * ya; zOrt = mix(1., n1.z, ya); }`)
+        .replace('#include <color_fragment>', '')
+        .replace('#include <normal_fragment_maps>', /* glsl */`
+          { vec3 nx = (viewMatrix * vec4(1., 0., 0., 0.)).xyz, nz = (viewMatrix * vec4(0., 0., 1., 0.)).xyz;
+            normal = normalize(normal + (nx * zEg.x + nz * zEg.y) * 1.05); }`)
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= zOrt; reflectedLight.directDiffuse *= mix(1., zOrt, .45);');
     };
     this.nesne = new THREE.Mesh(geo, this.malzeme);
     /* Işın testi 80 bin üçgeni denemez: yükseklik alanı üzerinde
@@ -221,6 +244,12 @@ export class Arazi {
     this.nesne.userData.yuzey = 'toprak';
     this.nesne.matrixAutoUpdate = false;
     this.nesne.updateMatrix();
+  }
+
+  /** Zemin dokuları ekran kartında üretilir; motor hazır olunca çağrılır. */
+  dokulariKur(render) {
+    const d = zeminDokulari(render);
+    this.uni.uZr.value = d.renk; this.uni.uZk.value = d.kabar;
   }
 
   /** Dünyanın dışına çıkmayı engelleyen yarıçap. */

@@ -243,6 +243,6 @@ export class KapiYonetici {
       }
       this._tut = tut;
     }
-    for (const k of this.liste) if (k.hareketli) k.guncelle(dt, this._tut?.has(k));
+    for (const k of this.liste) if (k.hareketli) { k.guncelle(dt, this._tut?.has(k)); if (!k.hareketli) this.durdu?.(k); }
   }
 }

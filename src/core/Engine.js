@@ -9,132 +9,10 @@ import { ayarlar, GOLGE_COZUNURLUK } from './Settings.js';
 import { varliklar } from './Assets.js';
 import { kistir, hataGoster } from './Utils.js';
 import { golgelendiricileriHafiflet } from './Hafif.js';
+import { SonIslem } from './SonIslem.js';
+import { GolgeOnbellek } from './Golge.js';
 
 golgelendiricileriHafiflet();
-
-/* ---------- son işlem gölgelendiricisi ----------
-   FXAA + parlaklık/kontrast + film taneciği + vinyet
-   tek geçişte uygulanır.                              */
-const SON_ISLEM_VERTEX = /* glsl */`
-varying vec2 vUv;
-void main(){
-  vUv = uv;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
-}`;
-
-const SON_ISLEM_FRAGMENT = /* glsl */`
-precision highp float;
-varying vec2 vUv;
-uniform sampler2D tKaynak;
-uniform vec2  uPiksel;      // 1/çözünürlük
-uniform float uOran;        // hedefin kullanılan dilimi (dinamik çözünürlük)
-uniform float uZaman;
-uniform float uParlaklik;
-uniform float uKontrast;
-uniform float uTanecik;
-uniform float uVinyet;
-uniform float uFxaa;
-uniform float uKanDurumu;   // düşük canda kırmızı baskı
-uniform float uPozlama;
-
-/* Filmik ton eşleme. Sahne ara hedefe doğrusal çizildiği için
-   three.js'in kendi ton eşlemesi HİÇ çalışmıyordu: güneş alan
-   duvarlar düz beyaza patlıyor, saat sisteminin pozlama değerleri
-   boşa gidiyordu. Orta tonlar korunur, parlaklar yumuşar. */
-float egri(float x){ return (x * (2.35 * x + 0.10)) / (x * (2.20 * x + 0.72) + 0.16); }
-vec3 filmik(vec3 x){
-  x *= uPozlama * 1.12;
-  /* Eğri çoğunlukla PARLAKLIĞA uygulanır: kanal kanal uygulanınca
-     gölgelerdeki mavi eziliyor, şafakta toprak kıpkırmızı kesiliyordu. */
-  float L = max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
-  vec3 a = x * (egri(L) / L);
-  vec3 b = vec3(egri(x.r), egri(x.g), egri(x.b));
-  return clamp(mix(a, b, 0.3), 0.0, 1.0);
-}
-
-vec3 fxaa(sampler2D tex, vec2 uv, vec2 piksel){
-  vec3 rgbNW = texture2D(tex, uv + vec2(-1.0,-1.0)*piksel).rgb;
-  vec3 rgbNE = texture2D(tex, uv + vec2( 1.0,-1.0)*piksel).rgb;
-  vec3 rgbSW = texture2D(tex, uv + vec2(-1.0, 1.0)*piksel).rgb;
-  vec3 rgbSE = texture2D(tex, uv + vec2( 1.0, 1.0)*piksel).rgb;
-  vec3 rgbM  = texture2D(tex, uv).rgb;
-  vec3 luma = vec3(0.299, 0.587, 0.114);
-  float lNW = dot(rgbNW, luma), lNE = dot(rgbNE, luma);
-  float lSW = dot(rgbSW, luma), lSE = dot(rgbSE, luma);
-  float lM  = dot(rgbM , luma);
-  float lMin = min(lM, min(min(lNW,lNE), min(lSW,lSE)));
-  float lMax = max(lM, max(max(lNW,lNE), max(lSW,lSE)));
-  vec2 dir = vec2(-((lNW+lNE)-(lSW+lSE)), ((lNW+lSW)-(lNE+lSE)));
-  float dirReduce = max((lNW+lNE+lSW+lSE)*0.25*0.05, 0.0078125);
-  float rcpDirMin = 1.0/(min(abs(dir.x),abs(dir.y))+dirReduce);
-  dir = clamp(dir*rcpDirMin, vec2(-8.0), vec2(8.0))*piksel;
-  vec3 rgbA = 0.5*(texture2D(tex, uv+dir*(1.0/3.0-0.5)).rgb +
-                   texture2D(tex, uv+dir*(2.0/3.0-0.5)).rgb);
-  vec3 rgbB = rgbA*0.5 + 0.25*(texture2D(tex, uv+dir*-0.5).rgb +
-                               texture2D(tex, uv+dir* 0.5).rgb);
-  float lB = dot(rgbB, luma);
-  return (lB < lMin || lB > lMax) ? rgbA : rgbB;
-}
-
-float rastgele(vec2 co){
-  return fract(sin(dot(co.xy, vec2(12.9898,78.233))) * 43758.5453);
-}
-
-/* Doğrusal ışık değerini ekranın sRGB aktarım eğrisine çevirir.
-   Sahne bir ara hedefe doğrusal yazıldığı için bu dönüşüm
-   burada, son adımda elle yapılmalıdır. */
-vec3 sRGBeCevir(vec3 d){
-  vec3 kesit = step(vec3(0.0031308), d);
-  vec3 dusuk = d * 12.92;
-  vec3 yuksek = 1.055 * pow(max(d, vec3(0.0)), vec3(1.0/2.4)) - 0.055;
-  return mix(dusuk, yuksek, kesit);
-}
-
-void main(){
-  vec2 kUv = min(vUv * uOran, vec2(uOran) - uPiksel);
-  vec3 renk = (uFxaa > 0.5)
-    ? fxaa(tKaynak, kUv, uPiksel)
-    : texture2D(tKaynak, kUv).rgb;
-
-  // parlaklık (doğrusal uzayda)
-  renk = filmik(renk * uParlaklik);
-  renk = mix(vec3(dot(renk, vec3(0.2126, 0.7152, 0.0722))), renk, 0.92);
-
-  // doğrusal -> ekran (sRGB)
-  renk = sRGBeCevir(max(renk, vec3(0.0)));
-
-  // kontrast (ekran uzayında, orta griye göre)
-  renk = (renk - 0.5) * uKontrast + 0.5;
-
-  // düşük can: GÖZ KARARMASI — kenarlardan içeri kapanan karanlık,
-  // renk solması, hafif kırmızı baskı ve nabızla daralan görüş
-  if (uKanDurumu > 0.001){
-    float d = distance(vUv, vec2(0.5));
-    float gri = dot(renk, vec3(0.299,0.587,0.114));
-    renk = mix(renk, vec3(gri), uKanDurumu*0.62);
-    renk = mix(renk, vec3(0.34,0.025,0.015), uKanDurumu * smoothstep(0.22,0.78,d) * 0.5);
-    // nabız: can azaldıkça hızlanır ve derinleşir
-    float nabiz = 0.5 + 0.5*sin(uZaman * (5.0 + uKanDurumu*5.0));
-    float kapanma = mix(0.95, 0.20, uKanDurumu) - nabiz * uKanDurumu * 0.1;
-    float karart = 1.0 - smoothstep(kapanma*0.55, kapanma, d);
-    renk *= mix(1.0, karart, uKanDurumu);
-    renk *= mix(1.0, 0.55, uKanDurumu);
-  }
-
-  // film taneciği
-  if (uTanecik > 0.001){
-    float t = rastgele(vUv * (1.0 + fract(uZaman)*0.37)) - 0.5;
-    renk += t * uTanecik;
-  }
-
-  // vinyet
-  if (uVinyet > 0.001){
-    float d = distance(vUv, vec2(0.5)) * 1.414;
-    renk *= 1.0 - uVinyet * pow(d, 2.2);
-  }
-
-  gl_FragColor = vec4(clamp(renk, 0.0, 1.0), 1.0);
-}`;
 
 export class Motor {
   constructor(tuval) {
@@ -153,6 +31,7 @@ export class Motor {
     this._renderOlustur();
     this._sahneOlustur();
     this._sonIslemOlustur();
+    this.golge = new GolgeOnbellek(this);
     this._olaylariBagla();
     this.ayarlariUygula();
   }
@@ -415,8 +294,8 @@ export class Motor {
     this.gunes.position.set(-120, 150, 90);
     this.gunes.castShadow = true;
     this.gunes.shadow.mapSize.set(2048, 2048);
-    this.gunes.shadow.bias = -0.0006;
-    this.gunes.shadow.normalBias = 0.035;
+    this.gunes.shadow.bias = -0.0004;
+    this.gunes.shadow.normalBias = 0.06;
     this.sahne.add(this.gunes);
     this.sahne.add(this.gunes.target);
 
@@ -439,42 +318,9 @@ export class Motor {
   }
 
   _sonIslemOlustur() {
-    this.hedef = new THREE.WebGLRenderTarget(2, 2, {
-      /* 32 bitlik R11G11B10: 64 bitlik HalfFloat'ın yarı bant
-         genişliği; tümleşik ekran kartlarında belirgin kazanç. */
-      ...(this.render.extensions.has('EXT_color_buffer_float') && THREE.UnsignedInt101111Type
-        ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat }
-        : { type: THREE.HalfFloatType }),
-      depthBuffer: true,
-      samples: 0
-    });
-    // Ara hedef doğrusal tutulur; sRGB dönüşümü son işlem
-    // gölgelendiricisinde elle yapılır.
-    this.hedef.texture.colorSpace = THREE.LinearSRGBColorSpace;
-
-    this.sonIslemSahnesi = new THREE.Scene();
-    this.sonIslemKamerasi = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.sonIslemMalzemesi = new THREE.ShaderMaterial({
-      vertexShader: SON_ISLEM_VERTEX,
-      fragmentShader: SON_ISLEM_FRAGMENT,
-      depthTest: false, depthWrite: false,
-      uniforms: {
-        tKaynak: { value: this.hedef.texture },
-        uPiksel: { value: new THREE.Vector2(1 / 1920, 1 / 1080) },
-        uZaman: { value: 0 },
-        uParlaklik: { value: 1 },
-        uKontrast: { value: 1 },
-        uTanecik: { value: 0.03 },
-        uVinyet: { value: 0.32 },
-        uFxaa: { value: 1 },
-        uKanDurumu: { value: 0 },
-        uPozlama: { value: 1 },
-        uOran: { value: 1 }
-      }
-    });
-    const dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.sonIslemMalzemesi);
-    dortlu.frustumCulled = false;
-    this.sonIslemSahnesi.add(dortlu);
+    this.sonIslem = new SonIslem(this);
+    this.hedef = this.sonIslem.hedef;
+    this.sonIslemMalzemesi = this.sonIslem.malzeme;
   }
 
   _olaylariBagla() {
@@ -513,19 +359,22 @@ export class Motor {
     this.render.shadowMap.type = a.golgeKalitesi === 'dusuk'
       ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     if (coz > 0 && this.gunes.shadow.mapSize.x !== coz) {
-      this.gunes.shadow.mapSize.set(coz, coz);
-      this.gunes.shadow.map?.dispose();
-      this.gunes.shadow.map = null;
+      this.gunes.shadow.mapSize.set(coz, coz);   // haritalar: Golge.js
     }
     this.gunes.castShadow = coz > 0;
+    if (this.golge) this.golge.U.castShadow = coz > 0;
     this.golgeMesafesiAyarla(a.golgeMesafesi);
     this._ortamImza = undefined;   // yansıma ayarı değişmiş olabilir
 
     // Son işlem
     const u = this.sonIslemMalzemesi.uniforms;
-    u.uParlaklik.value = a.parlaklik;
-    u.uKontrast.value = a.kontrast;
-    u.uTanecik.value = a.sinematikCubuk ? 0.035 : 0;
+    const b = this.sonIslem.mBir.uniforms;
+    b.uParlaklik.value = a.parlaklik;
+    b.uKontrast.value = a.kontrast;
+    this.sonIslem.aoAcik = a.koseGolgesi !== false;
+    this.sonIslem.parlamaAcik = a.isikParlamasi !== false;
+    u.uKeskin.value = 0.3 * (a.keskinlik ?? 0.55);
+    u.uTanecik.value = a.sinematikCubuk ? 0.022 : 0;
     u.uFxaa.value = a.kenarYumusatma === 'fxaa' ? 1 : 0;
 
     // MSAA
@@ -538,8 +387,6 @@ export class Motor {
     // Kare sınırı
     this._hedefKareSuresi = a.kareSiniri > 0 ? 1 / a.kareSiniri : 0;
 
-    // Gölge yenileme sıklığı (kaç karede bir)
-    this._golgeAraligi = Math.max(1, Number(a.golgeYenileme) || 3);
 
     // Tam ekran
     if (degisenAnahtar === 'tamEkran') {
@@ -624,8 +471,7 @@ export class Motor {
     this.tuval.style.height = y + 'px';
 
     this.render.setSize(pg, py, false);
-    this.hedef.setSize(pg, py);
-    this.sonIslemMalzemesi.uniforms.uPiksel.value.set(1 / pg, 1 / py);
+    this.sonIslem.boyut(pg, py);
 
     this.kamera.aspect = g / y;
     this.kamera.updateProjectionMatrix();
@@ -684,17 +530,15 @@ export class Motor {
   _isinmaKaresi() {
     const kirpilan = [], R = this.render;
     this.sahne.traverse((n) => { if (n.frustumCulled) { n.frustumCulled = false; kirpilan.push(n); } });
-    const eski = R.getRenderTarget(), golge = R.shadowMap.needsUpdate;
+    const eski = R.getRenderTarget(), _ = 0;
     this.hedef.viewport.set(0, 0, this.hedef.width, this.hedef.height);
     this.hedef.scissorTest = true;
     this.hedef.scissor.set(0, 0, 8, 8);
-    R.shadowMap.needsUpdate = true;
     R.setRenderTarget(this.hedef);
     R.render(this.sahne, this.kamera);
     R.render(this.silahSahnesi, this.silahKamerasi);
     this.hedef.scissorTest = false;
     R.setRenderTarget(eski);
-    R.shadowMap.needsUpdate = golge;
     for (const n of kirpilan) n.frustumCulled = true;
   }
 
@@ -713,20 +557,27 @@ export class Motor {
     kam.top = this._golgeMesafesi * 0.5; kam.bottom = -this._golgeMesafesi * 0.5;
     kam.near = 1; kam.far = this._golgeMesafesi * 2.6;
     kam.updateProjectionMatrix();
-    this.render.shadowMap.needsUpdate = true;
+    this.golge?.tazele();
   }
 
-  /** Gölge kamerasını oyuncunun çevresine kaydırır. */
-  golgeTakip(konum) {
-    const d = this._golgeMesafesi ?? ayarlar.al('golgeMesafesi');
-    this.gunes.target.position.copy(konum);
-    this.gunes.position.set(
-      konum.x - d * 0.55, konum.y + d * 0.72, konum.z + d * 0.42
-    );
-  }
+  /** Gölge haritası bu noktanın çevresini örter (bkz. Golge.js). */
+  golgeTakip(konum) { (this._golgeMerkez ??= new THREE.Vector3()).copy(konum); }
 
   kanDurumu(deger) { this._kanDurumu = kistir(deger, 0, 1); }
   vinyet(deger) { this.sonIslemMalzemesi.uniforms.uVinyet.value = deger; }
+
+  /** Ayarlar ekranı için: çalışan ekran kartı ve gerçek çözünürlük. */
+  donanimBilgisi() {
+    if (!this._gpuAd) {
+      const gl = this.render.getContext(), u = gl.getExtension('WEBGL_debug_renderer_info');
+      const ham = String(u ? gl.getParameter(u.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      this._gpuHam = ham; this._gpuAd = (/ANGLE \([^,]*, ?([^,]*?)( Direct3D| \(0x|, |\)$)/.exec(ham)?.[1] ?? ham).replace(/\(TM\)|\(R\)/g, '').trim();
+    }
+    const o = this._oran ?? 1;
+    return { ad: this._gpuAd, fps: this.olcumler.fps, cozunurluk: `${Math.round(this.hedef.width * o)}×${Math.round(this.hedef.height * o)} çiziliyor`,
+      tumlesik: /Intel.*(HD|UHD|Iris)|Radeon ?(Graphics|Vega \d+ Graphics)|Vega \d+ (Mobile )?Graphics/i.test(this._gpuHam) && !/Arc/i.test(this._gpuHam),
+      yazilim: /SwiftShader|Basic Render|llvmpipe|Software/i.test(this._gpuHam) };
+  }
 
   basla() {
     if (this.calisiyor) return;
@@ -737,10 +588,16 @@ export class Motor {
       if (!this.calisiyor) return;
       this._cerceve = requestAnimationFrame(dongu);
 
-      // kare sınırı
-      if (this._hedefKareSuresi > 0) {
-        const gecen = (simdi - this._sonKare) / 1000;
-        if (gecen < this._hedefKareSuresi - 0.0012) return;
+      /* Kare sınırı ekranın tazelemesine BÖLÜNEREK uygulanır. 144 Hz
+         ekranda "60 kare" demek kimi karenin 2, kiminin 3 tazeleme
+         beklemesiydi: sayaç 60 derken görüntü titreyerek akıyordu. */
+      const ara = simdi - (this._sonCerceve ?? simdi); this._sonCerceve = simdi;
+      if (ara > 2 && ara < 40) this._tazeleme = Math.min((this._tazeleme ?? ara) * 1.02, (this._tazeleme ?? ara) * 0.97 + ara * 0.03);
+      if (this._hedefKareSuresi > 0 && this._tazeleme) {
+        const bol = Math.max(1, Math.round(this._hedefKareSuresi * 1000 / this._tazeleme - 0.12));
+        this._bolSayac = (this._bolSayac ?? 0) + 1;
+        if (this._bolSayac < bol && simdi - this._sonKare < this._hedefKareSuresi * 1000 - 1) return;
+        this._bolSayac = 0;
       }
       const dt = Math.min((simdi - this._sonKare) / 1000, 0.1);
       this._sonKare = simdi;
@@ -760,41 +617,10 @@ export class Motor {
       try { fn(dt, zaman); } catch (e) { console.error('Güncelleyici hatası:', e); }
     }
 
-    /* Gölge haritası pahalı: her karede değil, üç karede bir
-       yenilenir. Göze çarpmaz, kare süresini belirgin düşürür. */
-    this._golgeKare = (this._golgeKare ?? 0) + 1;
-    if (this.render.shadowMap.enabled) {
-      this.render.shadowMap.autoUpdate = false;
-      const aralik = this._golgeAraligi || 3;
-      this.render.shadowMap.needsUpdate = (this._golgeKare % aralik) === 0;
-    }
-
     const u = this.sonIslemMalzemesi.uniforms;
-    u.uZaman.value = zaman;
+    u.uZaman.value = zaman % 1000;
     u.uKanDurumu.value = this._kanDurumu;
-    u.uPozlama.value = this.render.toneMappingExposure;
-
-    // 1) dünyayı hedefe çiz
-    this.render.info.reset();
-    this._oranUygula();
-    this.render.setRenderTarget(this.hedef);
-    this.render.clear(true, true, true);
-    // Ana menü arka planı tam kapatıyorsa 3B sahneyi çizmeye gerek yok.
-    if (this.dunyaGoster !== false) {
-      this.render.render(this.sahne, this.kamera);
-    }
-
-    // 2) silah katmanını üste çiz (derinlik temizlenerek)
-    //    Menüde ve sinematikte silah görünmez.
-    if (this.silahGoster !== false) {
-      this.render.clearDepth();
-      this.render.render(this.silahSahnesi, this.silahKamerasi);
-    }
-
-    // 3) son işlem -> ekran
-    this.render.setRenderTarget(null);
-    this.render.clear(true, true, true);
-    this.render.render(this.sonIslemSahnesi, this.sonIslemKamerasi);
+    this.ciz(null);
 
     this._dinamikCozunurluk(dt);
     this._otomatikKalite(dt);
@@ -810,6 +636,37 @@ export class Motor {
     }
   }
 
+  /** Dünya + silah + son işlem. hedef null ise ekrana. */
+  ciz(hedef = null) {
+    const R = this.render, S = this.sonIslem;
+    S.poz.value = R.toneMappingExposure;
+    R.info.reset();
+    this._oranUygula();
+    R.setRenderTarget(this.hedef);
+    R.clear(true, true, true);
+    /* Komuta masası: dünya yerine güvenlik kameraları çizilir. */
+    if (this.komuta && !hedef) { this.komuta(R); return; }
+    /* Silah menüsü ve cephanelik: dünya yerine stüdyo çizilir. */
+    if (this.vitrin && !hedef) {
+      const g = S.mBir.uniforms.uGece.value, p = S.poz.value; S.mBir.uniforms.uGece.value = 0; S.poz.value = 1;
+      this.vitrin.ciz(R); S.bitir(null);
+      S.mBir.uniforms.uGece.value = g; S.poz.value = p;
+      return;
+    }
+    /* Menü arka planı ekranı kapatıyorsa 3B sahne çizilmez. */
+    if (this.dunyaGoster !== false) {
+      this.basUstuGizle?.() ? this.kamera.layers.disable(1) : this.kamera.layers.enable(1);      // isimler, can barları
+      R.render(this.sahne, this.kamera);
+      S.koseGolgesi(this.kamera);
+      R.setRenderTarget(this.hedef);
+    }
+    if (this.silahGoster !== false) {
+      R.clearDepth();
+      R.render(this.silahSahnesi, this.silahKamerasi);
+    }
+    S.bitir(hedef);
+  }
+
   /* ------------------------------------------------------------
      DİNAMİK ÇÖZÜNÜRLÜK
      Hedef doku hiç yeniden ayrılmaz; yalnızca sol alt dilimine
@@ -823,7 +680,7 @@ export class Motor {
     this.hedef.viewport.set(0, 0, w, h);
     this.hedef.scissor.set(0, 0, w, h);
     this.hedef.scissorTest = o < 0.999;
-    this.sonIslemMalzemesi.uniforms.uOran.value = o < 0.999 ? w / g : 1;
+    this.sonIslem.oran.value = o < 0.999 ? w / g : 1;
   }
 
   _dinamikCozunurluk(dt) {
@@ -935,6 +792,7 @@ export class Motor {
     const eski = this._okKademe ?? 0;
     if (kademe === eski) return;
     this._okKademe = kademe;
+    this.sonIslem.kis = kademe;          // köşe gölgesi ve parlama kademeyle kısılır
     // kademeler: 0 = dokunma, 4 = en hafif
     const golgeDus = [0, 0, 1, 2, 3][kademe] ?? 0;
     const sira = ['kapali', 'dusuk', 'orta', 'yuksek', 'ultra'];
@@ -996,7 +854,7 @@ export class Motor {
   yikim() {
     this.dur();
     window.removeEventListener('resize', this._boyutlandir);
-    this.hedef.dispose();
+    this.sonIslem.yikim();
     this.render.dispose();
   }
 }

@@ -18,6 +18,7 @@
    Eksen: +X doğu, +Z kuzey (ülkenin içi). Cadde z = 215.
    ============================================================ */
 
+import { agacEkle } from './Bitki.js';
 import * as THREE from 'three';
 import { yerlestir } from '../core/Kurucu.js';
 import { donatim, donatimBitir, zeminBul, zeminKaydi, Yapi, YON } from './Mimar.js';
@@ -194,7 +195,7 @@ export class Kasaba {
     };
     const kes = (a, b) => { /* sokak ağızlarında kaldırım kesilir */ const L = []; let s = a; for (const q of SOKAK) { const l = q - SOKAK_GEN / 2, r = q + SOKAK_GEN / 2; if (r <= s || l >= b) continue; if (l > s) L.push([s, l]); s = r; } if (b > s) L.push([s, b]); return L; };
     for (let px = x0; px < x1; px += parca) donatim(this, px + parca / 2, CADDE_Z, (b, K) => {
-      const a = px, c = px + parca; serit(K, b, a, c, CADDE_Z - CADDE_GEN / 2, CADDE_Z + CADDE_GEN / 2, 0.06, 'asfalt', 0x65666a);
+      const a = px, c = px + parca; serit(K, b, a, c, CADDE_Z - CADDE_GEN / 2, CADDE_Z + CADDE_GEN / 2, 0.06, 'asfalt', 0x6d6a64);
       const y = Y0 + 0.068 - b.y0; for (let x = a + 1.5; x < c; x += 6) K.kutu(2.6, 0.008, 0.14, x + 1.3 - b.x, this._zemin(x, CADDE_Z) + 0.066 - b.y0, 0, 'saten', 0xe2dfd2);
       for (const s of [-1, 1]) {
         const zi = CADDE_Z + s * CADDE_GEN / 2, zd = zi + s * KALDIRIM;
@@ -282,16 +283,10 @@ export class Kasaba {
   }
   _cop(b, K, x, z, y) { K.it(x, y, z); K.cubuk([0, 0, 0], [0, 0.95, 0], 0.03, 'metal', 0x2c2f2c); K.torna([[0.001, 0.25], [0.17, 0.25], [0.21, 0.78], [0.225, 0.8], [0.225, 0.84], [0.19, 0.82]], 0, 0, 0.2, 'saten', 0x3f6a4a, { s: 14 }); b.carp(0, 0.5, 0.15, 0.45, 1, 0.5, null, K); K.cek(); }
 
-  /** Ağaç: dallı gövde, yaprak kümeleri. */
+  /** Ağaç: Bitki.js'e yazılır, hepsi birlikte örneklenir. */
   _agac(K, b, x, y, z, o = 1, tur = 0, tohum = 1) {
-    let s = tohum * 7919; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, h = (tur === 1 ? 6.4 : 3.2) * o; K.it(x, y, z, r() * 6);
-    if (tur === 1) { /* servi / kavak */ K.cubuk([0, 0, 0], [0, h * 0.4, 0], 0.13 * o, 'ahsap', 0x6b5338, { r2: 0.09 * o, s: 8 }); for (let i = 0; i < 7; i++) { const t = i / 6; K.ekle(yaprakGeo(i % 3), 'yaprak', [0x5f7a42, 0x6a8848, 0x54703c][i % 3], yerlestir((r() - 0.5) * 0.2, h * (0.22 + t * 0.72), (r() - 0.5) * 0.2, r() * 6, 0, 0, [0.72 * o * (1.1 - t * 0.75), 0.8 * o, 0.72 * o * (1.1 - t * 0.75)])); } }
-    else {
-      K.cubuk([0, -0.1, 0], [0.06, h * 0.55, 0.03], 0.19 * o, 'ahsap', 0x6b5338, { r2: 0.13 * o, s: 9 }); const uc = [];
-      for (let i = 0; i < 5; i++) { const a = i * 1.257 + r() * 0.5, u = 0.9 * o + r() * 0.5 * o, p = [Math.cos(a) * u, h * (0.85 + r() * 0.35), Math.sin(a) * u]; K.boru([[0.06, h * 0.5, 0.03], [p[0] * 0.45, h * 0.72, p[2] * 0.45], p], 0.07 * o, 'ahsap', 0x6b5338, { s: 6, n: 5 }); uc.push(p); } uc.push([0, h * 1.28, 0], [0.3 * o, h * 1.0, 0]);
-      const R = tur === 2 ? [0xa3b070, 0xb3bd7c, 0x96a266] : [0x6f9048, 0x7d9f50, 0x618040]; for (const p of uc) for (let q = 0; q < 3; q++) { const k = (0.55 + r() * 0.35) * o; K.ekle(yaprakGeo(q), 'yaprak', R[Math.floor(r() * 3)], yerlestir(p[0] + (r() - 0.5) * 0.9 * o, p[1] + (r() - 0.3) * 0.5 * o, p[2] + (r() - 0.5) * 0.9 * o, r() * 6, r() * 0.6, 0, [k, k * 0.74, k])); }
-    }
-    b.carp(0, h * 0.5, 0, 0.45 * o, h, 0.45 * o, null, K); K.cek();
+    K.it(x, y, z, 0); const p = b.dunya(0, 0, 0, K); agacEkle(p.x, p.y - 0.05, p.z, o * 0.82, tur, tohum * 1.7);
+    b.carp(0, 1.6 * o, 0, 0.45 * o, 3.2 * o, 0.45 * o, null, K); K.cek();
   }
   _cinar(x, z, o) { donatim(this, x, z, (b, K) => { this._agac(K, b, 0, 0, 0, o * 1.5, 0, 11); K.torna([[0.9, 0], [1.3, 0], [1.3, 0.4], [1.2, 0.46], [0.95, 0.46], [0.9, 0.4]], 0, 0, 0, 'tas', 0xa99c84, { s: 16 }); K.silindir(1.0, 1.0, 0.04, 0, 0.36, 0, 'duz', 0x4a3626, { s: 16 }); b.carp(0, 0.22, 0, 2.4, 0.46, 2.4); }, { y: this.taban + KY, ad: 'cinar' }); }
 

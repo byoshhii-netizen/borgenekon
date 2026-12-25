@@ -64,10 +64,10 @@ export class Karakollar {
 
   zemin(x, y, z) { return zeminBul(this.icZeminler, x, y, z); }
 
-  guncelle(dt, zaman, karanlik, alarm = false) {
+  guncelle(dt, zaman, karanlik, alarm = false, guc = 1) {
     for (const i of this.isiklar) {
-      const acik = karanlik || alarm;
-      i.spot.intensity = acik ? 150 : 0;
+      const acik = (karanlik || alarm) && guc > 0;
+      i.spot.intensity = acik ? 150 * guc : 0;
       i.cam.material.color.setHex(acik ? 0xfff0d0 : 0x2a2418);
       if (acik) i.faz += dt * 0.22;          // yavaşça tarama yapar
       const a = Math.sin(i.faz) * 0.9, p = i.spot.position;

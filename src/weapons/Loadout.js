@@ -182,7 +182,9 @@ export class Tecizhat {
         var: !!s,
         aktif: no === this.aktifYuva,
         ad: s?.tanim.ad ?? '—',
-        ikon: s?.tanim.ikon ?? null
+        ikon: s?.tanim.ikon ?? null,
+        anahtar: s?.anahtar ?? null,
+        takili: s?.tanim.takviyeler ?? []
       };
     });
   }

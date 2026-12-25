@@ -73,7 +73,7 @@ const TARIFLER = {
     return [...kar([s, s * 0.98, s * 0.94], [0.72, 0.7, 0.46], l * 0.35), a * 1.2 + d * 0.9];
   } },
   asfalt: { olcek: 3.4, guc: 1.3, f: (u, v) => {
-    const b = fbm(u, v, 64, 1), a = fbm(u, v, 4, 4), c = yum(0.01, 0.002, Math.abs(fbm(u + 0.1, v + 0.5, 3, 4) - 0.5));
+    const b = fbm(u, v, 64, 1), a = fbm(u, v, 4, 4), c = yum(0.005, 0.001, Math.abs(fbm(u + 0.1, v + 0.5, 4, 5) - 0.5)) * yum(0.58, 0.68, fbm(u + 0.6, v + 0.2, 3, 3));
     const s = 0.76 + a * 0.22 + (b - 0.5) * 0.3 - c * 0.35;
     return [s, s, s * 1.01, b * 0.6 - c];
   } },

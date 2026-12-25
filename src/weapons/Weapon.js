@@ -9,6 +9,7 @@ import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { silahiHesapla, ATIS_MODU, bolgeHasari } from './WeaponRegistry.js';
 import { modelYap } from './ViewModel.js';
+import { BicakOyunu, BICAK_KONUM, BICAK_ACI } from './Bicak.js';
 import { elYap, elYonu } from './El.js';
 import { kistir, karistir, yaklas, rastgele, isaretliRastgele, gauss } from '../core/Utils.js';
 
@@ -72,7 +73,7 @@ export class Silah {
     this.modelKok = new THREE.Group();
     this.modelKok.rotation.y = Math.PI / 2;   // modelin +X ekseni -Z yönüne baksın
     // Ekranda makul bir yer kaplasın diye birinci şahıs ölçeği
-    this.gorselOlcek = anahtar === 'el' ? 0.82 : (anahtar === 'bicak' ? 0.78 : 0.86);
+    this.gorselOlcek = anahtar === 'el' ? 0.82 : (anahtar === 'bicak' ? 0.92 : 0.86);
     this.modelKok.scale.setScalar(this.gorselOlcek);
 
     this.model = modelYap(anahtar, takviyeler);
@@ -82,6 +83,7 @@ export class Silah {
 
     this._elleriKur();
     this._konumlariHesapla();
+    if (anahtar === 'bicak') this.bicakOyunu = new BicakOyunu(this);
 
     this.kok.visible = false;
     motor.silahSahnesi.add(this.kok);
@@ -441,8 +443,8 @@ export class Silah {
 
     if (this.anahtar === 'bicak') {
       /* Modelin +X ekseni, kökteki 90° Y dönüşüyle ileri bakar. */
-      this.belKonum.set(0.125, -0.13, -0.30);
-      this.belAci.set(0.3, 0.28, -0.08);
+      this.belKonum.copy(BICAK_KONUM);
+      this.belAci.copy(BICAK_ACI);
       this.nisanKonum.copy(this.belKonum);
       this.nisanAci.copy(this.belAci);
     }
@@ -651,7 +653,7 @@ export class Silah {
       ses.sarjor('kurma', baglam.konum);
       ses.isabet('metal', baglam.konum);
     } else {
-      ses.atis(sesTuru, baglam.konum);
+      ses.atis(sesTuru, baglam.konum); baglam.atesDuyuldu?.(this);
     }
 
     /* ---- namlu alevi ---- */
@@ -718,9 +720,11 @@ export class Silah {
   /* ------------------------------------------------------------
      Yakın dövüş
      ------------------------------------------------------------ */
-  _savur(baglam) {
+  _savur(baglam, agir = false) {
     if (this.savuruyor) return;
     this.savuruyor = true;
+    this.savurmaAgir = agir;      // sağ tık: ağır saplama
+    this.denetliyor = false; this.denetleIlerleme = 0;
     this.savurmaIlerleme = 0;
     this.savurmaVurdu = false;
     this.savurmaSagMi = (this._savurmaSayac = (this._savurmaSayac ?? 0) + 1) % 2 === 1;
@@ -889,6 +893,11 @@ export class Silah {
       }
     }
 
+    if (this.bicakOyunu && this.nisanda) {
+      if (this.hazir && !this.savuruyor) this._savur(baglam, true);
+      this.nisanda = false;
+    }
+
     /* ---- nişan ---- */
     const nisanIstek = this.nisanda && !this.sarjorDegistiriyor && !this.savuruyor
       && !baglam.kosuyor && this.tanim.nisanAlabilir;
@@ -910,7 +919,7 @@ export class Silah {
 
     /* ---- savurma ---- */
     if (this.savuruyor) {
-      const sure = this.tanim.savurmaSuresi ?? 0.45;
+      const sure = (this.tanim.savurmaSuresi ?? 0.45) * (this.savurmaAgir ? 1.75 : 1);
       this.savurmaIlerleme += dt / sure;
       if (!this.savurmaVurdu && this.savurmaIlerleme > 0.32) {
         this.savurmaVurdu = true;
@@ -924,7 +933,7 @@ export class Silah {
 
     /* ---- denetleme ---- */
     if (this.denetliyor) {
-      this.denetleIlerleme += dt / (this.anahtar === 'bicak' ? 1.25 : 1.6);
+      this.denetleIlerleme += dt / (this.anahtar === 'bicak' ? 3.6 : 1.6);
       if (this.denetleIlerleme >= 1) {
         this.denetliyor = false;
         this.denetleIlerleme = 0;
@@ -1084,16 +1093,7 @@ export class Silah {
     if (this.denetliyor) {
       const p = this.denetleIlerleme;
       const kavis = Math.sin(p * Math.PI);
-      if (this.anahtar === 'bicak') {
-        /* Dönüş bıçağın KENDİSİNE uygulanır (_bicakCevir); taşıyıcı
-           yalnızca eli havaya kaldırıp indirir. Eskiden taşıyıcı
-           dönüyordu, el de bıçakla birlikte takla atıyordu. */
-        hedefKonum.x -= 0.05 * kavis;
-        hedefKonum.y += 0.13 * kavis;
-        hedefKonum.z += 0.05 * kavis;
-        hedefAci.x += 0.16 * kavis;
-        hedefAci.y += 0.22 * kavis;
-      } else {
+      if (this.anahtar !== 'bicak') {
         hedefKonum.x -= 0.09 * kavis;
         hedefKonum.y -= 0.03 * kavis;
         hedefKonum.z += 0.1 * kavis;
@@ -1102,8 +1102,8 @@ export class Silah {
       }
     }
 
-    // savurma animasyonu (bıçak / yumruk)
-    if (this.savuruyor) {
+    // savurma animasyonu (yumruk; bıçağınki Bicak.js'te)
+    if (this.savuruyor && !this.bicakOyunu) {
       const p = this.savurmaIlerleme;
       const yon = this.savurmaSagMi ? 1 : -1;
       // hazırlık (0-0.3) -> vuruş (0.3-0.55) -> dönüş
@@ -1154,63 +1154,6 @@ export class Silah {
   }
 
   /* ------------------------------------------------------------
-     BIÇAK ÇEVİRME — CS:GO tarzı
-     Bıçak modeli ELDEN bağımsız döner: el `modelKok`a, bıçak
-     `model.grup`a bağlı olduğu için yalnızca bıçak takla atar.
-     Dönüş yumuşatmadan GEÇMEZ; sert ve okunur olur.
-     ------------------------------------------------------------ */
-  _bicakCevir(dt) {
-    if (this.anahtar !== 'bicak' || !this.model?.grup) return;
-    const g = this.model.grup;
-    const el = this.eller?.sag;
-    const yumusak = (t) => t * t * (3 - 2 * t);
-    let aciZ = 0, aciX = 0, kavrama = null;
-
-    if (this.denetliyor) {
-      /* 0-0.12 havaya at · 0.12-0.80 iki tam takla · 0.80-1 yakala */
-      const p = kistir(this.denetleIlerleme, 0, 1);
-      if (p < 0.12) {
-        aciZ = yumusak(p / 0.12) * 0.35;
-        kavrama = 1.06 - (p / 0.12) * 0.7;
-      } else if (p < 0.8) {
-        const t = (p - 0.12) / 0.68;
-        aciZ = 0.35 + yumusak(t) * (Math.PI * 4 - 0.35);
-        aciX = Math.sin(t * Math.PI) * 0.9;
-        kavrama = 0.36;
-      } else {
-        const t = (p - 0.8) / 0.2;
-        aciZ = Math.PI * 4 - yumusak(t) * Math.PI * 4;
-        kavrama = 0.36 + yumusak(t) * 0.7;
-      }
-      /* takla sırasında bıçak elin biraz önünde durur */
-      g.position.x = Math.sin(Math.min(1, p / 0.8) * Math.PI) * 0.035;
-    } else if (this.cekiliyor && this.cekmeIlerleme < 1) {
-      /* çekiş: tek hızlı takla */
-      const p = kistir(this.cekmeIlerleme, 0, 1);
-      aciZ = Math.PI * 2 * (1 - (1 - p) * (1 - p));
-      kavrama = 0.45 + p * 0.61;
-      g.position.x = 0;
-    } else if (this.savuruyor) {
-      /* savururken hafif yuvarlanma */
-      aciX = Math.sin(kistir(this.savurmaIlerleme, 0, 1) * Math.PI)
-        * (this.savurmaSagMi ? 0.55 : -0.55);
-      g.position.x = 0;
-    } else {
-      g.position.x = yaklas(g.position.x, 0, 16, dt);
-    }
-
-    g.rotation.z = Number.isFinite(aciZ) ? aciZ : 0;
-    g.rotation.x = Number.isFinite(aciX) ? aciX : 0;
-    if (el && kavrama !== null) {
-      el.kavra(kistir(kavrama, 0.3, 1.1), kistir(kavrama, 0.3, 1.0));
-      this._bicakKavrandi = false;
-    } else if (el && !this._bicakKavrandi) {
-      el.kavra(1.06, 0.92);
-      this._bicakKavrandi = true;
-    }
-  }
-
-  /* ------------------------------------------------------------
      Dürbün büyütmesi (nişan alırken fare tekerleği)
 
      Oyuncu nişandayken tekerlek silah değiştirmez, büyütmeyi
@@ -1258,7 +1201,7 @@ export class Silah {
   }
 
   _parcaAnimasyonu(dt, baglam) {
-    this._bicakCevir(dt);
+    this.bicakOyunu?.guncelle(dt);
     const h = this.model.hareketli ?? {};
     /* Dürbün ekranı: 4x ve üstü her optikte açılır — eskiden
        yalnızca tek bir takviyeye bağlıydı, diğer dürbünlü
@@ -1409,6 +1352,7 @@ export class Silah {
     return {
       ad: this.tanim.ad,
       ikon: this.tanim.ikon,
+      takili: this.tanim.takviyeler ?? [],
       sarjor: this.tanim.sarjorsuz ? '∞' : this.sarjordaki,
       yedek: this.tanim.sarjorsuz ? '—' : this.yedek,
       bos: !this.tanim.sarjorsuz && this.sarjordaki === 0,

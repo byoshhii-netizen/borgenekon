@@ -1,15 +1,27 @@
 /* ============================================================
    BORGENEKON — küçük harita ve harekât haritası
-   Küçük harita sağ altta; H ile büyük harita açılır.
-   Büyük haritada kaydırma, yakınlaştırma ve işaretleme var.
+
+   Zemin, oyunun kendi dünyasının kuşbakışı fotoğrafıdır; üstüne
+   beş metrede bir eş yükselti eğrisi, kilometre karesi yerine
+   elli metrelik kare ızgara ve NATO düzeninde birlik işaretleri
+   basılır. Aynı çizim küçük haritada, harekât haritasında,
+   duraklatma ekranında ve komuta masasında kullanılır.
    ============================================================ */
 
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { $, el, kistir, katmanGoster } from '../core/Utils.js';
-import { BOLGE, SIZMA_Z, SINIR_Z, HAT_UZUNLUK, GECIT_GENISLIK } from '../world/World.js';
+import { BOLGE, SIZMA_Z, SINIR_Z, HAT_UZUNLUK } from '../world/World.js';
 import { SINIR_ACIKLIKLARI } from '../world/BorderLine.js';
+import { KARAKOL_LISTESI } from '../world/Outpost.js';
+import { SEHIR_MERKEZ } from '../world/Sehir.js';
+import { agacKaydi } from '../world/Bitki.js';
+import { cekim } from '../core/Cekim.js';
+
+const YAZI = '"Saira Condensed","Bahnschrift","Arial Narrow",sans-serif';
+const DOST = '#8fd0f5', DUSMAN = '#ff6a55', VURGU = '#d6e39a', KOYU = 'rgba(8,11,9,.86)';
+const HUCRE = 50, KATMAN_AD = { birlik: 'Birlik', yer: 'Yer adları', egri: 'Eş yükselti', izgara: 'Izgara', hat: 'Savunma hattı' };
 
 export class Harita {
   constructor(dunya, oyuncu) {
@@ -18,151 +30,104 @@ export class Harita {
     this.isaretler = [];
     this.havaIsaretleri = [];
     this.havaDestekModu = false;
+    this.katman = { birlik: true, yer: true, egri: true, izgara: true, hat: true };
 
     /* --- küçük harita --- */
-    this.kucukTuval = el('canvas', { width: 420, height: 420 });
+    this.kucukTuval = el('canvas', { width: 452, height: 452 });
     $('#hud-harita .harita-cerceve').append(this.kucukTuval);
     this.kg = this.kucukTuval.getContext('2d');
-    this.kucukOlcek = 1.0;     // 1 px = 1 m (zoom)
-    this.kucukMenzil = 95;     // metre yarıçap
+    this.kucukMenzil = 85;     // metre yarıçap
 
     /* --- büyük harita --- */
     this.buyukTuval = $('#bh-canvas');
     this.bg = this.buyukTuval.getContext('2d');
     this.buyukAcik = false;
-    this.zoom = 1.6;
-    this.merkez = new THREE.Vector2(0, 20);
+    this.zoom = 1.9;
+    this.merkez = new THREE.Vector2(0, 40);
     this.arac = 'tasi';
     this._suruyor = false;
     this._sonFare = { x: 0, y: 0 };
+    this._imlec = null;
 
-    /* --- arazi önbelleği (yükseklik gölgelendirmesi) --- */
-    this._araziOnbellek = null;
-    this._araziOnbellekHazirla();
-
+    this._zeminHazirla();
+    this._yerleriTopla();
     this._olaylariBagla();
   }
 
   /* ------------------------------------------------------------
-     Arazi arka planı (bir kez üretilir)
+     Zemin: fotoğraf + ağaçlar + eğriler (bir kez üretilir)
      ------------------------------------------------------------ */
-  _araziOnbellekHazirla() {
-    /* Tek geçişte: yükseklik alanı okunur, ondan gölgeleme ve
-       eş yükselti çizgileri aynı dizi üzerinden türetilir.
-       (Yükseklik fonksiyonu pahalı olduğu için yalnızca bir kez
-       örneklenir.) */
-    const b = 288;
-    const c = el('canvas', { width: b, height: b });
-    const g = c.getContext('2d');
-    const kapsam = this.dunya.arazi.boyut;
-    const adim = kapsam / b;
-    const img = g.createImageData(b, b);
+  _zeminHazirla() {
+    const K = this.kapsam = this.dunya.arazi.boyut;
+    this.zemin = this._fotografCek(K, 0, 0);
+    /* çarpışmanın geçtiği yer yakından da net dursun diye ayrıca çekilir */
+    this.ayrinti = { k: 236, x: 0, z: 30, c: this._fotografCek(236, 0, 30) };
 
-    // 1) yükseklik alanı
-    const yuk = new Float32Array(b * b);
-    for (let py = 0; py < b; py++) {
-      const z = (py / b - 0.5) * kapsam;
-      for (let px = 0; px < b; px++) {
-        const x = (px / b - 0.5) * kapsam;
-        yuk[py * b + px] = this.dunya.yukseklik(x, z);
+    /* yükseklik alanı ve eğriler */
+    const N = 248, ad = K / N, Y = new Float32Array((N + 1) * (N + 1)); let enAz = 1e9, enCok = -1e9;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const h = this.dunya.yukseklik(-K / 2 + i * ad, -K / 2 + j * ad); Y[j * (N + 1) + i] = h; enAz = Math.min(enAz, h); enCok = Math.max(enCok, h); }
+    this.egriler = []; this.kotlar = [];
+    for (let kot = Math.ceil(enAz / 5) * 5; kot <= enCok; kot += 5) {
+      const ince = new Path2D(); let say = 0;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const a = Y[j * (N + 1) + i] - kot, b = Y[j * (N + 1) + i + 1] - kot, d = Y[(j + 1) * (N + 1) + i] - kot, e = Y[(j + 1) * (N + 1) + i + 1] - kot, x = -K / 2 + i * ad, z = -K / 2 + j * ad, P = [];
+        if (a * b < 0) P.push([x + ad * a / (a - b), z]); if (b * e < 0) P.push([x + ad, z + ad * b / (b - e)]); if (d * e < 0) P.push([x + ad * d / (d - e), z + ad]); if (a * d < 0) P.push([x, z + ad * a / (a - d)]);
+        for (let q = 0; q + 1 < P.length; q += 2) { ince.moveTo(P[q][0], P[q][1]); ince.lineTo(P[q + 1][0], P[q + 1][1]); if (kot % 20 === 0 && ++say % 140 === 60) this.kotlar.push([P[q][0], P[q][1], kot, Math.atan2(P[q + 1][1] - P[q][1], P[q + 1][0] - P[q][0])]); }
       }
+      this.egriler.push({ yol: ince, ana: kot % 20 === 0 });
     }
+  }
 
-    // 2) gölgeleme + eş yükselti
-    const esAralik = 6;
-    for (let py = 0; py < b; py++) {
-      for (let px = 0; px < b; px++) {
-        const i = py * b + px;
-        const y = yuk[i];
-        const yL = yuk[py * b + Math.max(0, px - 1)];
-        const yR = yuk[py * b + Math.min(b - 1, px + 1)];
-        const yU = yuk[Math.max(0, py - 1) * b + px];
-        const yD = yuk[Math.min(b - 1, py + 1) * b + px];
+  _fotografCek(K, mx, mz) {
+    const B = 2048, o = B / K; let c;
+    try { c = cekim(this.dunya.motor).kusbakisi(this.dunya, K, B, mx, mz); } catch (e) { console.error('[harita] fotoğraf çekilemedi', e); c = el('canvas', { width: B, height: B }); const g = c.getContext('2d'); g.fillStyle = '#4a4c3c'; g.fillRect(0, 0, B, B); }
+    const g = c.getContext('2d'), L = agacKaydi.map((a) => ({ r: (1.5 + (a.o ?? 1)) * o, x: (a.x - mx + K / 2) * o, y: (a.z - mz + K / 2) * o, t: a.x | 0 })).filter((a) => a.x > -60 && a.y > -60 && a.x < B + 60 && a.y < B + 60);
+    /* ağaç tepeleri: gölgesiyle birlikte yuvarlak taç */
+    for (const { r, x, y } of L) { g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.arc(x + r * 0.34, y - r * 0.30, r, 0, 7); g.fill(); }
+    for (const { r, x, y, t } of L) { const s = g.createRadialGradient(x - r * 0.3, y + r * 0.3, 0, x, y, r); s.addColorStop(0, '#5d6c40'); s.addColorStop(1, '#2b341f'); g.fillStyle = s; g.beginPath(); for (let i = 0; i < 13; i++) { const q = i / 13 * 6.283, rr = r * (0.82 + ((i * 7 + t) % 5) * 0.06); g.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); } g.fill(); }
+    /* tonu karart, biraz soğut: işaretler öne çıksın */
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#a9b0a2'; g.fillRect(0, 0, B, B); g.globalCompositeOperation = 'source-over';
+    return c;
+  }
 
-        // yüzey normaliyle kuzeybatıdan ışık
-        const nx = (yL - yR) / (2 * adim);
-        const nz = (yU - yD) / (2 * adim);
-        const uzunluk = Math.sqrt(nx * nx + nz * nz + 1);
-        const isik = kistir((nx * -0.75 + nz * -0.75 + 1) / uzunluk, 0.2, 1.45);
+  _zeminBas(g, o) { const K = this.kapsam, a = this.ayrinti; g.drawImage(this.zemin, -K / 2 * o, -K / 2 * o, K * o, K * o); if (o > 3) g.drawImage(a.c, (a.x - a.k / 2) * o, (a.z - a.k / 2) * o, a.k * o, a.k * o); }
 
-        /* Yüksekliğe göre üç kademeli rölyef paleti:
-           alçak ovalar koyu zeytin, yamaçlar haki, tepeler açık kum. */
-        const t = kistir((y + 20) / 70, 0, 1);
-        let r, gg, bb;
-        if (t < 0.5) {
-          const u = t * 2;
-          r = 34 + u * 62; gg = 44 + u * 52; bb = 30 + u * 32;
-        } else {
-          const u = (t - 0.5) * 2;
-          r = 96 + u * 62; gg = 96 + u * 48; bb = 62 + u * 40;
-        }
-        r *= isik; gg *= isik; bb *= isik;
-
-        // eş yükselti çizgisi: komşuyla seviye atlıyorsa çiz
-        const seviye = Math.floor(y / esAralik);
-        if (seviye !== Math.floor(yR / esAralik) || seviye !== Math.floor(yD / esAralik)) {
-          r = r * 0.62 + 54; gg = gg * 0.62 + 64; bb = bb * 0.62 + 44;
-        }
-
-        const k = i * 4;
-        img.data[k] = kistir(r, 0, 255);
-        img.data[k + 1] = kistir(gg, 0, 255);
-        img.data[k + 2] = kistir(bb, 0, 255);
-        img.data[k + 3] = 255;
-      }
-    }
-    g.putImageData(img, 0, 0);
-
-    this._araziOnbellek = c;
-    this._araziKapsam = kapsam;
+  _yerleriTopla() {
+    const d = this.dunya, L = this.yerler = [], ek = (k, ad, tur, oncelik = 1) => { if (k) L.push({ x: k.x, z: k.z, ad, tur, oncelik }); };
+    for (const k of d.yapilar.siginakKapilari ?? []) ek(k.dunyaKonum, k.merkez ? 'Komuta sığınağı' : `${k.no}. sığınak`, k.merkez ? 'komuta' : 'siginak', k.merkez ? 0 : 1);
+    ek(d.depo.etkilesimKonumu, 'Cephanelik', 'ikmal', 0); ek(d.pist?.konum, 'Helikopter pisti', 'pist'); ek(d.dukkan?.konum, 'Bakkal', 'dukkan', 2); ek(d.tesisler?.kislaKapisi, 'Kışla', 'kisla', 0); ek(d.tesisler?.hastaneKapisi, 'Sahra hastanesi', 'hastane', 0); ek(SEHIR_MERKEZ, 'Hudut kasabası', 'kasaba', 0);
+    KARAKOL_LISTESI.forEach((k, i) => ek(k, i ? 'Doğu gözetleme' : 'Batı gözetleme', 'kule', 1));
   }
 
   /* ------------------------------------------------------------
      Olaylar
      ------------------------------------------------------------ */
   _olaylariBagla() {
-    /* araç çubuğu */
     for (const d of document.querySelectorAll('.bh-arac')) {
       d.addEventListener('click', () => {
         if (this.havaDestekModu) return;
         const a = d.dataset.arac;
-        if (a === 'sil') {
-          this.isaretler.length = 0;
-          ses.arayuz('geri');
-          return;
-        }
+        if (a === 'sil') { this.isaretler.length = 0; ses.arayuz('geri'); return; }
+        if (a === 'ben') { this.merkez.set(this.oyuncu.konum.x, this.oyuncu.konum.z); ses.arayuz('gez'); return; }
         this.arac = a;
-        for (const x of document.querySelectorAll('.bh-arac')) x.classList.remove('aktif');
-        d.classList.add('aktif');
+        for (const x of document.querySelectorAll('.bh-arac')) x.classList.toggle('aktif', x === d);
         this.buyukTuval.classList.toggle('isaret-modu', a === 'isaret');
         ses.arayuz('gez');
       });
     }
-
+    $('#bh-katmanlar')?.replaceChildren(...Object.entries(KATMAN_AD).map(([k, ad]) => { const b = el('button', { type: 'button', class: 'aktif', metin: ad, onClick: () => { this.katman[k] = !this.katman[k]; b.classList.toggle('aktif', this.katman[k]); ses.arayuz('gez'); } }); return b; }));
     $('#bh-kapat')?.addEventListener('click', () => this.buyukKapat());
 
     /* kaydırma / işaretleme */
     this.buyukTuval.addEventListener('mousedown', (ev) => {
       if (!this.buyukAcik) return;
-      if (this.arac === 'isaret') {
+      if (this.arac === 'isaret' || ev.button === 2) {
         const d = this._ekrandanDunyaya(ev);
         if (this.havaDestekModu) {
-          /* Üçlü hedef sınırı kaldırıldı: istediğin kadar nokta
-             işaretleyebilirsin. (Çok yüksek sayılar için yalnızca
-             teknik bir üst sınır var.) */
-          if (this.havaIsaretleri.length >= 16) {
-            ses.arayuz('hata');
-            return;
-          }
+          if (this.havaIsaretleri.length >= 16) { ses.arayuz('hata'); return; }
           this.havaIsaretleri.push({ x: d.x, z: d.z, zaman: performance.now() });
-          const durum = $('#bh-hava-uyari');
-          if (durum) {
-            durum.textContent =
-              `G'yi bırak: görevi çağır · ${this.havaIsaretleri.length} hedef işaretlendi`;
-          }
-        } else {
-          this.isaretEkle(d.x, d.z);
-        }
+          const durum = $('#bh-hava-uyari'); if (durum) durum.textContent = `${this.havaIsaretleri.length} hedef işaretlendi. G'yi bırakınca hava unsuru kalkar.`;
+        } else this.isaretEkle(d.x, d.z);
         ses.arayuz('sec');
         return;
       }
@@ -170,45 +135,34 @@ export class Harita {
       this._sonFare = { x: ev.clientX, y: ev.clientY };
       this.buyukTuval.classList.add('tasiniyor');
     });
-    window.addEventListener('mouseup', () => {
-      this._suruyor = false;
-      this.buyukTuval.classList.remove('tasiniyor');
-    });
+    this.buyukTuval.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    window.addEventListener('mouseup', () => { this._suruyor = false; this.buyukTuval.classList.remove('tasiniyor'); });
     window.addEventListener('mousemove', (ev) => {
-      if (!this._suruyor || !this.buyukAcik) return;
-      const dx = ev.clientX - this._sonFare.x;
-      const dy = ev.clientY - this._sonFare.y;
+      if (!this.buyukAcik) return;
+      this._imlec = ev.target === this.buyukTuval ? this._ekrandanDunyaya(ev) : null;
+      if (!this._suruyor) return;
+      const o = this._buyukOlcek(); this.merkez.x -= (ev.clientX - this._sonFare.x) / o; this.merkez.y -= (ev.clientY - this._sonFare.y) / o;
       this._sonFare = { x: ev.clientX, y: ev.clientY };
-      const olcek = this._buyukOlcek();
-      this.merkez.x -= dx / olcek;
-      this.merkez.y -= dy / olcek;
       this._merkeziKistir();
     });
     this.buyukTuval.addEventListener('wheel', (ev) => {
       if (!this.buyukAcik) return;
       ev.preventDefault();
       const once = this._ekrandanDunyaya(ev);
-      this.zoom = kistir(this.zoom * (ev.deltaY < 0 ? 1.16 : 0.862), 0.45, 9);
+      this.zoom = kistir(this.zoom * (ev.deltaY < 0 ? 1.16 : 0.862), 0.65, 7);
       const sonra = this._ekrandanDunyaya(ev);
       // imlecin altındaki noktayı sabit tut
       this.merkez.x += once.x - sonra.x;
       this.merkez.y += once.z - sonra.z;
       this._merkeziKistir();
-      $('#bh-zoom-deger').textContent = this.zoom.toFixed(1) + 'x';
+      $('#bh-zoom-deger').textContent = this.zoom.toFixed(1).replace('.', ',') + ' kat';
     }, { passive: false });
 
     /* çift tık: işaret sil */
     this.buyukTuval.addEventListener('dblclick', (ev) => {
-      const d = this._ekrandanDunyaya(ev);
-      let enYakin = -1, enYakinMesafe = 99;
-      this.isaretler.forEach((m, i) => {
-        const mes = Math.hypot(m.x - d.x, m.z - d.z);
-        if (mes < enYakinMesafe) { enYakinMesafe = mes; enYakin = i; }
-      });
-      if (enYakin >= 0 && enYakinMesafe < 14 / this.zoom) {
-        this.isaretler.splice(enYakin, 1);
-        ses.arayuz('geri');
-      }
+      const d = this._ekrandanDunyaya(ev); let yakin = -1, m = 14 / this.zoom + 2;
+      this.isaretler.forEach((s, i) => { const u = Math.hypot(s.x - d.x, s.z - d.z); if (u < m) { m = u; yakin = i; } });
+      if (yakin >= 0) { this.isaretler.splice(yakin, 1); ses.arayuz('geri'); }
     });
   }
 
@@ -218,22 +172,17 @@ export class Harita {
   }
 
   _merkeziKistir() {
-    const r = this.dunya.arazi.boyut * 0.5;
+    const r = this.kapsam * 0.5;
     this.merkez.x = kistir(this.merkez.x, -r, r);
     this.merkez.y = kistir(this.merkez.y, -r, r);
   }
 
-  _buyukOlcek() {
-    const g = this.buyukTuval.clientWidth || 800;
-    return (g / 400) * this.zoom;
-  }
+  /** CSS pikseli / metre. */
+  _buyukOlcek() { return ((this.buyukTuval.clientWidth || 800) / 400) * this.zoom; }
 
   _ekrandanDunyaya(ev) {
-    const kutu = this.buyukTuval.getBoundingClientRect();
-    const px = ev.clientX - kutu.left - kutu.width / 2;
-    const py = ev.clientY - kutu.top - kutu.height / 2;
-    const olcek = this._buyukOlcek();
-    return { x: this.merkez.x + px / olcek, z: this.merkez.y + py / olcek };
+    const k = this.buyukTuval.getBoundingClientRect(), o = this._buyukOlcek();
+    return { x: this.merkez.x + (ev.clientX - k.left - k.width / 2) / o, z: this.merkez.y + (ev.clientY - k.top - k.height / 2) / o };
   }
 
   /* ------------------------------------------------------------
@@ -244,9 +193,10 @@ export class Harita {
     this.buyukAcik = true;
     this.merkez.set(this.oyuncu.konum.x, this.oyuncu.konum.z);
     katmanGoster('buyuk-harita', true);
-    $('#bh-zoom-deger').textContent = this.zoom.toFixed(1) + 'x';
+    $('#bh-zoom-deger').textContent = this.zoom.toFixed(1).replace('.', ',') + ' kat';
     ses.arayuz('sec');
     this._boyutGuncelle();
+    this._yanSayac = 0;
   }
   buyukKapat() {
     if (!this.buyukAcik) return;
@@ -264,655 +214,172 @@ export class Harita {
     this.havaIsaretleri.length = 0;
     this.arac = acik ? 'isaret' : 'tasi';
     this.buyukTuval.classList.toggle('isaret-modu', acik);
-    for (const arac of document.querySelectorAll('.bh-arac')) {
-      arac.classList.toggle('aktif', arac.dataset.arac === this.arac);
-    }
+    for (const arac of document.querySelectorAll('.bh-arac')) arac.classList.toggle('aktif', arac.dataset.arac === this.arac);
     const durum = $('#bh-hava-uyari');
     if (durum) {
-      durum.textContent = acik
-        ? "TELSİZ KOMUTA · Haritada en fazla 3 nokta seç, G'yi bırakınca saldırı başlar."
-        : '';
+      durum.textContent = acik ? "Hedefleri haritada işaretle. G'yi bırakınca hava unsuru kalkar." : '';
       durum.classList.toggle('aktif', acik);
     }
   }
 
   havaHedefleriniAl() {
-    return this.havaIsaretleri.map((isaret) =>
-      new THREE.Vector3(isaret.x, this.dunya.yukseklik(isaret.x, isaret.z), isaret.z));
+    return this.havaIsaretleri.map((i) => new THREE.Vector3(i.x, this.dunya.yukseklik(i.x, i.z), i.z));
   }
 
   _boyutGuncelle() {
-    const g = this.buyukTuval.clientWidth, y = this.buyukTuval.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (this.buyukTuval.width !== g * dpr || this.buyukTuval.height !== y * dpr) {
-      this.buyukTuval.width = g * dpr;
-      this.buyukTuval.height = y * dpr;
-    }
+    const g = this.buyukTuval.clientWidth, y = this.buyukTuval.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (this.buyukTuval.width !== Math.round(g * dpr) || this.buyukTuval.height !== Math.round(y * dpr)) { this.buyukTuval.width = g * dpr; this.buyukTuval.height = y * dpr; }
+  }
+
+  /** Dünya koordinatını kare referansına çevirir: "G7" gibi. */
+  _izgaraReferansi(x, z) {
+    const r = this.kapsam / 2;
+    return String.fromCharCode(65 + kistir(Math.floor((x + r) / HUCRE), 0, 25)) + (kistir(Math.floor((z + r) / HUCRE), 0, 98) + 1);
   }
 
   /* ------------------------------------------------------------
-     Çizim
+     Her kare
      ------------------------------------------------------------ */
   guncelle(dt, dusmanlar) {
-    /* Küçük harita her karede baştan çiziliyordu: kırpma, arazi
-       görüntüsü, katmanlar ve birimler — ardından tuvalin GPU'ya
-       yüklenmesi. Gözle fark edilmeyecek biçimde saniyede ~30
-       kareye indirildi; kare süresinden belirgin yük kalkıyor. */
     this._kucukBirikim = (this._kucukBirikim ?? 1) + dt;
-    if (ayarlar.al('minimapGoster') && this._kucukBirikim >= 1 / 30) {
-      this._kucukBirikim = 0;
-      this._kucukCiz(dusmanlar);
-    }
+    if (ayarlar.al('minimapGoster') && !this.buyukAcik && this._kucukBirikim >= 1 / 30) { this._kucukBirikim = 0; this._kucukCiz(dusmanlar); }
     if (this.buyukAcik) {
       this._buyukBirikim = (this._buyukBirikim ?? 1) + dt;
-      if (this._buyukBirikim >= 1 / 30) {
-        this._buyukBirikim = 0;
-        this._boyutGuncelle();
-        this._buyukCiz(dusmanlar);
-      }
+      if (this._buyukBirikim >= 1 / 30) { this._buyukBirikim = 0; this._boyutGuncelle(); this._buyukCiz(dusmanlar); }
+      this._yanSayac = (this._yanSayac ?? 0) - dt; if (this._yanSayac <= 0) { this._yanSayac = 0.5; this._yanYaz(); }
     }
   }
+
+  get _askerler() { return this.dunya.komutaBaglami?.dostlar ?? []; }
 
   /* ---------------- küçük harita ---------------- */
   _kucukCiz(dusmanlar) {
-    const g = this.kg;
-    const b = this.kucukTuval.width;
-    const m = b / 2;
-    const menzil = this.kucukMenzil;
-    const olcek = m / menzil;
-    const don = ayarlar.al('minimapDonsun');
-    const yaw = this.oyuncu.bakis.yaw;
-
-    g.save();
-    g.clearRect(0, 0, b, b);
-
-    // dairesel kırpma
-    g.beginPath();
-    g.arc(m, m, m - 2, 0, Math.PI * 2);
-    g.clip();
-
-    g.fillStyle = '#0a0e10';
-    g.fillRect(0, 0, b, b);
-
-    g.translate(m, m);
-    if (don) g.rotate(yaw);
-    g.translate(-this.oyuncu.konum.x * olcek, -this.oyuncu.konum.z * olcek);
-
-    // arazi
-    if (this._araziOnbellek) {
-      const kapsam = this._araziKapsam;
-      g.globalAlpha = 0.9;
-      g.drawImage(this._araziOnbellek,
-        -kapsam / 2 * olcek, -kapsam / 2 * olcek,
-        kapsam * olcek, kapsam * olcek);
-      g.globalAlpha = 1;
-    }
-
-    this._katmanlariCiz(g, olcek, 1);
-    this._birimleriCiz(g, olcek, dusmanlar, 1);
-    this._gorevCiz(g, olcek, 1, m / olcek * 0.9);
-
+    const g = this.kg, b = this.kucukTuval.width, m = b / 2, o = m / this.kucukMenzil, don = ayarlar.al('minimapDonsun'), yaw = this.oyuncu.bakis.yaw, p = this.oyuncu.konum;
+    g.save(); g.clearRect(0, 0, b, b); g.beginPath(); g.arc(m, m, m - 4, 0, 7); g.clip(); g.fillStyle = '#10140f'; g.fillRect(0, 0, b, b);
+    g.translate(m, m); if (don) g.rotate(yaw); g.translate(-p.x * o, -p.z * o);
+    g.imageSmoothingQuality = 'low'; this._zeminBas(g, o);
+    this._hatCiz(g, o, 1.7, false); for (const y of this.yerler) if (y.oncelik < 2) this._yerCiz(g, y, o, 1.45, don ? -yaw : 0, false);
+    for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, 1.15, don ? -yaw : 0, false);
+    this._dusmanCiz(g, o, dusmanlar, 1.5, don ? -yaw : 0); this._isaretCiz(g, o, 1.5, false, don ? -yaw : 0); this._gorevCiz(g, o, 1.7, this.kucukMenzil * 0.9);
     g.restore();
-
-    // oyuncu (merkezde, oku yukarı)
-    g.save();
-    g.translate(m, m);
-    if (!don) g.rotate(-yaw);
-    g.fillStyle = '#4ec9ff';
-    g.strokeStyle = 'rgba(0,0,0,.6)';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(0, -11); g.lineTo(7.5, 9); g.lineTo(0, 4.5); g.lineTo(-7.5, 9);
-    g.closePath(); g.fill(); g.stroke();
-    // görüş konisi
-    g.fillStyle = 'rgba(78,201,255,.12)';
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.arc(0, 0, m * 0.55, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
-    g.closePath(); g.fill();
-    g.restore();
-
-    // çerçeve halkası
-    g.strokeStyle = 'rgba(226,184,87,.3)';
-    g.lineWidth = 3;
-    g.beginPath(); g.arc(m, m, m - 2, 0, Math.PI * 2); g.stroke();
-
-    // yön harfleri
-    g.save();
-    g.translate(m, m);
-    const yonlar = [['K', 0], ['D', Math.PI / 2], ['G', Math.PI], ['B', -Math.PI / 2]];
-    g.font = 'bold 15px sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const [harf, aci] of yonlar) {
-      const a = aci - (don ? yaw : 0) - Math.PI / 2;
-      const r = m - 16;
-      g.fillStyle = harf === 'K' ? 'rgba(226,184,87,.95)' : 'rgba(170,185,195,.6)';
-      g.fillText(harf, Math.cos(a) * r, Math.sin(a) * r);
-    }
-    g.restore();
+    /* kenar: koyu halka, derece çizgileri, yönler */
+    g.save(); g.translate(m, m); g.strokeStyle = 'rgba(6,9,7,.72)'; g.lineWidth = 15; g.beginPath(); g.arc(0, 0, m - 9, 0, 7); g.stroke();
+    for (let d = 0; d < 360; d += 15) { const a = d * Math.PI / 180 + (don ? yaw : 0) - Math.PI / 2, u = d % 45 ? 5 : 9; g.strokeStyle = d % 45 ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,.75)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(Math.cos(a) * (m - 3), Math.sin(a) * (m - 3)); g.lineTo(Math.cos(a) * (m - 3 - u), Math.sin(a) * (m - 3 - u)); g.stroke(); }
+    g.font = `700 25px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const [h, d] of [['K', 0], ['D', 90], ['G', 180], ['B', 270]]) { const a = d * Math.PI / 180 + (don ? yaw : 0) - Math.PI / 2, x = Math.cos(a) * (m - 31), y = Math.sin(a) * (m - 31); g.lineWidth = 5; g.strokeStyle = 'rgba(6,9,7,.8)'; g.strokeText(h, x, y); g.fillStyle = h === 'K' ? VURGU : '#e8ebe4'; g.fillText(h, x, y); }
+    if (!don) g.rotate(-yaw); this._okCiz(g, 1.9); g.restore();
   }
 
-  /* ---------------- büyük harita ---------------- */
-
-  /** Dünya koordinatını kare referansına çevirir: "G-07" gibi. */
-  _izgaraReferansi(x, z) {
-    const r = this.dunya.arazi.boyut / 2;
-    const hucre = 50;
-    const sutun = Math.floor((x + r) / hucre);
-    const satir = Math.floor((z + r) / hucre);
-    const harf = String.fromCharCode(65 + kistir(sutun, 0, 25));
-    return `${harf}-${String(kistir(satir, 0, 99) + 1).padStart(2, '0')}`;
+  _okCiz(g, k) {
+    const s = g.createLinearGradient(0, 0, 0, -52 * k); s.addColorStop(0, 'rgba(255,255,255,.30)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 52 * k, -Math.PI / 2 - 0.62, -Math.PI / 2 + 0.62); g.fill();
+    g.beginPath(); g.moveTo(0, -9 * k); g.lineTo(6.6 * k, 7 * k); g.lineTo(0, 3.4 * k); g.lineTo(-6.6 * k, 7 * k); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 3 * k; g.strokeStyle = 'rgba(6,9,7,.9)'; g.stroke(); g.fillStyle = '#fff'; g.fill();
   }
 
-  _buyukCiz(dusmanlar) {
-    const g = this.bg;
-    const gen = this.buyukTuval.width, yuk = this.buyukTuval.height;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const olcek = this._buyukOlcek() * dpr;
-
-    g.save();
-    g.clearRect(0, 0, gen, yuk);
-    g.fillStyle = '#070a0c';
-    g.fillRect(0, 0, gen, yuk);
-
-    g.translate(gen / 2, yuk / 2);
-    g.translate(-this.merkez.x * olcek, -this.merkez.y * olcek);
-
-    /* --- arazi gölgelemesi --- */
-    if (this._araziOnbellek) {
-      const kapsam = this._araziKapsam;
-      g.imageSmoothingEnabled = true;
-      g.drawImage(this._araziOnbellek,
-        -kapsam / 2 * olcek, -kapsam / 2 * olcek,
-        kapsam * olcek, kapsam * olcek);
-    }
-
-    this._izgaraCiz(g, olcek, dpr);
-    this._katmanlariCiz(g, olcek, 2, true);
-    this._menzilHalkalari(g, olcek, dpr);
-    this._birimleriCiz(g, olcek, dusmanlar, 2, dpr);
-    this._oyuncuCiz(g, olcek, dpr);
-    this._gorevCiz(g, olcek, dpr);
-    this._isaretleriCiz(g, olcek, dpr);
-
-    g.restore();
-
-    /* --- ekran üstü katmanlar --- */
-    this._kagitTonu(g, gen, yuk);
-    this._pusula(g, gen, yuk, dpr);
-    this._olcekCubugu(g, gen, yuk, dpr, olcek);
-    this._kunyeBlogu(g, gen, yuk, dpr);
-    this._cerceve(g, gen, yuk, dpr);
+  /* ---------------- ortak çizim ----------------
+     Komuta masası ve duraklatma ekranı da bunu çağırır.
+     s: {x, z, olcek (piksel/m), dpr, etiket, secili, dusman} */
+  tabloCiz(g, W, H, s) {
+    const o = s.olcek, k = s.dpr ?? 1, K = this.kapsam, T = this.katman; g.save(); g.fillStyle = '#0d110e'; g.fillRect(0, 0, W, H); g.translate(W / 2 - s.x * o, H / 2 - s.z * o);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; this._zeminBas(g, o); g.lineJoin = g.lineCap = 'round';
+    if (T.egri) { g.save(); g.scale(o, o); for (const e of this.egriler) { g.lineWidth = (e.ana ? 1.35 : 0.7) * k / o; g.strokeStyle = e.ana ? 'rgba(238,226,190,.50)' : 'rgba(238,226,190,.24)'; g.stroke(e.yol); } g.restore();
+      g.font = `600 ${12 * k}px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [x, z, kot, a] of this.kotlar) { g.save(); g.translate(x * o, z * o); g.rotate(Math.abs(a) > Math.PI / 2 ? a + Math.PI : a); g.lineWidth = 3 * k; g.strokeStyle = 'rgba(40,42,32,.75)'; g.strokeText(kot, 0, 0); g.fillStyle = 'rgba(238,226,190,.85)'; g.fillText(kot, 0, 0); g.restore(); } }
+    if (T.izgara) { g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = k; g.beginPath(); for (let v = -K / 2; v <= K / 2; v += HUCRE) { g.moveTo(v * o, -K / 2 * o); g.lineTo(v * o, K / 2 * o); g.moveTo(-K / 2 * o, v * o); g.lineTo(K / 2 * o, v * o); } g.stroke(); }
+    if (T.hat) this._hatCiz(g, o, k, true, s.sade || s.dusmanGoster);
+    if (T.yer) for (const y of this.yerler) this._yerCiz(g, y, o, k, 0, o > (y.oncelik === 2 ? 5.2 : y.oncelik ? 2.6 : 1.1) * k);
+    if (T.birlik) for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, k, 0, o > 4.4 * k || s.secili === a, s.secili === a);
+    this._dusmanCiz(g, o, s.dusman, k, 0, s.dusmanGoster); this._isaretCiz(g, o, k, true); if (this.havaDestekModu || !s.sade) this._gorevCiz(g, o, k);
+    g.save(); g.translate(this.oyuncu.konum.x * o, this.oyuncu.konum.z * o); g.rotate(-this.oyuncu.bakis.yaw); this._okCiz(g, k * 1.15); g.restore(); g.restore();
+    if (T.izgara) this._kenarHarfleri(g, W, H, s);
+    const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.66); v.addColorStop(0, 'rgba(6,9,7,0)'); v.addColorStop(1, 'rgba(6,9,7,.62)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
 
-  /* ---------------- harita katmanları ---------------- */
-
-  _izgaraCiz(g, olcek, dpr) {
-    const r = this.dunya.arazi.boyut / 2;
-    const hucre = 50;
-
-    // ince alt ızgara
-    g.strokeStyle = 'rgba(226,184,87,.05)';
-    g.lineWidth = 1;
-    for (let v = -r; v <= r; v += hucre / 5) {
-      g.beginPath(); g.moveTo(v * olcek, -r * olcek); g.lineTo(v * olcek, r * olcek); g.stroke();
-      g.beginPath(); g.moveTo(-r * olcek, v * olcek); g.lineTo(r * olcek, v * olcek); g.stroke();
-    }
-    // ana ızgara
-    g.strokeStyle = 'rgba(226,184,87,.16)';
-    g.lineWidth = 1.4 * dpr;
-    for (let v = -r; v <= r; v += hucre) {
-      g.beginPath(); g.moveTo(v * olcek, -r * olcek); g.lineTo(v * olcek, r * olcek); g.stroke();
-      g.beginPath(); g.moveTo(-r * olcek, v * olcek); g.lineTo(r * olcek, v * olcek); g.stroke();
-    }
-
-    // kare referans etiketleri
-    if (olcek > 1.1) {
-      g.fillStyle = 'rgba(226,184,87,.35)';
-      g.font = `${9 * dpr}px "JetBrains Mono", monospace`;
-      g.textAlign = 'left'; g.textBaseline = 'top';
-      for (let x = -r; x < r; x += hucre) {
-        for (let z = -r; z < r; z += hucre) {
-          g.fillText(this._izgaraReferansi(x + 1, z + 1),
-            x * olcek + 4 * dpr, z * olcek + 3 * dpr);
-        }
-      }
-    }
+  /** Kare harf ve sayıları kenarda durur, harita kaydıkça kayar. */
+  _kenarHarfleri(g, W, H, s) {
+    const o = s.olcek, k = s.dpr ?? 1, r = this.kapsam / 2, ust = (s.kenar ?? 0) * k; g.font = `600 ${15 * k}px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const yaz = (t, x, y) => { g.lineWidth = 4 * k; g.strokeStyle = 'rgba(6,9,7,.75)'; g.strokeText(t, x, y); g.fillStyle = 'rgba(255,255,255,.86)'; g.fillText(t, x, y); };
+    for (let i = 0; i * HUCRE < this.kapsam; i++) { const x = W / 2 + (-r + (i + 0.5) * HUCRE - s.x) * o, y = H / 2 + (-r + (i + 0.5) * HUCRE - s.z) * o; if (x > 20 * k && x < W - 20 * k) yaz(String.fromCharCode(65 + i), x, ust + 13 * k); if (y > ust + 30 * k && y < H - 14 * k) yaz(String(i + 1), 13 * k, y); }
   }
 
-  _menzilHalkalari(g, olcek, dpr) {
-    const ox = this.oyuncu.konum.x * olcek, oz = this.oyuncu.konum.z * olcek;
-    g.save();
-    g.strokeStyle = 'rgba(120,200,255,.18)';
-    g.lineWidth = 1.2 * dpr;
-    g.setLineDash([5 * dpr, 6 * dpr]);
-    g.font = `${9 * dpr}px "JetBrains Mono", monospace`;
-    g.fillStyle = 'rgba(120,200,255,.35)';
-    g.textAlign = 'center';
-    for (const m of [50, 100, 150]) {
-      g.beginPath(); g.arc(ox, oz, m * olcek, 0, Math.PI * 2); g.stroke();
-      if (olcek > 1.2) g.fillText(m + ' m', ox, oz - m * olcek - 4 * dpr);
+  /** Sınır, geçitler, savunma bölgesi ve sızma çizgisi. */
+  _hatCiz(g, o, k, yazi, sade = false) {
+    const y0 = SINIR_Z * o, u = HAT_UZUNLUK / 2, A = [...SINIR_ACIKLIKLARI].sort((a, b) => a.x - b.x); g.lineCap = 'butt';
+    const parca = []; let im = -u; for (const a of A) { if (a.x - a.genislik / 2 > im) parca.push([im, a.x - a.genislik / 2]); im = Math.max(im, a.x + a.genislik / 2); } if (im < u) parca.push([im, u]);
+    /* sınır duvarı: koyu yatak üstünde beyaz çizgi, düşman yakasına dişler */
+    for (const [w, r] of [[6.5 * k, 'rgba(8,11,9,.8)'], [2.6 * k, '#f1efe4']]) { g.lineWidth = w; g.strokeStyle = r; g.beginPath(); for (const [a, b] of parca) { g.moveTo(a * o, y0); g.lineTo(b * o, y0); } g.stroke(); }
+    if (yazi) { g.fillStyle = '#f1efe4'; g.beginPath(); for (const [a, b] of parca) for (let x = a + 3; x < b - 2; x += 7) { g.moveTo((x - 1.1) * o, y0); g.lineTo((x + 1.1) * o, y0); g.lineTo(x * o, y0 - 1.9 * o); } g.fill(); }
+    /* açıklıklar: düşmanın yaklaşma okları */
+    for (const a of A) { const x = a.x * o, w = Math.max(a.genislik * 0.36 * o, 4 * k), b = Math.max(9 * o, 15 * k); g.fillStyle = 'rgba(255,106,85,.90)'; g.strokeStyle = 'rgba(8,11,9,.8)'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(x, y0 + b * 0.32); g.lineTo(x + w, y0 - b * 0.34); g.lineTo(x + w * 0.48, y0 - b * 0.34); g.lineTo(x + w * 0.62, y0 - b * 1.2); g.lineTo(x - w * 0.62, y0 - b * 1.2); g.lineTo(x - w * 0.48, y0 - b * 0.34); g.lineTo(x - w, y0 - b * 0.34); g.closePath(); g.stroke(); g.fill(); }
+    /* savunma bölgesi ve sızma çizgisi */
+    g.strokeStyle = 'rgba(143,208,245,.85)'; g.lineWidth = 1.7 * k; g.setLineDash([9 * k, 6 * k]); g.strokeRect(BOLGE.xMin * o, BOLGE.zMin * o, (BOLGE.xMax - BOLGE.xMin) * o, (BOLGE.zMax - BOLGE.zMin) * o); g.setLineDash([]);
+    g.strokeStyle = 'rgba(255,106,85,.85)'; g.lineWidth = 1.9 * k; g.beginPath(); g.moveTo(-u * o, SIZMA_Z * o); g.lineTo(u * o, SIZMA_Z * o); g.stroke(); g.lineCap = 'round';
+    if (yazi && o > 1.6 * k) { this._yaz(g, 'Sınır', (-u + 8) * o, y0 + 13 * k, k, '#f1efe4', 'left'); this._yaz(g, 'Savunma bölgesi', (BOLGE.xMin + 1.5) * o, BOLGE.zMax * o - 11 * k, k, DOST, 'left'); this._yaz(g, sade ? 'Sızma çizgisi' : 'Sızma çizgisi: burayı geçen düşman hattı yarmış sayılır', (sade ? -72 : -u + 8) * o, SIZMA_Z * o + 13 * k, k, '#ffa394', 'left'); if (o > 2.6 * k) for (const a of A) this._yaz(g, a.tur === 'gecit' ? 'Ana geçit' : 'Gedik', a.x * o, y0 + 25 * k, k, '#ffa394'); }
+  }
+  _yaz(g, t, x, y, k, renk, hiza = 'center', boy = 14) { g.font = `600 ${boy * k}px ${YAZI}`; g.textAlign = hiza; g.textBaseline = 'middle'; g.lineWidth = 3.6 * k; g.strokeStyle = 'rgba(6,9,7,.82)'; g.strokeText(t, x, y); g.fillStyle = renk; g.fillText(t, x, y); }
+
+  /** Yer işaretleri: dost tesis çerçevesi içinde askerî simge. */
+  _yerCiz(g, y, o, k, don, yazi) {
+    g.save(); g.translate(y.x * o, y.z * o); if (don) g.rotate(don); const w = 11 * k, h = 8 * k; g.lineWidth = 1.6 * k;
+    if (y.tur === 'kasaba') { if (yazi) this._yaz(g, y.ad, 0, 0, k, '#f1efe4', 'center', 19); g.restore(); return; }
+    if (y.tur === 'pist' || y.tur === 'siginak' || y.tur === 'kule' || y.tur === 'dukkan') { g.beginPath(); y.tur === 'kule' ? (g.moveTo(0, -8 * k), g.lineTo(7.5 * k, 6 * k), g.lineTo(-7.5 * k, 6 * k), g.closePath()) : y.tur === 'pist' ? g.arc(0, 0, 8.5 * k, 0, 7) : g.rect(-7.5 * k, -7.5 * k, 15 * k, 15 * k); g.fillStyle = KOYU; g.fill(); g.strokeStyle = DOST; g.stroke(); this._yazIc(g, { pist: 'H', siginak: y.ad[0], kule: '', dukkan: 'B' }[y.tur], k); if (y.tur === 'kule') { g.fillStyle = DOST; g.beginPath(); g.arc(0, 1.4 * k, 2 * k, 0, 7); g.fill(); } }
+    else {
+      g.fillStyle = '#1b4a66'; g.strokeStyle = DOST; g.beginPath(); g.rect(-w, -h, w * 2, h * 2); g.fill(); g.stroke(); g.beginPath();
+      if (y.tur === 'hastane') { g.moveTo(0, -h); g.lineTo(0, h); g.moveTo(-w, 0); g.lineTo(w, 0); } else if (y.tur === 'ikmal') { g.moveTo(-w, h * 0.42); g.lineTo(w, h * 0.42); } else if (y.tur === 'kisla') { g.moveTo(-w, -h); g.lineTo(w, h); g.moveTo(w, -h); g.lineTo(-w, h); } else { g.moveTo(-w, -h * 0.35); g.lineTo(w, -h * 0.35); g.moveTo(-w, h); g.lineTo(-w, h * 2.5); }
+      g.stroke();
     }
-    g.setLineDash([]);
-    g.restore();
+    if (yazi) this._yaz(g, y.ad, 15 * k, 0, k, '#f1efe4', 'left', 14.5); g.restore();
+  }
+  _yazIc(g, t, k) { if (!t) return; g.font = `700 ${12.5 * k}px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#dff1fc'; g.fillText(t, 0, 0.8 * k); }
+
+  /** Asker: mavi çerçeve, sınıfına göre iç çizgi, bakış oku. */
+  _birlikCiz(g, a, o, k, don, yazi, secili = false) {
+    const w = 8 * k, h = 5.6 * k, T = a.turAnahtari, yar = a.yarali; g.save(); g.translate(a.konum.x * o, a.konum.z * o);
+    g.save(); g.rotate(-(a.yaw ?? 0)); g.fillStyle = yar ? '#ffcf66' : DOST; g.beginPath(); g.moveTo(0, 15 * k); g.lineTo(3.4 * k, 9.4 * k); g.lineTo(-3.4 * k, 9.4 * k); g.fill(); g.restore(); if (don) g.rotate(don);
+    g.beginPath(); g.rect(-w, -h, w * 2, h * 2); g.lineWidth = 3.4 * k; g.strokeStyle = 'rgba(6,9,7,.75)'; g.stroke(); g.fillStyle = yar ? '#6e4a12' : '#1b4a66'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = yar ? '#ffcf66' : DOST; g.stroke();
+    g.beginPath(); if (T === 'sihhiyeci') { g.moveTo(0, -h); g.lineTo(0, h); g.moveTo(-w, 0); g.lineTo(w, 0); } else { g.moveTo(-w, -h); g.lineTo(w, h); g.moveTo(w, -h); g.lineTo(-w, h); } g.lineWidth = 1.1 * k; g.stroke(); if (T === 'makineli' || T === 'nisanci') { g.fillStyle = DOST; g.beginPath(); T === 'makineli' ? g.rect(-1.4 * k, -h - 4 * k, 2.8 * k, 3 * k) : g.arc(0, -h - 2.8 * k, 1.8 * k, 0, 7); g.fill(); }
+    if (secili) { g.strokeStyle = VURGU; g.lineWidth = 2 * k; g.beginPath(); g.arc(0, 0, 17 * k, 0, 7); g.stroke(); }
+    if (yazi) this._yaz(g, a.kimlik?.soyad || a.ad || '', 0, -h - 11 * k, k, yar ? '#ffcf66' : '#dff1fc', 'center', 13); g.restore();
   }
 
-  _oyuncuCiz(g, olcek, dpr) {
-    g.save();
-    g.translate(this.oyuncu.konum.x * olcek, this.oyuncu.konum.z * olcek);
-    // görüş konisi
-    g.save();
-    g.rotate(this.oyuncu.bakis.yaw);
-    const koni = g.createLinearGradient(0, 0, 0, -34 * dpr);
-    koni.addColorStop(0, 'rgba(78,201,255,.3)');
-    koni.addColorStop(1, 'rgba(78,201,255,0)');
-    g.fillStyle = koni;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.arc(0, 0, 36 * dpr, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
-    g.closePath(); g.fill();
-    // ok
-    g.fillStyle = '#4ec9ff';
-    g.strokeStyle = '#06131c'; g.lineWidth = 2.4 * dpr;
-    g.beginPath();
-    g.moveTo(0, -11 * dpr); g.lineTo(8 * dpr, 9 * dpr);
-    g.lineTo(0, 4.5 * dpr); g.lineTo(-8 * dpr, 9 * dpr);
-    g.closePath(); g.fill(); g.stroke();
-    g.restore();
-    // konum kutusu
-    g.strokeStyle = 'rgba(78,201,255,.55)';
-    g.lineWidth = 1.2 * dpr;
-    g.strokeRect(-13 * dpr, -13 * dpr, 26 * dpr, 26 * dpr);
-    g.restore();
+  _dusmanCiz(g, o, L, k, don = 0, zorla = false) {
+    /* Düşmanın yeri haritadan değil gözden ve telsizden öğrenilir;
+       istenirse Ayarlar'dan açılır. */
+    if (!L || (!zorla && ayarlar.al('haritadaDusman') !== true)) return;
+    for (const d of L) { if (!d.canli) continue; const r = (d.tur.elit ? 9.5 : 7.5) * k; g.save(); g.translate(d.konum.x * o, d.konum.z * o); if (don) g.rotate(don); g.beginPath(); g.moveTo(0, -r); g.lineTo(r, 0); g.lineTo(0, r); g.lineTo(-r, 0); g.closePath(); g.lineWidth = 3.2 * k; g.strokeStyle = 'rgba(6,9,7,.75)'; g.stroke(); g.fillStyle = '#6b1d12'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = DUSMAN; g.stroke(); g.beginPath(); g.moveTo(-r / 2, -r / 2); g.lineTo(r / 2, r / 2); g.moveTo(r / 2, -r / 2); g.lineTo(-r / 2, r / 2); g.lineWidth = 1.1 * k; g.stroke(); g.restore(); }
   }
 
   /** Görev noktası: küçük haritada kenara yapışır, yön hep belli olur. */
-  _gorevCiz(g, olcek, dpr, sinir = Infinity) {
-    const n = this.gorevNoktasi;
-    if (!n) return;
-    const o = this.oyuncu.konum;
-    let dx = n.x - o.x, dz = n.z - o.z;
-    const u = Math.hypot(dx, dz);
-    if (u > sinir) { dx *= sinir / u; dz *= sinir / u; }
-    const r = 9 * dpr;
-    g.save();
-    g.translate((o.x + dx) * olcek, (o.z + dz) * olcek);
-    g.rotate(Math.PI / 4);
-    g.fillStyle = n.tur === 'dusman' ? '#ff6b4a' : n.tur === 'dinlen' ? '#9fd6c2' : '#f2d79a';
-    g.strokeStyle = 'rgba(6,8,10,.9)'; g.lineWidth = 1.5 * dpr;
-    g.fillRect(-r / 2, -r / 2, r, r);
-    g.strokeRect(-r / 2, -r / 2, r, r);
-    g.restore();
+  _gorevCiz(g, o, k, sinir = Infinity) {
+    const n = this.gorevNoktasi; if (!n) return; const p = this.oyuncu.konum; let dx = n.x - p.x, dz = n.z - p.z; const u = Math.hypot(dx, dz); if (u > sinir) { dx *= sinir / u; dz *= sinir / u; }
+    const r = 6.5 * k; g.save(); g.translate((p.x + dx) * o, (p.z + dz) * o); g.beginPath(); g.moveTo(0, -r); g.lineTo(r, 0); g.lineTo(0, r); g.lineTo(-r, 0); g.closePath(); g.lineWidth = 3 * k; g.strokeStyle = 'rgba(6,9,7,.85)'; g.stroke(); g.fillStyle = n.tur === 'dusman' ? DUSMAN : VURGU; g.fill(); g.restore();
   }
 
-  _isaretleriCiz(g, olcek, dpr) {
-    const isaretler = this.havaDestekModu ? this.havaIsaretleri : this.isaretler;
-    isaretler.forEach((i, no) => {
-      const nabiz = 1 + Math.sin((performance.now() - i.zaman) / 220) * 0.12;
-      g.save();
-      g.translate(i.x * olcek, i.z * olcek);
-      g.strokeStyle = '#ffffff'; g.lineWidth = 2 * dpr;
-      g.beginPath(); g.arc(0, 0, 9 * dpr * nabiz, 0, Math.PI * 2); g.stroke();
-      g.beginPath();
-      g.moveTo(-14 * dpr, 0); g.lineTo(-5 * dpr, 0);
-      g.moveTo(5 * dpr, 0); g.lineTo(14 * dpr, 0);
-      g.moveTo(0, -14 * dpr); g.lineTo(0, -5 * dpr);
-      g.moveTo(0, 5 * dpr); g.lineTo(0, 14 * dpr);
-      g.stroke();
-      // etiket: sıra no + kare referansı + mesafe
-      const mesafe = Math.round(Math.hypot(i.x - this.oyuncu.konum.x, i.z - this.oyuncu.konum.z));
-      const etiket = `H${no + 1} · ${this._izgaraReferansi(i.x, i.z)} · ${mesafe}m`;
-      g.font = `${10 * dpr}px "JetBrains Mono", monospace`;
-      const w = g.measureText(etiket).width + 10 * dpr;
-      g.fillStyle = 'rgba(7,10,12,.82)';
-      g.fillRect(12 * dpr, -9 * dpr, w, 16 * dpr);
-      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1;
-      g.strokeRect(12 * dpr, -9 * dpr, w, 16 * dpr);
-      g.fillStyle = '#e9eff3';
-      g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(etiket, 17 * dpr, -1 * dpr);
-      g.restore();
+  _isaretCiz(g, o, k, yazi, don = 0) {
+    (this.havaDestekModu ? this.havaIsaretleri : this.isaretler).forEach((i, no) => {
+      g.save(); g.translate(i.x * o, i.z * o); if (don) g.rotate(don); const r = 10 * k * (1 + Math.max(0, 1 - (performance.now() - i.zaman) / 420) * 1.6), renk = this.havaDestekModu ? DUSMAN : '#fff';
+      for (const [w, c] of [[4.4 * k, 'rgba(6,9,7,.75)'], [1.9 * k, renk]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x * r * 0.55, y * r * 0.55); g.lineTo(x * r * 1.5, y * r * 1.5); } g.stroke(); }
+      if (yazi) { const m = Math.round(Math.hypot(i.x - this.oyuncu.konum.x, i.z - this.oyuncu.konum.z)); this._yaz(g, `${this.havaDestekModu ? 'Hedef' : 'İşaret'} ${no + 1}, ${this._izgaraReferansi(i.x, i.z)}, ${m} m`, 20 * k, 0, k, '#fff', 'left'); } g.restore();
     });
   }
 
-  /* ---------------- ekran üstü katmanlar ---------------- */
-
-  _kagitTonu(g, gen, yuk) {
-    // hafif haki tonu + köşe kararması: kâğıt harita hissi
-    g.save();
-    g.globalCompositeOperation = 'overlay';
-    g.fillStyle = 'rgba(120,130,90,.05)';
-    g.fillRect(0, 0, gen, yuk);
-    g.globalCompositeOperation = 'source-over';
-    const v = g.createRadialGradient(gen / 2, yuk / 2, Math.min(gen, yuk) * 0.3,
-                                     gen / 2, yuk / 2, Math.max(gen, yuk) * 0.72);
-    v.addColorStop(0, 'rgba(0,0,0,0)');
-    v.addColorStop(1, 'rgba(0,0,0,.34)');
-    g.fillStyle = v;
-    g.fillRect(0, 0, gen, yuk);
-    g.restore();
+  /* ---------------- büyük harita ---------------- */
+  _buyukCiz(dusmanlar) {
+    const g = this.bg, W = this.buyukTuval.width, H = this.buyukTuval.height, k = Math.min(window.devicePixelRatio || 1, 2), o = this._buyukOlcek() * k;
+    this.tabloCiz(g, W, H, { x: this.merkez.x, z: this.merkez.y, olcek: o, dpr: k, dusman: dusmanlar, secili: this.secili });
+    /* ölçek çubuğu */
+    let m = 25; for (const a of [25, 50, 100, 200]) if (a * o < W * 0.18) m = a; const w = m * o, x = W / 2 - w / 2, y = H - 30 * k; g.strokeStyle = '#fff'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(x, y - 6 * k); g.lineTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y - 6 * k); g.moveTo(x + w / 2, y - 4 * k); g.lineTo(x + w / 2, y); g.stroke(); this._yaz(g, `${m} m`, W / 2, y - 14 * k, k, '#fff');
   }
 
-  _cerceve(g, gen, yuk, dpr) {
-    g.save();
-    g.strokeStyle = 'rgba(226,184,87,.35)';
-    g.lineWidth = 2 * dpr;
-    g.strokeRect(6 * dpr, 6 * dpr, gen - 12 * dpr, yuk - 12 * dpr);
-    g.strokeStyle = 'rgba(226,184,87,.7)';
-    g.lineWidth = 2.6 * dpr;
-    const u = 22 * dpr, k = 6 * dpr;
-    for (const [cx, cy, sx, sy] of [[k, k, 1, 1], [gen - k, k, -1, 1],
-                                    [k, yuk - k, 1, -1], [gen - k, yuk - k, -1, -1]]) {
-      g.beginPath();
-      g.moveTo(cx + sx * u, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + sy * u);
-      g.stroke();
-    }
-    g.restore();
+  /** Yan bilgi: imleç, konumun, birliğin. */
+  _yanYaz() {
+    const p = this.oyuncu.konum, i = this._imlec, yon = Math.round((((-this.oyuncu.bakis.yaw * 180 / Math.PI) % 360) + 360) % 360), n = $('#bh-konum');
+    if (n) n.replaceChildren(...[['Buradasın', `${this._izgaraReferansi(p.x, p.z)}, ${Math.round(p.y)} m, ${yon}°`], ['İmleç', i ? `${this._izgaraReferansi(i.x, i.z)}, ${Math.round(this.dunya.yukseklik(i.x, i.z))} m, ${Math.round(Math.hypot(i.x - p.x, i.z - p.z))} m uzakta` : '—']].map(([a, b]) => el('div', {}, el('dt', { metin: a }), el('dd', { metin: b }))));
+    const l = $('#bh-birlik'), A = this._askerler.filter((a) => a.canli && (a.sahadaMi || a.yarali)); if (!l) return; const im = A.map((a) => [a.ad, a.yarali, Math.round((a.can / a.enFazlaCan) * 10), a.gorev].join()).join('|') + (this.secili?.ad ?? ''); if (im === this._birlikImza) return; this._birlikImza = im;
+    l.replaceChildren(...A.map((a) => el('button', { type: 'button', class: (a.yarali ? 'yarali' : '') + (this.secili === a ? ' secili' : ''), onClick: () => { ses.arayuz('gez'); this.secili = this.secili === a ? null : a; this.merkez.set(a.konum.x, a.konum.z); this._birlikImza = null; this._yanYaz(); } }, el('b', { metin: a.kimlik?.tamAd ?? a.ad }), el('span', { metin: `${a.yarali ? 'Yaralı' : a.tur?.ad?.toLocaleLowerCase('tr-TR').replace(/^\S/, (c) => c.toLocaleUpperCase('tr-TR')) ?? ''}, ${this._izgaraReferansi(a.konum.x, a.konum.z)}` }), el('i', {}, el('s', { stil: { width: Math.max(0, a.can / a.enFazlaCan) * 100 + '%' } })))));
+    if (!A.length) l.append(el('p', { metin: 'Hatta asker yok. Kışladan asker alabilirsin.' }));
   }
 
-  _pusula(g, gen, yuk, dpr) {
-    const cx = gen - 62 * dpr, cy = 62 * dpr, r = 34 * dpr;
-    g.save();
-    g.fillStyle = 'rgba(7,10,12,.78)';
-    g.beginPath(); g.arc(cx, cy, r + 8 * dpr, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(226,184,87,.5)'; g.lineWidth = 1.6 * dpr;
-    g.beginPath(); g.arc(cx, cy, r + 8 * dpr, 0, Math.PI * 2); g.stroke();
-
-    // gül
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-      const uzun = i % 2 === 0;
-      g.strokeStyle = uzun ? 'rgba(226,184,87,.85)' : 'rgba(170,185,195,.45)';
-      g.lineWidth = uzun ? 2 * dpr : 1.2 * dpr;
-      const ic = uzun ? r * 0.25 : r * 0.6;
-      g.beginPath();
-      g.moveTo(cx + Math.cos(a) * ic, cy + Math.sin(a) * ic);
-      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      g.stroke();
-    }
-    // kuzey ucu
-    g.fillStyle = '#e2b857';
-    g.beginPath();
-    g.moveTo(cx, cy - r);
-    g.lineTo(cx + 6 * dpr, cy - r * 0.4);
-    g.lineTo(cx - 6 * dpr, cy - r * 0.4);
-    g.closePath(); g.fill();
-
-    g.font = `bold ${12 * dpr}px sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#f6dd9b';
-    g.fillText('K', cx, cy - r - 16 * dpr);
-    g.fillStyle = 'rgba(170,185,195,.7)';
-    g.fillText('G', cx, cy + r + 16 * dpr);
-    g.fillText('B', cx - r - 16 * dpr, cy);
-    g.fillText('D', cx + r + 16 * dpr, cy);
-    g.restore();
-  }
-
-  _olcekCubugu(g, gen, yuk, dpr, olcek) {
-    // yakınlaştırmaya göre uygun bir ölçü seç
-    const adaylar = [25, 50, 100, 200, 500];
-    let metre = adaylar[0];
-    for (const a of adaylar) { if (a * olcek < gen * 0.22) metre = a; }
-    const px = metre * olcek;
-    const bx = gen - px - 34 * dpr, by = yuk - 34 * dpr;
-    g.save();
-    g.fillStyle = 'rgba(7,10,12,.78)';
-    g.fillRect(bx - 10 * dpr, by - 22 * dpr, px + 20 * dpr, 34 * dpr);
-    g.strokeStyle = 'rgba(226,184,87,.4)'; g.lineWidth = 1;
-    g.strokeRect(bx - 10 * dpr, by - 22 * dpr, px + 20 * dpr, 34 * dpr);
-    // dama deseni
-    const adim = px / 4;
-    for (let i = 0; i < 4; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(226,184,87,.85)' : 'rgba(20,24,26,.9)';
-      g.fillRect(bx + i * adim, by - 5 * dpr, adim, 5 * dpr);
-    }
-    g.strokeStyle = 'rgba(226,184,87,.85)'; g.lineWidth = 1.2 * dpr;
-    g.strokeRect(bx, by - 5 * dpr, px, 5 * dpr);
-    g.fillStyle = '#f6dd9b';
-    g.font = `${11 * dpr}px "JetBrains Mono", monospace`;
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillText(metre + ' m', bx + px / 2, by - 10 * dpr);
-    g.restore();
-  }
-
-  _kunyeBlogu(g, gen, yuk, dpr) {
-    const o = this.oyuncu.konum;
-    const satirlar = [
-      ['SEKTÖR', 'SINIR HATTI 07'],
-      ['KONUM', `${this._izgaraReferansi(o.x, o.z)}  (${Math.round(o.x)}, ${Math.round(o.z)})`],
-      ['YÖN', `${Math.round(((-this.oyuncu.bakis.yaw * 180 / Math.PI) % 360 + 360) % 360)}°`],
-      ['İŞARET', `${this.isaretler.length} adet`]
-    ];
-    const g1 = 230 * dpr, y1 = 20 * dpr + satirlar.length * 17 * dpr;
-    const x0 = 20 * dpr, y0 = 20 * dpr;
-    g.save();
-    g.fillStyle = 'rgba(7,10,12,.82)';
-    g.fillRect(x0, y0, g1, y1);
-    g.strokeStyle = 'rgba(226,184,87,.35)'; g.lineWidth = 1.4 * dpr;
-    g.strokeRect(x0, y0, g1, y1);
-    g.textBaseline = 'middle';
-    satirlar.forEach(([e, d], i) => {
-      const yy = y0 + 16 * dpr + i * 17 * dpr;
-      g.font = `${9.5 * dpr}px sans-serif`;
-      g.fillStyle = 'rgba(138,153,164,.85)';
-      g.textAlign = 'left';
-      g.fillText(e, x0 + 10 * dpr, yy);
-      g.font = `${10.5 * dpr}px "JetBrains Mono", monospace`;
-      g.fillStyle = '#e9eff3';
-      g.textAlign = 'right';
-      g.fillText(d, x0 + g1 - 10 * dpr, yy);
-    });
-    g.restore();
-  }
-
-  /* ---------------- paylaşılan katmanlar ---------------- */
-  _katmanlariCiz(g, olcek, kalinlikCarpan = 1, etiketler = false) {
-    /* koruma bölgesi */
-    g.fillStyle = 'rgba(111,191,90,.055)';
-    g.strokeStyle = 'rgba(143,217,122,.65)';
-    g.lineWidth = 2 * kalinlikCarpan;
-    const bx = BOLGE.xMin * olcek, bz = BOLGE.zMin * olcek;
-    const bg = (BOLGE.xMax - BOLGE.xMin) * olcek, bd = (BOLGE.zMax - BOLGE.zMin) * olcek;
-    g.fillRect(bx, bz, bg, bd);
-    g.setLineDash([8 * kalinlikCarpan, 5 * kalinlikCarpan]);
-    g.strokeRect(bx, bz, bg, bd);
-    g.setLineDash([]);
-
-    if (etiketler) {
-      g.save();
-      g.fillStyle = 'rgba(143,217,122,.85)';
-      g.font = `bold ${11 * kalinlikCarpan}px sans-serif`;
-      g.textAlign = 'center';
-      g.fillText('SINIR KORUMA BÖLGESİ', bx + bg / 2, bz + bd / 2);
-      g.restore();
-    }
-
-    /* sınır duvarı: açıklıklar arasında dolu çizgi,
-       açıklıklar (geçit ve gedikler) kesikli kırmızı */
-    const aciklik = [...SINIR_ACIKLIKLARI].sort((a, b) => a.x - b.x);
-    g.strokeStyle = '#e2b857';
-    g.lineWidth = 3.2 * kalinlikCarpan;
-    let imlec = -HAT_UZUNLUK / 2;
-    for (const a of aciklik) {
-      const sol = a.x - a.genislik / 2, sag = a.x + a.genislik / 2;
-      if (sol > imlec) {
-        g.beginPath();
-        g.moveTo(imlec * olcek, SINIR_Z * olcek);
-        g.lineTo(sol * olcek, SINIR_Z * olcek);
-        g.stroke();
-      }
-      imlec = Math.max(imlec, sag);
-    }
-    if (imlec < HAT_UZUNLUK / 2) {
-      g.beginPath();
-      g.moveTo(imlec * olcek, SINIR_Z * olcek);
-      g.lineTo(HAT_UZUNLUK / 2 * olcek, SINIR_Z * olcek);
-      g.stroke();
-    }
-    // açıklıklar
-    g.setLineDash([4 * kalinlikCarpan, 4 * kalinlikCarpan]);
-    for (const a of aciklik) {
-      g.strokeStyle = a.tur === 'gecit' ? '#ef5137' : '#e88a3c';
-      g.beginPath();
-      g.moveTo((a.x - a.genislik / 2) * olcek, SINIR_Z * olcek);
-      g.lineTo((a.x + a.genislik / 2) * olcek, SINIR_Z * olcek);
-      g.stroke();
-    }
-    g.setLineDash([]);
-
-    if (etiketler) {
-      g.save();
-      g.fillStyle = 'rgba(226,184,87,.9)';
-      g.font = `bold ${11 * kalinlikCarpan}px sans-serif`;
-      g.textAlign = 'left';
-      g.fillText('SINIR HATTI', (-HAT_UZUNLUK / 2 + 4) * olcek, (SINIR_Z - 5) * olcek);
-      g.fillStyle = 'rgba(239,81,55,.9)';
-      g.textAlign = 'center';
-      g.fillText('AÇIK GEÇİT', 0, (SINIR_Z + 11) * olcek);
-      g.fillStyle = 'rgba(232,138,60,.9)';
-      g.font = `bold ${9.5 * kalinlikCarpan}px sans-serif`;
-      for (const a of SINIR_ACIKLIKLARI) {
-        if (a.tur === 'gecit') continue;
-        g.fillText('GEDİK', a.x * olcek, (SINIR_Z + 10) * olcek);
-      }
-      g.restore();
-    }
-
-    /* sızma çizgisi */
-    g.strokeStyle = 'rgba(216,74,50,.55)';
-    g.lineWidth = 2 * kalinlikCarpan;
-    g.setLineDash([12 * kalinlikCarpan, 7 * kalinlikCarpan]);
-    g.beginPath();
-    g.moveTo(-HAT_UZUNLUK / 2 * olcek, SIZMA_Z * olcek);
-    g.lineTo(HAT_UZUNLUK / 2 * olcek, SIZMA_Z * olcek);
-    g.stroke();
-    g.setLineDash([]);
-    if (etiketler) {
-      g.save();
-      g.fillStyle = 'rgba(216,74,50,.85)';
-      g.font = `bold ${10 * kalinlikCarpan}px sans-serif`;
-      g.textAlign = 'right';
-      g.fillText('SIZMA HATTI — GEÇİRMEYİN', (HAT_UZUNLUK / 2 - 4) * olcek, (SIZMA_Z - 5) * olcek);
-      g.restore();
-    }
-
-    /* depo / market */
-    const d = this.dunya.depo.etkilesimKonumu;
-    g.fillStyle = '#b07be0';
-    g.strokeStyle = '#1a0f26';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(d.x * olcek, d.z * olcek, 6 * kalinlikCarpan, 0, Math.PI * 2);
-    g.fill(); g.stroke();
-    if (etiketler) {
-      g.save();
-      g.fillStyle = 'rgba(200,160,240,.9)';
-      g.font = `bold ${10 * kalinlikCarpan}px sans-serif`;
-      g.textAlign = 'left';
-      g.fillText('SİLAH DEPOSU / İKMAL', (d.x + 5) * olcek, (d.z + 4) * olcek);
-      g.restore();
-    }
-
-    /* kışla ve sahra hastanesi (üs gerisi tesisleri) */
-    const tesisler = this.dunya.tesisler;
-    if (tesisler) {
-      const tesisCiz = (konum, renk, kenar, etiket, simge) => {
-        if (!konum) return;
-        const x = konum.x * olcek, z = konum.z * olcek;
-        const r = 7 * kalinlikCarpan;
-        g.fillStyle = renk;
-        g.strokeStyle = kenar;
-        g.lineWidth = 2;
-        g.beginPath();
-        g.rect(x - r, z - r, r * 2, r * 2);
-        g.fill(); g.stroke();
-        /* küçük simge: kışla için çatı üçgeni, hastane için haç */
-        g.fillStyle = kenar;
-        if (simge === 'hac') {
-          g.fillRect(x - r * 0.18, z - r * 0.62, r * 0.36, r * 1.24);
-          g.fillRect(x - r * 0.62, z - r * 0.18, r * 1.24, r * 0.36);
-        } else {
-          g.beginPath();
-          g.moveTo(x, z - r * 0.62);
-          g.lineTo(x + r * 0.6, z + r * 0.2);
-          g.lineTo(x - r * 0.6, z + r * 0.2);
-          g.closePath(); g.fill();
-        }
-        if (etiketler) {
-          g.save();
-          g.fillStyle = renk;
-          g.font = `bold ${10 * kalinlikCarpan}px sans-serif`;
-          g.textAlign = 'left';
-          g.fillText(etiket, x + r + 3, z + 4 * kalinlikCarpan);
-          g.restore();
-        }
-      };
-      tesisCiz(tesisler.kislaKapisi, 'rgba(226,184,87,.92)', '#2a1f06',
-        'ASKERÎ KIŞLA · ASKER AL', 'cati');
-      tesisCiz(tesisler.hastaneKapisi, 'rgba(240,120,110,.92)', '#2a0a08',
-        'SAHRA HASTANESİ', 'hac');
-    }
-
-    /* kuleler */
-    g.fillStyle = 'rgba(226,184,87,.75)';
-    for (const k of this.dunya.sinir.kuleler) {
-      g.beginPath();
-      g.moveTo(k.position.x * olcek, (k.position.z - 5) * olcek);
-      g.lineTo((k.position.x + 4.5) * olcek, (k.position.z + 3) * olcek);
-      g.lineTo((k.position.x - 4.5) * olcek, (k.position.z + 3) * olcek);
-      g.closePath(); g.fill();
-    }
-  }
-
-  _birimleriCiz(g, olcek, dusmanlar, kalinlikCarpan = 1, dpr = 1) {
-    if (!dusmanlar) return;
-    /* Düşmanlar haritada GÖSTERİLMEZ: nerede olduklarını
-       haritadan değil, gözünle ve telsizden öğreneceksin.
-       (Ayarlar → Oynanış'tan açılabilir.) */
-    if (ayarlar.al('haritadaDusman') !== true) return;
-    const buyuk = kalinlikCarpan > 1;
-    for (const d of dusmanlar) {
-      if (!d.canli) continue;
-      const x = d.konum.x * olcek, z = d.konum.z * olcek;
-      const elit = d.tur.elit;
-      const r = (elit ? 6 : 4.8) * kalinlikCarpan;
-
-      if (buyuk) {
-        /* NATO benzeri düşman işareti: kırmızı elmas */
-        g.save();
-        g.translate(x, z);
-        g.rotate(Math.PI / 4);
-        g.fillStyle = elit ? 'rgba(255,150,40,.92)' : 'rgba(226,52,32,.92)';
-        g.strokeStyle = '#1a0603';
-        g.lineWidth = 1.6 * dpr;
-        g.fillRect(-r, -r, r * 2, r * 2);
-        g.strokeRect(-r, -r, r * 2, r * 2);
-        g.restore();
-        // bakış yönü
-        g.strokeStyle = elit ? 'rgba(255,170,70,.75)' : 'rgba(255,90,70,.7)';
-        g.lineWidth = 1.8 * dpr;
-        g.beginPath();
-        g.moveTo(x, z);
-        g.lineTo(x + Math.sin(d.yaw) * r * 2.6, z + Math.cos(d.yaw) * r * 2.6);
-        g.stroke();
-        if (elit) {
-          g.strokeStyle = 'rgba(255,190,90,.8)';
-          g.lineWidth = 1.4 * dpr;
-          g.beginPath(); g.arc(x, z, r * 2.1, 0, Math.PI * 2); g.stroke();
-        }
-      } else {
-        g.fillStyle = elit ? '#ffb13c' : '#ff4b32';
-        g.strokeStyle = 'rgba(0,0,0,.55)';
-        g.lineWidth = 1.5;
-        g.beginPath(); g.arc(x, z, r * 0.9, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.strokeStyle = 'rgba(255,75,50,.6)';
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.moveTo(x, z);
-        g.lineTo(x + Math.sin(d.yaw) * r * 2, z + Math.cos(d.yaw) * r * 2);
-        g.stroke();
-      }
-    }
+  /** Duraklatma ekranındaki genel görünüm: hat ve gerisi. */
+  durumHaritasi(tuval) {
+    const W = tuval.width, H = tuval.height; this.tabloCiz(tuval.getContext('2d'), W, H, { x: 0, z: 34, olcek: W / 205, dpr: 1.7, dusman: this.dunya.komutaBaglami?.dusmanlar, sade: true });
   }
 }

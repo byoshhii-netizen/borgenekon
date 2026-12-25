@@ -235,6 +235,8 @@ export const KUCUK = {
   pompali: IKON_POMPALI,
   sigara: IKON_SIGARA
 };
+/* çay ve kahve simgeleri aşağıda tanımlanır */
+queueMicrotask(() => { KUCUK.cay = IKON_CAY; KUCUK.kahve = IKON_KAHVE; });
 
 /* ---------------- market eşya ikonları ---------------- */
 export const IKON_CEPHANE = `
@@ -308,7 +310,29 @@ export const IKON_SARJOR = `
   </g>
 </svg>`;
 
+/* İnce belli bardak, tabağı ve kaşığıyla */
+export const IKON_CAY = `
+<svg viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="${CIZ}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M22 13 C22 21 25 22 25 26 C25 30 22 31 22 36 H38 C38 31 35 30 35 26 C35 22 38 21 38 13 Z" fill="#8c2f16"/>
+    <path d="M21 8 C21 20 25 21 25 26 C25 30 22 31 22 36 H38 C38 31 35 30 35 26 C35 21 39 20 39 8 Z"/>
+    <path d="M12 38 C18 42 42 42 48 38 Z" fill="${GOV}"/><path d="M27 2 c-2 1.6 2 2.4 0 4 M33 2 c-2 1.6 2 2.4 0 4" stroke-width="1.4"/>
+  </g>
+</svg>`;
+
+/* Türk kahvesi fincanı */
+export const IKON_KAHVE = `
+<svg viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="${CIZ}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M17 15 H41 C41 27 37 35 33 35 H25 C21 35 17 27 17 15 Z" fill="${GOV}"/><path d="M41 18 C50 17 50 28 38.6 28"/>
+    <ellipse cx="29" cy="15" rx="12" ry="3" fill="#4a2a18"/><path d="M9 37 C16 42 42 42 49 37 Z" fill="${GOV}"/>
+    <path d="M25 4 c-2 2 2 3 0 5 M32 4 c-2 2 2 3 0 5" stroke-width="1.4"/>
+  </g>
+</svg>`;
+
 export const ESYA_IKONLARI = {
+  cay: IKON_CAY,
+  kahve: IKON_KAHVE,
   cephane: IKON_CEPHANE,
   sigara: IKON_SIGARA,
   zirh: IKON_ZIRH,

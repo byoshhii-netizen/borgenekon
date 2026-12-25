@@ -346,7 +346,32 @@ export function cephaneSandigi(b, x, z, ry = 0, o = {}) {
 export function varil(b, x, z, o = {}) { koy(b, x, z, o.ry ?? 0, o, (K, C) => { K.torna([[0.001, 0], [0.28, 0], [0.29, 0.02], [0.28, 0.04], [0.28, 0.29], [0.295, 0.31], [0.28, 0.33], [0.28, 0.58], [0.295, 0.6], [0.28, 0.62], [0.28, 0.86], [0.29, 0.88], [0.27, 0.885], [0.265, 0.865], [0.001, 0.865]], 0, 0, 0, 'boyaSac', o.renk ?? 0x55603f, { s: 18 }); K.silindir(0.035, 0.035, 0.02, 0.15, 0.875, 0, 'metal', 0x9a988c, { s: 9 }); C(0, 0.44, 0, 0.54, 0.88, 0.54); }); }
 export function cuval(b, x, z, ry = 0, o = {}) { koy(b, x, z, ry, { eng: false, ...o }, (K) => { K.kure(1, 0, 0.16, 0, 'kumas', o.renk ?? 0xc2ab7e, { o: [0.42, 0.17, 0.25], s: 11 }); for (const s of [-1, 1]) K.kure(1, s * 0.4, 0.17, 0, 'kumas', o.renk ?? 0xc2ab7e, { o: [0.06, 0.05, 0.12], s: 6 }); }); }
 /** Kum torbası örgüsü: n uzunluk, k sıra. */
-export function kumTorbasi(K, x, y, z, ry, n, k, renk = 0xb09a6e) { K.it(x, y, z, ry); for (let q = 0; q < k; q++) for (let i = 0; i < n - (q % 2); i++) { const v = ((i * 7 + q * 13) % 9) / 9, c = new THREE.Color(renk).multiplyScalar(0.84 + v * 0.28).getHex(); K.kutu(0.56, 0.17, 0.32, (i - (n - 1 - (q % 2)) / 2) * 0.55, 0.085 + q * 0.155, (v - 0.5) * 0.04, 'kumas', c, { daralt: 0.16, ry: (v - 0.5) * 0.1 }); K.kutu(0.5, 0.1, 0.36, (i - (n - 1 - (q % 2)) / 2) * 0.55, 0.085 + q * 0.155, (v - 0.5) * 0.04, 'kumas', c, { ry: (v - 0.5) * 0.1 }); } K.cek(); }
+/* Kum torbası: uçları dikişli, altı basık, ortası şişkin çuval.
+   Üç ayrı kalıp var; aynı torba yan yana gelmesin. */
+let torbaKalip = null;
+function torbaGeo(n) {
+  torbaKalip ??= [0, 1, 2].map((t) => {
+    const g = new THREE.SphereGeometry(1, 10, 7).rotateZ(Math.PI / 2), p = g.attributes.position, us = (v, k) => Math.sign(v) * Math.abs(v) ** k;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), uc = Math.abs(x) ** 5;
+      const sis = 1 - uc * 0.42 + Math.sin(x * 3.1 + t * 2) * 0.05, kir = Math.sin(x * 11 + z * 5 + t * 1.7) * 0.05 * (1 - uc);
+      p.setXYZ(i, us(x, 0.62) * 0.305 + Math.sin(z * 4 + t) * 0.008, (us(y, 0.72) * sis + kir) * (y < 0 ? 0.080 : 0.098), us(z, 0.6) * 0.178 * (1 - uc * 0.14) + kir * 0.05);
+    }
+    g.computeVertexNormals(); return g;
+  });
+  return torbaKalip[n % 3];
+}
+/** Duvar: n torba enine, k kat; sıralar şaşırtmalı, iki uç enine torbayla kilitli. */
+export function kumTorbasi(K, x, y, z, ry, n, k, renk = 0xa8946c) {
+  const R = new THREE.Color();
+  K.it(x, y, z, ry);
+  for (let q = 0; q < k; q++) for (let i = 0; i < n - (q % 2); i++) {
+    const v = ((i * 7 + q * 13) % 9) / 9, w = ((i * 5 + q * 11) % 7) / 7, c = R.set(renk).multiplyScalar(0.72 + v * 0.36), dip = [c.r, c.g, c.b];
+    K.ekle(torbaGeo(i + q * 2), 'kumas', (px, py, pz, a, b) => { const g = (0.62 + 0.38 * Math.min(1, Math.max(0, b + 0.75))) * (Math.abs(px) > 0.27 ? 0.78 : 1); return [dip[0] * g, dip[1] * g, dip[2] * g * (0.94 + w * 0.08)]; },
+      yerlestir((i - (n - 1 - (q % 2)) / 2) * 0.55 + (w - 0.5) * 0.03, 0.082 + q * 0.155, (v - 0.5) * 0.05, (v - 0.5) * 0.14 + (i % 2 ? Math.PI : 0), 0, (w - 0.5) * 0.06));
+  }
+  K.cek();
+}
 export function haritaUV() {
   return atlasCiz('harita', 320, 220, (c, w, h) => {
     c.fillStyle = '#d8cba2'; c.fillRect(0, 0, w, h);

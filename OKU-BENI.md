@@ -40,7 +40,8 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `R` | Şarjör değiştir |
 | `B` | Atış modu (otomatik / üçlü / tek) |
 | `V` | Hızlı bıçak |
-| `Y` | Silahı incele (mermi ve takviyeleri gösterir) |
+| Bıçakta `Sol tık` / `Sağ tık` / `Y` | Kesik / ağır saplama / çevir |
+| `Y` | Silah masası: şema üstünde parça tak, çıkar, satın al |
 | `Alt` | Nefesini tut (nişanda kamera sabitlenir) |
 | `1` | El (yumruk) |
 | `2` | Birincil silah — M416 |
@@ -50,7 +51,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `F` | Kapı aç/kapat, konuş, alışveriş yap, uyu, sandıktan al |
 | `E` | Market / etkileşim (silah deposunun yanında) |
 | `H` | Harekât haritası (büyük harita) |
-| `G` | Bas: otomatik hava desteği · Basılı tut: haritada en fazla 3 hedef işaretle |
+| `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `6` | Birlik telsizi: askerleri listele ve yanına çağır |
 | `ESC` | Duraklatma menüsü |
 | `F11` | Tam ekran |
@@ -123,6 +124,8 @@ Borgenekon/
     │   ├── Kapilar.js      Çalışan bütün kapılar
     │   ├── YapiMalzeme.js  Yapı dokuları, cam ve tabela atlası
     │   ├── Esya.js · Urunler.js   Mobilya; market ve pazar ürünleri
+    │   ├── ZeminDoku.js · Bitki.js   Arazi dokuları; ağaç, çalı
+    │   ├── KomutaOdasi.js · KarargahAletleri.js   Masa, televizyon; kameralar, havan, tel engeli
     │   ├── Evler.js · Dukkanlar.js · Sehir.js   Kasaba
     │   ├── AskeriYapilar.js · Siginak.js   Karargâh, kışla, hastane, sığınaklar
     │   ├── Araclar.js · Cimen.js   Park hâlindeki araçlar, çimen
@@ -132,6 +135,7 @@ Borgenekon/
     │   ├── WeaponRegistry.js  Tüm denge değerleri, takviyeler, market eşyaları
     │   ├── ViewModel.js       Elle modellenmiş M416, Glock 19, bıçak, eller
     │   ├── TufekUstasi.js     Tüfek ve tabanca modelleri
+    │   ├── Bicak.js           Bıçak modeli ve çevirme, kesme, saplama hareketleri
     │   ├── Weapon.js          Ateş, şarjör, nişan, geri tepme, animasyon
     │   ├── Ballistics.js      Işın atışı, mermi izi, isabet, kan, namlu alevi
     │   ├── Casings.js         Fırlayan ve yerde kalan boş kovanlar
@@ -142,6 +146,8 @@ Borgenekon/
     │   ├── Beden.js        Karakter gövdeleri (yontulmuş tek ağ, 3 ayrıntı düzeyi)
     │   ├── AskerSilahi.js  Karakterlerin elindeki silahlar
     │   ├── Enemy.js        Model, isabet bölgeleri, can barı, yapay zekâ
+    │   ├── Friendly.js     Bizim askerler, sedye ekibi, kadro
+    │   ├── Taktik.js       Siper seçimi, hedef seçimi, birliğin ortak aklı
     │   ├── Spawner.js      Dalga planı ve zorluk eğrisi
     │   └── AirSupport.js   Helikopter ve topçu desteği
     ├── diyalog/
@@ -153,16 +159,37 @@ Borgenekon/
     │   └── Avatar.js       Konuşan kişinin yüz çizimi
     ├── ui/
     │   ├── HUD.js          Can, silah kutusu, envanter, bildirim, hasar sayıları
-    │   ├── Minimap.js      Küçük harita + kaydırılıp işaretlenebilen büyük harita
+    │   ├── Minimap.js      Küçük harita, harekât haritası, ortak harita çizimi
+    │   ├── KomutaMasasi.js Komuta sığınağının altı ekranı
+    │   ├── Vitrin.js · SilahOlcut.js   3B silah stüdyosu; silah ölçüleri
+    │   ├── MenuSahnesi.js  Ana menünün canlı arka planı
     │   ├── Market.js       Cephane, silah, takviye, teçhizat sekmeleri
     │   ├── Dialogue.js     Komutan portresi, konuşma balonu, cevap seçenekleri
     │   ├── SettingsMenu.js Şemadan üretilen ayar arayüzü
     │   └── Menus.js        Yükleme, ana menü, duraklatma, görev sonu
     └── modes/
         ├── Frontline.js    Cephe modu oynanış döngüsü
+        ├── Karargah.js     Enerji, havan, telsiz dinleme, tel engeli, kadro
+        ├── UzakSavunma.js  Sen yokken hattın durumu ve telsiz raporları
         ├── Story.js        Hikâye bölümleri (adım listeleri)
         └── Senaryo.js      Bölüm adımlarını yürüten akış motoru
 ```
+
+---
+
+## Komuta sığınağı
+
+1 numaralı sığınaktaki harita masasında, telsizde ya da televizyonda `F`.
+Masadayken oyun sürer. `Q` / `E` ekranlar arasında geçer.
+
+| Ekran | Kolay | Zor |
+|---|---|---|
+| Harekât | Telsizden toplu emir, eşit dağıtım | Askeri tek tek seçip tutacağı yeri göstermek |
+| Kameralar | Sekiz canlı kanal arasında geçmek | Çevirip yakınlaştırarak havana hedef bulmak |
+| Kadro | En yorgun ikisini dinlendirmek | Kesim, istirahat ve eğitimi elle yönetmek |
+| Havan | Hazır plan | İstikamet, barut hakkı ve yükselişi cetvelden bulup rüzgârı düşmek |
+| Dinleme | Bandı taramak | Yayının şifresini çözüp baskının asıl yönünü öğrenmek |
+| Tesis | Yakıt ve ikmal | Yetmeyen gücü paylaştırmak, gediklere tel çekmek |
 
 ---
 
@@ -216,6 +243,13 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.3.0** — Yeni ışık, gölge ve arazi; sabit kare temposu. Bütün menüler
+baştan: canlı ana menü, cephanelik, şemalı silah masası, duraklatma, ayarlar.
+Kuşbakışı fotoğraflı harekât haritası. Komuta sığınağına altı ekran ve gerçek
+kamera görüntüsü. Askerler ve düşman siper alır, eğilir, birbirini hedefler,
+geri çekilir; baskının asıl yönü vardır. Kasabalı silah sesinden saklanır, gece
+eve döner. Saat bileğin içinde, telsiz ve bıçak baştan, bıçak çevirme.
 
 **s1.2.0** — Bütün yapılar baştan; içine girilen, eşyalı binalar ve çalışan
 160 kapı. Kasabada on iki dükkân, pazar yeri ve alışveriş. Yüz yüze konuşma

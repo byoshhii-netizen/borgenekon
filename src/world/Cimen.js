@@ -4,30 +4,16 @@
    Bozkır uzaktan güzel, yakından düz bir lekeydi. Oyuncunun
    çevresindeki 24 metrelik dairede gerçek ot tutamları durur;
    oyuncu yürüdükçe arkada kalan tutam öne taşınır (toroidal
-   ızgara). Tek çizim çağrısı, tutam başına 8 üçgen; kenarda
+   ızgara). Tek çizim çağrısı, tutam başına üç kart; kenarda
    boyu sıfıra iner, "patlayarak" belirmez.
    ============================================================ */
 
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { yerBosMu } from './YerPlani.js';
+import { bitkiMalzemesi, otGeo, kartUV, KART } from './Bitki.js';
 
-const R = 24, ADIM = 0.92;
-
-function tutamGeo() {
-  const P = [], N = [], C = [], I = [];
-  let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 8; i++) {
-    const a = i * 0.785 + r() * 0.5, u = 0.04 + r() * 0.16, x = Math.cos(a * 2.3) * u, z = Math.sin(a * 2.3) * u, h = 0.15 + r() * 0.2, e = (r() - 0.5) * 0.16, w = 0.011 + r() * 0.009, n = P.length / 3;
-    const cx = Math.cos(a) * w, cz = Math.sin(a) * w;
-    P.push(x - cx, -0.03, z - cz, x + cx, -0.03, z + cz, x + e * Math.sin(a) * 1.2, h, z - e * Math.cos(a) * 1.2);
-    for (let k = 0; k < 3; k++) N.push(0, 1, 0);
-    C.push(0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 1.15, 1.15, 1.05); I.push(n, n + 1, n + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
-  return g;
-}
+const R = 26, ADIM = 0.64;
 
 export class Cimen {
   constructor(arazi, engeller = []) {
@@ -44,19 +30,16 @@ export class Cimen {
     const yog = Number(ayarlar.al('bitkiYogunlugu') ?? 1);
     this.n = Math.floor((R * 2) / ADIM); this.acik = yog > 0.05;
     this.seyrek = Math.min(0.92, 0.35 + yog * 0.5);
-    this.uni = { uZaman: { value: 0 }, uMerkez: { value: new THREE.Vector2() } };
-    const mal = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    mal.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uni);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uZaman; uniform vec2 uMerkez;')
-        .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-          { vec2 kk = instanceMatrix[3].xz; float ku = clamp((${R.toFixed(1)} - distance(kk, uMerkez)) * .22, 0., 1.), kh = max(position.y, 0.);
-            float rz = sin(uZaman * 1.7 + kk.x * .35 + kk.y * .22) * .5 + sin(uZaman * 3.9 + kk.x * 1.3) * .22;
-            transformed.xz += vec2(.9, .45) * rz * kh * kh * 1.6; transformed.y *= ku; }`);
-      /* arka yüz de ön yüz gibi aydınlanır: siyah ot olmaz */
-      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
-    };
-    this.nesne = new THREE.InstancedMesh(tutamGeo(), mal, this.n * this.n);
+    this.uni = { uMerkez: { value: new THREE.Vector2() } };
+    const du = kartUV(KART.YESIL)[0] - kartUV(KART.KURU)[0];
+    const mal = bitkiMalzemesi({ esnek: 0.55, ek: { ad: 'cimen', uni: this.uni, bas: 'uniform vec2 uMerkez; attribute float aTur;',
+      govde: `float ku = clamp((${R.toFixed(1)} - distance(bk.xz, uMerkez)) * .2, 0., 1.); transformed.y = transformed.y * ku - (1. - ku) * .25;` } });
+    /* yeşil/kuru kart seçimi: yalnız u kayar */
+    const once = mal.onBeforeCompile;
+    mal.onBeforeCompile = (s) => { once(s); s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.x += aTur * ${du.toFixed(6)};`); };
+    const geo = otGeo();
+    this.tur = new THREE.InstancedBufferAttribute(new Float32Array(this.n * this.n), 1).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aTur', this.tur);
+    this.nesne = new THREE.InstancedMesh(geo, mal, this.n * this.n);
     Object.assign(this.nesne, { frustumCulled: false, castShadow: false, receiveShadow: true, name: 'cimen' });
     this.nesne.raycast = () => {};
     this.nesne.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -69,7 +52,7 @@ export class Cimen {
 
   guncelle(dt, zaman, k) {
     if (!this.acik || !k) return;
-    this.uni.uZaman.value = zaman; this.uni.uMerkez.value.set(k.x, k.z);
+    this.uni.uMerkez.value.set(k.x, k.z);
     /* Kare başına sınırlı sayıda tutam taşınır. */
     const n = this.n, T = n * n, cx = Math.round(k.x / ADIM), cz = Math.round(k.z / ADIM), y = n >> 1;
     let but = this.dolduruldu ? 90 : T, deg = 0;
@@ -82,12 +65,12 @@ export class Cimen {
       const r0 = (h & 255) / 255, r1 = ((h >>> 8) & 255) / 255, r2 = ((h >>> 16) & 255) / 255, x = (gx + (r1 - 0.5) * 0.9) * ADIM, z = (gz + (r2 - 0.5) * 0.9) * ADIM;
       const yes = this.arazi.yesillik(x, z);
       if (r0 > this.seyrek * (0.35 + yes) || this.dolu.has(gx * 4096 + gz) || !yerBosMu(x, z, -0.4)) { this.nesne.setMatrixAt(i, this._m.makeScale(0, 0, 0)); continue; }
-      const o = 0.75 + r2 * 0.9;
-      this._m.compose(new THREE.Vector3(x, this.arazi.yukseklik(x, z), z), this._q.setFromEuler(this._e.set(0, r1 * 6.28, 0)), new THREE.Vector3(o, o * (0.7 + yes * 0.7), o));
+      const o = 0.62 + r2 * 0.62; this.tur.array[i] = r1 < yes * 1.5 - 0.15 ? 1 : 0;
+      this._m.compose(new THREE.Vector3(x, this.arazi.yukseklik(x, z), z), this._q.setFromEuler(this._e.set(0, r1 * 6.28, 0)), new THREE.Vector3(o, o * (0.55 + yes * 0.75), o));
       this.nesne.setMatrixAt(i, this._m);
-      this.nesne.setColorAt(i, this._c.setRGB(0.27 - yes * 0.16 + r0 * 0.06, 0.225 + r1 * 0.05, 0.095 - yes * 0.02));
+      this.nesne.setColorAt(i, this._c.setScalar(0.62 + r0 * 0.34));
     }
     this.dolduruldu = true;
-    if (deg) { this.nesne.instanceMatrix.needsUpdate = true; this.nesne.instanceColor.needsUpdate = true; }
+    if (deg) { this.nesne.instanceMatrix.needsUpdate = true; this.nesne.instanceColor.needsUpdate = true; this.tur.needsUpdate = true; }
   }
 }

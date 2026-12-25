@@ -10,7 +10,7 @@ import { tufekKur, tabancaKur } from './TufekUstasi.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { varliklar } from '../core/Assets.js';
 import { cayYap, kahveYap, sargiYap, sigaraYap } from './ElEsyalari.js';
-import { elYonu } from './El.js';
+import { bicakYap } from './Bicak.js';
 
 export { elYap } from './El.js';
 export { cayYap, kahveYap, sargiYap, sigaraYap };
@@ -290,110 +290,6 @@ export function m416Yap(takviyeler = []) {
    ============================================================ */
 export function glock19Yap(takviyeler = [], secenek = {}) {
   return tabancaKur(takviyeler, secenek);
-}
-
-/* ============================================================
-   SAVAŞ BIÇAĞI
-   ============================================================ */
-export function bicakYap() {
-  const M = malzemeler();
-  const kok = new THREE.Group();
-  kok.name = 'bicak';
-
-  /* ---------- bıçak gövdesi: daralan profil ---------- */
-  const bicakSekli = new THREE.Shape();
-  /* clip-point: karnı kavisli, sırtı uca doğru oyuk */
-  bicakSekli.moveTo(0, -0.013);
-  bicakSekli.lineTo(0.13, -0.0135);
-  bicakSekli.quadraticCurveTo(0.205, -0.0125, 0.24, 0.009);
-  bicakSekli.quadraticCurveTo(0.2, 0.0085, 0.172, 0.017);
-  bicakSekli.lineTo(0.0, 0.017);
-  bicakSekli.lineTo(0, -0.013);
-  const bicakGeo = new THREE.ExtrudeGeometry(bicakSekli, {
-    depth: 0.0048, bevelEnabled: true, bevelSize: 0.0016, bevelThickness: 0.0012, bevelSegments: 2
-  });
-  bicakGeo.translate(0, 0, -0.0024);
-  const bicakMesh = new THREE.Mesh(bicakGeo, M.bicakCelik);
-  bicakMesh.position.set(0.03, 0, 0);
-  kok.add(bicakMesh);
-
-  // kan oluğu (fuller)
-  const oluk = kutu(0.15, 0.004, 0.0012, M.bicakKabza, 0.105, 0.006, 0.0028);
-  kok.add(oluk);
-  const oluk2 = oluk.clone(); oluk2.position.z = -0.0028;
-  kok.add(oluk2);
-
-  // testere dişleri (sırt)
-  for (let i = 0; i < 11; i++) {
-    const dis = new THREE.Mesh(
-      new THREE.ConeGeometry(0.0042, 0.009, 4),
-      M.bicakCelik
-    );
-    dis.position.set(0.085 + i * 0.0105, 0.021, 0);
-    dis.rotation.z = -Math.PI / 2 - 0.3;
-    kok.add(dis);
-  }
-
-  // kesici kenar parlaklığı
-  const kenar = kutu(0.13, 0.0018, 0.0052, new THREE.MeshStandardMaterial({
-    color: 0xeef4f8, roughness: 0.12, metalness: 0.4
-  }), 0.095, -0.0132, 0);
-  kok.add(kenar);
-
-  /* ---------- balçak (guard) ---------- */
-  const balcak = kutu(0.016, 0.062, 0.022, M.silahCelik, 0.028, 0.002, 0);
-  kok.add(balcak);
-  // alt tırnak
-  const tirnak = kutu(0.01, 0.018, 0.016, M.silahCelik, 0.044, -0.03, 0);
-  kok.add(tirnak);
-
-  /* ---------- kabza ---------- */
-  const kabza = silindir(0.0165, 0.015, 0.098, M.bicakKabza, 14);
-  kabza.rotation.z = Math.PI / 2;
-  kabza.position.set(-0.032, 0.001, 0);
-  kok.add(kabza);
-  // sargı halkaları
-  for (let i = 0; i < 8; i++) {
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.0163, 0.0022, 5, 14), M.bicakKabza);
-    h.rotation.y = Math.PI / 2;
-    h.position.set(-0.072 + i * 0.0125, 0.001, 0);
-    kok.add(h);
-  }
-  // kabza dibi (pommel)
-  const dip = silindir(0.018, 0.0135, 0.016, M.silahCelik, 12);
-  dip.rotation.z = Math.PI / 2;
-  dip.position.set(-0.0855, 0.001, 0);
-  kok.add(dip);
-  // askı deliği
-  /* askı deliği topuzun yan yüzünde: avuç içinde kaybolmasın */
-  const delik = new THREE.Mesh(new THREE.TorusGeometry(0.0048, 0.0017, 5, 10), M.silahCelik);
-  delik.rotation.x = Math.PI / 2;
-  delik.position.set(-0.084, -0.012, 0);
-  kok.add(delik);
-
-  const namluNoktasi = new THREE.Object3D();
-  namluNoktasi.position.set(0.265, 0, 0);
-  kok.add(namluNoktasi);
-
-  kok.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; } });
-
-  return {
-    grup: kok,
-    namluNoktasi,
-    kovanNoktasi: null,
-    hareketli: {},
-    elTutuslari: {
-      // Çekiç kavraması: sap X ekseninde olduğu için avuç Y
-      // çevresinde 90° döner, parmaklar sapın etrafından dolanır.
-      sag: {
-        konum: new THREE.Vector3(-0.046, 0.017, 0.029),
-        aci: elYonu([0.62, -0.78, 0], [0, 0.10, 1]),
-        kavrama: 1.0, basKavrama: 1.0
-      },
-      sol: null
-    },
-    nisanYuksekligi: 0
-  };
 }
 
 /* ============================================================

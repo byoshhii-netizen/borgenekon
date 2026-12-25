@@ -56,13 +56,13 @@ export const SEMA = {
           dokuKalitesi: {
             etiket: 'Doku kalitesi', tur: 'secim',
             secenekler: [['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK']],
-            varsayilan: 'orta', perf: 'orta',
+            varsayilan: 'yuksek', perf: 'orta',
             aciklama: 'Üretilen dokuların çözünürlüğü. Düşük değerler bellek kullanımını azaltır, zemin ve duvarlar bulanıklaşır.'
           },
           anizotropik: {
             etiket: 'Anizotropik filtreleme', tur: 'secim',
             secenekler: [[1, 'KAPALI'], [2, '2x'], [4, '4x'], [8, '8x'], [16, '16x']],
-            varsayilan: 2, perf: 'dusuk',
+            varsayilan: 4, perf: 'dusuk',
             aciklama: 'Eğik açıyla bakılan yüzeylerin (zemin gibi) uzakta bulanıklaşmasını engeller. Maliyeti düşüktür, görsel kazancı yüksektir.'
           },
           kenarYumusatma: {
@@ -84,8 +84,8 @@ export const SEMA = {
           },
           golgeMesafesi: {
             etiket: 'Gölge mesafesi', tur: 'kaydirici',
-            min: 40, max: 400, adim: 10, varsayilan: 85, birim: ' m', perf: 'yuksek',
-            aciklama: 'Gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
+            min: 40, max: 400, adim: 10, varsayilan: 90, birim: ' m', perf: 'orta',
+            aciklama: 'Keskin gölgelerin ne kadar uzağa kadar çizileceği. Uzak mesafe daha gerçekçidir ama gölge çözünürlüğünü aynı alana yayar.'
           },
           haritadaDusman: {
             etiket: 'Haritada düşman göster', tur: 'anahtar', varsayilan: false,
@@ -95,11 +95,9 @@ export const SEMA = {
             etiket: 'Ortam yansıması (IBL)', tur: 'anahtar', varsayilan: true, perf: 'orta',
             aciklama: 'Metal, cam ve ıslak yüzeyler gökyüzünü yansıtır. Silahlara ve zırhlara belirgin derinlik katar; eski ekran kartlarında kare süresini bir miktar artırır.'
           },
-          golgeYenileme: {
-            etiket: 'Gölge yenileme sıklığı', tur: 'secim',
-            secenekler: [[1, 'HER KARE'], [2, '2 KAREDE BİR'], [3, '3 KAREDE BİR'], [4, '4 KAREDE BİR'], [6, '6 KAREDE BİR']],
-            varsayilan: 3, perf: 'yuksek',
-            aciklama: 'Gölge haritasının kaç karede bir yeniden çizileceği. Seyrek yenilemek kare süresini belirgin düşürür; hızlı hareket eden gölgelerde çok hafif bir gecikme oluşur.'
+          koseGolgesi: {
+            etiket: 'Köşe gölgesi', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Duvar diplerini, eşya altlarını ve saçak içlerini karartır; nesneler yere basar. Görüntüye en çok derinlik katan ayarlardan biridir.'
           }
         }
       },
@@ -155,6 +153,15 @@ export const SEMA = {
       {
         ad: 'Kamera',
         ayarlar: {
+          isikParlamasi: {
+            etiket: 'Işık parlaması', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
+            aciklama: 'Güneş vuran metal, lamba ve namlu alevi çevresine yumuşakça taşar.'
+          },
+          keskinlik: {
+            etiket: 'Görüntü keskinliği', tur: 'kaydirici',
+            min: 0, max: 1, adim: 0.05, varsayilan: 0.55, birim: 'x', perf: 'dusuk',
+            aciklama: 'Dokuları ve kenarları belirginleştirir; düşük çözünürlük ölçeğinde bulanıklığı geri alır.'
+          },
           ekranSarsintisi: {
             etiket: 'Ekran sarsıntısı', tur: 'kaydirici',
             min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
@@ -305,7 +312,7 @@ export const SEMA = {
           otomatikSarjor: { etiket: 'Şarjör bitince otomatik doldur', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Son mermi bittiğinde şarjör kendiliğinden değiştirilir.' },
           isabetGostergesi: { etiket: 'İsabet göstergesi', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Vurduğunda nişangâhın ortasında kısa bir işaret çıkar.' },
           hasarSayilari: { etiket: 'Hasar sayıları', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Vurduğun hasar miktarı hedefin üzerinde yazar.' },
-          dusmanCanBari: { etiket: 'Düşman can barı', tur: 'secim', secenekler: [['kapali', 'KAPALI'], ['nisanda', 'NİŞAN ALINCA'], ['hep', 'HER ZAMAN']], varsayilan: 'hep', perf: 'dusuk', aciklama: 'Düşmanların kafasının üstündeki can barının ne zaman görüneceği.' },
+          dusmanCanBari: { etiket: 'Düşman can barı', tur: 'secim', secenekler: [['kapali', 'KAPALI'], ['nisanda', 'NİŞAN ALINCA'], ['hep', 'HER ZAMAN']], varsayilan: 'nisanda', perf: 'dusuk', aciklama: 'Düşmanların kafasının üstündeki can barının ne zaman görüneceği.' },
           dusmanIsareti: { etiket: 'Düşman yön göstergesi', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Hasar aldığında saldırının hangi yönden geldiğini gösterir.' },
           otomatikAtes: { etiket: 'Basılı tutarak ateş', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Otomatik silahlarda sol tuşu basılı tutmak ateşe devam eder.' },
           durbunTekerlek: {
@@ -459,25 +466,25 @@ export const SEMA = {
 /* Hazır kalite ayarları */
 export const HAZIR_AYARLAR = {
   dusuk: {
-    golgeKalitesi: 'kapali', golgeMesafesi: 60, dokuKalitesi: 'dusuk', anizotropik: 1,
+    golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
     kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3, ortamYansimasi: false,
     parcacikYogunlugu: 0.4, isabetIzleri: false, kovanSayisi: 40,
     izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.75
   },
   orta: {
-    golgeKalitesi: 'orta', golgeMesafesi: 85, dokuKalitesi: 'orta', anizotropik: 2,
+    golgeKalitesi: 'orta', golgeMesafesi: 90, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 4,
     kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6, ortamYansimasi: true,
     parcacikYogunlugu: 0.8, isabetIzleri: true, kovanSayisi: 40,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 0.9
   },
   yuksek: {
-    golgeKalitesi: 'yuksek', golgeMesafesi: 130, dokuKalitesi: 'yuksek', anizotropik: 4,
+    golgeKalitesi: 'yuksek', golgeMesafesi: 120, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 8,
     kenarYumusatma: 'fxaa', gorusMesafesi: 750, bitkiYogunlugu: 0.9, ortamYansimasi: true,
     parcacikYogunlugu: 1, isabetIzleri: true, kovanSayisi: 120,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1
   },
   ultra: {
-    golgeKalitesi: 'ultra', golgeMesafesi: 200, dokuKalitesi: 'yuksek', anizotropik: 16,
+    golgeKalitesi: 'ultra', golgeMesafesi: 170, koseGolgesi: true, isikParlamasi: true, ortamYansimasi: true, dokuKalitesi: 'yuksek', anizotropik: 16,
     kenarYumusatma: 'msaa4', gorusMesafesi: 1100, bitkiYogunlugu: 1.3,
     parcacikYogunlugu: 1.6, isabetIzleri: true, kovanSayisi: 300,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1.25
@@ -486,14 +493,14 @@ export const HAZIR_AYARLAR = {
 
 /* Zorluk katsayıları */
 export const ZORLUK_TABLOSU = {
-  er:       { ad: 'ER',            dusmanHasar: 0.55, dusmanIsabet: 0.42, dusmanCan: 0.8,  spawnCarpan: 0.75, sizmaSiniri: 8, oduCarpan: 0.85, canYenilenmeHiz: 1.4 },
-  onbasi:   { ad: 'ONBAŞI',        dusmanHasar: 0.95, dusmanIsabet: 0.66, dusmanCan: 1.0,  spawnCarpan: 1.0,  sizmaSiniri: 5, oduCarpan: 1.0,  canYenilenmeHiz: 1.0 },
-  uzman:    { ad: 'UZMAN ÇAVUŞ',   dusmanHasar: 1.15, dusmanIsabet: 0.72, dusmanCan: 1.25, spawnCarpan: 1.3,  sizmaSiniri: 3, oduCarpan: 1.25, canYenilenmeHiz: 0.6 },
+  er:       { ad: 'ER',            dusmanHasar: 0.55, dusmanIsabet: 0.42, dusmanCan: 0.8,  spawnCarpan: 0.75, sizmaSiniri: 44, oduCarpan: 0.85, canYenilenmeHiz: 1.4 },
+  onbasi:   { ad: 'ONBAŞI',        dusmanHasar: 0.95, dusmanIsabet: 0.66, dusmanCan: 1.0,  spawnCarpan: 1.0,  sizmaSiniri: 10, oduCarpan: 1.0,  canYenilenmeHiz: 1.0 },
+  uzman:    { ad: 'UZMAN ÇAVUŞ',   dusmanHasar: 1.15, dusmanIsabet: 0.72, dusmanCan: 1.25, spawnCarpan: 1.3,  sizmaSiniri: 7, oduCarpan: 1.25, canYenilenmeHiz: 0.6 },
   komando:  { ad: 'KOMANDO',       dusmanHasar: 1.6,  dusmanIsabet: 0.86, dusmanCan: 1.55, spawnCarpan: 1.65, sizmaSiniri: 1, oduCarpan: 1.6,  canYenilenmeHiz: 0.25 }
 };
 
 /* Gölge haritası çözünürlükleri */
-export const GOLGE_COZUNURLUK = { kapali: 0, dusuk: 512, orta: 1024, yuksek: 2048, ultra: 4096 };
+export const GOLGE_COZUNURLUK = { kapali: 0, dusuk: 1024, orta: 2048, yuksek: 3072, ultra: 4096 };
 export const DOKU_COZUNURLUK = { dusuk: 256, orta: 512, yuksek: 1024 };
 
 /* ------------------------------------------------------------ */
@@ -605,6 +612,12 @@ export class Ayarlar extends OlayYayici {
       // Sadece bilinen anahtarları al (eski sürüm kalıntıları gelmesin)
       for (const [k, v] of Object.entries(kayit)) {
         if (this._duzBakis.has(k)) this.deger[k] = v;
+      }
+      /* 1.3: hazır ayarların içeriği değişti; hazır ayar kullanan
+         oyuncu yeni içeriğini alır, elle ayarlayana dokunulmaz. */
+      if (localStorage.getItem('borgenekon.ayar.surum') !== '13') {
+        if (HAZIR_AYARLAR[this.deger.hazirAyar]) Object.assign(this.deger, HAZIR_AYARLAR[this.deger.hazirAyar]);
+        localStorage.setItem('borgenekon.ayar.surum', '13');
       }
       if (localStorage.getItem(KARE_SINIRI_GECIS_ANAHTARI) !== '1') {
         if (kayit.kareSiniri === 0) {

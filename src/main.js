@@ -24,6 +24,8 @@ import { OyunKonsolu } from './ui/Console.js';
 import { YuklemeEkrani, AnaMenu, DuraklatmaMenusu, GorevSonu } from './ui/Menus.js';
 import { hesap, HESAP_DURUMU } from './core/Hesap.js';
 import { HesapMenusu } from './ui/HesapMenusu.js';
+import { MenuSahnesi } from './ui/MenuSahnesi.js';
+import { vitrin } from './ui/Vitrin.js';
 import { DUSMAN_TURLERI, butunGorunumler } from './entities/Enemy.js';
 import { ASKER_TURLERI } from './entities/Friendly.js';
 import { halkGorunumleri } from './entities/Civilian.js';
@@ -59,6 +61,7 @@ class Oyun {
       /* --- motor --- */
       await this.yukleme.ilerlemeAyarla(0.12);
       this.motor = new Motor($('#sahne'));
+      this._ilkKaliteSec();
       await bekle(60);
 
       /* --- girdi --- */
@@ -67,9 +70,7 @@ class Oyun {
 
       /* --- dokular --- */
       await this.yukleme.ilerlemeAyarla(0.3);
-      varliklar.toprakDokusu();
       await kareBekle();
-      varliklar.toprakNormal();
       await kareBekle();
       varliklar.kayaDokusu();
       varliklar.betonDokusu();
@@ -111,6 +112,7 @@ class Oyun {
 
       /* --- arayüz --- */
       await this.yukleme.ilerlemeAyarla(0.76);
+      this.vitrin = vitrin(this.motor);
       this.hud = new HUD(this.motor);
       this.diyalog = new Diyalog();
       this.market = new Market();
@@ -313,9 +315,9 @@ class Oyun {
     rozet.classList.toggle('cevrimdisi', !hesap.hesapVarMi);
 
     if (!hesap.hesapVarMi) {
-      ad && (ad.textContent = 'ÇEVRİMDIŞI');
-      alt && (alt.textContent = 'İlerleme bu cihazda saklanıyor');
-      menuAlt && (menuAlt.textContent = 'Sunucuya bağlı değil · ilerleme cihazda');
+      ad && (ad.textContent = 'ASKER');
+      alt && (alt.textContent = 'İlerleme bu bilgisayarda saklanıyor');
+      menuAlt && (menuAlt.textContent = 'Oyun sunucuya bağlı değil. İlerlemen bu bilgisayarda saklanıyor.');
       return;
     }
     if (hesap.girisliMi) {
@@ -331,8 +333,8 @@ class Oyun {
       menuAlt && (menuAlt.textContent = k + ' · ' + durumMetni);
     } else {
       ad && (ad.textContent = 'MİSAFİR');
-      alt && (alt.textContent = 'Giriş yap · ilerlemen buluta kaydedilsin');
-      menuAlt && (menuAlt.textContent = 'Giriş yap · ilerlemeni buluta kaydet');
+      alt && (alt.textContent = 'Giriş yap, ilerlemen buluta kaydedilsin');
+      menuAlt && (menuAlt.textContent = 'Giriş yap; ilerlemen her bilgisayarda seninle gelsin.');
     }
   }
 
@@ -376,6 +378,9 @@ class Oyun {
           break;
       }
     };
+
+    this.ayarMenusu.olaylar.donanim = () => this.motor.donanimBilgisi();
+    this.anaMenu.olaylar.kunyeKapandi = () => oyun.durumaGec(DURUM.ANA_MENU);
 
     this.ayarMenusu.olaylar.kapandi = () => {
       if (oyun.oncekiDurum === DURUM.DURAKLATILDI || this.cephe.duraklatildi) {
@@ -562,12 +567,31 @@ class Oyun {
     });
   }
 
+  /** İlk açılışta (ve bu sürüme ilk geçişte) kaliteyi ekran kartına
+      göre seçer. Oyuncu elle bir şey değiştirdiyse dokunmaz. */
+  _ilkKaliteSec() {
+    try {
+      if (localStorage.getItem('borgenekon.gpu') === '1') return;
+      localStorage.setItem('borgenekon.gpu', '1');
+      if (ayarlar.al('hazirAyar') !== 'orta') return;
+      const b = this.motor.donanimBilgisi(), ad = this.motor._gpuHam;
+      if (b.yazilim) return;
+      if (/RTX|RX (6[6-9]|7|9)\d\d|GTX 1(07|08)0|GTX 16[67]0|Arc A[57]/i.test(ad)) ayarlar.ayarla('hazirAyar', 'yuksek');
+      else if (b.tumlesik && !/Iris|780M|680M|890M/i.test(ad)) ayarlar.ayarla('hazirAyar', 'dusuk');
+    } catch { /* depo kapalı: varsayılan kalır */ }
+  }
+
   _duraklatmaBilgisi() {
+    const c = this.cephe, z = this.dunya.zaman, A = c.birlik?.askerler ?? [], o = oyun.oturum;
+    const mod = c.modAdi === 'egitim' ? 'Atış poligonu' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
     return {
-      dalga: this.cephe.dalgalar.dalga,
-      kill: oyun.oturum.kill,
-      sizan: oyun.oturum.sizan,
-      sure: (performance.now() - oyun.oturum.baslangic) / 1000
+      baslik: `${mod}, saat ${z.saatMetni ?? ''}`,
+      hedef: c.hedefMetni?.() ?? '',
+      kill: o.kill, sizan: o.sizan, kafa: o.kafa,
+      asker: A.filter((a) => a.canli && !a.yarali).length, yarali: A.filter((a) => a.canli && a.yarali).length,
+      isabet: o.atilanMermi ? '%' + Math.round(oyun.isabetOrani) : '—',
+      sure: (performance.now() - o.baslangic) / 1000,
+      haritaCiz: (t) => this.harita.durumHaritasi?.(t)
     };
   }
 
@@ -644,6 +668,7 @@ class Oyun {
      Mod geçişleri
      ============================================================ */
   _menuGizle() {
+    this.menuSahnesi?.kapat();
     this.anaMenu.kapat();
     katmanGoster('kunye-ekrani', false);
   }
@@ -714,29 +739,10 @@ class Oyun {
   }
 
   /* ============================================================
-     Menü kamerası (yavaş süzülen manzara)
+     Menünün canlı arka planı (MenuSahnesi.js)
      ============================================================ */
   _menuKamerasi() {
-    this._menuKameraAcisi = 0;
-    const kam = this.motor.kamera;
-    kam.position.set(60, this.dunya.yukseklik(60, 90) + 14, 90);
-    kam.lookAt(0, this.dunya.yukseklik(0, 0) + 6, 0);
-  }
-
-  _menuKameraGuncelle(dt) {
-    this._menuKameraAcisi = (this._menuKameraAcisi ?? 0) + dt * 0.035;
-    const a = this._menuKameraAcisi;
-    const r = 96;
-    const x = Math.cos(a) * r * 0.9 + 18;
-    const z = Math.sin(a) * r * 0.5 + 72;
-    const kam = this.motor.kamera;
-    kam.position.set(x, this.dunya.yukseklik(x, z) + 15 + Math.sin(a * 2.2) * 2.2, z);
-    const hedefY = this.dunya.yukseklik(0, 0) + 5;
-    kam.lookAt(Math.sin(a * 0.6) * 24, hedefY, -22);
-    if (Math.abs(kam.fov - 62) > 0.1) {
-      kam.fov += (62 - kam.fov) * Math.min(1, dt * 3);
-      kam.updateProjectionMatrix();
-    }
+    (this.menuSahnesi ??= new MenuSahnesi(this)).ac();
   }
 
   /* ============================================================
@@ -749,10 +755,14 @@ class Oyun {
        menü ve sinematikte GPU boşa çalışmasın. */
     const sahada = oyun.oyunSahnesiAcikMi && this.cephe.aktif;
     this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi;
-    this.motor.dunyaGoster = sahada;
+    const menude = !sahada && this.menuSahnesi?.acik;
+    this.motor.dunyaGoster = sahada || menude;
+    if (this.vitrin.acik) this.vitrin.guncelle(dt);
 
     if (sahada) {
       this.cephe.guncelle(dt, zaman);
+    } else if (menude) {
+      this.menuSahnesi.guncelle(dt, zaman);
     } else {
       this.motor.vinyet(0.42);
       this.motor.kanDurumu(0);

@@ -5,6 +5,7 @@
    hasar sayıları, dalga duyurusu, performans göstergesi.
    ============================================================ */
 
+import { vitrin } from './Vitrin.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { gecikme } from '../core/Ping.js';
@@ -179,6 +180,16 @@ export class HUD {
     }
   }
 
+  /** Simge, silahın gerçek modelinden çıkar; takılı parçalar da
+      görünür. (Eskiden on silah aynı tüfek çizimini paylaşıyor,
+      çayın ve kahvenin simgesi hiç yoktu.) */
+  _simge(kap, anahtar, takili = [], ikon = null) {
+    if (!anahtar) { kap.replaceChildren(); return; }
+    const v = vitrin();
+    if (!v || anahtar === 'el') { kap.innerHTML = KUCUK[ikon] ?? KUCUK.el ?? ''; return; }
+    try { v.siluetKoy(kap, anahtar, takili); } catch (e) { console.warn('[simge]', e); kap.innerHTML = KUCUK[ikon] ?? ''; }
+  }
+
   envanteriGuncelle(serit) {
     for (let i = 0; i < serit.length; i++) {
       const y = this._envanterYuvalari[i];
@@ -187,10 +198,8 @@ export class HUD {
       sinifYaz(y.yuva, 'yok', !s.var);
       sinifYaz(y.yuva, 'aktif', !!s.aktif);
       metinYaz(y.ad, s.var ? s.ad : '—');
-      if (y.ikon.dataset.ikon !== s.ikon) {
-        y.ikon.innerHTML = s.ikon ? KUCUK[s.ikon] ?? '' : '';
-        y.ikon.dataset.ikon = s.ikon ?? '';
-      }
+      const im = s.anahtar ? s.anahtar + (s.takili ?? []).join() : '';
+      if (y.ikon.dataset.ikon !== im) { y.ikon.dataset.ikon = im; this._simge(y.ikon, s.anahtar, s.takili, s.ikon); }
     }
   }
 
@@ -447,9 +456,10 @@ export class HUD {
     /* --- silah kutusu --- */
     if (silah) {
       const h = silah.hudVerisi();
-      if (this._sonSilahAnahtari !== silah.anahtar) {
-        this._sonSilahAnahtari = silah.anahtar;
-        this.e.silahSilueti.innerHTML = KUCUK[h.ikon] ?? '';
+      const im = silah.anahtar + h.takili.join();
+      if (this._sonSilahAnahtari !== im) {
+        this._sonSilahAnahtari = im;
+        this._simge(this.e.silahSilueti, silah.anahtar, h.takili, h.ikon);
         this.e.silahKutu.classList.remove('degisti');
         void this.e.silahKutu.offsetWidth;
         this.e.silahKutu.classList.add('degisti');

@@ -1,0 +1,252 @@
+/* ============================================================
+   SonIslem.js — GÖRÜNTÜNÜN SON HÂLİ
+
+   Sıra:
+     1. Dünya, derinliğiyle birlikte ara hedefe çizilir.
+     2. Yarım çözünürlükte KÖŞE GÖLGESİ (ortam kapanması): duvar
+        dibi, sandık altı, saçak içi kararır; nesneler yere basar.
+     3. Silah katmanı üste çizilir (köşe gölgesinden etkilenmez).
+     4. Çeyrek çözünürlükten başlayan PARLAMA zinciri: güneş vuran
+        metal, lamba, namlu alevi yumuşakça taşar.
+     5. Birleştirme: pozlama, filmik eğri, renk tonlama.
+     6. Ekran: kenar yumuşatma, KESKİNLEŞTİRME, tanecik, vinyet.
+
+   Dinamik çözünürlük hedefin yalnız bir dilimini kullanır
+   (uOran); buradaki her geçiş aynı dilime uyar, hiçbir doku
+   oyun sırasında yeniden ayrılmaz.
+   ============================================================ */
+
+import * as THREE from 'three';
+
+const VS = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/* ---------- 2: köşe gölgesi ---------- */
+const AO_FS = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform highp sampler2D tDerin;
+uniform vec4 uPro;       // izdüşüm: 1/m00, 1/m11, yakın, uzak
+uniform vec2 uPik;       // tam çözünürlük pikseli
+uniform float uOran;
+uniform float uGuc;
+float uz(vec2 u){ float d = texture2D(tDerin, u).x; return uPro.z * uPro.w / (uPro.w - d * (uPro.w - uPro.z)); }
+vec3 yer(vec2 u, float z){ return vec3((u / uOran * 2.0 - 1.0) * uPro.xy * z, -z); }
+void main(){
+  vec2 u = vUv * uOran;
+  float z = uz(u);
+  if (z > 90.0){ gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
+  vec3 p = yer(u, z);
+  vec2 ex = vec2(uPik.x * 2.0, 0.0), ey = vec2(0.0, uPik.y * 2.0);
+  vec3 sag = yer(u + ex, uz(u + ex)) - p, sol = p - yer(u - ex, uz(u - ex));
+  vec3 ust = yer(u + ey, uz(u + ey)) - p, alt = p - yer(u - ey, uz(u - ey));
+  vec3 n = normalize(cross(abs(sag.z) < abs(sol.z) ? sag : sol, abs(ust.z) < abs(alt.z) ? ust : alt));
+  /* 4x4 tekrarlı dönüş; aynı boydaki yumuşatma izini siler */
+  vec2 g = floor(mod(gl_FragCoord.xy, 4.0));
+  float si = mod(g.x * 5.0 + g.y * 11.0 + g.x * g.y * 3.0, 16.0), faz = si * 0.39270, js = fract(si * 0.4375);
+  float yc = clamp(0.55 / z / uPro.y * 0.5, 0.006, 0.16);
+  float k = 0.0;
+  for (int i = 0; i < 9; i++){
+    float a = faz + float(i) * 2.399, r = (float(i) + 0.25 + js * 0.75) / 9.0;
+    vec2 su = u + vec2(cos(a) * uPik.x / uPik.y, sin(a)) * r * yc * uOran;
+    su = clamp(su, vec2(0.0), vec2(uOran) - uPik);
+    vec3 v = yer(su, uz(su)) - p;
+    float m2 = dot(v, v);
+    k += max(0.0, dot(v, n) - 0.02 - z * 0.0032) / (m2 + 0.05) * step(m2, 1.7);
+  }
+  float ao = clamp(1.0 - k * uGuc * 0.17, 0.0, 1.0);
+  ao = mix(ao, 1.0, smoothstep(45.0, 88.0, z));
+  gl_FragColor = vec4(ao, z / 90.0, 0.0, 1.0);
+}`;
+/* derinliğe bakan 4x4 kutu: iz silinir, kenar taşmaz */
+const AO_YUM = /* glsl */`
+precision highp float;
+varying vec2 vUv; uniform sampler2D tAo; uniform vec2 uAp; uniform float uOran;
+void main(){
+  vec2 u = vUv * uOran, m = vec2(uOran) - uAp; vec2 o = texture2D(tAo, u).rg; float t = 0.0, w = 0.0;
+  for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++){
+    vec2 s = texture2D(tAo, min(u + vec2(float(x), float(y)) * uAp, m)).rg;
+    float k = max(0.02, 1.0 - abs(s.g - o.g) / (0.006 + o.g * 0.05)); t += s.r * k; w += k;
+  }
+  gl_FragColor = vec4(t / w, o.g, 0.0, 1.0);
+}`;
+const AO_CARP = /* glsl */`
+precision mediump float;
+varying vec2 vUv; uniform sampler2D tAo; uniform float uOran;
+void main(){ float a = texture2D(tAo, vUv * uOran).r; gl_FragColor = vec4(vec3(a * a * 0.4 + a * 0.6), 1.0); }`;
+
+/* ---------- 4: parlama ---------- */
+const PAR_IN = /* glsl */`
+precision highp float;
+varying vec2 vUv; uniform sampler2D tK; uniform vec2 uP; uniform float uOran; uniform float uIlk; uniform float uPozlama;
+vec3 al(vec2 o){ return min(texture2D(tK, clamp(vUv * uOran + o * uP, vec2(0.0), vec2(uOran) - uP)).rgb, vec3(24.0)); }
+void main(){
+  vec3 c = al(vec2(0.0)) * 0.25 + (al(vec2(-1.0, -1.0)) + al(vec2(1.0, -1.0)) + al(vec2(-1.0, 1.0)) + al(vec2(1.0, 1.0))) * 0.125
+         + (al(vec2(-2.0, 0.0)) + al(vec2(2.0, 0.0)) + al(vec2(0.0, -2.0)) + al(vec2(0.0, 2.0))) * 0.0625;
+  if (uIlk > 0.5){ float L = max(c.r, max(c.g, c.b)) * uPozlama; c *= smoothstep(0.85, 2.6, L); }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const PAR_CIK = /* glsl */`
+precision mediump float;
+varying vec2 vUv; uniform sampler2D tK; uniform vec2 uP; uniform float uOran;
+vec3 al(vec2 o){ return texture2D(tK, clamp(vUv * uOran + o * uP, vec2(0.0), vec2(uOran) - uP * 0.5)).rgb; }
+void main(){
+  gl_FragColor = vec4((al(vec2(-1.0, -1.0)) + al(vec2(1.0, -1.0)) + al(vec2(-1.0, 1.0)) + al(vec2(1.0, 1.0))
+    + 2.0 * (al(vec2(-1.0, 0.0)) + al(vec2(1.0, 0.0)) + al(vec2(0.0, -1.0)) + al(vec2(0.0, 1.0))) + 4.0 * al(vec2(0.0))) / 16.0, 1.0);
+}`;
+
+/* ---------- 5: birleştirme ---------- */
+const BIRLESTIR = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tKaynak, tParlama;
+uniform float uOran, uParlama, uParlaklik, uKontrast, uPozlama, uGece;
+/* Hable eğrisi: gölgeler okunur kalır, parlaklar beyaza patlamaz. */
+vec3 egri(vec3 x){ return ((x * (0.24 * x + 0.030) + 0.0022) / (x * (0.24 * x + 0.32) + 0.060)) - 0.0367; }
+vec3 sRGB(vec3 d){ return mix(d * 12.92, 1.055 * pow(max(d, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), d)); }
+void main(){
+  vec2 u = vUv * uOran;
+  vec3 c = texture2D(tKaynak, u).rgb;
+  c += texture2D(tParlama, u).rgb * uParlama;
+  c *= uPozlama * uParlaklik * 2.45;
+  /* eğri yarı parlaklığa, yarı kanala: renk ne solar ne yanar */
+  float L = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+  vec3 bz = egri(vec3(7.2));
+  vec3 a = c * (egri(vec3(L)).g / L), b = egri(c);
+  c = clamp(mix(a, b, 0.55) / bz, 0.0, 1.0);
+  /* tonlama: gölge soğuk çelik, ışık sıcak toz */
+  L = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float gl = 1.0 - smoothstep(0.0, 0.42, L), is = smoothstep(0.28, 0.95, L);
+  c *= mix(vec3(1.0), vec3(0.97, 1.0, 1.035), gl * 0.85);
+  c *= mix(vec3(1.0), vec3(1.035, 1.0, 0.945), is);
+  c = mix(vec3(L), c, mix(0.90, 0.72, uGece));
+  c = sRGB(c);
+  c = (c - 0.47) * (uKontrast * 1.07) + 0.47;
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`;
+
+/* ---------- 6: ekran ---------- */
+const EKRAN = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tKaynak;
+uniform vec2 uPiksel;
+uniform float uOran, uZaman, uTanecik, uVinyet, uFxaa, uKanDurumu, uKeskin;
+float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 oku(vec2 u){ return texture2D(tKaynak, min(u, vec2(uOran) - uPiksel * 0.5)).rgb; }
+void main(){
+  vec2 u = min(vUv * uOran, vec2(uOran) - uPiksel);
+  vec3 M = oku(u), N = oku(u + vec2(0.0, uPiksel.y)), S = oku(u - vec2(0.0, uPiksel.y)),
+       E = oku(u + vec2(uPiksel.x, 0.0)), W = oku(u - vec2(uPiksel.x, 0.0));
+  float lM = lum(M), lN = lum(N), lS = lum(S), lE = lum(E), lW = lum(W);
+  float mn = min(lM, min(min(lN, lS), min(lE, lW))), mx = max(lM, max(max(lN, lS), max(lE, lW)));
+  vec3 c = M;
+  float fark = mx - mn, esik = max(0.045, mx * 0.11);
+  if (uFxaa > 0.5 && fark > esik){
+    /* kenar: çapraz yöne göre dört örnekli yumuşatma */
+    float lNE = lum(oku(u + uPiksel)), lSW = lum(oku(u - uPiksel)),
+          lNW = lum(oku(u + vec2(-uPiksel.x, uPiksel.y))), lSE = lum(oku(u + vec2(uPiksel.x, -uPiksel.y)));
+    vec2 d = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+    float az = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+    d = clamp(d / (min(abs(d.x), abs(d.y)) + az), -8.0, 8.0) * uPiksel;
+    vec3 A = 0.5 * (oku(u + d * -0.1667) + oku(u + d * 0.1667));
+    vec3 B = A * 0.5 + 0.25 * (oku(u - d * 0.5) + oku(u + d * 0.5));
+    float lB = lum(B);
+    c = (lB < mn || lB > mx) ? A : B;
+  } else if (uKeskin > 0.001) {
+    /* kenar olmayan yerde doku keskinleştirilir (taşma sınırlı) */
+    vec3 k = M + (4.0 * M - N - S - E - W) * uKeskin;
+    vec3 en = min(M, min(min(N, S), min(E, W))), cok = max(M, max(max(N, S), max(E, W)));
+    c = clamp(k, en - 0.02, cok + 0.02);
+  }
+  if (uKanDurumu > 0.001){
+    float d = distance(vUv, vec2(0.5)), gri = lum(c);
+    c = mix(c, vec3(gri), uKanDurumu * 0.62);
+    c = mix(c, vec3(0.34, 0.025, 0.015), uKanDurumu * smoothstep(0.22, 0.78, d) * 0.5);
+    float nabiz = 0.5 + 0.5 * sin(uZaman * (5.0 + uKanDurumu * 5.0));
+    float kapanma = mix(0.95, 0.20, uKanDurumu) - nabiz * uKanDurumu * 0.1;
+    c *= mix(1.0, 1.0 - smoothstep(kapanma * 0.55, kapanma, d), uKanDurumu) * mix(1.0, 0.55, uKanDurumu);
+  }
+  if (uTanecik > 0.0005){
+    float t = fract(sin(dot(floor(vUv * vec2(1920.0, 1080.0)) + fract(uZaman) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    c += t * uTanecik * (1.0 - lum(c) * 0.6);
+  }
+  if (uVinyet > 0.001){ float d = distance(vUv, vec2(0.5)) * 1.414; c *= 1.0 - uVinyet * 0.72 * pow(d, 2.6); }
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`;
+
+const V = (x, y) => ({ value: new THREE.Vector2(x, y) }), F = (x) => ({ value: x });
+
+export class SonIslem {
+  constructor(motor) {
+    this.motor = motor; const R = this.R = motor.render;
+    const ucuz = R.extensions.has('EXT_color_buffer_float') && THREE.UnsignedInt101111Type
+      ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
+    /* 32 bitlik ışık tamponu; derinlik köşe gölgesi için dokudur. */
+    this.hedef = new THREE.WebGLRenderTarget(2, 2, { ...ucuz, depthBuffer: true, samples: 0 });
+    this.hedef.depthTexture = new THREE.DepthTexture(2, 2, THREE.UnsignedIntType);
+    this.hedef.texture.colorSpace = THREE.LinearSRGBColorSpace;
+    const yan = (ek = {}) => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, ...ek });
+    this.ao = yan({ format: THREE.RGBAFormat, type: THREE.UnsignedByteType }); this.ao2 = yan({ format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+    this.par = [4, 8, 16, 32].map((b) => ({ b, h: yan(ucuz) }));
+    this.ldr = yan({ format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+
+    const M = (fs, u, ek = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, ...ek });
+    this.oran = F(1); this.poz = F(1);
+    this.mAo = M(AO_FS, { tDerin: F(this.hedef.depthTexture), uPro: { value: new THREE.Vector4() }, uPik: V(1, 1), uOran: this.oran, uGuc: F(1) });
+    this.mAoY = M(AO_YUM, { tAo: F(this.ao.texture), uAp: V(1, 1), uOran: this.oran });
+    this.mAoC = M(AO_CARP, { tAo: F(this.ao2.texture), uOran: this.oran }, { blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
+    this.mPi = M(PAR_IN, { tK: F(null), uP: V(1, 1), uOran: this.oran, uIlk: F(0), uPozlama: this.poz });
+    this.mPc = M(PAR_CIK, { tK: F(null), uP: V(1, 1), uOran: this.oran }, { blending: THREE.AdditiveBlending, transparent: true });
+    this.mBir = M(BIRLESTIR, { tKaynak: F(this.hedef.texture), tParlama: F(this.par[0].h.texture), uOran: this.oran, uParlama: F(0.5), uParlaklik: F(1), uKontrast: F(1), uPozlama: this.poz, uGece: F(0) });
+    this.malzeme = M(EKRAN, { tKaynak: F(this.ldr.texture), uPiksel: V(1 / 1920, 1 / 1080), uOran: this.oran, uZaman: F(0), uTanecik: F(0.03), uVinyet: F(0.32), uFxaa: F(1), uKanDurumu: F(0), uKeskin: F(0.16) });
+
+    this.sahne = new THREE.Scene(); this.kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.malzeme); this.dortlu.frustumCulled = false; this.sahne.add(this.dortlu);
+    this.aoAcik = true; this.parlamaAcik = true; this.kis = 0;       // kis: otomatik kalite kademesi
+  }
+
+  boyut(g, y) {
+    this.hedef.setSize(g, y); this.ldr.setSize(g, y); for (const h of [this.ao, this.ao2]) h.setSize(Math.ceil(g / 2), Math.ceil(y / 2));
+    for (const p of this.par) p.h.setSize(Math.max(2, Math.ceil(g / p.b)), Math.max(2, Math.ceil(y / p.b)));
+    this.malzeme.uniforms.uPiksel.value.set(1 / g, 1 / y);
+    this.mAo.uniforms.uPik.value.set(1 / g, 1 / y);
+    this.mAoY.uniforms.uAp.value.set(1 / this.ao.width, 1 / this.ao.height);
+  }
+
+  _dilim(h, tam = false) {
+    const o = tam ? 1 : this.oran.value, w = Math.max(2, Math.ceil(h.width * o)), y = Math.max(2, Math.ceil(h.height * o));
+    h.viewport.set(0, 0, w, y); h.scissor.set(0, 0, w, y); h.scissorTest = o < 0.999;
+  }
+  _ciz(mal, h) { this.dortlu.material = mal; this.R.setRenderTarget(h); this.R.render(this.sahne, this.kamera); }
+
+  /** Dünya çizildikten hemen sonra, silahtan önce. */
+  koseGolgesi(kamera) {
+    if (!this.aoAcik || this.kis > 2) return;
+    const e = kamera.projectionMatrix.elements, u = this.mAo.uniforms;
+    u.uPro.value.set(1 / e[0], 1 / e[5], kamera.near, kamera.far);
+    this._dilim(this.ao);
+    this._ciz(this.mAo, this.ao);
+    this._dilim(this.ao2); this._ciz(this.mAoY, this.ao2);
+    this._ciz(this.mAoC, this.hedef);
+  }
+
+  /** Silah da çizildikten sonra: parlama, renk, ekran. */
+  bitir(kopya = null) {
+    const P = this.par, i = this.mPi.uniforms, c = this.mPc.uniforms;
+    const parla = this.parlamaAcik && this.kis < 4;
+    this.mBir.uniforms.uParlama.value = parla ? 0.42 : 0;
+    if (parla) {
+      let kay = this.hedef;
+      P.forEach((p, n) => {
+        this._dilim(p.h); i.tK.value = kay.texture; i.uP.value.set(1 / kay.width, 1 / kay.height); i.uIlk.value = n ? 0 : 1;
+        this._ciz(this.mPi, p.h); kay = p.h;
+      });
+      for (let n = P.length - 1; n > 0; n--) { c.tK.value = P[n].h.texture; c.uP.value.set(1 / P[n].h.width, 1 / P[n].h.height); this._ciz(this.mPc, P[n - 1].h); }
+    }
+    this._dilim(this.ldr);
+    this._ciz(this.mBir, this.ldr);
+    this._ciz(this.malzeme, kopya);
+  }
+
+  yikim() { for (const h of [this.hedef, this.ao, this.ao2, this.ldr, ...this.par.map((p) => p.h)]) h.dispose(); }
+}

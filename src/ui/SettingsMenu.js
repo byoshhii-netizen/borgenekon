@@ -10,9 +10,9 @@ import { tusAdi } from '../core/Input.js';
 import { $, el, katmanGoster, kistir } from '../core/Utils.js';
 
 const PERF_ETIKET = {
-  dusuk: ['DÜŞÜK MALİYET', 'perf-dusuk'],
-  orta: ['ORTA MALİYET', 'perf-orta'],
-  yuksek: ['YÜKSEK MALİYET', 'perf-yuksek']
+  dusuk: ['Ekran kartını az yorar', 'perf-dusuk'],
+  orta: ['Ekran kartını orta yorar', 'perf-orta'],
+  yuksek: ['Ekran kartını çok yorar', 'perf-yuksek']
 };
 
 export class AyarMenusu {
@@ -84,6 +84,7 @@ export class AyarMenusu {
     this.acik = true;
     katmanGoster(this.kok, true);
     this.ciz();
+    this._donanimYaz();
     ses.arayuz('sec');
   }
 
@@ -191,7 +192,25 @@ export class AyarMenusu {
     return kutu;
   }
 
+  /** Hangi ekran kartı çalışıyor? Dizüstünde tarayıcı çoğu kez
+      zayıf (tümleşik) kartı seçer; oyuncu bunu görmeden bilemez. */
+  _donanimYaz() {
+    const k = $('#ayar-donanim'), b = this.olaylar.donanim?.(); if (!k || !b) return;
+    k.replaceChildren(el('b', { metin: b.ad }), el('span', { metin: `Şu an saniyede ${b.fps || '—'} kare, ${b.cozunurluk}.` }));
+    if (b.tumlesik) k.append(el('div', { class: 'uyar', metin: 'Tarayıcı işlemcinin içindeki zayıf ekran kartını kullanıyor. Bilgisayarında ayrı bir kart varsa: Windows Ayarlar, Sistem, Ekran, Grafik bölümünden tarayıcını "Yüksek performans" yap ve oyunu yeniden aç.' }));
+    if (b.yazilim) k.append(el('div', { class: 'uyar', metin: 'Donanım hızlandırma kapalı, görüntü işlemciyle çiziliyor. Tarayıcı ayarlarından "Donanım hızlandırma"yı aç.' }));
+  }
+
+  /* Dörtten çok seçenek yan yana sığmaz: oklu sayaç. */
+  _sayac(anahtar, tanim) {
+    const S = tanim.secenekler, bul = () => Math.max(0, S.findIndex(([d]) => String(d) === String(ayarlar.al(anahtar)))), ad = el('span', {}), iz = el('i', {}, ...S.map(() => el('s', {})));
+    const yaz = () => { const i = bul(); ad.textContent = S[i][1]; [...iz.children].forEach((n, k) => n.classList.toggle('a', k === i)); };
+    const git = (y) => { ayarlar.ayarla(anahtar, S[(bul() + y + S.length) % S.length][0]); ses.arayuz('gez'); yaz(); if (anahtar === 'hazirAyar') setTimeout(() => this.ciz(), 30); };
+    yaz(); return el('div', { class: 'sayac' }, el('button', { type: 'button', metin: '‹', 'aria-label': 'Önceki', onClick: () => git(-1) }), el('div', {}, ad, iz), el('button', { type: 'button', metin: '›', 'aria-label': 'Sonraki', onClick: () => git(1) }));
+  }
+
   _secim(anahtar, tanim) {
+    if (tanim.secenekler.length > 4) return this._sayac(anahtar, tanim);
     const kutu = el('div', { class: 'secim' });
     const mevcut = ayarlar.al(anahtar);
     for (const [deger, etiket] of tanim.secenekler) {

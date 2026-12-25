@@ -125,7 +125,7 @@ export function yapiMalzemeleri() {
       .replace('#include <normal_fragment_maps>', /* glsl */`
         if (yK > 0 && vViewPosition.z < 32.) {
           vec2 kb = texture(uKabartma, vec3(vYU, float(yK))).xy * 2. - 1.;
-          normal = normalize(normal + (vYT * kb.x + vYB * kb.y) * .85 * clamp((32. - vViewPosition.z) * .1, 0., 1.));
+          normal = normalize(normal + (vYT * kb.x + vYB * kb.y) * (yK == 2 ? .42 : .7) * clamp((32. - vViewPosition.z) * .1, 0., 1.));
         }`);
   };
   yuzey.customProgramCacheKey = () => 'yapi-yuzey';
@@ -156,7 +156,7 @@ export function yapiMalzemeleri() {
     isikOnce.call(isik, s, r);
     s.uniforms.uGece = YAPI_UNI.uGece;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGece;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * (vColor.a < .5 ? mix(.45, 2.2, uGece) : 1.6);');
+      .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * (vColor.a < .5 ? mix(.20, 2.2, uGece) : 1.6);');
   };
   isik.customProgramCacheKey = () => 'yapi-isik';
   ortak = { yuzey, cam, atlas: yazi, isik, _atlas: atlas };

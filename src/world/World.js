@@ -5,6 +5,7 @@
    koruma bölgesi mantığı burada yaşar.
    ============================================================ */
 
+import { agacSifirla, agaclariKur, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
 import { Arazi } from './Terrain.js';
 import { Gokyuzu } from './Sky.js';
@@ -17,6 +18,7 @@ import { HelikopterPisti } from './Helipad.js';
 import { IkmalDukkani } from './Market.js';
 import { Karakollar } from './Outpost.js';
 import { Yapilar } from './Buildings.js';
+import { KarargahAletleri } from './KarargahAletleri.js';
 import { Kasaba, SEHIR_MERKEZ } from './Sehir.js';
 import { kapiKaydi, KapiYonetici } from './Kapilar.js';
 import { Cimen } from './Cimen.js';
@@ -152,8 +154,9 @@ export class Dunya {
     this.kok = new THREE.Group();
     this.kok.name = 'dunya';
 
-    kapiKaydi.sifirla(); icMekanlar.sifirla();
+    kapiKaydi.sifirla(); icMekanlar.sifirla(); agacSifirla();
     this.arazi = new Arazi(tohum);
+    this.arazi.dokulariKur(motor.render);
     this.gokyuzu = new Gokyuzu(motor);
     this.zaman = new ZamanSistemi(motor, this.gokyuzu);
     this.sinir = new SinirHatti(this.arazi);
@@ -187,6 +190,10 @@ export class Dunya {
     this.kok.add(this.cephaneNoktalari.nesne);
     this.kok.add(this.kasaba.nesne);
     this.kok.add(this.sihhiyePaketleri.nesne);
+    /* Komuta sığınağının kameraları, havanı ve tel engelleri */
+    this.karargahAletleri = new KarargahAletleri(this);
+    this.karargahAletleri.kur([this.sinir, this.dekor, this.yapilar, this.depo, this.pist, this.dukkan, this.karakollar, this.tesisler, this.cephaneNoktalari, this.kasaba].flatMap((s) => s.carpisanlar));
+    this.kok.add(this.karargahAletleri.nesne);
 
     this._bolgeGostergesi();
 
@@ -197,12 +204,16 @@ export class Dunya {
        bina ve duvar içine ne doğar ne de yürür. */
     this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist].flatMap((s) => s.icZeminler ?? []).concat(this.kasaba.yolAlanlari ?? []));
     this.kok.add(this.cimen.nesne);
+    agaclariKur(this.kok);
 
     this.hayvanlar = new Hayvanlar(this.arazi, SEHIR_MERKEZ, this.kasaba.carpisanlar);
     this.kok.add(this.hayvanlar.nesne);
+    for (const h of this.hayvanlar.hayvanlar) motor.golge?.hareketli.add(h.kok);
+    if (this.depo.bayrakAsilma) motor.golge?.hareketli.add(this.depo.bayrakAsilma);
 
     /* bütün çalışan kapılar: ev, dükkân, kışla, sığınak odaları */
     this.kapilar = new KapiYonetici(kapiKaydi.liste);
+    this.kapilar.durdu = () => motor.golge?.tazele();      // gölgesi yeni yerine otursun
 
     this._sabitCarpisanlar = [
       ...this.kapilar.carpisanlar,
@@ -215,7 +226,8 @@ export class Dunya {
       ...this.karakollar.carpisanlar,
       ...this.tesisler.carpisanlar,
       ...this.cephaneNoktalari.carpisanlar,
-      ...this.kasaba.carpisanlar
+      ...this.kasaba.carpisanlar,
+      ...this.karargahAletleri.carpisanlar
     ];
     this.carpisanlar = [...this._sabitCarpisanlar];
     this._icZeminKur();
@@ -989,6 +1001,7 @@ export class Dunya {
     this.cephaneNoktalari?.guncelle(dt);
     this.sihhiyePaketleri?.guncelle(dt);
     this.hayvanlar?.guncelle(dt, kameraKonumu);
+    RUZGAR.uZaman.value = zaman % 3600; RUZGAR.uEsinti.value = 0.4 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 1.3;
     this.cimen.guncelle(dt, zaman, kameraKonumu);
     this._yolButce = 2;              // kare başına en çok iki A* araması
     this.zaman.guncelle(dt, zaman, kameraKonumu);
@@ -1006,19 +1019,24 @@ export class Dunya {
        Oyuncu merkez sığınağın yakınında değilse hiç çizilmez. */
     const ko = this.yapilar.komutaOdasi;
     if (ko && kameraKonumu) {
-      const yakin = kameraKonumu.distanceToSquared(ko.tvKonum) < 900;
+      /* Yalnız odanın içindeyken ve ekran görüş yönündeyken: her
+         tazeleme dünyanın bir kez daha çizilmesi demektir. */
+      const km = this.motor.kamera, u2 = kameraKonumu.distanceToSquared(ko.tvKonum), y = this._tvYon ??= new THREE.Vector3(), t = this._tvFark ??= new THREE.Vector3();
+      km.getWorldDirection(y); t.subVectors(ko.tvKonum, km.position).normalize();
+      const yakin = u2 < 90 && Math.abs(kameraKonumu.y - ko.tvKonum.y) < 3 && (u2 < 4 || y.dot(t) > 0.35) && !this.motor.komuta;
       this._koSayac = (this._koSayac ?? 0) - dt;
       if (yakin && this._koSayac <= 0) {
         this._koSayac = 0.14;       // ~7 kare/sn: eski tüp TV gibi
         ko.ekraniCiz(this.kameraKanali ?? 0, {
           zaman, geceOrani: this.zaman?.geceOrani ?? 0,
-          saat: this.zaman?.saatMetni ?? '',
+          saat: this.zaman?.saatMetni ?? '', motor: this.motor, alet: this.karargahAletleri, guc: this.kameraGucu ?? 2,
           dusmanlar: this.komutaBaglami?.dusmanlar,
           dostlar: this.komutaBaglami?.dostlar
         });
         ko.pimleriGuncelle(this.komutaBaglami?.dusmanlar, this.komutaBaglami?.dostlar);
       }
     }
+    this.karargahAletleri.guncelle(dt, zaman);
     this.motor.isiklariTazele?.(dt, kameraKonumu, this.zaman?.geceOrani ?? 0);
     this._ortamSayaci = (this._ortamSayaci ?? 0) + dt;
     if (this._ortamSayaci > 1.1) {
@@ -1029,7 +1047,7 @@ export class Dunya {
     this.kasaba.guncelle(dt, this.zaman?.saat ?? null);
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
     this.dukkan.guncelle(dt, zaman, this.zaman.karanlikMi);
-    this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik);
+    this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik, this.projektorGucu ?? 1);
     this.tesisler.guncelle(dt, zaman, this.zaman.karanlikMi);
     this.sinir.guncelle(dt, zaman);
     this.depo.guncelle(dt, zaman);

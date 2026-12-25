@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { OlayYayici, kistir, karistir, rastgele, rastgeleSec, isaretliRastgele } from './Utils.js';
 import { ayarlar } from './Settings.js';
 import { ses } from './Audio.js';
+import { ATMOS } from './Hafif.js';
 
 /* ------------------------------------------------------------
    Gün içindeki aydınlatma anahtarları
@@ -25,13 +26,13 @@ const GUN_ANAHTARLARI = [
   { saat: 6.2,  ad: 'ŞAFAK',       ufuk: 0xe08a4e, tepe: 0x24456c, gunes: 0xffc089, gunesGuc: 1.5,
     gokRenk: 0x7f9ec0, yerRenk: 0x5c4b33, hemi: 0.95, sisRenk: 0xcfa079, sisCarpan: 1.25,
     pozlama: 1.08, yildiz: 0.12, ayGuc: 0.12 },
-  { saat: 8.0,  ad: 'SABAH',       ufuk: 0xc3cfd8, tepe: 0x3f7cb4, gunes: 0xfff0d2, gunesGuc: 2.9,
+  { saat: 8.0,  ad: 'SABAH',       ufuk: 0xc3cfd8, tepe: 0x3f7cb4, gunes: 0xffe9c4, gunesGuc: 3.7,
     gokRenk: 0x9cc0dd, yerRenk: 0x6f6148, hemi: 1.25, sisRenk: 0xc3cfd8, sisCarpan: 0.9,
     pozlama: 1.0, yildiz: 0, ayGuc: 0 },
-  { saat: 12.5, ad: 'ÖĞLE',        ufuk: 0xb6cadb, tepe: 0x2f6cae, gunes: 0xfffaf0, gunesGuc: 3.5,
+  { saat: 12.5, ad: 'ÖĞLE',        ufuk: 0xb6cadb, tepe: 0x2f6cae, gunes: 0xfff3dc, gunesGuc: 4.2,
     gokRenk: 0xa8c8e4, yerRenk: 0x7d6e51, hemi: 1.45, sisRenk: 0xbdd0de, sisCarpan: 0.72,
     pozlama: 0.96, yildiz: 0, ayGuc: 0 },
-  { saat: 16.8, ad: 'İKİNDİ',      ufuk: 0xdcbf96, tepe: 0x3b6ea4, gunes: 0xffe0ad, gunesGuc: 2.7,
+  { saat: 16.8, ad: 'İKİNDİ',      ufuk: 0xdcbf96, tepe: 0x3b6ea4, gunes: 0xffd9a0, gunesGuc: 3.5,
     gokRenk: 0x9db9d4, yerRenk: 0x7a6343, hemi: 1.15, sisRenk: 0xd3bb9b, sisCarpan: 0.9,
     pozlama: 1.02, yildiz: 0, ayGuc: 0 },
   { saat: 19.2, ad: 'GÜN BATIMI',  ufuk: 0xc4542a, tepe: 0x192341, gunes: 0xff8f48, gunesGuc: 1.05,
@@ -254,12 +255,12 @@ export class ZamanSistemi extends OlayYayici {
     const aci = ((saat - 6) / 12) * Math.PI;        // 0 → doğu, PI → batı
     const yukseklik = Math.sin(aci);
     const yatay = Math.cos(aci);
-    return hedef.set(yatay * 0.82, yukseklik, -0.38).normalize();
+    return hedef.set(yatay * 0.82, yukseklik, 0.46).normalize();
   }
 
   _ayYonu(saat, hedef = new THREE.Vector3()) {
     const aci = ((saat + 12 - 6) / 12) * Math.PI;
-    return hedef.set(Math.cos(aci) * 0.7, Math.sin(aci), 0.55).normalize();
+    return hedef.set(Math.cos(aci) * 0.7, Math.sin(aci), -0.35).normalize();
   }
 
   /** Mevcut saat ve havayı tek karede uygular. */
@@ -320,11 +321,11 @@ export class ZamanSistemi extends OlayYayici {
     // güneş ufkun altındaysa ay yönünden zayıf ışık
     if (yon.y < 0.02) {
       const ay = u.uAyYon.value;
-      m.gunes.position.copy(ay).multiplyScalar(260);
+      m.golge?.yon(ay); this._isikYon = ay;
       m.gunes.color.setHex(0x8fa8d6);
       m.gunes.intensity = Math.max(0.05, 0.35 * u.uAyGuc.value * hava.isikCarpan);
     } else {
-      m.gunes.position.copy(yon).multiplyScalar(260);
+      m.golge?.yon(yon); this._isikYon = yon;
     }
 
     g.setHex(a.gokRenk).lerp(g2.setHex(b.gokRenk), t);
@@ -352,6 +353,14 @@ export class ZamanSistemi extends OlayYayici {
     m.sis.color.copy(g);
     this._temelSis = karistir(a.sisCarpan, b.sisCarpan, t) * hava.sisCarpan;
     m.sis.density = 0.0013 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1);
+
+    /* --- hava perspektifi ve gök: ufuk pusla aynı renge oturur --- */
+    const iy = this._isikYon, sg = kistir(etkinGunes / 3, 0, 1);
+    ATMOS.set([iy.x, iy.y, iy.z, 1], 0);
+    ATMOS.set([u.uGunesRenk.value.r * 0.62 * sg, u.uGunesRenk.value.g * 0.50 * sg, u.uGunesRenk.value.b * 0.34 * sg, 0], 4);
+    ATMOS.set([u.uTepeRenk.value.r, u.uTepeRenk.value.g, u.uTepeRenk.value.b, 0], 8);
+    u.uSisRenk.value.copy(m.sis.color);
+    m.sonIslem.mBir.uniforms.uGece.value = 1 - gun;
 
     /* --- pozlama --- */
     /* Gece göz karanlığa alışır: mevzi ve siluetler seçilebilsin. */

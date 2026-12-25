@@ -1,27 +1,17 @@
 /* ============================================================
-   UzakSavunma.js — BİZ YOKKEN HATTI TUTMAK
+   UzakSavunma.js — BİZ YOKKEN HATTAN GELEN HABER
 
    Oyuncu hattan uzaktayken (kasabada, sığınakta, komuta
-   masasında) baskın gelirse birlik hattı kendi başına savunur.
-   Sonuç GARANTİ DEĞİLDİR: savunabilir de, kaybedebilir de.
-
-   Sonucu belirleyen etkenler
-   --------------------------
-   · sahadaki asker sayısı ve türü (makineli, nişancı ağır basar)
-   · telsizden verilen son emir (ateş gücü / dayanıklılık)
-   · baskının büyüklüğü ve gününün zorluğu
-   · sığınak kapılarının açık mı kapalı mı olduğu
-   · oyuncunun hattan uzaklığı (yakınsa kısmen destek sayılır)
-
-   Çatışma saniye saniye değil, 6 saniyelik turlar hâlinde
-   çözülür; her turda iki taraf da kayıp verebilir. Böylece hem
-   ucuz hem de izlenebilir: telsizden "hat zorlanıyor" raporları
-   gelir, oyuncu isterse koşup yetişir.
+   masasında) baskın gelirse birlik hattı kendi savunur. Çatışma
+   zarla çözülmez: sahadaki askerler ve düşman gerçekten
+   vuruşur (Taktik.js), kameradan da aynısı izlenir. Burada
+   yalnız durum tartılır ve telsizden rapor edilir; hat iyice
+   zayıflarsa kışladaki nöbetçi mangadan bir asker koşturulur.
    ============================================================ */
 
-import { rastgele, rastgeleSec, kistir } from '../core/Utils.js';
+import { rastgeleSec } from '../core/Utils.js';
 
-const TUR_SURESI = 6;          // saniye
+const TUR_SURESI = 8;          // saniye
 
 export class UzakSavunma {
   constructor(cephe) {
@@ -97,8 +87,7 @@ export class UzakSavunma {
     /* telsiz emri */
     const emir = birlik.yayinEmri;
     const atesCarpan = emir?.etki?.atesGucu ?? 1;
-    const dayan = emir?.etki?.dayaniklilik ?? 1;
-    guc *= atesCarpan;
+    guc *= atesCarpan * (emir?.etki?.dayaniklilik ?? 1);
 
     /* kapalı sığınak kapısı savunmayı güçlendirir */
     const kapilar = c.dunya?.yapilar?.siginakKapilari ?? [];
@@ -117,33 +106,14 @@ export class UzakSavunma {
 
     this.gucDengesi = guc / Math.max(0.5, dusmanGuc);
 
-    /* --- kayıplar --- */
-    /* Bizim vuruşumuz */
-    const bizVurus = kistir(guc * 0.12 * rastgele(0.7, 1.35), 0, dusmanlar.length);
-    let oldurulen = 0;
-    for (let i = 0; i < Math.floor(bizVurus); i++) {
-      const hedef = rastgeleSec(dusmanlar.filter((d) => d.canli));
-      if (!hedef) break;
-      hedef.oldur?.(null, 'govde', 'm416');
-      oldurulen++;
-    }
+    /* Son rapordan bu yana hattın gerçek muhasebesi */
+    const olu = (dalgalar.toplamDogan ?? 0) - dalgalar.aktifSayi, oldurulen = Math.max(0, olu - (this._sonOlu ?? olu)); this._sonOlu = olu;
 
-    /* Düşmanın vuruşu: dayanıklılık ve siper kayıpları azaltır */
-    const dusmanVurus = dusmanGuc * 0.035 / dayan * rastgele(0.5, 1.5);
-    if (Math.random() < dusmanVurus) {
-      const kurban = rastgeleSec(sahada.filter((a) => !a.yarali));
-      if (kurban) {
-        const sonuc = kurban.hasarAl(9999, 'govde', null, 'dusman');
-        if (sonuc?.sehit) birlik.olaylar.sehitDustu?.(kurban);
-        else birlik.olaylar.agirYaralandi?.(kurban);
-      }
-    }
-
-    /* --- sızma: dengeyi kaybedersek düşman hattı geçer --- */
-    if (this.gucDengesi < 0.55 && Math.random() < 0.45) {
-      dalgalar.sizan = (dalgalar.sizan ?? 0) + 1;
-      c.hud?.bildirim('HAT YARILDI', 'Düşman hattı geçti!', 'tehlike', 4200, 'uzak');
-      c.olaylar?.sizmaOldu?.();
+    /* Hat çözülüyorsa kışladaki aday, emir beklemeden hatta koşar. */
+    this._takviyeBekle = (this._takviyeBekle ?? 0) - TUR_SURESI;
+    if (this.gucDengesi < 0.7 && this._takviyeBekle <= 0) {
+      const aday = birlik.adaylar.find((a) => a.gorev === 'aday');
+      if (aday && birlik.orduyaKat(aday)) { this._takviyeBekle = 50; c.hud?.bildirim('TAKVİYE YOLDA', `${aday.ad} kışladan hatta koşuyor`, 'uyari', 4200, 'uzak'); }
     }
 
     this._rapor(oldurulen, sahada.length, dusmanlar.length);

@@ -71,6 +71,7 @@ export class HavaDestegi {
     this._rotorHizi = 0;
     this.helikopterDurum = 'park';     // park | kalkis | gorev | donus | inis
     this.motor.sahne.add(this.helikopter);
+    this.motor.golge?.hareketli.add(this.helikopter);
 
     /* --- patlama efekti havuzu --- */
     this.patlamalar = [];
@@ -91,6 +92,7 @@ export class HavaDestegi {
     this.alev = u.alev;
     this.ucak.visible = false;
     this.motor.sahne.add(this.ucak);
+    this.motor.golge?.hareketli.add(this.ucak);
 
     /* --- füze havuzu --- */
     this.fuzeler = [];

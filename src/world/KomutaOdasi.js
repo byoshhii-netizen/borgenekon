@@ -17,14 +17,7 @@
 
 import * as THREE from 'three';
 import { rastgele } from '../core/Utils.js';
-
-/** Sınır kameralarının baktığı noktalar (dünya ekseni). */
-export const KAMERA_NOKTALARI = [
-  { ad: 'KUZEY GEDİĞİ', konum: new THREE.Vector3(-46, 3.2, 6), bakis: new THREE.Vector3(-46, 1.4, -24) },
-  { ad: 'MERKEZ KAPI', konum: new THREE.Vector3(0, 3.4, 8), bakis: new THREE.Vector3(0, 1.4, -26) },
-  { ad: 'DOĞU GEDİĞİ', konum: new THREE.Vector3(48, 3.2, 6), bakis: new THREE.Vector3(48, 1.4, -24) },
-  { ad: 'HAT GERİSİ', konum: new THREE.Vector3(0, 7.0, 34), bakis: new THREE.Vector3(0, 1.2, 4) }
-];
+import { cekim, kameraMalzemesi } from '../core/Cekim.js';
 
 export class KomutaOdasi {
   /**
@@ -295,14 +288,17 @@ export class KomutaOdasi {
     this._kutu(0.68, 0.52, 0.03, M.plastik, 0, 0, 0.216, govde);
 
     /* EKRAN: hafif bombeli, canlı doku buraya yazılır */
-    const ekranGeo = new THREE.SphereGeometry(
-      0.62, 18, 14, Math.PI * 0.5 - 0.42, 0.84, Math.PI * 0.5 - 0.3, 0.6);
+    /* hafif bombeli cam: eskiden küre parçasıydı, çerçevenin
+       içinden yalnız ortası görünüyordu */
+    const ekranGeo = new THREE.PlaneGeometry(0.56, 0.42, 18, 14);
+    { const p = ekranGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.022 * (1 - (p.getX(i) / 0.28) ** 2 * 0.5 - (p.getY(i) / 0.21) ** 2 * 0.5)); ekranGeo.computeVertexNormals(); }
     const ekranDoku = new THREE.CanvasTexture(this._ekranTuvali());
     ekranDoku.colorSpace = THREE.SRGBColorSpace;
-    const ekran = new THREE.Mesh(ekranGeo, new THREE.MeshBasicMaterial({
-      map: ekranDoku, toneMapped: false
-    }));
-    ekran.position.set(0, 0, -0.38);
+    const ekran = new THREE.Mesh(ekranGeo, kameraMalzemesi(null, { yuzey: true, depthTest: true, depthWrite: true, transparent: false }));
+    ekran.material.uniforms.uLin.value = 1; ekran.material.uniforms.uCiz.value = 0;
+    /* kanal yazısı ayrı, saydam bir yüzeyde: görüntü ekran kartında kalır */
+    const yazi = new THREE.Mesh(ekranGeo, new THREE.MeshBasicMaterial({ map: ekranDoku, transparent: true, toneMapped: false, depthWrite: false })); yazi.position.set(-0.03, 0, 0.234); yazi.userData.birlestirme = false; govde.add(yazi);
+    ekran.position.set(-0.03, 0, 0.2325);
     ekran.userData.birlestirme = false;
     govde.add(ekran);
     this.ekran = ekran;
@@ -310,8 +306,8 @@ export class KomutaOdasi {
 
     /* cam yansıması */
     const camYuzey = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.58, 0.42), M.cam);
-    camYuzey.position.set(0, 0, 0.222);
+      new THREE.PlaneGeometry(0.57, 0.43), M.cam);
+    camYuzey.position.set(-0.03, 0, 0.257);
     camYuzey.userData.birlestirme = false;
     govde.add(camYuzey);
 
@@ -320,7 +316,7 @@ export class KomutaOdasi {
       const d = new THREE.Mesh(
         new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12), M.plastik);
       d.rotation.x = Math.PI / 2;
-      d.position.set(0.295, 0.13 - i * 0.12, 0.21);
+      d.position.set(0.297, 0.13 - i * 0.12, 0.238);
       govde.add(d);
     }
     for (let i = 0; i < 5; i++) {
@@ -340,7 +336,7 @@ export class KomutaOdasi {
 
   _ekranTuvali() {
     const t = document.createElement('canvas');
-    t.width = 256; t.height = 192;
+    t.width = 512; t.height = 384;
     this._ekranCtx = t.getContext('2d');
     this._ekranTuval = t;
     const c = this._ekranCtx;
@@ -380,94 +376,16 @@ export class KomutaOdasi {
   }
 
   /* ------------------------------------------------------------
-     Canlı kamera görüntüsü
-     Gerçek bir render hedefi kullanmak ikinci bir çizim geçişi
-     demek olurdu. Bunun yerine ekrana, o gedikteki durumu
-     gösteren düşük çözünürlüklü bir "kamera görüntüsü" çizilir:
-     ufuk, tel örgü, hareketli siluetler, tarama çizgileri ve
-     kanal yazısı.
+     Televizyon: seçili güvenlik kamerasının GERÇEK görüntüsü.
+     Dünya küçük bir hedefe çekilir, üstüne kanal yazısı basılır.
      ------------------------------------------------------------ */
   ekraniCiz(kanal, baglam) {
-    const c = this._ekranCtx;
-    if (!c) return;
-    const n = KAMERA_NOKTALARI[kanal % KAMERA_NOKTALARI.length];
-    const zaman = baglam?.zaman ?? 0;
-    const gece = baglam?.geceOrani ?? 0;
-
-    /* gökyüzü ve zemin */
-    const gokUst = gece > 0.5 ? '#0b1118' : '#2d3a44';
-    const gokAlt = gece > 0.5 ? '#141c22' : '#4a5560';
-    const grad = c.createLinearGradient(0, 0, 0, 96);
-    grad.addColorStop(0, gokUst); grad.addColorStop(1, gokAlt);
-    c.fillStyle = grad; c.fillRect(0, 0, 256, 96);
-    c.fillStyle = gece > 0.5 ? '#111a14' : '#2a3326';
-    c.fillRect(0, 96, 256, 96);
-
-    /* tepeler */
-    c.fillStyle = gece > 0.5 ? '#0d1410' : '#232b20';
-    c.beginPath(); c.moveTo(0, 96);
-    for (let x = 0; x <= 256; x += 16) {
-      c.lineTo(x, 88 - Math.sin((x + kanal * 40) * 0.05) * 7);
-    }
-    c.lineTo(256, 96); c.closePath(); c.fill();
-
-    /* tel örgü direkleri */
-    c.strokeStyle = gece > 0.5 ? '#1c2620' : '#3c4435';
-    c.lineWidth = 2;
-    for (let x = 12; x < 256; x += 34) {
-      c.beginPath(); c.moveTo(x, 104); c.lineTo(x, 78); c.stroke();
-    }
-    c.lineWidth = 1;
-    for (let y = 80; y < 104; y += 7) {
-      c.beginPath(); c.moveTo(0, y + 2); c.lineTo(256, y); c.stroke();
-    }
-
-    /* düşman ve dost siluetleri */
-    const dusmanlar = baglam?.dusmanlar ?? [];
-    const dostlar = baglam?.dostlar ?? [];
-    const ciz = (liste, renk, boy) => {
-      c.fillStyle = renk;
-      for (const d of liste) {
-        if (!d.canli) continue;
-        const dx = d.konum.x - n.konum.x;
-        const dz = d.konum.z - n.konum.z;
-        if (Math.abs(dx) > 42 || Math.abs(dz) > 60) continue;
-        const u = Math.max(4, Math.abs(dz));
-        const sx = 128 + (dx / u) * 150;
-        const sy = 104 + (640 / u) * 0.05;
-        if (sx < -10 || sx > 266) continue;
-        const h = Math.max(3, 420 / u);
-        c.fillRect(sx - h * 0.18, sy - h, h * 0.36, h);
-      }
-    };
-    ciz(dostlar, gece > 0.5 ? '#2e5a38' : '#4a6b46', 1);
-    ciz(dusmanlar, gece > 0.5 ? '#5a2420' : '#7a3028', 1);
-
-    /* tarama çizgileri ve parazit */
-    c.fillStyle = 'rgba(0,0,0,0.22)';
-    for (let y = (zaman * 40) % 4; y < 192; y += 4) c.fillRect(0, y, 256, 1);
-    if (Math.random() < 0.08) {
-      c.fillStyle = 'rgba(190,220,200,0.12)';
-      c.fillRect(0, Math.random() * 192, 256, 2 + Math.random() * 4);
-    }
-    /* yeşil fosfor tonu */
-    c.fillStyle = 'rgba(70,160,100,0.14)';
-    c.fillRect(0, 0, 256, 192);
-
-    /* kanal yazısı ve saat */
-    c.fillStyle = '#b8f0c0';
-    c.font = 'bold 13px monospace';
-    c.fillText(`KAM-${kanal + 1}  ${n.ad}`, 8, 18);
-    c.font = '11px monospace';
-    c.fillText(baglam?.saat ?? '', 8, 184);
-    if (Math.floor(zaman) % 2 === 0) {
-      c.fillStyle = '#e04030';
-      c.beginPath(); c.arc(242, 14, 4, 0, 6.3); c.fill();
-      c.fillStyle = '#b8f0c0';
-      c.font = 'bold 10px monospace';
-      c.fillText('CANLI', 206, 18);
-    }
-    this.ekranDoku.needsUpdate = true;
+    const L = baglam?.alet?.kameralar, C = baglam?.motor && cekim(baglam.motor); if (!L || !C) return;
+    const k = L[kanal % L.length], acik = k.saglam > 0 && (baglam.guc >= 2 || (baglam.guc === 1 && kanal < 4)), h = C.kanal(10, 384, 288), U = this.ekran.material.uniforms;
+    if (acik) C.cek(h, k.konum, baglam.alet.bakis(k, this._v ??= new THREE.Vector3()), 58 / k.yakin);
+    U.t.value = h.texture; U.uZ.value = baglam.zaman % 1000; U.uGece.value = baglam.geceOrani > 0.6 && baglam.guc > 2 ? 1 : 0; U.uParazit.value = acik ? (baglam.guc < 2 ? 0.35 : 0.04) : 2; U.uPoz.value = baglam.motor.render.toneMappingExposure;
+    const y = `${kanal + 1}|${k.ad}|${baglam.saat}|${acik}|${Math.floor(baglam.zaman) % 2}`; if (y === this._yaziSon) return; this._yaziSon = y;
+    const c = this._ekranCtx; c.clearRect(0, 0, 512, 384); c.font = '600 26px "Saira Condensed","Arial Narrow",sans-serif'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.7)'; c.fillStyle = '#eef4ea'; const yz = (m, x, yy, a = 'left') => { c.textAlign = a; c.strokeText(m, x, yy); c.fillText(m, x, yy); }; yz(`${kanal + 1}  ${k.ad}`, 34, 56); yz(baglam.saat, 34, 344); if (!acik) yz('Görüntü yok', 256, 200, 'center'); else if (Math.floor(baglam.zaman) % 2) { c.fillStyle = '#ff3b28'; c.beginPath(); c.arc(462, 48, 8, 0, 7); c.fill(); } this.ekranDoku.needsUpdate = true;
   }
 
   /** Harita pimlerini sahadaki duruma göre oynat. */

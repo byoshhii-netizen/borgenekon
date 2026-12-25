@@ -23,6 +23,7 @@ import { AVATAR_KOMUTAN } from '../ui/Dialogue.js';
 import { EmirCarki } from '../ui/OrderWheel.js';
 import { SilahAtolyesi } from '../ui/Workshop.js';
 import { KomutaMasasi } from '../ui/KomutaMasasi.js';
+import { Karargah } from './Karargah.js';
 import { UzakSavunma } from './UzakSavunma.js';
 import { Senaryo } from './Senaryo.js';
 import { HedefIsareti } from '../ui/HedefIsareti.js';
@@ -98,6 +99,9 @@ export class CepheModu {
     this.komutaMasasi = new KomutaMasasi();
     /* Biz hattan uzaktayken birlik baskını kendi başına karşılar. */
     this.uzakSavunma = new UzakSavunma(this);
+    /* Komuta sığınağı: enerji, havan, dinleme, tahkimat, kadro */
+    motor.basUstuGizle = () => !!this.diyalog?.aktif;
+    this.karargah = new Karargah(this); this.karargah.sahayaIsle();
     /* Kıdemli astsubaylar: kötü komutaya itiraz eder, kışkırtılırsa iş büyür. */
     this.kidemliler = new Kidemliler(this);
     /* Hikâye bölümlerinin adım adım akışı ve ekrandaki yol işareti. */
@@ -589,6 +593,7 @@ export class CepheModu {
          başlamaz, tam kaldığı yerden sürer. */
       dalgaDurumu: this.dalgalar.durumuVer(),
       birlik: this.birlik?.durumuVer?.() ?? null,
+      karargah: this.karargah?.durumuVer() ?? null,
       oyuncu: {
         x: this.oyuncu.konum.x, y: this.oyuncu.konum.y, z: this.oyuncu.konum.z,
         yaw: this.oyuncu.bakis.yaw, pitch: this.oyuncu.bakis.pitch,
@@ -636,6 +641,7 @@ export class CepheModu {
       }
       // dost birlik: asker konumları, emirleri ve durumları
       if (k.birlik) this.birlik?.durumuYukle?.(k.birlik);
+      this.karargah?.durumuYukle(k.karargah);
       // oyuncu
       const o = k.oyuncu ?? {};
       if (Number.isFinite(o.x)) {
@@ -720,7 +726,7 @@ export class CepheModu {
     /* --- duraklatma --- */
     if (g.bubasildi.has('Escape')) {
       if (this.komutaMasasi?.acik) { this.komutaMasasi.kapat(); return; }
-    if (this.atolye?.acik) { this.atolye.kapat(); return; }
+      if (this.atolye?.acik) { this.atolye.geri(); return; }
       if (this._isaretKipi) { this._isaretKipiniBitir(true); return; }
       if (this.telsiz.acik) { this.telsiz.kapat(); return; }
       if (this._havaKomuta) {
@@ -1070,6 +1076,8 @@ export class CepheModu {
 
   _baglamEk() {
     return {
+      /* kasabalı silah sesinden kaçar */
+      atesDuyuldu: (s) => this.halk?.panik(this.oyuncu.konum, (s?.tanim?.sesCarpan ?? 1) < 0.6 ? 12 : 55),
       balistik: this.balistik,
       kovanlar: this.kovanlar,
       dusmanlar: this.dalgalar.dusmanlar,
@@ -1598,7 +1606,7 @@ export class CepheModu {
       dalgalar: this.dalgalar,
       dunya: this.dunya,
       takvim: this.takvim,
-      oyuncu: this.oyuncu
+      oyuncu: this.oyuncu, harita: this.harita, karargah: this.karargah, motor: this.motor
     });
     if (!acildi) return;
     this.hud.goster(false);
@@ -2150,7 +2158,7 @@ export class CepheModu {
     const oyuncuyaYon = this._geciciVektor2.copy(enIyi.konum).sub(this.oyuncu.konum).setY(0).normalize();
     const arkadan = dusmanIleri.dot(oyuncuyaYon) > 0.45;
 
-    let hasar = silah.tanim.hasar;
+    let hasar = silah.tanim.hasar * (silah.savurmaAgir ? 2.1 : 1);
     let kafa = false;
     if (arkadan && silah.tanim.arkadanOldur) {
       hasar = 99999;
@@ -2437,7 +2445,9 @@ export class CepheModu {
   guncelle(dt, zamanToplam) {
     if (!this.aktif) return;
 
-    const oyunda = oyun.durum === DURUM.OYUN && !this.duraklatildi && !this.bitti;
+    /* Silah masası bütün ekranı kaplar; görmediğin düşman seni vurmasın
+       diye o sırada oyun bekler (cephanelikte olduğu gibi). */
+    const oyunda = oyun.durum === DURUM.OYUN && !this.duraklatildi && !this.bitti && !this.atolye?.acik;
 
     this._girdiIsle(dt);
 
@@ -2520,13 +2530,15 @@ export class CepheModu {
     this.telsizModeli.guncelle(dt, baglam);
 
     /* --- düşmanlar --- */
+    this.oyuncu.siginakta = this.dunya.siginaktaMi?.(this.oyuncu.konum.x, this.oyuncu.konum.y, this.oyuncu.konum.z) ?? false;
     this.dalgalar.guncelle(dt, {
       oyuncu: this.oyuncu,
+      askerler: this.birlik?.askerler, dusmanlar: this.dalgalar.aktifDusmanlar,
       kamera: this.motor.kamera,
       zaman: this.zaman,
       balistik: this.balistik,
       sizmaOldu: (d) => this._sizmaOldu(d),
-      dusmanAtesi: (d, konum) => this._dusmanAtesi(d, konum),
+      dusmanAtesi: (d, konum, asker) => this._dusmanAtesi(d, konum, asker),
       iskaladi: (d) => this._iskalandi(d),
       patlama: (konum, yaricap) => this._patlama(konum, yaricap)
     });
@@ -2550,8 +2562,10 @@ export class CepheModu {
     this._izmaritleriGuncelle(dt);
 
     /* --- dünya --- */
-    this.dunya.guncelle(dt, zamanToplam, this.motor.kamera.position);
-    this.motor.golgeTakip(this.oyuncu.konum);
+    /* Kameradan bakılıyorsa çim, ışık ve gölge o noktada açılır */
+    const goz = this.komutaMasasi?.gozKonumu;
+    this.dunya.guncelle(dt, zamanToplam, goz ?? this.motor.kamera.position);
+    this.motor.golgeTakip(goz ?? this.oyuncu.konum);
 
     /* --- etkileşim hedefi ---
        Her karede tüm sandık/yapı listesini taramaya gerek yok;
@@ -2575,6 +2589,7 @@ export class CepheModu {
       else this._sohbetCan = this.oyuncu.can;
     }
     this.uzakSavunma?.guncelle(dt, { zaman: this.zaman });
+    this.karargah?.guncelle(dt); this.dunya.kameraGucu = this.karargah?.duzey('kamera');
     this.kidemliler?.guncelle(dt);
     this.kidemliler?.suikastiIsle(dt);
     /* Komuta odasının televizyonu ve harita pimleri için bağlam */
@@ -2585,8 +2600,7 @@ export class CepheModu {
       oyuncu: this.oyuncu.konum
     };
     if (this.komutaMasasi?.acik) {
-      this._kmSayac = (this._kmSayac ?? 0) - dt;
-      if (this._kmSayac <= 0) { this._kmSayac = 0.3; this.komutaMasasi.haritayiCiz(); }
+      this.komutaMasasi.guncelle(dt);
     }
     this.birlik?.guncelle(dt, {
       oyuncu: this.oyuncu,
@@ -2654,6 +2668,17 @@ export class CepheModu {
      bitince de nereye gidileceği belli değildi. İkisi de artık
      ekranda işaretlenir. Hikâyede işareti Senaryo yönetir.
      ------------------------------------------------------------ */
+  /** Duraklatma ekranındaki hedef satırı. */
+  hedefMetni() {
+    const d = this.dalgalar;
+    if (this.modAdi === 'egitim') return 'Hedeflere ateş et, silahlarını dene.';
+    const a = this.senaryo?.aktif ? this.senaryo.adim : null;
+    if (a) return a.aciklama ?? a.baslik ?? 'Görevi sürdür.';
+    if (d.dalgaDurumu === 'aktif') return d.dogacakKalan + d.aktifSayi > 0 ? `Baskını püskürt. ${d.dogacakKalan + d.aktifSayi} düşman kaldı.` : 'Hattı temizle.';
+    if (d.dalgaDurumu === 'gunSonu') return 'Gün bitti. Bir ranzada dinlen, ertesi güne geç.';
+    return 'Baskın bekleniyor. Birliğini yerleştir, eksiklerini tamamla.';
+  }
+
   _yolGoster(dt) {
     if (!this.senaryo.aktif && !this.bolum?.adimlar) {
       const d = this.dalgalar;
@@ -2690,7 +2715,7 @@ export class CepheModu {
     return en;
   }
 
-  _dusmanAtesi(dusman, namluKonumu) {
+  _dusmanAtesi(dusman, namluKonumu, asker = null) {
     // namlu alevi parçacığı
     this.balistik.parcacikEkle({
       konum: namluKonumu,
@@ -2699,7 +2724,7 @@ export class CepheModu {
       boyut: 0.16, sure: 0.09, yercekimi: 0, surukleme: 1
     });
     // izleyici mermi (oyuncuya doğru)
-    const hedef = this.motor.kamera.position.clone();
+    const hedef = asker ? asker.konum.clone().setY(asker.konum.y + 1.2) : this.motor.kamera.position.clone();
     hedef.x += rastgele(-1.2, 1.2);
     hedef.y += rastgele(-1, 1);
     hedef.z += rastgele(-1.2, 1.2);
@@ -2714,6 +2739,7 @@ export class CepheModu {
   }
 
   _patlama(konum, yaricap) {
+    this.halk?.panik(konum, 90);
     for (let i = 0; i < 24; i++) {
       this.balistik.parcacikEkle({
         konum,
