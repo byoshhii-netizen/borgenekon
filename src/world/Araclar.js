@@ -10,7 +10,10 @@ import { atlasCiz } from './YapiMalzeme.js';
 
 const PI = Math.PI, KA = 0x1d1f20, KR = 0xbfc2bd, CM = 0x6f8a96;
 
+/** Sürülen araç tekerleğini gövdeye gömmez, ayrı kurar (bkz. entities/AracModel.js). */
+export const TEKER = { liste: null };
 export function teker(K, x, y, z, r = 0.34, g = 0.2, jant = 0xb5b8b2, arazi = false) {
+  if (TEKER.liste && (x || z)) { TEKER.liste.push({ x, y, z, r, g, jant, arazi }); return; }
   K.it(x, y, z, 0, 0, PI / 2);
   K.torna([[r * 0.6, -g / 2], [r * 0.9, -g / 2], [r, -g * 0.32], [r, g * 0.32], [r * 0.9, g / 2], [r * 0.6, g / 2]], 0, 0, 0, 'duz', KA, { s: 20 });
   K.silindir(r * 0.62, r * 0.62, g * 0.7, 0, 0, 0, 'metal', jant, { s: 14 }); K.silindir(r * 0.22, r * 0.22, g * 0.98, 0, 0, 0, 'metal', jant, { s: 10 });
@@ -64,7 +67,7 @@ export function askeriKamyon(K, no = 'ORD 4471') {
 export function cip(K, no = 'ORD 118') {
   const R = 0x5d6743, w = 1.5; K.kutu(0.7, 0.14, 3.2, 0, 0.52, 0, 'metal', 0x2d3028);
   govde(K, [[-1.6, 0.6], [-1.6, 1.02], [-0.7, 1.02], [-0.6, 0.86], [0.42, 0.86], [0.55, 1.08], [1.55, 1.0], [1.6, 0.6]], w - 0.36, 0, 'saten', R); for (const s of [-1, 1]) { const x = s * (w / 2 - 0.1); K.kutu(0.34, 0.04, 0.95, x, 0.86, 1.15, 'saten', R); K.kutu(0.34, 0.04, 0.95, x, 0.94, -1.1, 'saten', R); K.kutu(0.3, 0.05, 0.9, x, 0.6, 0.0, 'saten', R); for (const z of [1.12, -1.08]) teker(K, s * (w / 2 - 0.06), 0.38, z, 0.38, 0.22, R, true); K.silindir(0.09, 0.09, 0.05, s * 0.36, 0.86, 1.6, 'parlak', 0xf0eedd, { rx: PI / 2, s: 14 }); K.kutu(0.46, 0.13, 0.46, s * 0.33, 0.96, -0.2, 'kumas', 0x4b4a38); K.kutu(0.46, 0.5, 0.1, s * 0.33, 1.22, -0.46, 'kumas', 0x4b4a38, { rx: -0.12 }); K.cubuk([s * 0.68, 1.0, -1.5], [s * 0.62, 1.85, -1.2], 0.022, 'metal', 0x2d3028); K.cubuk([s * 0.62, 1.85, -1.2], [s * 0.62, 1.78, 0.62], 0.022, 'metal', 0x2d3028); }
-  for (let i = 0; i < 7; i++) K.kutu(0.035, 0.26, 0.02, -0.2 + i * 0.066, 0.82, 1.61, 'duz', 0x17190f); K.kutu(1.3, 0.05, 0.03, 0, 1.72, 0.64, 'saten', R); K.kutu(1.3, 0.05, 0.05, 0, 1.12, 0.46, 'saten', R); for (const s of [-1, 0, 1]) K.kutu(0.045, 0.62, 0.03, s * 0.63, 1.42, 0.55, 'saten', R, { rx: 0.29 }); K.yaprak(1.24, 0.56, 0, 1.42, 0.55, 'cam', 0xa9c4cc, { rx: 0.29, alfa: 0.3 }); K.simit(0.18, 0.014, -0.33, 1.2, 0.26, 'duz', KA, { rx: -1.1, s: 18 }); K.cubuk([-0.33, 1.2, 0.26], [-0.33, 1.0, 0.46], 0.015, 'metal', KA);
+  for (let i = 0; i < 7; i++) K.kutu(0.035, 0.26, 0.02, -0.2 + i * 0.066, 0.82, 1.61, 'duz', 0x17190f); K.kutu(1.3, 0.05, 0.03, 0, 1.72, 0.64, 'saten', R); K.kutu(1.3, 0.05, 0.05, 0, 1.12, 0.46, 'saten', R); for (const s of [-1, 0, 1]) K.kutu(0.045, 0.62, 0.03, s * 0.63, 1.42, 0.55, 'saten', R, { rx: 0.29 }); K.yaprak(1.24, 0.56, 0, 1.42, 0.55, 'cam', 0xa9c4cc, { rx: 0.29, alfa: 0.3 }); K.simit(0.18, 0.014, 0.33, 1.2, 0.26, 'duz', KA, { rx: -1.1, s: 18 }); K.cubuk([0.33, 1.2, 0.26], [0.33, 1.0, 0.46], 0.015, 'metal', KA);
   K.kutu(1.36, 0.06, 1.95, 0, 1.86, -0.3, 'kumas', 0x6a6f48, { daralt: 0.03 }); K.kutu(1.4, 0.13, 0.1, 0, 0.6, 1.72, 'saten', 0x484f33); K.it(0, 0.9, -1.72); K.it(0, 0, 0, PI / 2); teker(K, 0, 0, 0, 0.36, 0.2, R, true); K.cek(); K.cek(); K.kutu(0.18, 0.4, 0.3, 0.72, 1.0, -1.35, 'saten', 0x4c5535); void no;
 }
 export function traktor(K, renk = 0xb0342a) {

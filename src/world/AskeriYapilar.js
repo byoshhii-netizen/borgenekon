@@ -341,10 +341,10 @@ export function yikikEv(S, { x, z, aci = 0, g, d, kat = 2 }, rnd) {
   b.basamak(kk, d / 2 + 0.02, 0, 2.6, { sahanlik: 0.5 }); b.basamak(-kk, -d / 2 - 0.02, PI, 2.6, { sahanlik: 0.5 });
   /* moloz, kalaslar, terk edilmiş eşya */
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, u = rnd(), px = (rnd() - 0.5) * (g - 1), pz = (rnd() - 0.5) * (d - 1), disa = i > 16, X = disa ? Math.cos(a) * (g / 2 + 0.4 + u) : px, Z = disa ? Math.sin(a) * (d / 2 + 0.4 + u) : pz; if ((Math.abs(X - kk) < 1.4 && Z > d / 2 - 1.8) || (Math.abs(X + kk) < 1.4 && Z < -d / 2 + 1.8)) continue; const w = 0.12 + rnd() * 0.3; K.kutu(w, w * 0.6, w * 0.8, X, (disa ? b.arazi(X, Z) : 0) + w * 0.25, Z, rnd() < 0.5 ? 'tugla' : 'beton', rnd() < 0.5 ? 0xa3664c : 0xa39b8a, { ry: rnd() * 3, rx: (rnd() - 0.5) * 0.5 }); }
-  for (let i = 0; i < 4; i++) K.kutu(0.14, 0.05, 1.6 + rnd(), (rnd() - 0.5) * (g - 2), 0.05 + i * 0.03, (rnd() - 0.5) * (d - 2.4), 'ahsap', 0x8a6f4c, { ry: rnd() * 3, rx: (rnd() - 0.5) * 0.12 });
+  for (let i = 0; i < 4; i++) K.kutu(0.14, 0.05, 1.6 + rnd(), (rnd() - 0.5) * (g - 2), 0.024 + i * 0.012, (rnd() - 0.5) * (d - 2.4), 'ahsap', 0x8a6f4c, { ry: rnd() * 3, rx: (rnd() - 0.5) * 0.01 });
   /* eşya iki kapının arasındaki geçidin DIŞINDA durur: asker de düşman da içinden geçer */
   E.karyola(b, kk * 1.7, -d / 2 + 1.5, 0.12, { renk: 0x6a5a4a }); E.masa(b, -Math.sign(kk) * (g / 2 - 1.0), d * 0.16, PI / 2 + 0.2, { g: 1.1, d: 0.7 }); E.sandalye(b, -Math.sign(kk) * (g / 2 - 1.1), d * 0.16 + 1.0, 1.2);
-  /* çatı kalıntısı: birkaç çıplak merteğin ucu */
-  const ty = (kat - 1) * (h + 0.24) + h; for (let i = 0; i < 4; i++) { const px = -g / 2 + 0.8 + i * 1.1; K.cubuk([px, ty - 0.05, -d / 2 + 0.2], [px + (rnd() - 0.5) * 0.4, ty + 0.5 - rnd() * 0.9, -d / 2 + 2.2 + rnd() * 1.8], 0.05, 'ahsap', 0x7a6244, { s: 6 }); }
+  /* çatı kalıntısı: içeri düşmüş, duvara yaslanan mertekler */
+  for (let i = 0; i < 4; i++) { const px = -g / 2 + 0.8 + i * 1.1; K.cubuk([px, 0.02, -d / 2 + 2.0 + rnd() * 0.9], [px + (rnd() - 0.5) * 0.7, (kat > 1 ? 2.3 : 0.75) + rnd() * 0.3, -d / 2 + KT - 0.02], 0.05, 'ahsap', 0x7a6244, { s: 6 }); }
   return b.bitir({});
 }

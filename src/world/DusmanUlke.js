@@ -26,6 +26,7 @@ import { gecitX } from './Terrain.js';
 import { volkAtomKur } from './Nukleer.js';
 import * as E from './Esya.js';
 import * as A from './Araclar.js';
+import { dusmanCevreKur, CEVRE_DUZLUK } from './DusmanCevre.js';
 
 const PI = Math.PI, Y0 = 3, KAL = 0.24;
 const BET = 0x9a9c98, BETK = 0x7b7f7d, KAY = 0x3c444b, TUR = 0xc9621f, MAV = 0x23414f, AK = 0xd9d6cb;
@@ -39,8 +40,8 @@ export class DusmanUlke {
   constructor(arazi) {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'volkarya';
     this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.noktalar = {}; this.tesisler = []; this.yolAlanlari = []; this.oturaklar = [];
-    arazi.duzleToplu([{ x: 0, z: -500, yarimG: 205, yarimD: 132, gecis: 26, y: Y0 }, { x: 0, z: -738, yarimG: 250, yarimD: 66, gecis: 22, y: Y0 }, { x: 0, z: -650, yarimG: 60, yarimD: 40, gecis: 24, y: Y0 }]);
-    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); volkAtomKur(this, Y0);
+    arazi.duzleToplu([{ x: 0, z: -500, yarimG: 205, yarimD: 132, gecis: 26, y: Y0 }, { x: 0, z: -738, yarimG: 250, yarimD: 66, gecis: 22, y: Y0 }, { x: 0, z: -650, yarimG: 60, yarimD: 40, gecis: 24, y: Y0 }, ...CEVRE_DUZLUK]);
+    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); volkAtomKur(this, Y0); dusmanCevreKur(this, Y0);
     donatimBitir(this, { ad: 'volkarya-donatim', gorus: 60 });
   }
 
@@ -77,10 +78,10 @@ export class DusmanUlke {
     const z = -372; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = s * (13 + i * 12); donatim(this, x, z, (b, K) => { const yy = this.arazi.yukseklik(x, z) - b.y0; K.kutu(12, 4.4, 0.7, 0, yy + 1.6, 0, 'beton', BET, { dip: 0.8 }); K.kutu(12.1, 0.25, 1.0, 0, yy + 3.85, 0, 'beton', BETK); for (const q of [-5.7, 0, 5.7]) K.kutu(0.6, 4.6, 1.1, q, yy + 1.7, 0, 'beton', BETK); K.kutu(12, 0.3, 0.02, 0, yy + 2.9, 0.36, 'saten', TUR); for (let q = 0; q < 22; q++) K.simit(0.3, 0.012, -5.8 + q * 0.54, yy + 4.25, 0, 'metal', 0x8b9092, { ry: 1.2, s: 9, k: 3 }); b.carp(0, yy + 1.8, 0, 12, 4.4, 0.8); }, { ad: 'sur' }); }
     /* kapı takı: iki pilon, üst kiriş, geçit nöbetçi kulübeleri */
     donatim(this, 0, z, (b, K) => {
-      for (const s of [-1, 1]) { K.kutu(4, 9, 4, s * 9, 4.2, 0, 'beton', BET, { dip: 0.8, daralt: 0.08 }); K.kutu(4.3, 0.5, 4.3, s * 9, 8.8, 0, 'beton', BETK); this._flama(K, s * 9, 5.2, 2.06, 1.5, 5.4); K.it(0, 0, 0, PI); this._flama(K, s * 9, 5.2, 2.06, 1.5, 5.4); K.cek(); b.carp(s * 9, 4, 0, 4, 9, 4); K.kutu(2.4, 2.5, 2.4, s * 5.6 + s * 1.0, 1.25, 7, 'boyaSac', 0x5f6c70); K.kutu(2.0, 0.9, 0.03, s * 6.6, 1.6, 8.22, 'parlak', 0x6f8a96); K.kutu(2.8, 0.16, 2.8, s * 6.6, 2.55, 7, 'boyaSac', KAY); b.carp(s * 6.6, 1.3, 7, 2.4, 2.6, 2.4); }
+      for (const s of [-1, 1]) { K.kutu(4, 9, 4, s * 9, 4.2, 0, 'beton', BET, { dip: 0.8, daralt: 0.08 }); K.kutu(4.3, 0.5, 4.3, s * 9, 8.8, 0, 'beton', BETK); this._flama(K, s * 9, 5.2, 1.96, 1.5, 5.4); K.it(0, 0, 0, PI); this._flama(K, s * 9, 5.2, 1.96, 1.5, 5.4); K.cek(); b.carp(s * 9, 4, 0, 4, 9, 4); K.kutu(2.4, 2.5, 2.4, s * 5.6 + s * 1.0, 1.25, 7, 'boyaSac', 0x5f6c70); K.kutu(2.0, 0.9, 0.03, s * 6.6, 1.6, 8.22, 'parlak', 0x6f8a96); K.kutu(2.8, 0.16, 2.8, s * 6.6, 2.55, 7, 'boyaSac', KAY); b.carp(s * 6.6, 1.3, 7, 2.4, 2.6, 2.4); }
       K.kutu(22, 1.5, 2.6, 0, 9.7, 0, 'beton', BET); K.kutu(22.6, 0.3, 3.1, 0, 10.55, 0, 'beton', BETK); for (const ry of [0, PI]) { K.it(0, 9.7, 0, ry); b.tabela(K, 0, 0, 1.32, 13, 1.1, ry ? 'GÜVENLİ YOLCULUKLAR' : 'VOLKARYA CUMHURİYETİ', { ...TB, lamba: false }); K.cek(); }
       K.kutu(0.3, 1.1, 0.3, -5.0, 0.55, 5, 'saten', 0xc22a1e); K.it(-5.0, 1.05, 5, 0, 0, 0.9); for (let i = 0; i < 10; i++) K.kutu(0.98, 0.14, 0.1, 0.5 + i * 0.98, 0, 0, 'saten', i % 2 ? 0xf0ece0 : 0xc22a1e); K.cek(); b.isik(0, 7.5, 3, { guc: 40, menzil: 26, dis: true, renk: 0xdfe9ff });
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { K.kutu(1.7, 0.9, 0.7, s * (3 + i * 0.4), 0.45, 14 + i * 7, 'beton', i % 2 ? TUR : BET, { daralt: 0.3 }); b.carp(s * (3 + i * 0.4), 0.45, 14 + i * 7, 1.7, 0.9, 0.7); this.siperler.push({ konum: b.dunya(s * (3 + i * 0.4), 0, 13 + i * 7), yuksek: 0.9 }); }
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const yy = b.arazi(s * (3 + i * 0.4), 14 + i * 7); K.kutu(1.7, 1.0, 0.7, s * (3 + i * 0.4), yy + 0.4, 14 + i * 7, 'beton', i % 2 ? TUR : BET, { daralt: 0.3 }); b.carp(s * (3 + i * 0.4), yy + 0.45, 14 + i * 7, 1.7, 0.9, 0.7); this.siperler.push({ konum: b.dunya(s * (3 + i * 0.4), 0, 13 + i * 7), yuksek: 0.9 }); }
     }, { y: Y0 + 0.05, ad: 'kapi' });
     this.noktalar.kapi = new THREE.Vector3(0, Y0, -378); for (const s of [-1, 1]) { this._gozetleme(s * 34, -379); this._gozetleme(s * 92, -379); }
   }
@@ -91,7 +92,7 @@ export class DusmanUlke {
     const z = MEYDAN_Z; for (let i = -1; i <= 1; i++) donatim(this, i * 16, z, (b, K) => { K.kutu(16, 0.4, 36, 0, -0.1, 0, 'parke', 0x8d918f, { atla: 'alt' }); for (let q = -16; q <= 16; q += 4) K.kutu(16, 0.006, 0.3, 0, 0.104, q, 'parke', 0x5f6668); for (let q = -8; q < 8; q += 4) K.kutu(0.3, 0.006, 36, q, 0.104, 0, 'parke', 0x5f6668); this.icZeminler.push(zeminKaydi(i * 16, z, 0, 8.01, 18, Y0 + 0.13, Y0 + 3, { acik: true })); }, { y: Y0 + 0.02, ad: 'meydan' });
     donatim(this, 0, z, (b, K) => {
       /* dikilitaş: dört kollu yıldız, kabartma dişli */
-      for (let i = 0; i < 4; i++) K.kutu(9 - i * 1.6, 0.4, 9 - i * 1.6, 0, 0.3 + i * 0.4, 0, 'mermer', i % 2 ? 0x6d7476 : 0x565e61); K.kutu(3.0, 3.0, 3.0, 0, 3.3, 0, 'mermer', 0x41494d); for (let i = 0; i < 4; i++) { K.it(0, 0, 0, i * PI / 2); K.simit(0.85, 0.12, 0, 3.4, 1.52, 'metal', 0xb0742a, { s: 24 }); for (let q = 0; q < 12; q++) K.kutu(0.18, 0.24, 0.12, Math.cos(q * PI / 6) * 1.05, 3.4 + Math.sin(q * PI / 6) * 1.05, 1.52, 'metal', 0xb0742a, { rz: q * PI / 6 }); K.profil([[0, 0.7], [0.16, 0.16], [0.7, 0], [0.16, -0.16], [0, -0.7], [-0.16, -0.16], [-0.7, 0], [-0.16, 0.16]], 0.12, 0, 3.4, 1.55, 'metal', TUR); b.tabela(K, 0, 2.15, 1.5, 2.3, 0.4, ['DÜZEN', 'ÇELİK', 'SADAKAT', 'VOLKARYA'][i], { ...TB, lamba: false }); K.cek(); }
+      for (let i = 0; i < 4; i++) K.kutu(9 - i * 1.6, 0.66, 9 - i * 1.6, 0, 0.17 + i * 0.4, 0, 'mermer', i % 2 ? 0x6d7476 : 0x565e61); K.kutu(3.0, 3.5, 3.0, 0, 3.05, 0, 'mermer', 0x41494d); for (let i = 0; i < 4; i++) { K.it(0, 0, 0, i * PI / 2); K.simit(0.85, 0.12, 0, 3.4, 1.52, 'metal', 0xb0742a, { s: 24 }); for (let q = 0; q < 12; q++) K.kutu(0.18, 0.24, 0.12, Math.cos(q * PI / 6) * 1.05, 3.4 + Math.sin(q * PI / 6) * 1.05, 1.52, 'metal', 0xb0742a, { rz: q * PI / 6 }); K.profil([[0, 0.7], [0.16, 0.16], [0.7, 0], [0.16, -0.16], [0, -0.7], [-0.16, -0.16], [-0.7, 0], [-0.16, 0.16]], 0.12, 0, 3.4, 1.55, 'metal', TUR); b.tabela(K, 0, 2.15, 1.5, 2.3, 0.4, ['DÜZEN', 'ÇELİK', 'SADAKAT', 'VOLKARYA'][i], { ...TB, lamba: false }); K.cek(); }
       K.profil([[-1.0, 0], [1.0, 0], [0.55, 14], [0, 15.4], [-0.55, 14]], 1.6, 0, 4.8, 0, 'mermer', 0x565e61); K.kutu(0.2, 12, 1.7, 0, 11, 0, 'metal', TUR); K.torna([[0, 1.2], [0.2, 0.2], [1.2, 0], [0.2, -0.2], [0, -1.2]], 0, 21.4, 0, 'metal', 0xb0742a, { s: 4 });
       b.carp(0, 1, 0, 9, 2, 9); b.carp(0, 8, 0, 3, 16, 3); this.siperler.push({ konum: b.dunya(0, 0, 5.4), yuksek: 2 }, { konum: b.dunya(0, 0, -5.4), yuksek: 2 });
       for (const s of [-1, 1]) for (const q of [-1, 1]) { K.kutu(5, 0.7, 2.2, s * 13, 0.4, q * 11, 'beton', BETK); K.kutu(4.7, 0.1, 1.9, s * 13, 0.75, q * 11, 'duz', 0x3a3226); for (let i = 0; i < 9; i++) K.kure(0.3, s * 13 - 2 + i * 0.5, 0.95, q * 11 + (i % 2 - 0.5) * 0.6, 'yaprak', 0x33502f, { s: 7 }); b.carp(s * 13, 0.5, q * 11, 5, 1, 2.2); K.kutu(3, 0.12, 0.6, s * 13, 0.55, q * 8.6, 'beton', BET); for (const e of [-1.2, 1.2]) K.kutu(0.2, 0.45, 0.5, s * 13 + e, 0.3, q * 8.6, 'beton', BETK); b.carp(s * 13, 0.4, q * 8.6, 3, 0.6, 0.6); }
@@ -218,6 +219,6 @@ export class DusmanUlke {
 
   guncelle(dt, zaman, ruzgar = 0.6, gece = 0) {
     if (!this.nesne.visible) return; const rd = this.tesisler.find((t) => t.id === 'radar'); if (!(rd?.can <= 0)) this.radar.guncelle(dt); this.tulum.guncelle(dt, ruzgar); this.bayrakMal.emissiveIntensity = 0.12 - 0.05 * gece;
-    this.kumas ??= new Kumas(this.bayrak.geometry, 4.8, 3.2, 3); this.kumas.guncelle(dt, this.havaRuzgar ?? 0.3);
+    this.kumas ??= new Kumas(this.bayrak.geometry, 4.8, 3.2, 3); this.kumas.guncelle(dt, this.havaRuzgar ?? 0.3, this.bayrak);
   }
 }

@@ -25,6 +25,8 @@ export class KovanYoneticisi {
     this._e = new THREE.Euler();
     this._o = new THREE.Vector3(1, 1, 1);
     this._gizli = new THREE.Vector3(0, -9999, 0);
+    /* ilk mermide gölgelendirici derlenmesin: malzeme yüklemede ısınır */
+    this._havuz('_isinma', { cap: 0.004, boy: 0.01, renk: 0xb58a3a }).ornek.count = 1;
   }
 
   _havuz(tur, kovanTanim) {
@@ -51,7 +53,7 @@ export class KovanYoneticisi {
       this._m.compose(this._gizli, this._q, this._o);
       ornek.setMatrixAt(i, this._m);
     }
-    this.kok.add(ornek);
+    ornek.count = 0; this.kok.add(ornek);
 
     const h = {
       ornek, mal, kapasite, sayac: 0,
@@ -67,7 +69,7 @@ export class KovanYoneticisi {
     if (sinir <= 0) return;
     const h = this._havuz(tur, kovanTanim);
     const i = h.sayac % Math.min(sinir, h.kapasite);
-    h.sayac++;
+    h.sayac++; h.ornek.count = Math.max(1, Math.min(h.sayac, h.kapasite));
 
     const v = new THREE.Vector3()
       .addScaledVector(yonSag, rastgele(2.1, 3.4) * hiz)

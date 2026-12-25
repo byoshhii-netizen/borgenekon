@@ -879,6 +879,17 @@ export class SesMotoru {
     return (p, guc = 0.5) => { const s = c.currentTime; if (p) { if (pan) try { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; } catch {} kz.gain.setTargetAtTime(0.1 + guc * 0.85, s, 0.2); al.frequency.setTargetAtTime(260 + guc * 1500, s, 0.25); o.frequency.setTargetAtTime(500 + guc * 1500, s, 0.4); return; } kz.gain.setTargetAtTime(0, s, 0.3); k.stop(s + 1.4); o.stop(s + 1.4); };
   }
 
+  /** Dizel motor (paletlide zincir şıkırtısı). Dönen: (konum, guc) günceller, () susturur. */
+  aracMotoru(konum, { kalin = 1, palet = false } = {}) {
+    if (!this.hazir) return () => {};
+    const c = this.ctx, t = c.currentTime, o1 = c.createOscillator(), o2 = c.createOscillator(), n = this._gurultuKaynak(0.7), f = c.createBiquadFilter(), nf = c.createBiquadFilter(), ng = c.createGain(), kz = c.createGain(), dl = c.createOscillator(), dg = c.createGain(), ek = [];
+    o1.type = 'sawtooth'; o2.type = 'square'; const T = 34 * kalin; o1.frequency.value = T; o2.frequency.value = T * 0.503; f.type = 'lowpass'; f.frequency.value = 260; f.Q.value = 1.6; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = palet ? 900 : 420; nf.Q.value = 0.8; ng.gain.value = 0.05; kz.gain.value = 0; dl.frequency.value = 9; dg.gain.value = 1.4; dl.connect(dg); dg.connect(o1.frequency);
+    if (palet) { const k = c.createOscillator(), kg = c.createGain(); k.type = 'square'; k.frequency.value = 5; kg.gain.value = 0.05; k.connect(kg); kg.connect(ng.gain); k.start(t); ek.push(k); this._sonPalet = k; } const ko = ek[0];
+    const og = c.createGain(); og.gain.value = 0.5; o1.connect(og); o2.connect(og); og.connect(f); f.connect(kz); n.connect(nf); nf.connect(ng); ng.connect(kz); const pan = this._konum(konum); if (pan) { pan.refDistance = palet ? 14 : 9; pan.rolloffFactor = 1.1; kz.connect(pan); pan.connect(this.kanallar.efekt); } else kz.connect(this.kanallar.efekt); for (const q of [o1, o2, n, dl]) q.start(t);
+    return (p, g = 0.4) => { const s = c.currentTime; if (p) { if (pan) try { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; } catch {} kz.gain.setTargetAtTime(0.10 + g * 0.24, s, 0.15); const h = T * (1 + g * 1.9); o1.frequency.setTargetAtTime(h, s, 0.18); o2.frequency.setTargetAtTime(h * 0.503, s, 0.18); f.frequency.setTargetAtTime(210 + g * 620, s, 0.2); ng.gain.setTargetAtTime(0.03 + g * (palet ? 0.5 : 0.2), s, 0.2); dl.frequency.setTargetAtTime(8 + g * 18, s, 0.2); ko?.frequency.setTargetAtTime(2 + g * 16, s, 0.2); return; } kz.gain.setTargetAtTime(0, s, 0.18); for (const q of [o1, o2, n, dl, ...ek]) q.stop(s + 1); };
+  }
+  korna(konum, kalin = false) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime, g = c.createGain(); for (const f of kalin ? [185, 233, 277] : [415, 523]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 0.62); } g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.03); g.gain.setValueAtTime(0.09, t + 0.48); g.gain.linearRampToValueAtTime(0, t + 0.6); this._bagla(g, 'efekt', konum, 0.2); }
+
   helikopter(konumNesnesi) {
     if (!this.hazir) return () => {};
     const t = this.ctx.currentTime;

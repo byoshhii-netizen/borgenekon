@@ -525,6 +525,7 @@ export class Asker extends Dusman {
     /* --- hizmet dışı durumlar --- */
     if (this.durumKodu === 'yarali') return this._yaraliGuncelle(dt, baglam);
     if (this.durumKodu === 'tasiniyor') return this._tasinmaGuncelle(dt, baglam);
+    if (this.durumKodu === 'aracta') return this.arac.f.yolcuGuncelle(this, dt);
     if (this.durumKodu === 'tedavide') return this._tedaviGuncelle(dt, baglam);
 
     if (!this.canli) {
@@ -713,10 +714,6 @@ export class Asker extends Dusman {
     this.konusmaSayaci -= dt;
     if (this.konusmaSayaci <= 0) {
       this.konusmaSayaci = rastgele(12, 40);
-      if (this.hedefDusman) baglam.dostKomut?.(this, rastgeleSec([
-        'TEMAS! SAĞ TARAFTA!', 'ATEŞ ALTINDAYIM!', 'MEVZİ TUT!',
-        'HEDEF GÖRÜLDÜ!', 'ÇEKİLME YOK!', 'ŞARJÖR DEĞİŞTİRİYORUM!'
-      ]));
     }
 
     this._animasyonLOD(dt, baglam.zaman ?? 0,
@@ -1238,6 +1235,9 @@ const YUKARI = new THREE.Vector3(0, 1, 0);
 /** Noktaya en yakın sığınağın numarası. */
 export function siginakSec(p) { let en = 1, u = 1e9; for (const no of [1, 2, 3]) { const y = siginakYolu(no)[0], d = (y.x - p.x) ** 2 + (y.z - p.z) ** 2; if (d < u) { u = d; en = no; } } return en; }
 
+/** Sedye ekibinin gidebileceği en ileri nokta: çitin hemen önü. */
+const SEDYE_SINIRI = -14;
+
 class SedyeEkibi {
   constructor(birlik, yarali) {
     this.birlik = birlik;
@@ -1634,6 +1634,16 @@ export class Birlik {
       if (e.bitti) this.sedyeEkipleri.splice(i, 1);
     }
 
+    /* Sedye ekibi sınırın öte yanına geçmez. Orada düşeni yanındaki
+       arkadaşı yerinde sarar, kendi ayağıyla döner; yanında kimse
+       yoksa kan kaybından gider. */
+    for (const a of this.askerler) {
+      if (a.durumKodu !== 'yarali' || a.konum.z > SEDYE_SINIRI) continue;
+      a._ilkYardim = (a._ilkYardim ?? 0) + dt; if (a._ilkYardim < 16) continue;
+      const p = baglam?.oyuncu?.konum, yakin = this.askerler.some((q) => q !== a && q.canli && q.durumKodu === 'gorevde' && q.konum.distanceToSquared(a.konum) < 2600) || (p && p.distanceToSquared(a.konum) < 2600);
+      if (yakin) { a._ilkYardim = 0; a.gorevaDon(); a.can = a.enFazlaCan * 0.4; a.yaraliDonus = true; } else if (a._ilkYardim > 55) { a._ilkYardim = 0; a.durumKodu = 'gorevde'; a.canli = true; a.sehitOl(a._yaralanmaYonu); }
+    }
+
     /* Sıhhiye bekleyen yaralı var mı? Aynı anda en fazla iki
        ekip yola çıkar; aksi hâlde yoğun dalgalarda sahada
        onlarca sıhhiyeci birikirdi. */
@@ -1641,7 +1651,7 @@ export class Birlik {
     this._sihhiyeSayaci = (this._sihhiyeSayaci ?? 0) - dt;
     if (this._sihhiyeSayaci > 0) return;
 
-    const yarali = this.askerler.find((a) => a.durumKodu === 'yarali'
+    const yarali = this.askerler.find((a) => a.durumKodu === 'yarali' && a.konum.z > SEDYE_SINIRI
       && !this.sedyeEkipleri.some((e) => e.yarali === a));
     if (!yarali) return;
     this._sihhiyeSayaci = 6;

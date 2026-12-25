@@ -188,7 +188,7 @@ export function agaclariKur(kok) {
   for (let t = 0; t < 4; t++) for (let v = 0; v < 2; v++) {
     const L = agacKaydi.filter((a, i) => a.tur === t && i % 2 === v); if (!L.length) continue;
     const G = agacGeo(t, 11 + t * 7 + v * 31);
-    for (const [ad, f] of [['on', (a) => a.z < 130], ['arka', (a) => a.z >= 130]]) { const K = L.filter(f); ornekle(kok, G.govde, gMal, K, 'agac-govde-' + ad, true); ornekle(kok, G.yaprak, yMal, K, 'agac-yaprak-' + ad, true); }
+    for (const [ad, f] of [['karsi', (a) => a.z < -300], ['on', (a) => a.z < 130 && a.z >= -300], ['arka', (a) => a.z >= 130]]) { const K = L.filter(f); ornekle(kok, G.govde, gMal, K, 'agac-govde-' + ad, true); ornekle(kok, G.yaprak, yMal, K, 'agac-yaprak-' + ad, true); }
   }
 }
 
@@ -203,4 +203,20 @@ export function calilariKur(kok, arazi, bosMu, yogunluk = 1) {
   }
   const A = caliGeo(KART.GEVEN, 5), B = caliGeo(KART.CALI, 9);
   L.forEach((l, i) => ornekle(kok, i < 2 ? A : B, mal, l, 'cali', false));
+}
+
+/** Karşı ülkenin ovası ve geçit: çalı, geven, kaya. Yapılar, yollar ve
+    engel kutuları belli olduktan sonra kurulur. */
+export function karsiCalilar(kok, arazi, yollar, kutular, kayaGeo, kayaMal, yogunluk = 1) {
+  const mal = bitkiMalzemesi({ esnek: 0.11 }), r = rasgele(733), n = Math.floor(1150 * Math.min(1.4, 0.4 + yogunluk)), H = new Map(), h = 12, an = (x, z) => Math.floor(x / h) * 4096 + Math.floor(z / h);
+  const koy = (x0, x1, z0, z1) => { for (let x = Math.floor(x0 / h); x <= Math.floor(x1 / h); x++) for (let z = Math.floor(z0 / h); z <= Math.floor(z1 / h); z++) { const k = x * 4096 + z; let L = H.get(k); if (!L) H.set(k, L = []); L.push([x0, x1, z0, z1]); } };
+  for (const k of kutular) if (k.min.z < -90) koy(k.min.x - 0.9, k.max.x + 0.9, k.min.z - 0.9, k.max.z + 0.9);
+  const yolda = (x, z) => { for (const y of yollar) { const dx = x - y.x, dz = z - y.z; if (Math.abs(dx * y.c - dz * y.s) < y.yarimG + 1 && Math.abs(dx * y.s + dz * y.c) < y.yarimD + 1) return true; } return false; };
+  const bos = (x, z) => !(H.get(an(x, z)) ?? []).some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !yolda(x, z), L = [[], [], [], []], T = [];
+  for (let i = 0; i < n; i++) {
+    const on = i % 5 === 0, x = (r() * 2 - 1) * 268, z = on ? -100 - r() * 230 : -330 - r() * 520, ys = arazi.yesillik(x, z); if (r() > 0.5 + ys * 0.5 || !bos(x, z) || arazi.egim(x, z) > 0.8) continue;
+    const yesil = r() < ys * 0.75, o = (yesil ? 0.9 + r() * 1.2 : 0.5 + r() * 0.9) * (Math.abs(x) > 200 ? 1.7 : 1); L[(yesil ? 2 : 0) + (z < -520 ? 1 : 0)].push({ x, z, y: arazi.yukseklik(x, z), o, oy: 0.7 + r() * 0.5, don: r() * 6.28 });
+  }
+  if (kayaGeo) for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * 285, z = -110 - r() * 720; if (!bos(x, z) || (Math.abs(x) < 190 && z < -345 && r() < 0.8)) continue; T.push({ x, z, y: arazi.yukseklik(x, z) - 0.15, o: 0.5 + r() * r() * 2.6, oy: 0.7, don: r() * 6.28 }); }
+  const A = caliGeo(KART.GEVEN, 5), B = caliGeo(KART.CALI, 9); L.forEach((l, i) => ornekle(kok, i < 2 ? A : B, mal, l, 'cali', false)); if (T.length) ornekle(kok, kayaGeo, kayaMal, T, 'kaya-karsi', true); return T;
 }

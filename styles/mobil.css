@@ -1,0 +1,49 @@
+/* ============================================================
+   Telefon ve tablet: dokunmatik kumanda, büyütülmüş yazılar
+   ============================================================ */
+#dokunmatik{display:none;}
+body.mobil{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+body.mobil #dokunmatik{position:fixed;inset:0;z-index:40;pointer-events:none;}
+#dokunmatik.acik{display:block;}
+.dk-alan{position:absolute;inset:0;pointer-events:auto;touch-action:none;}
+.dk-b{position:absolute;display:grid;place-items:center;width:72px;height:72px;padding:0;border:1.5px solid rgba(255,255,255,.42);border-radius:50%;background:rgba(9,13,10,.34);color:#fff;pointer-events:auto;touch-action:none;transition:background 90ms,transform 90ms;}
+.dk-b svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));pointer-events:none;}
+.dk-b.basili{background:rgba(241,244,236,.86);color:#0c100d;transform:scale(.95);} .dk-b.basili svg{filter:none;}
+
+/* sağ el: ateş baş parmağın altında, gerisi çevresinde */
+.dk-ates{width:112px;height:112px;right:calc(74px + var(--gr,0px));bottom:70px;background:rgba(150,44,28,.42);border-color:rgba(255,255,255,.6);}
+.dk-nisan{width:82px;height:82px;right:calc(208px + var(--gr,0px));bottom:44px;}
+.dk-sarjor{right:calc(206px + var(--gr,0px));bottom:144px;}
+.dk-zipla{right:calc(28px + var(--gr,0px));bottom:204px;}
+.dk-egil{right:calc(118px + var(--gr,0px));bottom:204px;}
+.dk-bicak{width:60px;height:60px;right:calc(212px + var(--gr,0px));bottom:232px;}
+.dk-ates2{width:78px;height:78px;left:calc(34px + var(--gs,0px));top:47%;background:rgba(150,44,28,.3);}
+.dk-yan1,.dk-yan2,.dk-yan3,.dk-yan4{width:64px;height:64px;right:calc(24px + var(--gr,0px));}
+.dk-yan2{top:150px;} .dk-yan1{top:224px;} .dk-yan3{top:150px;right:calc(98px + var(--gr,0px));} .dk-yan4{top:224px;right:calc(98px + var(--gr,0px));} .dk-yan5{top:150px;right:calc(172px + var(--gr,0px));}
+
+/* üst şerit */
+.dk-ust{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:12px;} .dk-ust .dk-b,.dk-diger .dk-b{position:static;width:54px;height:54px;}
+body.aracta .dk-ust .dk-b:nth-child(n+4){display:none;}
+.dk-diger{position:absolute;left:50%;top:76px;transform:translateX(-50%);display:none;gap:18px;padding:14px 18px;background:rgba(8,11,9,.86);border-radius:10px;pointer-events:auto;} .dk-diger.acik{display:flex;}
+.dk-diger .dk-b{width:104px;height:auto;padding:8px 4px;border:0;border-radius:8px;background:none;gap:6px;} .dk-diger .dk-b svg{width:34px;height:34px;} .dk-diger span{font:500 14px/1.15 var(--f-govde);}
+
+/* yürüme çubuğu */
+.dk-cubuk{position:absolute;left:0;top:0;width:0;height:0;display:none;} .dk-cubuk.acik{display:block;}
+.dk-cubuk::before{content:'';position:absolute;left:-66px;top:-66px;width:132px;height:132px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(9,13,10,.22);}
+.dk-cubuk i{position:absolute;left:-29px;top:-29px;width:58px;height:58px;border-radius:50%;background:rgba(241,244,236,.72);}
+
+/* gösterge düzeni */
+body.mobil .hud-harita{left:calc(22px + var(--gs,0px));right:auto;top:18px;bottom:auto;width:150px;height:150px;pointer-events:auto;z-index:41;} body.mobil .harita-ust,body.mobil .bagir-kisayol,body.mobil .telsiz-kisayol,body.mobil .hava-sayac kbd,body.mobil .durus-kutu,body.mobil .can-gecikme{display:none;}
+body.mobil .hud-sol-alt{left:50%;bottom:12px;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 18px;} body.mobil .envanter-seridi{grid-column:1/-1;justify-content:center;} body.mobil .can-kutu{width:auto;min-width:190px;}
+body.mobil .silah-kutu .silah-silueti,body.mobil .silah-ad,body.mobil .hava-sayac,body.mobil .gm-sayac,body.mobil .harita-ipucu{display:none;} body.mobil #silah-sarjor{font-size:30px;} body.mobil .hud-sag-ust{right:calc(26px + var(--gr,0px));} body.mobil .hud-sag-ust .gorev-mini{font-size:13px;}
+body.mobil #hud .envanter-seridi{pointer-events:auto;z-index:41;position:relative;} body.mobil .env-yuva{width:66px;height:50px;} body.mobil .ey-tus{display:none;}
+body.mobil #etkilesim{bottom:132px;top:auto;pointer-events:auto;z-index:42;padding:13px 24px;border-radius:30px;background:rgba(9,13,10,.62);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);font-size:20px;touch-action:none;} body.mobil #etkilesim kbd{display:none;} body.mobil #etkilesim.basili{background:rgba(241,244,236,.9);color:#0c100d;}
+body.mobil .arac-panel{left:calc(194px + var(--gs,0px));top:18px;bottom:auto;width:216px;} body.aracta .dk-ust{left:calc(50% + 40px);} body.mobil .ap-hiz span{font-size:44px;} body.mobil .ap-hiz em{font-size:30px;} body.mobil .ap-tus{display:none;} body.mobil.aracta .hud-sol-alt{bottom:20px;}
+body.mobil .altyazi{font-size:20px;} body.mobil .hud kbd{display:none;}
+/* fare ve tuş anlatan satırlar telefonda yok */
+body.mobil .at-alt span,body.mobil .am-alt>span:first-child,body.mobil .ayar-kapat kbd,body.mobil .at-alt kbd{display:none;}
+body.mobil .at-alt button,body.mobil .ayar-kapat,body.mobil .dugme{min-height:46px;padding-inline:22px;font-size:18px;}
+body.mobil .katman,body.mobil .komuta,body.mobil .atolye,body.mobil .canta{z-index:60;} body.mobil .katman canvas,body.mobil .komuta canvas,body.mobil #at-alan,body.mobil #cn-alan,body.mobil .market-alan{touch-action:none;} body.mobil .cn-goz{touch-action:pan-y;}
+/* kapat düğmesi içeriğin üstüne binmesin */
+body.mobil .at-alt button{position:fixed;right:calc(24px + var(--gr,0px));top:14px;bottom:auto;left:auto;background:rgba(255,255,255,.1);} body.mobil #buyuk-harita .at-alt button{right:300px;} body.mobil .at-para,body.mobil .ck-para{right:calc(150px + var(--gr,0px));}
+body.mobil #bagir-carki{transform:scale(.78);transform-origin:50% 38%;} body.mobil .bg-duzen small{display:none;}

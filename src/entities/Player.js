@@ -440,6 +440,8 @@ export class Oyuncu {
      ------------------------------------------------------------ */
   hasarAl(miktar, kaynak = null, tur = 'mermi') {
     if (this.olu || this.dokunulmaz || miktar <= 0) return;
+    /* araçtayken darbeyi önce sac yer; açık araçta biraz da içeridekine geçer */
+    const ar = this.arac?.binili; if (ar) { ar.hasarAl(miktar, tur); if (tur === 'mermi' || tur === 'patlama') miktar *= ar.T.tur === 'tank' ? 0 : ar.T.tur === 'hava' ? 0.1 : tur === 'mermi' ? 0.35 : 0.2; if (miktar < 0.5) return; }
     this.sonHasarZamani = performance.now() / 1000;
 
     let kalan = miktar;
@@ -627,6 +629,7 @@ export class Oyuncu {
       this.kameraGuncelle(dt, zaman);
       return;
     }
+    if (this.arac && !this.olu) { this.arac.oyuncuGuncelle(this, dt); this.canYenilenmeGuncelle(dt); return; }
     if (this.oturma && !this.olu) { this._oturmaGuncelle(dt); this.canYenilenmeGuncelle(dt); this.kameraGuncelle(dt, zaman); return; }
     if (!this.olu) {
       this.bakisGuncelle(dt);

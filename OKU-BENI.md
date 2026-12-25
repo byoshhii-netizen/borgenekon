@@ -58,10 +58,31 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
 | `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
 | `F` (evde) | Televizyon, lamba, musluk, ocak, dolap, koltuk, yatak ve öbür eşyalar |
+| `F` (aracın yanında) | Bin, in |
 | `ESC` | Duraklatma menüsü |
 | `F11` | Tam ekran |
 
 Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
+
+### Araçta
+
+| Tuş | Kara aracı | Helikopter | Uçak |
+|---|---|---|---|
+| `W A S D` | Sür | İleri, geri, yana | `W` `S` gaz |
+| Fare | Bak, kuleyi çevir | Yön | Yön |
+| `Boşluk` / `Shift` | Fren / yok | Yüksel / alçal, kon | yok |
+| `Sol tık` / `Sağ tık` | Tank topu / makineli | Makineli / roket | Top / bomba |
+| `B` | Askerleri bindir, indir | Yerdeyken aynı | yok |
+| `G`, sonra `H` | Direksiyonu askere ver, haritadan yer göster | yok | yok |
+| `L` | yok | yok | Otomatik iniş |
+| `C` / `T` | Kamera / korna | yok | yok |
+| `F` | İn | Yerde in, havada atla | Yerde in, havada atla |
+
+### Telefonda
+
+Aynı adres telefondan açılınca dokunmatik kumanda gelir (`mobil.html`). Ekranın
+solu yürüme çubuğu, sağı bakış. Haritada iki parmak yakınlaştırır, basılı tutmak
+işaretler. Telefon yan tutulur.
 
 ---
 
@@ -113,6 +134,8 @@ Borgenekon/
     │   ├── Birlestir.js    Hareketsiz geometrileri birleştirip çizim çağrısını düşürür
     │   ├── Settings.js     Şema tabanlı ayar sistemi + hazır kalite profilleri
     │   ├── Input.js        Klavye/fare, fare kilidi, tuş atama
+    │   ├── Donanim.js · Dokunmatik.js   Ekran kartını tanıma; telefon kumandası
+    │   ├── Dugum.js        Duran ve uzaktaki nesneleri hesaptan düşürür
     │   ├── Kurucu.js      Tek malzemede toplu model kurucusu (bina, eşya, hava aracı)
     │   ├── Hafif.js       Ucuz ışık hesabı
     │   ├── Isin.js        Mermi ışınları için sınır kutusu ağacı
@@ -143,6 +166,8 @@ Borgenekon/
     │   ├── Resmi.js        Garnizon, askerlik şubesi, jandarma, istihbarat
     │   ├── FuzeUssu.js     Bozkır Füze Üssü
     │   ├── Nukleer.js      Atom Araştırma Merkezi ve Drenova Atom Enstitüsü
+    │   ├── DusmanCevre.js · DisArazi.js   Karşı ülkenin çevresi; havadan görünen dağlar
+    │   ├── AracParki.js    Araç parkı
     │   ├── Cevre.js        Yol, tel örgü, nizamiye, kule, projektör
     │   └── World.js        Birleştirme, çarpışma, koruma bölgesi
     ├── weapons/
@@ -169,6 +194,9 @@ Borgenekon/
     │   ├── Ucus.js · SivilHava.js   Uçakların yolculuğu; yolcu seferleri
     │   ├── FuzeModel.js · Fuzeler.js   Yedi füze ve rampaları; atış, uçuş, uzmanlar
     │   ├── DusmanHava.js   Kuzgun helikopteri, roketler, uçaksavar
+    │   ├── Arac.js · AracModel.js · AracYolu.js · AracFilosu.js   Kara araçları
+    │   ├── Pilot.js        Helikopter ve uçak kullanmak
+    │   ├── Yikim.js · Patlama.js   Yıkılan binalar; patlama
     │   └── AirSupport.js   Helikopter ve topçu desteği
     ├── diyalog/
     │   ├── Sohbet.js       Konuşma motoru: konular, seçenekler, hafıza
@@ -197,6 +225,7 @@ Borgenekon/
         ├── AtomGorevi.js   Tufan: dört parça, rampa, generalin ikazı
         ├── Gorevler.js     Harekât subayının verdiği isteğe bağlı görevler
         ├── Maresal.js      Volkarya ordusunu yöneten komutan
+        ├── ZirhliOrdu.js   Düşman zırhlı kolları ve kasaba hücumu
         ├── Karargah.js     Enerji, havan, telsiz dinleme, tel engeli, kadro
         ├── UzakSavunma.js  Sen yokken hattın durumu ve telsiz raporları
         ├── Story.js        Hikâye bölümleri (adım listeleri)
@@ -228,6 +257,18 @@ mareşal yönetir: er, mühimmat, yakıt ve moral hesabı tutar, zayıf kesimi a
 Kuzgun helikopteri kullanır, kamyonla asker yollar. Tesislerini vurmak elini
 zayıflatır. Mareşali vurursan ordusu üç gün başsız kalır. Saray önündeki bayrağı
 indirip kendi bayrağını çekersen üç gün ateşkes olur.
+
+## Araçlar ve zırhlı savaş
+
+Garnizonun önündeki parkta iki tank, tır, iki kamyon, iki cip ve bir araba durur.
+Helikopter pistte, taarruz uçağı havalimanındadır. Vurulan araç bir süre sonra
+yenilenir; parka çekilen araç onarılır, mermisi dolar. Pistteki helikopter ve
+uçak da öyle.
+
+Top, roket, bomba ve füze binaları yıkar; yıkılanlar ertesi gün onarılır.
+İkinci baskından sonra düşman tank, cip ve kamyon dolusu askerle de gelir. Bazen
+hattı yarıp doğruca kasabaya iner ve halkı esir alır; tankları durdurmak ya da
+kamyonları yolda vurmak bunu önler.
 
 ## Bayrak ve işgal
 
@@ -347,6 +388,12 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.7.0** — Sürülebilen tank, tır, kamyon, cip ve araba; asker taşıma, şoför,
+haritadan yol. Helikopter ve uçak kullanma, bombalama. Yıkılan binalar, yeni
+patlama. Düşmanın zırhlı kolları ve kasaba hücumu. Karşı ülkenin çevresi dolu.
+Eski ekran kartları için ayrı, daha hafif görüntü yolu. Telefon kumandası.
+Bildirimler teke indi, uçak duman izi bırakmıyor, sedye ekibi sınırı geçmiyor.
 
 **s1.6.0** — Serbest mod: gün hedefi yok, hat düşünce oyun bitmiyor; bayrak,
 işgal, esirler ve geri alma. Füze üssü, yedi füze, teknisyen ve koordinatör.

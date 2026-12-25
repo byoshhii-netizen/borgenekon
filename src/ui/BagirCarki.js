@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { $, el } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
+import { MOBIL } from '../core/Donanim.js';
 import { ORDU_EMIRLERI, DUZENLER, MANGALAR, SES_MENZILI, duzenYerleri } from '../entities/Ordu.js';
 import { duzenSimgesi } from './Radio.js';
 
@@ -51,7 +52,7 @@ export class BagirCarki {
   }
   _ciz() {
     const O = this.ordu, L = O.yakindakiler(), e = ORDU_EMIRLERI[this.sec], d = DUZENLER.find((x) => x.k === O.duzen), o = this.c.oyuncu.konum, m = Math.round(Math.hypot(this.nokta.x - o.x, this.nokta.z - o.z)); this.ogeler.forEach((x, i) => x.classList.toggle('aktif', i === this.sec));
-    this.orta.replaceChildren(el('b', { metin: e ? e.ad : 'Emrini seç' }), el('p', { metin: e ? e.not : 'Fareyi emre doğru it, Tab tuşunu bırak' }), el('span', { class: L.length ? '' : 'yok', metin: L.length ? `${L.length} asker duyuyor` + (e?.isaret ? `, hedef ${m} m` : '') : `${SES_MENZILI} m içinde asker yok, telsizi kullan` }));
+    this.orta.replaceChildren(el('b', { metin: e ? e.ad : 'Emrini seç' }), el('p', { metin: e ? e.not : MOBIL ? 'Parmağını emre doğru kaydır, sonra düğmeye yine bas' : 'Fareyi emre doğru it, Tab tuşunu bırak' }), el('span', { class: L.length ? '' : 'yok', metin: L.length ? `${L.length} asker duyuyor` + (e?.isaret ? `, hedef ${m} m` : '') : `${SES_MENZILI} m içinde asker yok, telsizi kullan` }));
     this.alt.replaceChildren(el('div', { class: 'bg-duzen' }, [duzenSimgesi(d.k, 7, 40), el('b', { metin: d.ad }), el('small', { metin: 'Tekerlek: düzen' })]), el('div', { class: 'bg-manga' }, MANGALAR.map((q) => el('span', { class: O.secili.has(q.no) ? 'aktif' : '', stil: { '--mr': q.renk } }, [el('kbd', { metin: String(q.no) }), q.ad]))));
     if (e?.isaret && L.length) this.isaret.goster(this.nokta, this.yaw, O.dagilim(L, this.yaw, L.length > 7), O.duzen, O.aralik, e.renk, e.k === 'ates'); else this.isaret.gizle();
   }

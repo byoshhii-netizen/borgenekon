@@ -547,9 +547,9 @@ export class Yapi {
  * lamba, ağaç, direk böylece birkaç çizim çağrısına iner.
  */
 const KARO = 40;
-export function donatim(S, x, z, f, { aci = 0, y = null, ad = 'donatim' } = {}) {
+export function donatim(S, x, z, f, { aci = 0, y = null, ad = 'donatim', yik = null } = {}) {
   const b = new Yapi(S, { x, z, aci, g: 1, d: 1, y: y ?? S.arazi.yukseklik(x, z), ad, cukur: 0 });
-  f(b, b.d, b.i);
+  f(b, b.d, b.i); if (yik) yapiKaydi.push({ ad, x, z, aci, g: yik[0], d: yik[1], y: b.y0, can: yik[2], merdivenler: [] });
   const kx = Math.round(x / KARO), kz = Math.round(z / KARO), an = kx + ',' + kz;
   S._karolar ??= new Map();
   let k = S._karolar.get(an);

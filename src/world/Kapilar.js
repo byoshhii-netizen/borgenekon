@@ -13,6 +13,7 @@
    `pasif` olur. Listeyi yeniden kurmak gerekmez.
    ============================================================ */
 
+import { kipirdar } from '../core/Dugum.js';
 import * as THREE from 'three';
 import { ses } from '../core/Audio.js';
 import { Kurucu } from '../core/Kurucu.js';
@@ -152,7 +153,7 @@ export class Kapi {
   /** Kapının hangi yanındayız? +1 dış (+Z), -1 iç */
   yan(konum) { return YEREL.copy(konum).applyMatrix4(this.ters).z >= 0 ? 1 : -1; }
 
-  ac(konum) { if (this.acik) return; if (konum && this.oran < 0.05) this.yonu = this.yan(konum); this.acik = true; this.kutu.pasif = true; this.hareketli = true; this._ses(true); }
+  ac(konum) { if (this.acik) return; if (!this._canli) { this._canli = true; for (const { p } of this.kanatlar) kipirdar(p); } if (konum && this.oran < 0.05) this.yonu = this.yan(konum); this.acik = true; this.kutu.pasif = true; this.hareketli = true; this._ses(true); }
   kapat() { if (!this.acik) return; this.acik = false; this.hareketli = true; this._ses(false); }
   _ses(a) { ses.kapi?.(this.tur === 'celik' || this.tur === 'demir' || this.tur === 'sac' ? 'demir' : this.tur === 'camli' ? 'cam' : 'ahsap', a, this.konum); }
   /** F tuşu. */
@@ -201,7 +202,7 @@ export class KapiYonetici {
 
   *yakin(x, z) {
     const a = Math.floor(x / 8), b = Math.floor(z / 8);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = this.hucre.get((a + i) + ',' + (b + j)); if (L) yield* L; }
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = this.hucre.get((a + i) + ',' + (b + j)); if (L) for (const k of L) if (!k.yikik) yield k; }
   }
 
   /** Oyuncunun baktığı, eli yeten kapı. */

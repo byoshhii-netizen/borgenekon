@@ -5,6 +5,7 @@
 
 import { OlayYayici } from './Utils.js';
 import { ayarlar } from './Settings.js';
+import { MOBIL } from './Donanim.js';
 
 function metinAlanindaMi(ev) {
   const secici = 'input, textarea, select, [contenteditable="true"]';
@@ -101,6 +102,7 @@ export class Girdi extends OlayYayici {
 
     // --- fare ---
     this._mDown = (e) => {
+      if (MOBIL && this.kilitli) return;          // dokunuşun ardından gelen sahte tık (bkz. Dokunmatik.js)
       if (this.atamaBekleyen) {
         e.preventDefault();
         this._atamaBitir('Mouse' + e.button);
@@ -111,6 +113,7 @@ export class Girdi extends OlayYayici {
       this.yay('fare-indi', e.button);
     };
     this._mUp = (e) => {
+      if (MOBIL && this.kilitli) return;
       this.fareBasili.delete(e.button);
       this.bubirakildi.add('Mouse' + e.button);
       this.yay('fare-kalkti', e.button);
@@ -162,7 +165,10 @@ export class Girdi extends OlayYayici {
   }
 
   /* ---------- fare kilidi ---------- */
+  _kilitYaz(v) { if (this.kilitli === v) return; this.kilitli = v; document.body.classList.toggle('kilitli-imlec', v); this.yay('kilit-degisti', v); }
   async kilitle() {
+    /* telefonda fare yok: kilit yalnız "kumanda oyunda" demektir */
+    if (MOBIL) { this._kilitYaz(true); return true; }
     if (this.kilitli || document.pointerLockElement === this.hedef) return true;
     if (typeof this.hedef.requestPointerLock !== 'function') {
       this.yay('kilit-hatasi');
@@ -187,7 +193,7 @@ export class Girdi extends OlayYayici {
       }
     }
   }
-  kilidiBirak() { if (document.pointerLockElement) document.exitPointerLock(); }
+  kilidiBirak() { if (MOBIL) { this._kilitYaz(false); return; } if (document.pointerLockElement) document.exitPointerLock(); }
 
   /* ---------- sorgulama ---------- */
   /** Ayarlardaki eylem adına göre basılı mı? */
@@ -209,6 +215,7 @@ export class Girdi extends OlayYayici {
 
   /** Hareket vektörü (-1..1) — ayar tuşlarına göre. */
   hareketVektoru() {
+    if (this.cubuk && !this.sustur && (this.cubuk.x || this.cubuk.z)) return { x: this.cubuk.x, z: this.cubuk.z };
     let x = 0, z = 0;
     if (this.eylem('ileri')) z -= 1;
     if (this.eylem('geri')) z += 1;

@@ -97,8 +97,10 @@ export function sancakDokusu(boy = 683, ciz = sancakCiz) {
 export class Kumas {
   constructor(geo, g, h, tohum = 0) { Object.assign(this, { geo, g, h }); this.t = geo.attributes.position.array.slice(); this.faz = tohum * 7; this.cirp = 0; this.w = 0.3; this.s = tohum * 31; }
   /** @param {number} ruzgar 0 sakin … 1 fırtına */
-  guncelle(dt, ruzgar) {
-    dt = Math.min(dt, 0.05); this.s += dt; const s = this.s, es = ruzgar * (0.78 + 0.22 * Math.sin(s * 0.37) + 0.16 * Math.sin(s * 0.83 + 1.7) + 0.07 * Math.sin(s * 1.9 + 0.4)); this.w += (Math.max(0.02, Math.min(1.1, es)) - this.w) * Math.min(1, dt * 0.9); const w = this.w;
+  guncelle(dt, ruzgar, nesne) {
+    /* uzaktaki kumaş seyrek kurulur: 80 m ötede kıvrımın her karesi seçilmez */
+    if (nesne && Kumas.goz) { const e = nesne.matrixWorld.elements, u = Math.hypot(e[12] - Kumas.goz.x, e[14] - Kumas.goz.z); if (u > 420) return; const her = u > 160 ? 5 : u > 70 ? 3 : u > 25 ? 2 : 1; this.bir = (this.bir ?? 0) + dt; if ((this.kac = (this.kac ?? 0) + 1) % her) return; dt = this.bir; this.bir = 0; }
+    dt = Math.min(dt, 0.1); this.s += dt; const s = this.s, es = ruzgar * (0.78 + 0.22 * Math.sin(s * 0.37) + 0.16 * Math.sin(s * 0.83 + 1.7) + 0.07 * Math.sin(s * 1.9 + 0.4)); this.w += (Math.max(0.02, Math.min(1.1, es)) - this.w) * Math.min(1, dt * 0.9); const w = this.w;
     this.faz = (this.faz + dt * (0.75 + w * 3.4)) % (Math.PI * 200); this.cirp = (this.cirp + dt * (2.2 + w * 7.5)) % (Math.PI * 200);
     const ger = 1 - Math.exp(-w * 4.2), aci = (1 - ger) * 1.34 + 0.05, p = this.geo.attributes.position, T = this.t, G = this.g, H = this.h, gen = (0.10 + 0.34 * Math.sin(Math.min(1, w * 1.7) * Math.PI * 0.62)) * G / 5.4;
     for (let i = 0; i < p.count; i++) {

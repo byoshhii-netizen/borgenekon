@@ -39,7 +39,7 @@ export function kameraMalzemesi(doku, { yuzey = false, ...ek } = {}) {
 
 export class Cekim {
   constructor(motor) {
-    this.motor = motor; this.kamera = new THREE.PerspectiveCamera(58, 16 / 9, 0.3, 1200);
+    this.motor = motor; this.kamera = new THREE.PerspectiveCamera(58, 16 / 9, 0.3, 1200); this.kamera.layers.enable(1);
     this.ekran = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sahne = new THREE.Scene(); this.dortgen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.dortgen.frustumCulled = false; this.sahne.add(this.dortgen);
     this.kanallar = [];
   }
@@ -77,7 +77,7 @@ export class Cekim {
        daire basılır; çim, gökyüzü ve canlılar da kareye girmez */
     m.sahne.traverse((n) => { if (n.visible && (/agac-yaprak|cimen|cali|bulut/i.test(n.name) || n.isSprite || m.golge?.hareketli?.has(n) || n === dunya.gokyuzu.nesne || n === dunya.sizmaMalzeme)) { n.visible = false; gizli.push(n); } });
     const bolge = [dunya.ulke, dunya.havalimani, dunya.kasaba, ...(dunya.devlet ?? [])].filter(Boolean).map((b) => [b.nesne, b.nesne.visible]); for (const [n] of bolge) n.visible = true;      // uzak bölgeler gizli olabilir
-    const y = kapsam / 2, k = new THREE.OrthographicCamera(-y, y, y, -y, 1, 700); k.position.set(mx, 380, mz); k.up.set(0, 0, -1); k.lookAt(mx, 0, mz); k.updateMatrixWorld(true);
+    const y = kapsam / 2, k = new THREE.OrthographicCamera(-y, y, y, -y, 1, 700); k.layers.enable(1); k.position.set(mx, 380, mz); k.up.set(0, 0, -1); k.lookAt(mx, 0, mz); k.updateMatrixWorld(true);
     const ham = new THREE.WebGLRenderTarget(boy, boy, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 }), son = new THREE.WebGLRenderTarget(boy, boy);
     const eski = R.getRenderTarget(); R.setRenderTarget(ham); R.clear(true, true, true); R.render(m.sahne, k);
     this.dortgen.material = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: ham.texture }, p: { value: 1 / boy } }, vertexShader: VS,

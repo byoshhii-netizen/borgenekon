@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<!-- Telefon çerçevesi. Oyun, 520 piksel yüksekliğinde sanal bir ekranda
+     çalışır; bu sayfa onu cihazın ekranına ölçekler. Tam ekran açılsa,
+     adres çubuğu gelip gitse de oyunun gördüğü ölçü bozulmaz. index.html
+     telefonda kendiliğinden buraya yönlendirir. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<title>BORGENEKON</title>
+<link rel="icon" type="image/png" sizes="192x192" href="assets/logo/borgenekon-192.png" />
+<link rel="apple-touch-icon" href="assets/logo/borgenekon-180.png" />
+<link rel="manifest" href="assets/site.webmanifest" />
+<meta name="theme-color" content="#060807" />
+<style>
+@font-face{font-family:Baslik;src:local('Saira SemiCondensed')}
+html,body{margin:0;height:100%;overflow:hidden;background:#060807;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;}
+iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#060807;}
+#olcu{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+#cevir{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:26px;background:#0a0e0b;color:#f1f4ec;font:600 24px/1.25 system-ui,sans-serif;text-align:center;z-index:2;}
+#cevir svg{width:104px;height:104px;fill:none;stroke:#f1f4ec;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:c 2.6s ease-in-out infinite;}
+@keyframes c{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#cevir{display:grid}}
+</style>
+</head>
+<body>
+<iframe id="oyun" title="BORGENEKON" allow="autoplay; gamepad; clipboard-write; screen-wake-lock"></iframe>
+<div id="olcu"></div>
+<div id="cevir"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="5" width="20" height="38" rx="3"/><path d="M22 38h4"/></svg>Telefonu yan çevir</div>
+<script>
+(function () {
+  var f = document.getElementById('oyun'), o = document.getElementById('olcu'), q = new URLSearchParams(location.search);
+  q.set('cerceve', '1');
+  function olc() {
+    var g = window.innerWidth, y = window.innerHeight;
+    if (y > g) { if (f.src) return; var t = g; g = y; y = t; }          // dikeyken oyunun ölçüsüne dokunma
+    var W = Math.round(Math.min(1280, Math.max(1000, 520 * g / y))), k = g / W, H = Math.round(y / k), s = getComputedStyle(o);
+    f.style.width = W + 'px'; f.style.height = H + 'px'; f.style.transform = 'scale(' + k + ')';
+    /* çentik payı oyunun içine aktarılır */
+    try { var d = f.contentDocument.documentElement.style; d.setProperty('--gs', parseFloat(s.paddingLeft) / k + 'px'); d.setProperty('--gr', parseFloat(s.paddingRight) / k + 'px'); } catch (e) {}
+  }
+  window.addEventListener('resize', function () { olc(); setTimeout(olc, 250); });
+  f.addEventListener('load', olc);
+  olc(); f.src = 'index.html?' + q.toString() + location.hash;
+})();
+</script>
+</body>
+</html>

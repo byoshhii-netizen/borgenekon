@@ -4,6 +4,7 @@
    ana oyun döngüsü.
    ============================================================ */
 
+import { saydamlariTekle } from './core/Dugum.js';
 import { Hileler } from './core/Hileler.js';
 import { HILE } from './core/HileDurumu.js';
 import * as THREE from 'three';
@@ -31,6 +32,7 @@ import { vitrin } from './ui/Vitrin.js';
 import { DUSMAN_TURLERI, butunGorunumler } from './entities/Enemy.js';
 import { ASKER_TURLERI } from './entities/Friendly.js';
 import { halkGorunumleri } from './entities/Civilian.js';
+import { MOBIL } from './core/Donanim.js';
 import { bedenleriHazirla } from './entities/Beden.js';
 import { elleriHazirla } from './weapons/El.js';
 import { CepheModu } from './modes/Frontline.js';
@@ -64,11 +66,11 @@ class Oyun {
       /* --- motor --- */
       await this.yukleme.ilerlemeAyarla(0.12);
       this.motor = new Motor($('#sahne'));
-      this._ilkKaliteSec();
       await bekle(60);
 
       /* --- girdi --- */
       this.girdi = new Girdi($('#sahne'));
+      if (MOBIL) { const { Dokunmatik } = await import('./core/Dokunmatik.js'); this.dokunmatik = new Dokunmatik(this); }
       await this.yukleme.ilerlemeAyarla(0.2);
 
       /* --- dokular --- */
@@ -91,6 +93,7 @@ class Oyun {
       await this.yukleme.ilerlemeAyarla(0.5);
       await kareBekle();
       this.dunya = new Dunya(this.motor, { tohum: 20261205 });
+      this.motor.dugumler.durdur(this.dunya.kok);
       await this.yukleme.ilerlemeAyarla(0.68);
       await kareBekle();
 
@@ -156,6 +159,7 @@ class Oyun {
          ekranının arkasında derle: oyun içinde yeni bir nesne ilk
          kez göründüğünde yaşanan donma kalkıyor. */
       await this.yukleme.ilerlemeAyarla(0.97);
+      saydamlariTekle(this.motor.sahne, this.motor.silahSahnesi);
       await this.motor.onDerle();
       await kareBekle();
 
@@ -579,18 +583,6 @@ class Oyun {
 
   /** İlk açılışta (ve bu sürüme ilk geçişte) kaliteyi ekran kartına
       göre seçer. Oyuncu elle bir şey değiştirdiyse dokunmaz. */
-  _ilkKaliteSec() {
-    try {
-      if (localStorage.getItem('borgenekon.gpu') === '1') return;
-      localStorage.setItem('borgenekon.gpu', '1');
-      if (ayarlar.al('hazirAyar') !== 'orta') return;
-      const b = this.motor.donanimBilgisi(), ad = this.motor._gpuHam;
-      if (b.yazilim) return;
-      if (/RTX|RX (6[6-9]|7|9)\d\d|GTX 1(07|08)0|GTX 16[67]0|Arc A[57]/i.test(ad)) ayarlar.ayarla('hazirAyar', 'yuksek');
-      else if (b.tumlesik && !/Iris|780M|680M|890M/i.test(ad)) ayarlar.ayarla('hazirAyar', 'dusuk');
-    } catch { /* depo kapalı: varsayılan kalır */ }
-  }
-
   _duraklatmaBilgisi() {
     const c = this.cephe, z = this.dunya.zaman, A = c.birlik?.askerler ?? [], o = oyun.oturum;
     const mod = c.modAdi === 'egitim' ? 'Atış poligonu' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
@@ -677,7 +669,7 @@ class Oyun {
    * oyuna dönüşte kullanıcı tıklaması olduğu için burada geri açılabilir.)
    */
   _tamEkranSagla() {
-    if (!ayarlar.al('tamEkran')) return;
+    if (MOBIL || !ayarlar.al('tamEkran')) return;      // telefonda tam ekranı Dokunmatik.js dış sayfaya açtırır
     if (document.fullscreenElement) {
       this.motor.klavyeyiKilitle();
       return;
@@ -729,6 +721,7 @@ class Oyun {
     const haritada = sahada && this.harita.buyukAcik; if (haritada) this.motor.silahGoster = false;
     this.motor.dunyaGoster = (sahada && !haritada) || menude;
     if (this.vitrin.acik) this.vitrin.guncelle(dt);
+    this.dokunmatik?.guncelle();
 
     if (sahada) {
       this.cephe.guncelle(Math.min(0.1, dt * HILE.zaman), zaman);

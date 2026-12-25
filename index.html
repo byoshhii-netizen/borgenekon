@@ -2,9 +2,20 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<!-- telefonda oyun, ekrana ölçeklenen bir çerçevede açılır (bkz. mobil.html) -->
+<script>
+(function () { try { var q = new URLSearchParams(location.search), m = q.get('mobil'); if (window.top !== window.self || q.get('cerceve') || m === '0') return; var dokun = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0, fare = matchMedia('(any-pointer: fine)').matches && matchMedia('(any-hover: hover)').matches; if (m === '1' || (dokun && !fare) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) { document.documentElement.style.background = '#060807'; location.replace('mobil.html' + location.search + location.hash); } } catch (e) {} })();
+</script>
 <title>BORGENEKON</title>
-<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo/borgenekon-64.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/logo/borgenekon-192.png" />
+<link rel="apple-touch-icon" href="assets/logo/borgenekon-180.png" />
+<link rel="manifest" href="assets/site.webmanifest" />
+<meta name="theme-color" content="#060807" />
 <link rel="stylesheet" href="styles/base.css" />
 <link rel="stylesheet" href="styles/menu.css" />
 <link rel="stylesheet" href="styles/hud.css" />
@@ -15,6 +26,8 @@
 <link rel="stylesheet" href="styles/komuta.css" />
 <link rel="stylesheet" href="styles/ordu.css" />
 <link rel="stylesheet" href="styles/fuze.css" />
+<link rel="stylesheet" href="styles/arac.css" />
+<link rel="stylesheet" href="styles/mobil.css" />
 <script type="importmap">
 {
   "imports": {
@@ -36,7 +49,7 @@
 <div id="yukleme-ekrani" class="katman aktif">
   <div class="yukleme-arka"></div>
   <div class="yukleme-govde">
-    <h1 class="marka-ad">BORGENEKON</h1>
+    <h1 class="marka-ad"><img class="marka-logo" src="assets/logo/borgenekon-512.png" alt="" />BORGENEKON</h1>
     <div class="yk-ipucu" id="yk-ipucu"></div>
     <div class="yukleme-bar-kutu">
       <div class="yukleme-bar"><div id="yukleme-dolgu"></div></div>
@@ -50,7 +63,7 @@
   <div class="am-golge"></div>
 
   <header class="am-ust">
-    <div class="am-logo">BORGENEKON<small>Sınır hattı, ileri karakol</small></div>
+    <div class="am-logo"><img class="marka-logo" src="assets/logo/borgenekon-512.png" alt="" /><span>BORGENEKON</span><small>Sınır hattı, ileri karakol</small></div>
     <button class="am-asker" id="menu-hesap-rozeti" type="button" title="Hesap">
       <span class="aa-ad" id="mhr-ad">MİSAFİR</span>
       <span class="aa-nisan" id="menu-rutbe"></span>

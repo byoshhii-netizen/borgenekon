@@ -21,6 +21,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { ayarlar } from './Settings.js';
 
 const AZ_YUKSEKLIK = 0.2;      // güneşin gölge için en alçak eğimi
 
@@ -39,7 +40,7 @@ export class GolgeOnbellek {
     this._yon = new THREE.Vector3(-0.5, 0.72, 0.42).normalize(); this._v = new THREE.Vector3(); this._u = new THREE.Vector3(); this._w = new THREE.Vector3();
     /* ikinci güneş: gücü yok, yalnız geniş haritayı taşır */
     this.U = new THREE.DirectionalLight(0x000000, 1); this.U.name = 'uzak-golge';
-    this.U.castShadow = true; this.U.shadow.mapSize.set(2048, 2048); this.U.shadow.bias = -0.0012; this.U.shadow.normalBias = 0.35;
+    this.U.castShadow = true; const UB = this.UB = ayarlar.sade ? 1024 : 2048; this.U.shadow.mapSize.set(UB, UB); this.U.shadow.bias = -0.0012; this.U.shadow.normalBias = 0.35;
     const c = this.U.shadow.camera; c.left = c.bottom = -235; c.right = c.top = 235; c.near = 1; c.far = 900; c.updateProjectionMatrix();
     motor.sahne.add(this.U, this.U.target);
     this.S.autoUpdate = false;
@@ -85,8 +86,8 @@ export class GolgeOnbellek {
 
   _ciz(isik, hedef, kok, kamera, temizle) {
     const R = this.R, eski = R.clear; isik.shadow.map = hedef;
-    R.clear = temizle; this.S.needsUpdate = true;
-    try { this.asil.call(this.S, [isik], kok, kamera); } finally { R.clear = eski; this.S.needsUpdate = false; }
+    R.clear = temizle; this.S.needsUpdate = true; const kat = kamera.layers.mask; kamera.layers.mask = 3;
+    try { this.asil.call(this.S, [isik], kok, kamera); } finally { kamera.layers.mask = kat; R.clear = eski; this.S.needsUpdate = false; }
   }
   _kopyala(nereden) {
     const gl = this.R.getContext(), st = this.R.state, P = this.R.properties, b = this.boy;
@@ -131,8 +132,8 @@ export class GolgeOnbellek {
     const uz = this.uzakPoz;
     if (!this.uzakIs && !this.is && (!uz || uz.y.dot(yon) < 0.9995 || this.uzakKirli)) {
       this.uzakKirli = false; const L = this._topla(sahne);
-      this.Uh ??= [0, 1].map(() => { const r = new THREE.WebGLRenderTarget(2048, 2048, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.R.initRenderTarget(r); return r; });
-      this.uzakIs = { L, sar: this._sar(L), i: 0, kota: uz && uz.y.dot(yon) > 0.985 ? 90000 : Infinity, no: this.uzakNo === 0 ? 1 : 0, poz: this._poz(this.U, new THREE.Vector3(0, 0, 105), yon, 430, 235, 2048) };
+      this.Uh ??= [0, 1].map(() => { const r = new THREE.WebGLRenderTarget(this.UB, this.UB, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.R.initRenderTarget(r); return r; });
+      this.uzakIs = { L, sar: this._sar(L), i: 0, kota: uz && uz.y.dot(yon) > 0.985 ? 90000 : Infinity, no: this.uzakNo === 0 ? 1 : 0, poz: this._poz(this.U, new THREE.Vector3(0, 0, 105), yon, 430, 235, this.UB) };
     }
     if (this.uzakIs) {
       const h = this.Uh[this.uzakIs.no];
@@ -140,10 +141,13 @@ export class GolgeOnbellek {
     }
     if (this.uzakPoz) { this._uygula(this.U, this.uzakPoz); this.U.shadow.map = this.Uh[this.uzakNo]; this.U.shadow.updateMatrices(this.U); }
     /* --- hareketliler: her karede --- */
+    /* sade görüntüde kıpırdayanların gölgesi iki karede bir, yalnız yakında */
+    this._uygula(this.L, this.on.poz); this.say = (this.say ?? 0) + 1;
+    if (ayarlar.sade && (this.say & 1) && this.sonNo === this.on) { this.L.shadow.map = this.son; this.L.shadow.updateMatrices(this.L); return; }
+    this.sonNo = this.on;
     const C = this.hareketKap.children; C.length = 0;
-    const r2 = (yari + 6) ** 2;
+    const r2 = (ayarlar.sade ? Math.min(yari, 24) : yari + 6) ** 2;
     for (const k of this.hareketli) { if (!k.visible || !k.parent) continue; const e = k.matrixWorld.elements, dx = e[12] - mer.x, dzz = e[14] - mer.z; if (dx * dx + dzz * dzz < r2) C.push(k); }
-    this._uygula(this.L, this.on.poz);
     this._ciz(this.L, this.son, this.hareketKap, kamera, () => this._kopyala(this.on.h));
   }
 }

@@ -57,7 +57,7 @@ export function kuleDik(S, x, z, aci = 0) {
     for (const s of [-1, 1]) for (const q of [-1, 1]) K.cubuk([s * 1.3, -0.4, q * 1.3], [s * 0.95, 5.2, q * 0.95], 0.1, 'metal', 0x59604c, { s: 7 }); for (let i = 0; i < 3; i++) for (let q = 0; q < 4; q++) { K.it(0, 0, 0, q * PI / 2); K.cubuk([-1.22, 0.3 + i * 1.65, 1.22], [1.1, 1.95 + i * 1.65, 1.05], 0.035, 'metal', 0x59604c, { s: 5 }); K.cek(); }
     K.kutu(2.7, 0.16, 2.7, 0, 5.25, 0, 'tahta', 0x7a6a4c); for (let q = 0; q < 4; q++) { K.it(0, 5.3, 0, q * PI / 2); K.kutu(2.6, 1.05, 0.08, 0, 0.55, 1.28, 'boyaSac', 0x5f6650); K.cek(); } for (const s of [-1, 1]) for (const q of [-1, 1]) K.cubuk([s * 1.22, 5.3, q * 1.22], [s * 1.22, 7.5, q * 1.22], 0.05, 'metal', 0x59604c, { s: 6 }); K.kutu(3.2, 0.1, 3.2, 0, 7.55, 0, 'boyaSac', 0x4c5341);
     K.torna([[0.05, 0], [0.24, 0.12], [0.26, 0.42], [0.2, 0.5]], 0, 6.6, 1.35, 'saten', 0x3a3d38, { rx: PI / 2, s: 16 }); K.silindir(0.22, 0.22, 0.02, 0, 6.6, 1.86, 'isik', 0xfff2d2, { rx: PI / 2, s: 16 }); for (let y = 0.2; y < 5.2; y += 0.34) K.kutu(0.44, 0.03, 0.03, 0, y, -1.32 + y * 0.055, 'metal', 0x8b918a); b.carp(0, 2.4, 0, 2.6, 4.8, 2.6); b.isik(0, 6.4, 2.4, { guc: 26, menzil: 26, dis: true });
-  }, { aci, ad: 'kule' });
+  }, { aci, ad: 'gozkule', yik: [3.2, 3.2, 240] });
 }
 
 /** Yüksek aydınlatma direği. */

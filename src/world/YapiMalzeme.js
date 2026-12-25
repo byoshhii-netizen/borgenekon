@@ -123,9 +123,9 @@ export function yapiMalzemeleri() {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = yF == 0 ? .93 : (yF == 1 ? .6 : (yF == 2 ? .42 : .24));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = yF == 2 ? .32 : 0.;')
       .replace('#include <normal_fragment_maps>', /* glsl */`
-        if (yK > 0 && vViewPosition.z < 32.) {
+        if (yK > 0 && vViewPosition.z < ${ayarlar.sade ? '14.' : '32.'}) {
           vec2 kb = texture(uKabartma, vec3(vYU, float(yK))).xy * 2. - 1.;
-          normal = normalize(normal + (vYT * kb.x + vYB * kb.y) * (yK == 2 ? .42 : .7) * clamp((32. - vViewPosition.z) * .1, 0., 1.));
+          normal = normalize(normal + (vYT * kb.x + vYB * kb.y) * (yK == 2 ? .42 : .7) * clamp((${ayarlar.sade ? '14.' : '32.'} - vViewPosition.z) * .1, 0., 1.));
         }`);
   };
   yuzey.customProgramCacheKey = () => 'yapi-yuzey';

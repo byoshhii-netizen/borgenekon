@@ -107,7 +107,7 @@ export class Dekor {
   yereOturt() {
     const M = new THREE.Matrix4(); this.nesne.traverse((n) => {
       if (!n.isInstancedMesh) return; let var_ = false;
-      for (let i = 0; i < n.count; i++) { n.getMatrixAt(i, M); const e = M.elements, x = e[12], z = e[14], f = e[13] - this.arazi.yukseklik(x, z); if (Math.abs(f) < 0.9 || e[13] < -40) continue; e[13] -= f - 0.02; n.setMatrixAt(i, M); var_ = true;
+      for (let i = 0; i < n.count; i++) { n.getMatrixAt(i, M); const e = M.elements, x = e[12], z = e[14], f = e[13] - this.arazi.yukseklik(x, z); if ((n.name === 'cali' ? f < 0.03 && f > -0.9 : Math.abs(f) < 0.9) || e[13] < -40) continue; e[13] -= f - 0.02; n.setMatrixAt(i, M); var_ = true;
         for (const k of this.carpisanlar) if (Math.abs((k.min.x + k.max.x) / 2 - x) < 0.05 && Math.abs((k.min.z + k.max.z) / 2 - z) < 0.05) { k.min.y -= f; k.max.y -= f; } for (const s of this.siperler) if (Math.abs(s.konum.x - x) < 0.05 && Math.abs(s.konum.z - z) < 0.05) s.konum.y -= f; }
       if (var_) { n.instanceMatrix.needsUpdate = true; n.computeBoundingSphere?.(); }
     });

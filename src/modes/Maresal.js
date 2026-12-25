@@ -52,7 +52,7 @@ export class Maresal {
     this.roket = new Roketler(m);
     const biz = this.D.ucaksavarlar ?? [];
     this.bizimSavunma = new HavaSavunma(biz, () => [...this.jetler, this.heli], { menzil: 230, isabet: 0.13, hasar: 14 });
-    this.onunSavunmasi = new HavaSavunma(this.u.ucaksavarlar, () => { const h = cephe.havaDestegi, L = [h.ucus]; if (h.aktif && h.turAnahtari === 'helikopter' && h.helikopterDurum === 'gorev') L.push({ p: h.helikopter.position, havada: true, canli: true, hasarAl() {} }); return L; }, { menzil: 210, isabet: 0.1, hasar: 15 });
+    this.onunSavunmasi = new HavaSavunma(this.u.ucaksavarlar, () => { const h = cephe.havaDestegi, L = [h.ucus], pl = cephe.pilot?.hedef; if (pl) L.push(pl); if (h.aktif && h.turAnahtari === 'helikopter' && h.helikopterDurum === 'gorev') L.push({ p: h.helikopter.position, havada: true, canli: true, hasarAl() {} }); return L; }, { menzil: 210, isabet: 0.1, hasar: 15 });
     this._konvoyKur(); this.halk = []; this.sifirla();
     for (const t of this.u.tesisler) if (t.enCan) this.u.etkilesimler.push({ tur: 'sabotaj', tesis: t, konum: t.konum.clone(), yaricap: t.r + 2.5, metin: `PATLAYICI YERLEŞTİR · ${t.ad}` });
     this.u.etkilesimler.push({ tur: 'volkBayrak', konum: V(0, 3, -544), yaricap: 3.6, metin: 'BAYRAĞI İNDİR' }, { tur: 'ganimet', konum: V(-182, 3, -580), yaricap: 3, metin: 'VOLKARYA CEPHANESİNİ AL' }, { tur: 'ganimet', konum: V(-165, 3, -580), yaricap: 3, metin: 'VOLKARYA CEPHANESİNİ AL' });
@@ -216,7 +216,7 @@ export class Maresal {
 
   guncelle(dt) {
     const c = this.c, b = { balistik: c.balistik, kamera: c.motor.kamera, oyuncu: c.oyuncu }; if (c.modAdi !== 'cephe') { return; }
-    for (const j of this.jetler) j.guncelle(dt, b); this.heli.guncelle(dt, b); this.roket.guncelle(dt, b, this.D); if (this.jetler.some((j) => j.havada) || this.heli.havada) this.bizimSavunma.guncelle(dt, b); if (this.ayakta('radar') && c.havaDestegi.ucus.havada) this.onunSavunmasi.guncelle(dt, b);
+    for (const j of this.jetler) j.guncelle(dt, b); this.heli.guncelle(dt, b); this.roket.guncelle(dt, b, this.D); if (this.jetler.some((j) => j.havada) || this.heli.havada) this.bizimSavunma.guncelle(dt, b); if (this.ayakta('radar') && (c.havaDestegi.ucus.havada || c.pilot?.hedef)) this.onunSavunmasi.guncelle(dt, b);
     this._konvoyGuncelle(dt); this._yonet(dt); this._garnizonGuncelle(dt); this._bayrakIsle(dt); if (!this.garnizonAcik && (this.yerSure -= dt) <= 0) this._yerDegis();
     for (const t of this.u.tesisler) if (t.fitil) { t.fitil -= dt; if (((t.fitil * (t.fitil < 5 ? 4 : 2)) | 0) !== t._bip) { t._bip = (t.fitil * (t.fitil < 5 ? 4 : 2)) | 0; ses.isabet?.('metal', t.konum); } if (t.fitil <= 0) { t.fitil = 0; this.tesisVur(t, 1e5); } }
     if (this.u.nesne.visible && Math.random() < dt * 8) { for (const q of this.u.bacalar) c.balistik.parcacikEkle({ konum: q.clone(), hiz: V(rastgele(0.6, 1.6), 2.4, isaretliRastgele(0.6)), renk: new THREE.Color(0x6a6864), boyut: rastgele(2, 3.4), sure: 5, yercekimi: -0.02, surukleme: 0.3 }); for (const t of this.u.tesisler) if (t.yara) c.balistik.parcacikEkle({ konum: V(t.konum.x + isaretliRastgele(t.r * 0.5), t.konum.y + 0.6, t.konum.z + isaretliRastgele(t.r * 0.5)), hiz: V(rastgele(0.4, 1.4), rastgele(2.4, 4), isaretliRastgele(0.6)), renk: new THREE.Color(Math.random() < 0.25 ? 0xff7a2a : 0x24211e), boyut: rastgele(2, 4.4), sure: rastgele(3, 5), yercekimi: -0.05, surukleme: 0.4 }); }

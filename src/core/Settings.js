@@ -5,6 +5,7 @@
    şemadan otomatik üretilir.
    ============================================================ */
 
+import { SINIF, SINIF_AYARI, KART, MOBIL } from './Donanim.js';
 import { OlayYayici, derinBirlestir, kistir } from './Utils.js';
 
 const KAYIT_ANAHTARI = 'borgenekon.ayarlar.v1';
@@ -22,6 +23,11 @@ export const SEMA = {
       {
         ad: 'Görüntü',
         ayarlar: {
+          yuzeyAyrintisi: {
+            etiket: 'Işık ve yüzey hesabı', tur: 'secim', secenekler: [['sade', 'SADE'], ['tam', 'TAM']],
+            varsayilan: 'tam', perf: 'yuksek',
+            aciklama: 'Sade: piksel başına ışık, gölge ve zemin hesabı yarıdan aza iner; görüntü biraz düzleşir. 2-4 GB ekran kartlarında ve telefonda en çok hız kazandıran ayardır. Değişiklik oyunu yeniden açınca geçerli olur.'
+          },
           cozunurlukOlcegi: {
             etiket: 'Çözünürlük ölçeği', tur: 'kaydirici',
             min: 0.5, max: 2, adim: 0.05,             varsayilan: 0.9,
@@ -44,7 +50,7 @@ export const SEMA = {
         ayarlar: {
           hazirAyar: {
             etiket: 'Hazır kalite ayarı', tur: 'secim',
-            secenekler: [['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
+            secenekler: [['mobil', 'TELEFON'], ['dusuk', 'DÜŞÜK'], ['akici', 'AKICI'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
             varsayilan: 'orta', perf: 'yuksek',
             aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
           },
@@ -466,26 +472,40 @@ export const SEMA = {
 
 /* Hazır kalite ayarları */
 export const HAZIR_AYARLAR = {
+  mobil: {
+    yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 40, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
+    kenarYumusatma: 'kapali', gorusMesafesi: 420, bitkiYogunlugu: 0.15, ortamYansimasi: false,
+    parcacikYogunlugu: 0.4, isabetIzleri: true, kovanSayisi: 0,
+    izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.9
+  },
+  /* 2-4 GB'lık kartlar: görüntünün taşıyıcısı (gölge, parlama, doku)
+     durur, piksel başına hesap yarıya iner. */
+  akici: {
+    yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.35, ortamYansimasi: true,
+    parcacikYogunlugu: 0.6, isabetIzleri: true, kovanSayisi: 40,
+    izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.8
+  },
   dusuk: {
-    golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
+    yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
     kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3, ortamYansimasi: false,
     parcacikYogunlugu: 0.4, isabetIzleri: false, kovanSayisi: 40,
     izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.75
   },
   orta: {
-    golgeKalitesi: 'orta', golgeMesafesi: 90, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 4,
+    yuzeyAyrintisi: 'tam', golgeKalitesi: 'orta', golgeMesafesi: 90, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 4,
     kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6, ortamYansimasi: true,
     parcacikYogunlugu: 0.8, isabetIzleri: true, kovanSayisi: 40,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 0.9
   },
   yuksek: {
-    golgeKalitesi: 'yuksek', golgeMesafesi: 120, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 8,
+    yuzeyAyrintisi: 'tam', golgeKalitesi: 'yuksek', golgeMesafesi: 120, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 8,
     kenarYumusatma: 'fxaa', gorusMesafesi: 750, bitkiYogunlugu: 0.9, ortamYansimasi: true,
     parcacikYogunlugu: 1, isabetIzleri: true, kovanSayisi: 120,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1
   },
   ultra: {
-    golgeKalitesi: 'ultra', golgeMesafesi: 170, koseGolgesi: true, isikParlamasi: true, ortamYansimasi: true, dokuKalitesi: 'yuksek', anizotropik: 16,
+    yuzeyAyrintisi: 'tam', golgeKalitesi: 'ultra', golgeMesafesi: 170, koseGolgesi: true, isikParlamasi: true, ortamYansimasi: true, dokuKalitesi: 'yuksek', anizotropik: 16,
     kenarYumusatma: 'msaa4', gorusMesafesi: 1100, bitkiYogunlugu: 1.3,
     parcacikYogunlugu: 1.6, isabetIzleri: true, kovanSayisi: 300,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1.25
@@ -514,7 +534,21 @@ export class Ayarlar extends OlayYayici {
     this._semaDuzlestir();
     this.varsayilanlaraDon(false);
     this.yukle();
+    this._makineyeUydur();
   }
+
+  /** Bu bilgisayarda (ya da telefonda) ilk açılış: ekran kartının
+      sınıfına göre başlangıç ayarı. Sonra oyuncunun seçimine karışılmaz. */
+  _makineyeUydur() {
+    const k = 'borgenekon.makine', im = SINIF + '|' + KART.slice(0, 60);
+    try {
+      if (localStorage.getItem(k) === im) return; localStorage.setItem(k, im);
+      if (SINIF === 2 || /SwiftShader|llvmpipe/i.test(KART) && !MOBIL) return;
+      this.deger.hazirAyar = SINIF_AYARI; Object.assign(this.deger, HAZIR_AYARLAR[SINIF_AYARI]); if (SINIF === 0) this.deger.otomatikKaliteHedefi = 45; if (SINIF <= 1) this.deger.konumsalSes = false; this.kaydet();
+    } catch { /* depo kapalı: varsayılan kalır */ }
+  }
+  /** Sade ışık yolu açık mı? Yalnız açılışta okunur. */
+  get sade() { return (this._sade ??= this.deger.yuzeyAyrintisi === 'sade'); }
 
   _semaDuzlestir() {
     for (const [bolumAdi, bolum] of Object.entries(SEMA)) {

@@ -18,5 +18,6 @@ export const HILE = {
   birlik: false,       // askerler ölmez
   hava: false,         // hava desteği hep hazır
   depo: false,         // sığınak kaynakları bitmez
+  aracSaglam: false,   // bindiğin araç hasar almaz, mühimmatı bitmez
   rontgen: false       // düşman her yerden görünür
 };

@@ -13,6 +13,7 @@
 import { gecitX } from '../world/Terrain.js';
 import * as THREE from 'three';
 import { HILE } from './HileDurumu.js';
+import { PARK_YERLERI } from '../world/AracParki.js';
 import { oyun } from './GameState.js';
 import { ayarlar } from './Settings.js';
 import { kistir, rastgele } from './Utils.js';
@@ -67,7 +68,7 @@ export const LISTE = [
   { kod: 'saatkac', ek: 'saat', ad: 'Saati ayarla', not: 'saatkac 21:30', is: (h, a) => { const [s, d] = (a[0] ?? '').split(/[:.]/).map(Number); if (!Number.isFinite(s) || s < 0 || s > 24) return false; h.z.saatiAyarla(s + (Number.isFinite(d) ? d : 0) / 60); return 'Saat ' + h.z.saatMetni; } },
   { kod: 'havadanbahset', ek: 'hava', ad: 'Havayı değiştir', not: 'acik, parcali, kapali, sis, yagmur, firtina', is: (h, a) => { const v = HAVA[a[0]]; if (!v) return false; h.z.havaAyarla(v, true); return 'Hava: ' + a[0]; } },
   { kod: 'agircekim', ek: 'hız', ad: 'Oyun hızı', not: 'agircekim 0,3 yavaşlatır, agircekim 3 hızlandırır', deger: 'zaman', v: 0.35, a: 0.1, u: 4 },
-  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, gonder, siginak, depo, kisla, hastane, pist, bakkal, kasaba, meydan, havalimani, garnizon, fuze, atom, gecit, drenova, enstitu, saray, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
+  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, gonder, siginak, depo, kisla, hastane, pist, bakkal, kasaba, meydan, havalimani, garnizon, fuze, atom, garaj, zirhli, gecit, drenova, enstitu, saray, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
   { kod: 'sabaholdu', ad: 'Ertesi güne geç', is: (h) => { const o = h.c.takvim.gunuBitir(); h.hepsiniVur(); h.d.yeniGun(); h.z.saatiAyarla(6.2); return o.baslik; } },
 
   { grup: 'Ordular' },
@@ -77,6 +78,16 @@ export const LISTE = [
   { kod: 'jetgelsin', ad: 'Düşman uçağı kaldır', is: (h) => { h.c.maresal.yakit = 90; return h.c.maresal._jetKaldir(0) === false ? 'Uçak hazır değil' : 'Volkarya uçağı kalkışa gidiyor'; } },
   { kod: 'kuzgungelsin', ad: 'Düşman helikopteri çağır', not: 'kuzgungelsin indir: geriye komando bırakır', is: (h, a) => { h.c.maresal.yakit = 90; return h.c.maresal._kuzgun(0, a[0] === 'indir') ? 'Kuzgun kalkıyor' : 'Helikopter hazır değil'; } },
   { kod: 'baristayiz', ek: 'gün', ad: 'Ateşkes', is: (h, a) => { h.c.maresal.ateskes = kistir(Math.round(Number(a[0]) || 3), 0, 99); return h.c.maresal.ateskes + ' gün ateşkes'; } },
+
+  { grup: 'Araçlar ve gökyüzü' },
+  { kod: 'demirdendag', ad: 'Bindiğin araç hasar almasın', not: 'Kara ve hava, mühimmatı da bitmez', bayrak: 'aracSaglam' },
+  { kod: 'garajadon', ad: 'Bütün araçlar yenilensin', not: 'Yok olanlar parka, uçak ve helikopter yerine döner', is: (h) => h.filoYenile() },
+  { kod: 'arabamnerede', ek: 'tür', ad: 'Önüne araç getir', not: 'tank, tir, kamyon, cip, araba', is: (h, a) => h.aracGetir(a[0] ?? 'tank') },
+  { kod: 'pilotbenim', ek: 'ucak', ad: 'Olduğun yerden hava aracına bin', not: 'pilotbenim helikopter ya da pilotbenim ucak', is: (h, a) => h.pilotYap(a[0]) },
+  { kod: 'demirgelsin', ek: 'şehir', ad: 'Düşmanın zırhlı kolu gelsin', not: 'demirgelsin sehir: kasabayı almaya gelirler', is: (h, a) => { const s = a[0] === 'sehir'; h.c.zirhli.kolKur({ tank: s ? 3 : 2, kamyon: s ? 3 : 1, cip: 2, sehir: s }); return s ? 'Hedefleri kasaba' : 'Zırhlı kol yola çıktı'; } },
+  { kod: 'hurdayacikti', ad: 'Düşman araçlarını yok et', is: (h) => { let n = 0; for (const a of [...h.c.filo.liste]) if (a.volk && a.canli) { a.hasarAl(1e6, 'top'); n++; } return n + ' araç hurda'; } },
+  { kod: 'devrilsin', ad: 'Baktığın binayı yık', is: (h) => h.binaYik() },
+  { kod: 'ustalargeldi', ad: 'Yıkılan her şeyi onar', is: (h) => { const n = h.c.yikim.kayit().length; h.c.yikim.hepsiniOnar(); return n + ' yapı ayakta'; } },
 
   { grup: 'Füze, atom, işgal' },
   { kod: 'bacayasigmaz', ad: 'Füzeler bitmesin', not: 'Depo eksilmez, boş rampa hemen dolar', bayrak: 'fuzeSinirsiz' },
@@ -134,9 +145,16 @@ export class Hileler {
     return n ? `${n} asker ayağa kalktı` : 'Herkes ayakta, yaraları sarıldı';
   }
   takviye(n) { const b = this.c.birlik; let g = 0; for (let i = 0; i < n; i++) { const a = b.adaylar.find((q) => q.gorev === 'aday') ?? b.adaylar[0] ?? b._adayUret(); if (!a) break; if (b.orduyaKat(a)) { const y = a.nobetNoktasi; a.konum.copy(y); a.kok.position.copy(y); a.rotayiTemizle?.(); g++; } } return g ? `${g} asker hatta` : false; }
+  filoYenile() {
+    const F = this.c.filo, P = this.c.pilot, u = this.c.havaDestegi.ucus; let n = 0; for (const a of F.liste) if (!a.volk && a.canli) { a.can = a.T.can; a.mermi = a.T.mermi ?? a.mermi; }
+    for (let i = 0; i < PARK_YERLERI.length; i++) if (!F.liste.some((a) => a.parkNo === i && a.canli)) { F._parkaKoy(i); n++; } F.yerine.length = 0; if (P.heliYok > 0) { P.heliYok = 0.001; n++; } if (u.dustu) { u.yenile(); n++; } return n ? n + ' araç yerine geldi' : 'Hepsinin bakımı yapıldı';
+  }
+  aracGetir(t) { const tip = { tank: 'kalkan', tir: 'tir', kamyon: 'kamyon', cip: 'cip', araba: 'araba' }[t]; if (!tip) return false; const o = this.c.oyuncu, y = o.bakis.yaw, x = o.konum.x - Math.sin(y) * 9, z = o.konum.z - Math.cos(y) * 9; this.c.filo.ekle(tip, { x, z, yaw: y + Math.PI / 2, no: '99' }); return 'Anahtarı üstünde'; }
+  pilotYap(t = 'helikopter') { const P = this.c.pilot, u = this.c.havaDestegi.ucus; if (this.c.filo.binili) this.c.filo.in(true); if (P.binili) return false; if (/^uc|^jet/.test(t)) { if (u.dustu || !u.hazir) u.yenile(); P.bin('jet'); } else { const H = this.c.havaDestegi; P.heliYok = 0; H.helikopter.visible = true; if (H.helikopterDurum === 'yok' || !H.aktif) { H.helikopter.position.copy(H.parkNoktasi); H.helikopterDurum = 'park'; } if (H.helikopterDurum !== 'park') return 'Helikopter görevde'; P.bin('heli'); } return 'İyi uçuşlar'; }
+  binaYik() { const o = this.c.oyuncu, Y = this.c.yikim, p = new THREE.Vector3(); for (let u = 2; u < 160; u += 1) { p.copy(o.goz ?? o.konum).addScaledVector(o.ileriVektor, u); const b = Y._yer(p.x, p.z, 0.5); if (b && p.y < b.y + 30) { Y.yik(b, p); return 'Yıkıldı'; } } return 'Bakış yönünde bina yok'; }
   isinla(a) {
     const D = this.ana.dunya, o = this.c.oyuncu, T = D.tesisler, sg = D.yapilar.siginakKapilari?.find((k) => k.merkez)?.dunyaKonum, is = this.ana.harita.isaretler.at(-1);
-    const Y = { hat: { x: 0, z: 14 }, havalimani: { x: 44, z: 274 }, gonder: { x: D.depo.bayrakKonumu.x + 4, z: D.depo.bayrakKonumu.z + 5 }, meydan: { x: 5, z: 226 }, garnizon: { x: -30, z: 160 }, fuze: { x: 160, z: 178 }, atom: { x: -160, z: 176 }, enstitu: { x: 190, z: -612 }, gecit: { x: gecitX(-230), z: -230 }, drenova: { x: 0, z: -430 }, saray: { x: 0, z: -520 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
+    const Y = { hat: { x: 0, z: 14 }, garaj: { x: -38, z: 72 }, zirhli: { x: -34, z: -640 }, havalimani: { x: 44, z: 274 }, gonder: { x: D.depo.bayrakKonumu.x + 4, z: D.depo.bayrakKonumu.z + 5 }, meydan: { x: 5, z: 226 }, garnizon: { x: -30, z: 160 }, fuze: { x: 160, z: 178 }, atom: { x: -160, z: 176 }, enstitu: { x: 190, z: -612 }, gecit: { x: gecitX(-230), z: -230 }, drenova: { x: 0, z: -430 }, saray: { x: 0, z: -520 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
     const x = Number(a[0]), z = Number(a[1]), p = Number.isFinite(x) && Number.isFinite(z) && a.length > 1 ? { x: kistir(x, -290, 290), z: kistir(z, -900, 530) } : Y[a[0]]; if (!p) return false;
     o.konum.set(p.x, D.zemin(p.x, D.yukseklik(p.x, p.z) + 0.6, p.z), p.z); D.carpismaCoz(o.konum, 0.4, 1.7, 0.3); o.konum.y = D.zemin(o.konum.x, o.konum.y + 0.4, o.konum.z); o.hiz.set(0, 0, 0); return `${Math.round(o.konum.x)}, ${Math.round(o.konum.z)}`;
   }

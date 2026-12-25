@@ -5,7 +5,8 @@
    koruma bölgesi mantığı burada yaşar.
    ============================================================ */
 
-import { agacSifirla, agaclariKur, RUZGAR } from './Bitki.js';
+import { ayarlar } from '../core/Settings.js';
+import { agacSifirla, agaclariKur, karsiCalilar, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
 import { EsyaEtki } from './EsyaEtki.js';
 import { Arazi, DUNYA } from './Terrain.js';
@@ -35,6 +36,9 @@ import { Garnizon } from './Resmi.js';
 import { YAPI_UNI } from './YapiMalzeme.js';
 import { SihhiyePaketleri } from './SihhiyePaketleri.js';
 import { Hayvanlar } from '../entities/Hayvanlar.js';
+import { Kumas } from './Sancak.js';
+import { AracParki } from './AracParki.js';
+import { DisArazi } from './DisArazi.js';
 import { SilahDeposu } from './Depot.js';
 import { AskeriTesisler, GERI_BOLGE } from './Kisla.js';
 import { kistir } from '../core/Utils.js';
@@ -187,10 +191,10 @@ export class Dunya {
     /* Hattın iki uçaksavarı */
     { const S = { arazi: this.arazi, nesne: new THREE.Group(), carpisanlar: [], siperler: [], icZeminler: [], etkilesimler: [] }; this.ucaksavarlar = [ucaksavarKur(S, { x: -84, z: 24 }), ucaksavarKur(S, { x: 88, z: 30 })]; donatimBitir(S, { ad: 'usavar' }); this.savunmaS = S; }
     /* Devlet yapıları: garnizon caddesi, füze üssü, atom tesisi */
-    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.devlet = [this.fuzeUssu, this.atom, this.garnizon];
+    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.devlet = [this.fuzeUssu, this.atom, this.garnizon, this.aracParki];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
-    this.arazi.bitir(); this.dekor.yereOturt();
+    this.arazi.bitir(); this.dekor.yereOturt(); this.disArazi = new DisArazi(this.arazi); this.kok.add(this.disArazi.nesne);
     /* Sığınak içlerine ve sahaya serpiştirilmiş sıhhiye paketleri. */
     this.sihhiyePaketleri = new SihhiyePaketleri(this);
     /* Kasabanın köpekleri, kedileri, tavukları ve koyun sürüsü. */
@@ -227,6 +231,8 @@ export class Dunya {
        bina ve duvar içine ne doğar ne de yürür. */
     this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari));
     this.kok.add(this.cimen.nesne);
+    this._karsiKaya = karsiCalilar(this.ulke.nesne, this.arazi, [...this.ulke.yolAlanlari, ...this.ulke.icZeminler], this.ulke.carpisanlar, this.dekor._kayaGeo(41), this.dekor.malzemeler.kaya, ayarlar.al('bitkiYogunlugu') ?? 1);
+    for (const k of this._karsiKaya) if (k.o > 1.1) { this.ulke.carpisanlar.push(new THREE.Box3(new THREE.Vector3(k.x - k.o * 0.8, k.y - 0.5, k.z - k.o * 0.8), new THREE.Vector3(k.x + k.o * 0.8, k.y + k.o * 0.6, k.z + k.o * 0.8))); this.ulke.siperler.push({ konum: new THREE.Vector3(k.x, k.y, k.z), yuksek: k.o * 0.6 }); }
     agaclariKur(this.kok);
 
     this.hayvanlar = new Hayvanlar(this.arazi, SEHIR_MERKEZ, this.kasaba.carpisanlar);
@@ -305,6 +311,10 @@ export class Dunya {
        Sahnedeki onlarca nokta ışığı sabit sayıda gerçek ışığa
        indirgenir; küçük parçalar gölge vermeyi bırakır. İkisi de
        kare süresinin en büyük kalemleriydi. */
+    /* sade görüntüde projektörün zemine vuran ışığı hesaplanmaz (hüzmesi durur) */
+    if (ayarlar.sade) { const L = []; motor.sahne.traverse((n) => { if (n.isSpotLight) L.push(n); }); for (const n of L) n.removeFromParent(); }
+    /* zemin en son: önündeki yapıların kapattığı piksele boyanmaz */
+    for (const p of this.arazi.parcalar) p.renderOrder = 6; this.cimen.nesne.renderOrder = 5;
     motor.isikButcesiKur?.(motor.sahne, { adet: 6 });
     this.esyaEtki = new EsyaEtki(this, motor);
     const golge = motor.golgeButcesiKur?.(this.kok, { enAzBoy: 1.6 });
@@ -422,7 +432,7 @@ export class Dunya {
     if (!L) return null;
     let en = null;
     for (const o of L) {
-      if (y > o.tavan) continue;
+      if (y > o.tavan || o.pasif) continue;
       const dx = x - o.x, dz = z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c;
       if (Math.abs(lx) >= o.yarimG || Math.abs(lz) >= o.yarimD) continue;
       if (!en || o.y > en.y) en = o;
@@ -848,7 +858,7 @@ export class Dunya {
     this.fuzeUssu.guncelle(dt);
     this.havalimani.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6);
     this.ulke.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6, this.zaman?.geceOrani ?? 0);
-    this._bolgeleriSec(dt, kameraKonumu);
+    this._bolgeleriSec(dt, kameraKonumu); Kumas.goz = kameraKonumu; this.motor.dugumler?.ufaklariGizle(this.motor.kamera, this.motor.hedef.height, (ayarlar.sade ? 4 : 2.2) * (this.motor.sisKat < 1 ? 3.6 : 1));      /* havadan bütün harita görünür: birkaç piksellik eşya çizilmez */
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
     this.dukkan.guncelle(dt, zaman, this.zaman.karanlikMi);
     this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik, this.projektorGucu ?? 1);

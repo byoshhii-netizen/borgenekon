@@ -51,6 +51,10 @@ function sinifYaz(d, sinif, acik) {
   d.classList.toggle(sinif, acik);
 }
 
+/** Oyuncunun yapacağı bir şey olmayan haberler: hiç yazılmaz. */
+const SUSAN = new Set(['HAVA UNSURU GÖREVDE', 'HAVA DESTEĞİ GELDİ', 'HAVA DESTEĞİ HAKKI KAZANILDI', 'HAVA DESTEĞİ HAZIR', 'TAARRUZ UÇAĞI HAZIR', 'TELSİZ ÇAĞRISI', 'TELSİZ YAYINI', 'TELSİZ',
+  'BİRLİK HUZURSUZ', 'BİRLİK TOPARLANDI', 'HAT TEMASTA', 'TAKVİYE YOLDA', 'KIDEMLİ GELİYOR', 'DÜŞMAN ÇEKİLİYOR', 'KUZGUN ÇEKİLİYOR', 'KAMERA SUSTU', 'BASKIN', 'ÖDENEK', 'ORDUYA KATILDI', 'GANİMET', 'SU İÇİLDİ', 'ZARLEMENT', 'KUZGUN HATTA YAKLAŞIYOR', 'KIŞLADAN TAKVİYE', 'KOL DAĞILDI', 'HÜCRE SORUMLUSU ETKİSİZ']);
+
 export class HUD {
   constructor(motor) {
     this.motor = motor;
@@ -395,7 +399,7 @@ export class HUD {
     this._perf.fps.className = o.fps >= 55 ? '' : (o.fps >= 30 ? 'orta' : 'kotu');
 
     if (seviye !== 'sade') {
-      metinYaz(this._perf.ms, o.kareSuresi.toFixed(1) + ' ms');
+      metinYaz(this._perf.ms, o.kareSuresi.toFixed(1) + ' ms' + (seviye === 'detay' ? ` · kart ${this.motor._gpuMs?.toFixed(1) ?? '?'} · işlemci ${(this.motor._islemci ?? 0).toFixed(1)}` : ''));
       /* %1 kötü kare: son 160 karenin en yavaş %1'i. Ortalama
          FPS iyi görünse bile takılmaları burada görürsün. */
       const sirali = Array.from(this._kareGecmisi).filter((v) => v > 0).sort((a, b) => b - a);
@@ -751,10 +755,8 @@ export class HUD {
     this.e.sigaraDolgu.style.width = ((atiyor ? durum.atmaBar : durum.nefes) * 100) + '%';
   }
 
-  /** Birlikten telsiz/komut sesi — kısa, soluk bir satır. */
-  birlikSesi(ad, metin) {
-    this.bildirim(ad, metin, 'birlik');
-  }
+  /** Askerin sana verdiği cevap: ekranın altında kısa bir satır. */
+  birlikSesi(ad, metin) { this.altyazi(`${ad}: ${metin}`, 1800); }
 
   /**
    * "Basılı tut" ilerleme çubuğu (cephane alma gibi işler).
@@ -849,40 +851,29 @@ export class HUD {
   }
 
   /**
-   * @param {string} anahtar Aynı anahtarlı bildirim üst üste
-   *   YIĞILMAZ, var olanı tazeler. Tekerlekle zoom yaparken
-   *   ekranı on tane "BÜYÜTME" kartı kaplıyordu.
+   * Ekranda HER AN TEK bildirim olur. Kartlar alt alta dizilmez: aynı
+   * iş tazelenir, daha önemlisi eskisinin yerini alır, önemsizi sırada
+   * bekler ve bayatlarsa hiç gösterilmez.
+   * @param {string} anahtar aynı anahtarlı bildirim var olanı tazeler
    */
   bildirim(metin, altMetin = '', tur = '', sure = 2600, anahtar = '') {
-    this._bildirimler = this._bildirimler || new Map();
-    const eski = anahtar ? this._bildirimler.get(anahtar) : null;
-    if (eski && eski.isConnected) {
-      eski.firstChild.nodeValue = metin;
-      const kucuk = eski.querySelector('small');
-      if (altMetin) {
-        if (kucuk) kucuk.textContent = altMetin;
-        else eski.append(el('small', { metin: altMetin }));
-      } else kucuk?.remove();
-      eski.classList.remove('cikis');
-      clearTimeout(eski._sayac);
-      eski._sayac = setTimeout(() => {
-        eski.classList.add('cikis');
-        setTimeout(() => eski.remove(), 320);
-      }, sure);
-      return eski;
-    }
-    const n = el('div', { class: 'bildirim ' + tur },
-      metin,
-      altMetin ? el('small', { metin: altMetin }) : null
-    );
-    this.e.bildirimler.append(n);
-    if (!anahtar) ses.arayuz(tur === 'uyari' ? 'hata' : 'bildirim');
-    if (anahtar) this._bildirimler.set(anahtar, n);
-    n._sayac = setTimeout(() => {
-      n.classList.add('cikis');
-      setTimeout(() => n.remove(), 320);
-    }, sure);
-    return n;
+    if (SUSAN.has(metin)) return null;
+    const simdi = performance.now(), B = this._bil ??= { kart: null, sira: [], son: new Map() }, kim = anahtar || metin, a = B.kart;
+    const is = { metin, altMetin, tur, sure: Math.min(sure, 4600), anahtar, kim, t: simdi, onem: tur === 'tehlike' ? 2 : tur === 'uyari' ? 1 : 0 };
+    if (a && a.is.kim === kim) { this._bilYaz(a, is); return a; }
+    /* aynı söz az önce söylendi */
+    if (!anahtar && simdi - (B.son.get(kim) ?? -1e9) < 9000 && tur !== 'uyari') return null;
+    if (a && simdi - a.is.t < 1100 && is.onem <= a.is.onem) { B.sira = B.sira.filter((q) => q.kim !== kim).concat(is).slice(-2); return null; }
+    return this._bilGoster(is);
+  }
+  _bilGoster(is) {
+    const B = this._bil, eski = B.kart; if (eski) { clearTimeout(eski._sayac); eski.remove(); }
+    const n = B.kart = el('div', { class: 'bildirim ' + is.tur }, is.metin); this.e.bildirimler.append(n); B.son.set(is.kim, performance.now()); if (B.son.size > 60) B.son.delete(B.son.keys().next().value);
+    if (!is.anahtar) ses.arayuz(is.tur === 'uyari' ? 'hata' : 'bildirim'); this._bilYaz(n, is); return n;
+  }
+  _bilYaz(n, is) {
+    n.is = is; is.t = performance.now(); n.className = 'bildirim ' + is.tur; if (n.firstChild.nodeValue !== is.metin) n.firstChild.nodeValue = is.metin; let k = n.querySelector('small'); if (is.altMetin) { if (!k) n.append(k = el('small', {})); if (k.textContent !== is.altMetin) k.textContent = is.altMetin; } else k?.remove();
+    clearTimeout(n._sayac); n._sayac = setTimeout(() => { n.classList.add('cikis'); setTimeout(() => { n.remove(); const B = this._bil; if (B.kart !== n) return; B.kart = null; const s = B.sira.pop(); B.sira.length = 0; if (s && performance.now() - s.t < 6000) this._bilGoster(s); }, 260); }, is.sure);
   }
 
   /** Gün başlığı: "SALI · 2. HAFTA / TEMAS BEKLENMİYOR". */
@@ -924,7 +915,7 @@ export class HUD {
 
   temizle() {
     this.e.killAkisi.innerHTML = '';
-    this.e.bildirimler.innerHTML = '';
+    this.e.bildirimler.innerHTML = ''; if (this._bil) { this._bil.kart = null; this._bil.sira.length = 0; }
     this._killOgeleri.length = 0;
     for (const h of this._hasarSayilari) h.n.remove();
     this._hasarSayilari.length = 0;

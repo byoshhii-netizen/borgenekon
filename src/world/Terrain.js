@@ -22,6 +22,13 @@ export const DUNYA = { xMin: -310, xMax: 310, zMin: -930, zMax: 558 };
 export const gecitX = (z) => Math.sin((z + 60) * 0.0135) * 22 * kistir((-60 - z) / 90, 0, 1) * kistir((z + 372) / 40, 0, 1);
 const yumusat = (t) => { t = kistir(t, 0, 1); return t * t * (3 - 2 * t); };
 
+/** 64 hücrede bir tekrar eden yumuşak gürültü (R kanalı). */
+function gurultuDokusu() {
+  const N = 512, H = 64, h = new Float32Array(H * H), v = new Uint8Array(N * N); let s = 90210; for (let i = 0; i < h.length; i++) { s = (s * 16807) % 2147483647; h[i] = s / 2147483647; }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * H, w = y / N * H, a = u | 0, b = w | 0; let f = u - a, g = w - b; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const p = (i, j) => h[((j & 63) << 6) + (i & 63)]; v[y * N + x] = 255 * ((p(a, b) * (1 - f) + p(a + 1, b) * f) * (1 - g) + (p(a, b + 1) * (1 - f) + p(a + 1, b + 1) * f) * g); }
+  const d = new THREE.DataTexture(v, N, N, THREE.RedFormat); d.wrapS = d.wrapT = THREE.RepeatWrapping; d.minFilter = d.magFilter = THREE.LinearFilter; d.unpackAlignment = 1; d.needsUpdate = true; return d;
+}
+
 export class Arazi {
   constructor(tohum = 20261205) {
     this.tohum = tohum;
@@ -197,7 +204,8 @@ export class Arazi {
     };
 
     this.malzeme = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
-    this.uni = { uZr: { value: null }, uZk: { value: null } };
+    this.uni = { uZr: { value: null }, uZk: { value: null }, uGur: { value: gurultuDokusu() } };
+    const SADE = ayarlar.sade;
 
     /* Çukurların üstündeki arazi çizilmez.
        Her noktada en baskın iki zemin seçilir ve YÜKSEKLİĞE göre
@@ -212,10 +220,10 @@ export class Arazi {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAraziXZ = position.xz; vAN = normal; vAY = position.y;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */`#include <common>
-          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk;
+          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uGur;
           varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt;
-          float zh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-          float zn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(zh(i), zh(i + vec2(1., 0.)), f.x), mix(zh(i + vec2(0., 1.)), zh(i + vec2(1., 1.)), f.x), f.y); }`)
+          /* hazır gürültü dokusu: her çağrı on altı çarpım yerine tek okuma */
+          float zn(vec2 p){ return textureLod(uGur, p * (1. / 64.), 0.).r; }`)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cukurKesimi())
         .replace('#include <map_fragment>', /* glsl */`
           vec2 zp = vAraziXZ; float zu = length(vViewPosition);
@@ -242,13 +250,14 @@ export class Arazi {
           zr = mix(zr, mix(zr, g1, .5) * 1.06, uz);
           zr *= .70 + leke * .62;
           /* uzak yamaç: çalı lekesi ve akıntı izi */
-          float ys = smoothstep(70., 170., zu), cl = smoothstep(.60, .70, zn(zp * .34 + 5.) * .62 + zn(zp * .92) * .38) * (1. - gKaya);
-          float dam = zn(vec2(zp.x * .05 + zp.y * .012, zp.y * .05 - zp.x * .012) * vec2(1., 1.) + l1 * 2.);
-          zr = mix(zr, vec3(.052, .066, .030), cl * ys * .72); zr *= 1. - ys * (dam - .5) * .45;
+          float ys = smoothstep(70., 170., zu);
+          if (ys > 0.) { float cl = smoothstep(.60, .70, zn(zp * .34 + 5.) * .62 + zn(zp * .92) * .38) * (1. - gKaya);
+            float dam = zn(vec2(zp.x * .05 + zp.y * .012, zp.y * .05 - zp.x * .012) + l1 * 2.);
+            zr = mix(zr, vec3(.052, .066, .030), cl * ys * .72); zr *= 1. - ys * (dam - .5) * .45; }
           diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24);
           zEg = vec2(0.); zOrt = 1.;
-          if (zu < 48.) { float ya = clamp((48. - zu) * .06, 0., 1.);
-            vec4 n1 = textureGrad(uZk, vec3(uv1, float(b1)), dx, dy); if (kr > .02) n1 = mix(n1, textureGrad(uZk, vec3(uv1, float(b2)), dx, dy), kr);
+          if (zu < ${SADE ? '16.' : '48.'}) { float ya = clamp((${SADE ? '16.' : '48.'} - zu) * ${SADE ? '.12' : '.06'}, 0., 1.);
+            vec4 n1 = textureGrad(uZk, vec3(uv1, float(b1)), dx, dy); if (${SADE ? 'false' : 'kr > .02'}) n1 = mix(n1, textureGrad(uZk, vec3(uv1, float(b2)), dx, dy), kr);
             zEg = (n1.xy * 2. - 1.) * ya; zOrt = mix(1., n1.z, ya); }`)
         .replace('#include <color_fragment>', '')
         .replace('#include <normal_fragment_maps>', /* glsl */`

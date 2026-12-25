@@ -233,7 +233,7 @@ export class SilahDeposu {
     if (!this.bayrakDusman) this.bayrakMal.emissiveIntensity = 0.13 - 0.05 * YAPI_UNI.uGece.value; // gece kaidedeki projektörler vurur
     /* kumaşın hareketi havaya bağlıdır (bkz. Sancak.js, Kumas) */
     this.kumas ??= new Kumas(this.bayrakGeo, this._bayrakOlcu.g, this._bayrakOlcu.y);
-    if (this.bayrakAsilma.visible) this.kumas.guncelle(dt, this.ruzgar ?? 0.3);
+    if (this.bayrakAsilma.visible) this.kumas.guncelle(dt, this.ruzgar ?? 0.3, this.bayrakAsilma);
     this.bayrakAsilma.rotation.y = Math.sin(zaman * 0.043) * 0.22;
   }
 

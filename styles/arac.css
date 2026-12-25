@@ -1,0 +1,26 @@
+/* ============================================================
+   Araç göstergesi, top nişangâhı, tank dürbünü
+   ============================================================ */
+.arac-panel{position:absolute;left:28px;bottom:30px;width:260px;display:none;color:#f1f4ec;font:500 13px/1.25 var(--f-govde);text-shadow:0 1px 3px rgba(0,0,0,.8);}
+.arac-panel.acik{display:block;}
+.ap-ust{display:flex;justify-content:space-between;align-items:baseline;gap:10px;} .ap-ust b{font:700 20px/1 var(--f-baslik);} .ap-ust i{font-style:normal;color:#c4cac2;font-size:12px;}
+.ap-hiz{margin-top:6px;display:flex;align-items:baseline;gap:7px;} .ap-hiz span{font:700 58px/.86 var(--f-baslik);font-variant-numeric:tabular-nums;} .ap-hiz small{color:#c4cac2;}
+.ap-can{height:4px;margin:9px 0 7px;background:rgba(255,255,255,.18);} .ap-can i{display:block;height:100%;background:#f1f4ec;transform-origin:0 50%;transition:transform 200ms;} .ap-can i.kotu{background:#ef6a50;}
+.ap-alt{display:flex;justify-content:space-between;gap:10px;} .ap-mermi:empty{display:none;}
+/* tuşlar: binince ve durum değişince alt ortada belirir, biraz sonra çekilir */
+.ap-tus{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);display:flex;gap:18px;white-space:nowrap;color:#dfe4dc;font-size:13px;animation:apTus 11s ease forwards;} @keyframes apTus{0%{opacity:0}4%,88%{opacity:1}100%{opacity:0}} .ap-tus span{display:flex;align-items:center;gap:8px;} .ap-tus kbd{min-width:18px;padding:2px 5px;text-align:center;background:#f1f4ec;color:#0b0e0c;font:700 11px/1.15 var(--f-govde);text-shadow:none;}
+/* araçtayken silah göstergeleri çekilir */
+body.aracta #hud .silah-kutu,body.aracta #hud #envanter-seridi,body.aracta #hud #nisangah,body.aracta #hud .telsiz-kisayol,body.aracta #hud .bagir-kisayol,body.aracta #hud .hava-sayac,body.aracta #hud .durus-kutu{visibility:hidden;}
+.arac-nisan{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;display:none;pointer-events:none;} .arac-nisan.acik{display:block;}
+.arac-nisan svg{width:100%;height:100%;overflow:visible;fill:none;stroke:rgba(255,255,255,.85);stroke-width:1.4;filter:drop-shadow(0 0 2px rgba(0,0,0,.8));} .arac-nisan .ince{stroke-width:1;opacity:.8;} .arac-nisan .nokta{fill:#fff;stroke:none;} .arac-nisan circle:first-child{stroke:#ef9a50;transition:stroke 150ms;} .arac-nisan.hazir circle:first-child{stroke:#9fe08a;}
+.arac-nisan span{position:absolute;left:100%;top:50%;margin-left:6px;transform:translateY(-50%);color:#fff;font:600 13px/1 var(--f-govde);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;white-space:nowrap;}
+/* namlunun gerçekte baktığı yer */
+.arac-namlu{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:1.5px solid #9fe08a;border-radius:50%;display:none;pointer-events:none;will-change:transform;} .arac-namlu.acik{display:block;}
+/* tank dürbünü */
+body.arac-durbun #hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 39vh,rgba(0,0,0,.55) 41vh,#040605 45vh);} body.arac-durbun .arac-nisan{width:300px;height:300px;margin:-150px 0 0 -150px;}
+
+/* uçuş */
+.ap-hiz em{margin-left:12px;font:700 34px/.86 var(--f-baslik);font-style:normal;font-variant-numeric:tabular-nums;}
+.ucus-nisan,.ucus-bomba{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;display:none;pointer-events:none;will-change:transform;} .ucus-nisan.acik,.ucus-bomba.acik{display:block;}
+.ucus-nisan svg,.ucus-bomba svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 2px rgba(0,0,0,.85));} .ucus-bomba svg{stroke:#ef9a50;} .ucus-bomba .nokta{fill:#ef9a50;stroke:none;}
+.ucus-perde{position:fixed;inset:0;z-index:60;background:#050706;pointer-events:none;opacity:1;} .ucus-perde.cik{animation:ucusPerde 850ms ease forwards;} @keyframes ucusPerde{0%,30%{opacity:1}100%{opacity:0}}

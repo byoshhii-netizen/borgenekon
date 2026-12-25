@@ -16,6 +16,7 @@ import { KISLA_KONUM, HASTANE_KONUM } from './Kisla.js';
 import { SEHIR_ALAN } from './Sehir.js';
 import { FUZE_USSU } from './FuzeUssu.js';
 import { ATOM_TESISI } from './Nukleer.js';
+import { ARAC_PARKI } from './AracParki.js';
 import { RESMI_LISTESI, GARNIZON_Z } from './Resmi.js';
 
 let ALANLAR = null;
@@ -30,7 +31,7 @@ function alanlar() {
     kutu(KISLA_KONUM.x + 8, KISLA_KONUM.z - 4, 44, 32), kutu(HASTANE_KONUM.x, HASTANE_KONUM.z, 22, 20),
     kutu(DEPO_KONUM.x - 3, DEPO_KONUM.z - 14, 7, 10, 'dekor'),          // başlangıç noktasının önü
     { x0: SEHIR_ALAN.xMin, x1: SEHIR_ALAN.xMax, z0: SEHIR_ALAN.zMin + 4, z1: SEHIR_ALAN.zMax - 4, tur: 'sehir' },
-    ...[FUZE_USSU, ATOM_TESISI].map((t) => kutu(t.x, t.z, t.g + 6, t.d + 6, 'dekor')), ...RESMI_LISTESI.map((r) => kutu(r.x, r.z + 2, r.g + 4, r.d + 9)), kutu(0, GARNIZON_Z, 256, 11), kutu(-1, 128, 8, 78)
+    kutu(ARAC_PARKI.x, ARAC_PARKI.z, ARAC_PARKI.g + 4, ARAC_PARKI.d + 4, 'dekor'), kutu(-9, 78, 16, 8, 'dekor'), ...[FUZE_USSU, ATOM_TESISI].map((t) => kutu(t.x, t.z, t.g + 6, t.d + 6, 'dekor')), ...RESMI_LISTESI.map((r) => kutu(r.x, r.z + 2, r.g + 4, r.d + 9)), kutu(0, GARNIZON_Z, 256, 11), kutu(-1, 128, 8, 78)
   ];
   /* sığınak: çukur + merdiven (oda yer altında, üstü serbest) */
   for (const s of SIGINAK_LISTESI) {

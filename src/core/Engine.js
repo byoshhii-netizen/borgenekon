@@ -11,6 +11,8 @@ import { kistir, hataGoster } from './Utils.js';
 import { golgelendiricileriHafiflet } from './Hafif.js';
 import { SonIslem } from './SonIslem.js';
 import { GolgeOnbellek } from './Golge.js';
+import { DugumYoneticisi } from './Dugum.js';
+import { MOBIL } from './Donanim.js';
 
 golgelendiricileriHafiflet();
 
@@ -167,6 +169,7 @@ export class Motor {
      yeniden derlenmez; maliyet 64 ışıktan 6 ışığa iner.
      ------------------------------------------------------------ */
   isikButcesiKur(kok, { adet = 6 } = {}) {
+    if (ayarlar.sade) adet = MOBIL ? 2 : 4;
     const toplanan = [];
     kok.traverse((n) => {
       if (n.isPointLight && !n.userData.butceDisi) toplanan.push(n);
@@ -203,7 +206,7 @@ export class Motor {
        patlama. Sahneye sonradan ışık EKLENMEZ — ışık sayısı bir
        kez bile değişse bütün gölgelendiriciler yeniden derlenir
        (ölçüm: ilk mermide 750 ms donma). */
-    this.parlamaIsiklari ??= this._isikHavuzu.splice(-2, 2);
+    this.parlamaIsiklari ??= this._isikHavuzu.splice(ayarlar.sade ? -1 : -2, 2);
     /* Yüz yüze konuşurken karşıdakinin yüzünü açan yumuşak ışık;
        havuzun içinden ödünç alınır, ışık sayısını artırmaz. */
     this.sohbetIsigi = { konum: new THREE.Vector3(), renk: new THREE.Color(0xffe6c8), guc: 0, mesafe: 4.5, sonum: 1.6, dis: false };
@@ -279,6 +282,7 @@ export class Motor {
   _sahneOlustur() {
     // --- dünya sahnesi ---
     this.sahne = new THREE.Scene();
+    this.dugumler = new DugumYoneticisi(this.sahne);
     this.sis = new THREE.FogExp2(0xa9b4bd, 0.0016);
     this.sahne.fog = this.sis;
 
@@ -448,7 +452,7 @@ export class Motor {
   boyutGuncelle() {
     const g = window.innerWidth, y = window.innerHeight;
     const olcek = kistir(ayarlar.al('cozunurlukOlcegi') ?? 1, 0.4, 2);
-    const dpr = kistir(window.devicePixelRatio || 1, 1, 1.25);
+    const dpr = MOBIL ? 1 : kistir(window.devicePixelRatio || 1, 1, 1.25);
     const carpan = olcek * dpr;
 
     const pg = Math.max(2, Math.floor(g * carpan));
@@ -615,6 +619,7 @@ export class Motor {
   }
 
   kare(dt, zaman) {
+    const bas = performance.now();
     // güncellemeler
     for (const fn of this.guncelleyiciler) {
       try { fn(dt, zaman); } catch (e) { console.error('Güncelleyici hatası:', e); }
@@ -623,7 +628,8 @@ export class Motor {
     const u = this.sonIslemMalzemesi.uniforms;
     u.uZaman.value = zaman % 1000;
     u.uKanDurumu.value = this._kanDurumu;
-    this.ciz(null);
+    this._saatBasla(); this.ciz(null); this._saatBitir();
+    this._islemci = (this._islemci ?? 8) * 0.95 + Math.min(60, performance.now() - bas) * 0.05;
 
     this._dinamikCozunurluk(dt);
     this._otomatikKalite(dt);
@@ -686,6 +692,17 @@ export class Motor {
     this.sonIslem.oran.value = o < 0.999 ? w / g : 1;
   }
 
+  /* Ekran kartının bu kareye harcadığı gerçek süre (destekleyen
+     tarayıcıda). Yük işlemcideyse çözünürlük düşürmek boşunadır:
+     görüntü bozulur, oyun hızlanmaz. */
+  _saatBasla() {
+    if (this._sa === undefined) { const gl = this.render.getContext(); this._sa = gl.getExtension('EXT_disjoint_timer_query_webgl2') ?? null; this._sq = []; }
+    if (!this._sa || this._sAcik || (this._sn = ((this._sn ?? 0) + 1) % 6)) return; const gl = this.render.getContext();
+    for (let i = this._sq.length - 1; i >= 0; i--) { const q = this._sq[i]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) continue; if (!gl.getParameter(this._sa.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; if (ms > 0 && ms < 400) this._gpuMs = (this._gpuMs ?? ms) * 0.8 + ms * 0.2; } gl.deleteQuery(q); this._sq.splice(i, 1); }
+    if (this._sq.length > 4) return; this._sAcik = gl.createQuery(); gl.beginQuery(this._sa.TIME_ELAPSED_EXT, this._sAcik);
+  }
+  _saatBitir() { if (!this._sAcik) return; const gl = this.render.getContext(); gl.endQuery(this._sa.TIME_ELAPSED_EXT); this._sq.push(this._sAcik); this._sAcik = null; }
+
   _dinamikCozunurluk(dt) {
     if (!ayarlar.al('otomatikKalite')) { this._oran = 1; return; }
     if (dt > 0.25) return;
@@ -694,13 +711,15 @@ export class Motor {
     this._doSure = (this._doSure ?? 0) + dt;
     if (this._doSure < 0.5) return;
     this._doSure = 0;
-    const o = this._oran ?? 1;
-    if (this._doOrt > hedef * 1.18 && o > 0.6) {
+    const o = this._oran ?? 1, EN_AZ = MOBIL ? 0.5 : 0.55, kart = this._gpuMs;
+    /* kart süresi biliniyorsa ona, bilinmiyorsa işlemcinin boşluğuna bakılır */
+    const kartSucu = kart !== undefined ? kart > hedef * 820 : (this._islemci ?? 0) < hedef * 620;
+    if (this._doOrt > hedef * 1.18 && o > EN_AZ && kartSucu) {
       /* ne kadar geride kaldıysa o kadar küçül */
-      this._oran = Math.max(0.6, o - Math.min(0.12, 0.04 + (this._doOrt / hedef - 1.18) * 0.12));
+      this._oran = Math.max(EN_AZ, o - Math.min(0.12, 0.04 + (this._doOrt / hedef - 1.18) * 0.12));
       this._doBekle = Math.min(30, (this._doBekle ?? 3) * (this._doYukseldi ? 1.8 : 1));
       this._doYukseldi = false; this._doRahat = 0;
-    } else if (this._doOrt < hedef * 1.06 && o < 1) {
+    } else if (o < 1 && (kart !== undefined ? kart < hedef * 640 : this._doOrt < hedef * 1.06)) {
       this._doRahat = (this._doRahat ?? 0) + 0.5;
       if (this._doRahat >= (this._doBekle ?? 3)) { this._oran = Math.min(1, o + 0.05); this._doRahat = 0; this._doYukseldi = true; }
     }

@@ -16,7 +16,7 @@ import { kistir } from '../core/Utils.js';
 
 const PI = Math.PI, sar = (a) => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 const yawOf = (dx, dz) => Math.atan2(-dz, dx);
-const YER = new Set(['park', 'motor', 'itme', 'taksi', 'hizalan', 'kalkis', 'kosu', 'taksi2']);
+const YER = new Set(['oyuncu', 'park', 'motor', 'itme', 'taksi', 'hizalan', 'kalkis', 'kosu', 'taksi2']);
 
 export class Ucus {
   constructor(model, { dunya, motor, meydan, hiz = 84, donus = 0.55, can = 900, sivil = false, kalin = 1, goster = null }) {
@@ -60,6 +60,7 @@ export class Ucus {
   }
 
   guncelle(dt, baglam) {
+    if (this.oyuncuda) return;      // kumanda oyuncuda (bkz. Pilot.js)
     this.t = (this.t ?? 0) + dt; const m = this.m, g = this.g, sagda = this.p.y - m.y;
     if (this.dustu) { this.yenilemeSure -= dt; if (this.yenilemeSure <= 0) this.yenile(); return; }
     if (this.durum === 'park') {

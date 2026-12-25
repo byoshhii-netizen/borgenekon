@@ -16,6 +16,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { ayarlar } from './Settings.js';
 
 /** [güneş yönü, güç] [güneş saçılması] [gök tonu]: Zaman.js yazar. */
 export const ATMOS = new Float32Array(12);
@@ -37,6 +38,8 @@ export function golgelendiricileriHafiflet() {
   degis('lights_physical_pars_fragment',
     'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );',
     'if ( material.roughness < 0.80 && dotNL > 0.0 ) reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );');
+  /* SADE: parlama hiç hesaplanmaz, kabartma yalnız yakında */
+  if (ayarlar.sade) degis('lights_physical_pars_fragment', 'if ( material.roughness < 0.80 && dotNL > 0.0 ) reflectedLight.directSpecular', 'if ( material.roughness < 0.45 && dotNL > 0.0 ) reflectedLight.directSpecular');
   /* 3 */
   degis('lights_physical_pars_fragment',
     'inout ReflectedLight reflectedLight) {\n\t#ifdef USE_CLEARCOAT\n\t\tclearcoatSpecularIndirect',
@@ -75,6 +78,12 @@ export function golgelendiricileriHafiflet() {
 		` + g.slice(j);
   } else console.warn('[hafif] gölge parçası bulunamadı');
 
+  if (ayarlar.sade) {
+    const C2 = C.shadowmap_pars_fragment, k = C2.indexOf('float getShadow(');
+    /* uzak halka: tek okuma yeter, 60 m ötede kenar seçilmez */
+    C.shadowmap_pars_fragment = '#define BORG_SADE\n' + C2.slice(0, k) + `float uzakGolge( sampler2D m, float sapma, vec4 k ) { vec3 q = k.xyz / k.w; q.z += sapma; if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0; return texture2DCompare( m, q.xy, q.z ); }\n\t\t` + C2.slice(k);
+  }
+
   /* 7. İki halkalı güneş gölgesi (bkz. Golge.js): yakın harita
      kenarda yumuşakça geniş haritaya geçer. */
   const lf = C.lights_fragment_begin, yakin = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
@@ -84,8 +93,13 @@ export function golgelendiricileriHafiflet() {
         if ( directLight.visible && receiveShadow ) {
           vec2 gk = abs( vDirectionalShadowCoord[ 0 ].xy - 0.5 ) * 2.0;
           float gy = smoothstep( 0.86, 0.97, max( gk.x, gk.y ) ), gs = 1.0;
+          #ifdef BORG_SADE
+          gs = gy < 0.5 ? getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, 1.0, vDirectionalShadowCoord[ 0 ] ) : uzakGolge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] );
+          gy = 0.0;
+          #else
           if ( gy < 1.0 ) gs = getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, 1.0, vDirectionalShadowCoord[ 0 ] );
           if ( gy > 0.0 ) gs = mix( gs, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, 1.0, directionalLightShadows[ 1 ].shadowBias, 1.0, vDirectionalShadowCoord[ 1 ] ), gy );
+          #endif
           directLight.color *= gs;
         }
       #else

@@ -25,8 +25,8 @@ export function pistKur(S, t) {
   for (let px = x0; px < x1 - 1; px += P) {
     const g = Math.min(P, x1 - px), cx = px + g / 2;
     donatim(S, cx, z, (b, K) => {
-      K.kutu(g, 0.3, gen, 0, -0.1, 0, 'asfalt', AS, { atla: 'alt' });
-      for (const s of [-1, 1]) { K.kutu(g, 0.24, 3, 0, -0.1, s * (gen / 2 + 1.5), 'asfalt', AS2, { atla: 'alt' }); K.kutu(g, 0.006, 0.45, 0, 0.053, s * (gen / 2 - 0.8), 'saten', BY); }
+      K.kutu(g, 1.2, gen, 0, -0.55, 0, 'asfalt', AS, { atla: 'alt' });
+      for (const s of [-1, 1]) { K.kutu(g, 1.14, 3, 0, -0.55, s * (gen / 2 + 1.5), 'asfalt', AS2, { atla: 'alt' }); K.kutu(g, 0.006, 0.45, 0, 0.053, s * (gen / 2 - 0.8), 'saten', BY); }
       for (let q = -g / 2 + 5; q < g / 2; q += 20) if (px + g / 2 + q > x0 + 52 && px + g / 2 + q < x1 - 62) K.kutu(11, 0.006, 0.45, q + 5.5, 0.053, 0, 'saten', BY);
       /* lastik izleri: iki başta koyu şerit */
       const uz = Math.min(px - x0, x1 - px - g); if (uz > 30 && uz < 130) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) K.kutu(g, 0.004, 0.5 + i * 0.2, 0, 0.051, s * (1.6 + i * 0.7), 'duz', 0x33322f);
