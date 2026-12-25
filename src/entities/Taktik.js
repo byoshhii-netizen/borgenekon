@@ -79,6 +79,7 @@ export class AskerTaktik {
     const a = this.a, e = a.emir;
     if (e === 'koruma' && baglam.oyuncu) return [baglam.oyuncu.konum, 12];
     if (e === 'konumlan' && a.emirNoktasi) return [a.emirNoktasi, 7];
+    if (e === 'ordu' && a.orduG) { const g = a.orduG; return g.tur === 'takip' ? [baglam.oyuncu.konum, 13] : g.tur === 'taarruz' ? [g.cipa, 17] : [a.emirNoktasi ?? a.konum, g.vardi ? 9 : 12]; }
     if ((e === 'siginak' || e === 'bekle') && (a.emirNoktasi ?? a.bekleNoktasi)) return [a.emirNoktasi ?? a.bekleNoktasi, 11];
     if (a.savunma) return [a.savunma, 17]; return [a.nobetNoktasi ?? a.konum, 22];
   }
@@ -86,11 +87,11 @@ export class AskerTaktik {
   /** Her karede: nereye gitsin, ayakta mı çömelmiş mi. */
   guncelle(dt, baglam) {
     const a = this.a, d = a.hedefDusman, u = a.konum.distanceTo(d.konum); this.sure += dt; this.sonVurulma += dt; this.arama -= dt;
-    const yasak = a.emir === 'konumlan' || a.emir === 'siginak';
+    const yasak = a.emir === 'konumlan' || a.emir === 'siginak' || a.emir === 'ordu';
     if (!this.evre) { this.evre = 'karar'; this.sure = 0; if (Math.random() < 0.3) baglam.dostKomut?.(a, sec(SOZ.temas)); }
 
     /* ağır yaralanmadan önce bir hat geri çekilir */
-    if (this.evre !== 'geri' && a.can < a.enFazlaCan * 0.34 && a.konum.z < 46 && a.emir !== 'konumlan' && !this._cekildi) {
+    if (this.evre !== 'geri' && a.can < a.enFazlaCan * 0.34 && a.konum.z < 46 && a.konum.z > -12 && a.emir !== 'konumlan' && a.emir !== 'ordu' && !this._cekildi) {
       A.set(a.konum.x * 0.92, 0, a.konum.z + 16); const s = siperBul(a.dunya, a, d.konum, { merkez: A, azami: 14, enAz: 16, zAlt: a.konum.z + 4 });
       this._cekildi = true; if (s) { this._gec(s, 'geri'); baglam.dostKomut?.(a, sec(SOZ.geri)); return; }
     }
@@ -109,7 +110,7 @@ export class AskerTaktik {
 
     const [capa, azami] = this._capa(baglam);
     if ((this.evre === 'karar' || (this.evre === 'siper' && this.sure > this.kal && !a.sarjorDegistiriyor)) && this.arama <= 0) {
-      this.arama = rastgele(1.6, 2.6); const s = siperBul(a.dunya, a, d.konum, { merkez: capa, azami, enAz: a.turAnahtari === 'nisanci' ? 26 : 11, zAlt: 3.5 });
+      this.arama = rastgele(1.6, 2.6); const s = siperBul(a.dunya, a, d.konum, { merkez: capa, azami, enAz: a.turAnahtari === 'nisanci' ? 26 : 11, zAlt: capa.z < 6 ? -1e9 : 3.5 });
       if (s && s.siper !== a._siperim) this._gec(s, 'gec'); else if (s || this.evre === 'karar') { this.evre = 'siper'; this.sure = 0; this.kal = rastgele(7, 13); this.yer ??= this._acikYer(capa, azami); }
     }
     if (this.evre === 'gec' || this.evre === 'geri') {

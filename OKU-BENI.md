@@ -54,7 +54,9 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `E` | Market / etkileşim (silah deposunun yanında) |
 | `H` | Harekât haritası (büyük harita) |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
-| `6` | Birlik telsizi: askerleri listele ve yanına çağır |
+| `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
+| `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
+| `F` (evde) | Televizyon, lamba, musluk, ocak, dolap, koltuk, yatak ve öbür eşyalar |
 | `ESC` | Duraklatma menüsü |
 | `F11` | Tam ekran |
 
@@ -133,6 +135,10 @@ Borgenekon/
     │   ├── Araclar.js · Cimen.js   Park hâlindeki araçlar, çimen
     │   ├── Sancak.js       Bayrağın çizimi ve kumaşı
     │   ├── Depot.js        Silah deposu ve market noktası
+    │   ├── YolAgi.js       Yürüme ızgarası: kapılar, yasak bölgeler, rota
+    │   ├── EsyaKaydi.js · EsyaEtki.js   Evlerdeki eşyayı kullanmak
+    │   ├── Meydan.js · Havalimani.js   Pist, hangar, kule; kasabanın havalimanı
+    │   ├── DusmanUlke.js   Volkarya ve başkenti Drenova
     │   └── World.js        Birleştirme, çarpışma, koruma bölgesi
     ├── weapons/
     │   ├── WeaponRegistry.js  Tüm denge değerleri, takviyeler, market eşyaları
@@ -152,6 +158,10 @@ Borgenekon/
     │   ├── Friendly.js     Bizim askerler, sedye ekibi, kadro
     │   ├── Taktik.js       Siper seçimi, hedef seçimi, birliğin ortak aklı
     │   ├── Spawner.js      Dalga planı ve zorluk eğrisi
+    │   ├── Yuruyus.js      Yürüyenlerin ortak kuralı, duvar ve sığınak denetimi
+    │   ├── Ordu.js         Mangalar, düzenler, toplu harekât
+    │   ├── Ucus.js · SivilHava.js   Uçakların yolculuğu; yolcu seferleri
+    │   ├── DusmanHava.js   Kuzgun helikopteri, roketler, uçaksavar
     │   └── AirSupport.js   Helikopter ve topçu desteği
     ├── diyalog/
     │   ├── Sohbet.js       Konuşma motoru: konular, seçenekler, hafıza
@@ -163,6 +173,7 @@ Borgenekon/
     ├── ui/
     │   ├── HUD.js          Can, silah kutusu, envanter, bildirim, hasar sayıları
     │   ├── Minimap.js      Küçük harita, harekât haritası, ortak harita çizimi
+    │   ├── BagirCarki.js · Radio.js   Tab emir halkası; ordu telsizi
     │   ├── KomutaMasasi.js Komuta sığınağının altı ekranı
     │   ├── Vitrin.js · SilahOlcut.js   3B silah stüdyosu; silah ölçüleri
     │   ├── MenuSahnesi.js  Ana menünün canlı arka planı
@@ -172,11 +183,44 @@ Borgenekon/
     │   └── Menus.js        Yükleme, ana menü, duraklatma, görev sonu
     └── modes/
         ├── Frontline.js    Cephe modu oynanış döngüsü
+        ├── Maresal.js      Volkarya ordusunu yöneten komutan
         ├── Karargah.js     Enerji, havan, telsiz dinleme, tel engeli, kadro
         ├── UzakSavunma.js  Sen yokken hattın durumu ve telsiz raporları
         ├── Story.js        Hikâye bölümleri (adım listeleri)
         └── Senaryo.js      Bölüm adımlarını yürüten akış motoru
 ```
+
+---
+
+## Ordu yönetimi
+
+Birlik dört mangadır: 1., 2., 3. Manga ve Ağır Silah. Yeni gelen asker en küçük
+mangaya yazılır, telsizden başka mangaya geçirilebilir.
+
+- **Bağırarak (`Tab`)**: 45 metre içindekiler duyar. Emir, baktığın yere gider.
+- **Telsizle (`6`, sol tık)**: mesafe sınırı yok. Haritada noktaya bas; bakılacak
+  yön için basılı tutup sürükle; `Shift` ile sıralı durak ekle. Sağ tuş haritayı
+  kaydırır, `1`-`4` manga, `Q` / `E` düzen seçer.
+- **Emirler**: git, taarruz, ateş aç, mevzilen, takip et, çekil, ateş kes, ateş
+  serbest, sığınağa gir, serbest bırak.
+- **Düzenler**: avcı hattı, kama, kol, çift kol, yay, çember, dağınık.
+- Volkarya'daki cephanelik, akaryakıt deposu, radar ya da telsiz direğine taarruz
+  emri verirsen birlik oraya patlayıcı kurar.
+
+## Volkarya
+
+Sınırın kuzeyindeki geçitten sonra başlar; başkenti Drenova'dır. Ordusunu bir
+mareşal yönetir: er, mühimmat, yakıt ve moral hesabı tutar, zayıf kesimi arar,
+üç generalinden birini seçer, ihtiyatını baskın sürerken kaydırır, topçu, uçak ve
+Kuzgun helikopteri kullanır, kamyonla asker yollar. Tesislerini vurmak elini
+zayıflatır. Mareşali vurursan ordusu üç gün başsız kalır. Saray önündeki bayrağı
+indirip kendi bayrağını çekersen üç gün ateşkes olur.
+
+## Havalimanı
+
+Kasabanın güneyindedir, doğu sokağından gidilir. Taarruz uçağı (`U`) hangardan
+çıkar, taksi yapar, kalkar, görevden dönüp iner. Yolcu uçağı da aynı pisti
+kullanır; pist doluysa öbürü bekler.
 
 ---
 
@@ -252,6 +296,11 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.5.0** — Volkarya: başkenti, mareşali, generalleri, uçakları ve yeni silahlı
+birlikleriyle karşı ülke. Ordu yönetimi: `Tab` ile bağırarak, telsizle haritadan.
+Kasabaya havalimanı; uçaklar pistten kalkıp iniyor. Evlerdeki eşya kullanılıyor.
+Yürüyenler duvardan geçmiyor, sığınağa sızmıyor. Uçak gövdeleri düzeltildi.
 
 **s1.4.0** — Baskınlar habersiz ve rastgele aralıklarla geliyor. Yeni bayrak.
 Bıçak tutuşu ve silahlardaki sol el düzeltildi, saat kadranı bileğin içinde.

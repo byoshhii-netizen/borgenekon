@@ -72,10 +72,11 @@ export class Cekim {
   kusbakisi(dunya, kapsam, boy = 2048, mx = 0, mz = 0) {
     const m = this.motor, R = m.render, z = dunya.zaman, yedek = z.kayitVerisi(), sis = m.sahne.fog?.density, gizli = [];
     z.kayittanYukle({ saat: 10.4, hava: 'acik' });
-    if (m.sahne.fog) m.sahne.fog.density = 0; m.golgeTakip?.(new THREE.Vector3(0, 0, 60)); m.golge?.tazele?.();
+    if (m.sahne.fog) m.sahne.fog.density = 0; m.golgeTakip?.(new THREE.Vector3(mx, 0, mz + (mz ? 0 : 60))); m.golge?.tazele?.();
     /* yukarıdan ince çizgi gibi duran kart yapraklar yerine haritada
        daire basılır; çim, gökyüzü ve canlılar da kareye girmez */
     m.sahne.traverse((n) => { if (n.visible && (/agac-yaprak|cimen|cali|bulut/i.test(n.name) || n.isSprite || m.golge?.hareketli?.has(n) || n === dunya.gokyuzu.nesne || n === dunya.sizmaMalzeme)) { n.visible = false; gizli.push(n); } });
+    const bolge = [dunya.ulke, dunya.havalimani, dunya.kasaba].filter(Boolean).map((b) => [b.nesne, b.nesne.visible]); for (const [n] of bolge) n.visible = true;      // uzak bölgeler gizli olabilir
     const y = kapsam / 2, k = new THREE.OrthographicCamera(-y, y, y, -y, 1, 700); k.position.set(mx, 380, mz); k.up.set(0, 0, -1); k.lookAt(mx, 0, mz); k.updateMatrixWorld(true);
     const ham = new THREE.WebGLRenderTarget(boy, boy, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 }), son = new THREE.WebGLRenderTarget(boy, boy);
     const eski = R.getRenderTarget(); R.setRenderTarget(ham); R.clear(true, true, true); R.render(m.sahne, k);
@@ -86,7 +87,7 @@ export class Cekim {
     R.setRenderTarget(son); R.render(this.sahne, this.ekran);
     const bayt = new Uint8Array(boy * boy * 4); R.readRenderTargetPixels(son, 0, 0, boy, boy, bayt); R.setRenderTarget(eski); this.dortgen.material.dispose(); ham.dispose(); son.dispose();
     const c = document.createElement('canvas'); c.width = c.height = boy; const g = c.getContext('2d'), im = g.createImageData(boy, boy); for (let s = 0; s < boy; s++) im.data.set(bayt.subarray((boy - 1 - s) * boy * 4, (boy - s) * boy * 4), s * boy * 4); g.putImageData(im, 0, 0);
-    for (const n of gizli) n.visible = true; if (m.sahne.fog) m.sahne.fog.density = sis; z.kayittanYukle(yedek); m.golge?.tazele?.();
+    for (const n of gizli) n.visible = true; for (const [n, v] of bolge) n.visible = v; if (m.sahne.fog) m.sahne.fog.density = sis; z.kayittanYukle(yedek); m.golge?.tazele?.();
     return c;
   }
 }

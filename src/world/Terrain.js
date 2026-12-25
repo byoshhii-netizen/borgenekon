@@ -14,6 +14,14 @@ import { siginakCukuru, cukurKesimi, SIGINAK_LISTESI, CUKUR } from './BunkerAlan
 export const ARAZI_BOYUT = 620;     // metre (kare)
 export const ARAZI_BOLME = 200;     // ızgara bölmesi
 
+/* Dünyanın gerçek sınırları. Cephe çevresi (620 m kare) eskisi gibi
+   ortadadır; güneye havalimanı ovası, kuzeye sıradağın ardındaki
+   düşman ülkesi eklenir. Ek parçalar ayrı ağdır: görünmeyen çizilmez. */
+export const DUNYA = { xMin: -310, xMax: 310, zMin: -930, zMax: 558 };
+/** Sıradağın geçidi: sınırdan düşman ülkesine giden yolun ekseni. */
+export const gecitX = (z) => Math.sin((z + 60) * 0.0135) * 22 * kistir((-60 - z) / 90, 0, 1) * kistir((z + 372) / 40, 0, 1);
+const yumusat = (t) => { t = kistir(t, 0, 1); return t * t * (3 - 2 * t); };
+
 export class Arazi {
   constructor(tohum = 20261205) {
     this.tohum = tohum;
@@ -22,12 +30,22 @@ export class Arazi {
     this.boyut = ARAZI_BOYUT;
     this._yukseklikOnbellek = null;
     /* Sığınak çevresi düzdür: istinat duvarı araziye tam oturur. */
-    this._duzAlanlar = SIGINAK_LISTESI.map((b) => {
+    this._duzHucre = new Map();
+    const siginakDuz = SIGINAK_LISTESI.map((b) => {
       const m = -CUKUR.arka / 2 - 1.5;
       const x = b.x + m * Math.cos(b.aci), z = b.z - m * Math.sin(b.aci);
       return { x, z, yaricap: 12, gecis: 7, y: this.yukseklikHam(b.x, b.z) };
     });
+    for (const a of siginakDuz) this._duzEkle(a);
     this.olustur();
+  }
+
+  /** Düzlük kaydı: 32 m'lik hücrelere yazılır, sorgu yalnız kendi hücresine bakar. */
+  _duzEkle(a) {
+    const rx = (a.yarimG ?? a.yaricap) + a.gecis, rz = (a.yarimD ?? a.yaricap) + a.gecis;
+    for (let i = Math.floor((a.x - rx) / 32); i <= Math.floor((a.x + rx) / 32); i++) for (let k = Math.floor((a.z - rz) / 32); k <= Math.floor((a.z + rz) / 32); k++) {
+      const n = i * 4096 + k; let L = this._duzHucre.get(n); if (!L) this._duzHucre.set(n, L = []); L.push(a);
+    }
   }
 
   /* ---------------- yükseklik alanı ---------------- */
@@ -43,6 +61,7 @@ export class Arazi {
 
   /** Sığınak çukurları uygulanmamış ham arazi yüksekliği. */
   yukseklikHam(x, z) {
+    x = x < DUNYA.xMin ? DUNYA.xMin : x > DUNYA.xMax ? DUNYA.xMax : x; z = z < DUNYA.zMin ? DUNYA.zMin : z > DUNYA.zMax ? DUNYA.zMax : z;
     const g = this.gurultu;
     // büyük tepeler
     const buyuk = fbm(g, x * 0.0032 + 11, z * 0.0032 + 7, 4, 0.5, 2.05) - 0.5;
@@ -52,23 +71,37 @@ export class Arazi {
     const ince = fbm(g, x * 0.06 + 120, z * 0.06 + 90, 2, 0.5, 2) - 0.5;
 
     let y = buyuk * 26 + orta * 5.2 + ince * 0.9;
+    /* düşman ovası ve havalimanı ovası: geniş, yumuşak düzlük */
+    const ova = Math.max(yumusat((-322 - z) / 46), yumusat((z - 262) / 30));
+    if (ova > 0) y = karistir(y, buyuk * 7 + orta * 1.6 + ince * 0.5 + 1.2, ova);
 
     // Sınır koridoru düzleştirme: |z| < 34 bandı neredeyse düz
     const koridor = 1 - kistir((Math.abs(z) - 16) / 30, 0, 1);
     y = karistir(y, y * 0.12 + 0.4, koridor);
 
     // Kenarlara doğru yükselen tepeler (dünya sınırı hissi)
-    const kenar = Math.max(Math.abs(x), Math.abs(z)) / (this.boyut * 0.5);
+    const kenar = Math.abs(x) / (this.boyut * 0.5);
     if (kenar > 0.74) {
       const t = (kenar - 0.74) / 0.26;
-      y += t * t * 42;
+      /* pistin iki ucunda vadi: uçak dağın içinden kalkmaz */
+      y += t * t * 42 * (1 - 0.94 * yumusat(1.6 - Math.abs(z - 400) / 46));
     }
-    for (const alan of this._duzAlanlar ?? []) {
-      const uzaklik = Math.hypot(x - alan.x, z - alan.z);
-      if (uzaklik >= alan.yaricap + alan.gecis) continue;
-      const t = 1 - kistir((uzaklik - alan.yaricap) / alan.gecis, 0, 1);
-      const yumusak = t * t * (3 - 2 * t);
-      y = karistir(y, alan.y, yumusak);
+    if (z > 462) { const t = (z - 462) / 96; y += t * t * 46; }
+    if (z < -846) { const t = (-846 - z) / 84; y += t * t * 46; }
+    /* Sıradağ: cephe ile düşman ülkesi arasında. Tek geçidi vardır. */
+    const sd = (z + 288) / 62;
+    if (sd > -1 && sd < 1) {
+      const s1 = (1 - sd * sd) ** 2, p = yumusat((Math.abs(x - gecitX(z)) - 15) / 52);
+      y = karistir(y, y * 0.18 + 0.6, s1 * (1 - p)) + s1 * p * (33 + orta * 22 + ince * 5);
+    }
+    const L = this._duzHucre?.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
+    if (L) for (let i = 0; i < L.length; i++) {
+      const alan = L[i];
+      const uzaklik = alan.yarimG !== undefined
+        ? Math.hypot(Math.max(0, Math.abs(x - alan.x) - alan.yarimG), Math.max(0, Math.abs(z - alan.z) - alan.yarimD))
+        : Math.max(0, Math.hypot(x - alan.x, z - alan.z) - alan.yaricap);
+      if (uzaklik >= alan.gecis) continue;
+      y = karistir(y, alan.y, yumusat(1 - uzaklik / alan.gecis));
     }
     return y;
   }
@@ -76,43 +109,51 @@ export class Arazi {
   /** Yapı ayak izleri için araziyi düzleştirir ve mevcut heightfield'ı günceller. */
   duzle(x, z, yaricap, gecis = 5) {
     const alan = { x, z, yaricap, gecis, y: this.yukseklikHam(x, z) };
-    this._duzAlanlar ??= [];
-    this._duzAlanlar.push(alan);
-
-    const konum = this.nesne.geometry.attributes.position;
-    for (let i = 0; i < konum.count; i++) {
-      const vx = konum.getX(i), vz = konum.getZ(i);
-      if (Math.hypot(vx - x, vz - z) > yaricap + gecis + 3) continue;
-      konum.setY(i, this.yukseklikHam(vx, vz));
-    }
-    konum.needsUpdate = true;
-    this.nesne.geometry.computeVertexNormals();
-    this.nesne.geometry.computeBoundingSphere();
+    this._duzEkle(alan);
+    this._agiTazele(x - yaricap - gecis, x + yaricap + gecis, z - yaricap - gecis, z + yaricap + gecis);
     return alan.y;
   }
 
-  /** Birçok düzlüğü tek geçişte işler: [[x, z, yarıçap, geçiş], ...] */
+  /** Birçok düzlüğü tek geçişte işler: [[x, z, yarıçap, geçiş, kot?], ...]
+      ya da dikdörtgen {x, z, yarimG, yarimD, gecis, y?}. */
   duzleToplu(liste) {
-    this._duzAlanlar ??= [];
-    const son = liste.pop();
-    let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
-    for (const [x, z, r, g] of liste) {
-      this._duzAlanlar.push({ x, z, yaricap: r, gecis: g, y: this.yukseklikHam(x, z) });
-      a = Math.min(a, x - r - g); b = Math.max(b, x + r + g); c = Math.min(c, z - r - g); d = Math.max(d, z + r + g);
+    let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity, y = 0;
+    for (const o of liste) {
+      const n = Array.isArray(o) ? { x: o[0], z: o[1], yaricap: o[2], gecis: o[3], y: o[4] } : { ...o };
+      n.y ??= this.yukseklikHam(n.x, n.z); y = n.y;
+      this._duzEkle(n);
+      const rx = (n.yarimG ?? n.yaricap) + n.gecis, rz = (n.yarimD ?? n.yaricap) + n.gecis;
+      a = Math.min(a, n.x - rx); b = Math.max(b, n.x + rx); c = Math.min(c, n.z - rz); d = Math.max(d, n.z + rz);
     }
-    const p = this.nesne.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i);
-      if (x > a - 3 && x < b + 3 && z > c - 3 && z < d + 3) p.setY(i, this.yukseklikHam(x, z));
-    }
-    liste.push(son);
-    return this.duzle(...son);
+    this._agiTazele(a, b, c, d);
+    return y;
   }
+
+  /** Verilen kutudaki köşeleri yeniden okur, normalleri tazeler. */
+  _agiTazele(a, b, c, d) {
+    for (const m of this.parcalar) {
+      const k = m.userData.kapsam; if (k[0] > b + 3 || k[1] < a - 3 || k[2] > d + 3 || k[3] < c - 3) continue;
+      const p = m.geometry.attributes.position; let n = 0;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x > a - 3 && x < b + 3 && z > c - 3 && z < d + 3) { p.setY(i, this.yukseklikHam(x, z)); n++; } }
+      if (!n) continue;
+      p.needsUpdate = true; m.userData.eski = true;
+      if (this.kuruldu) this._normalle(m);
+    }
+  }
+  _normalle(m) {
+    const g = m.geometry; g.computeVertexNormals(); const N = g.attributes.normal, p = g.attributes.position, k = m.userData.kapsam, v = new THREE.Vector3();
+    /* parça dikişinde ışık kırılmasın: kenar normali yükseklikten gelir */
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (Math.abs(z - k[2]) < 0.1 || Math.abs(z - k[3]) < 0.1) { this.normal(p.getX(i), z, v); N.setXYZ(i, v.x, v.y, v.z); } }
+    N.needsUpdate = true; g.computeBoundingSphere(); m.userData.eski = false;
+  }
+  /** Bütün düzlükler bitince: bekleyen normaller bir kez hesaplanır. */
+  bitir() { this.kuruldu = true; for (const m of this.parcalar) if (m.userData.eski) this._normalle(m); }
 
   /** 0 kuru bozkır … 1 yeşil: dere yatağı, kasaba çevresi, lekeler. */
   yesillik(x, z) {
     const n = fbm(this.gurultu, x * 0.018 + 300, z * 0.018, 3, 0.5, 2), kasaba = kistir(1 - Math.hypot(x / 130, (z - 215) / 70), 0, 1);
-    return kistir((n - 0.34) * 2.1 + kasaba * 0.5, 0, 1);
+    const kuzey = yumusat((-318 - z) / 60);          // düşman ülkesi sulak ve yeşildir
+    return kistir((n - 0.34) * 2.1 + kasaba * 0.5 + kuzey * 0.42, 0, 1);
   }
 
   /** Yüzey normali (sonlu farklar). */
@@ -132,8 +173,9 @@ export class Arazi {
   /* ---------------- geometri ---------------- */
 
   olustur() {
-    const geo = new THREE.PlaneGeometry(this.boyut, this.boyut, ARAZI_BOLME, ARAZI_BOLME);
-    geo.rotateX(-Math.PI / 2);
+    const parca = (z0, z1) => {
+    const geo = new THREE.PlaneGeometry(this.boyut, z1 - z0, ARAZI_BOLME, Math.round((z1 - z0) / (this.boyut / ARAZI_BOLME)));
+    geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (z0 + z1) / 2);
 
     const konum = geo.attributes.position;
     const renkler = new Float32Array(konum.count * 3);
@@ -151,8 +193,8 @@ export class Arazi {
       renkler[i * 3 + 2] = kistir((y + 10) / 60, 0, 1);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(renkler, 3));
-    geo.computeVertexNormals();
-    geo.computeBoundingSphere();
+    return geo;
+    };
 
     this.malzeme = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
     this.uni = { uZr: { value: null }, uZk: { value: null } };
@@ -214,13 +256,19 @@ export class Arazi {
             normal = normalize(normal + (nx * zEg.x + nz * zEg.y) * 1.05); }`)
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= zOrt; reflectedLight.directDiffuse *= mix(1., zOrt, .45);');
     };
-    this.nesne = new THREE.Mesh(geo, this.malzeme);
+    this.nesne = new THREE.Group();
+    this.parcalar = [[-310, 310, 'orta'], [310, 558, 'guney'], [-620, -310, 'kuzey1'], [-930, -620, 'kuzey2']].map(([z0, z1, ad]) => {
+      const m = new THREE.Mesh(parca(z0, z1), this.malzeme); m.name = 'arazi-' + ad; m.userData.kapsam = [-310, 310, z0, z1]; m.userData.yuzey = 'toprak'; m.receiveShadow = true;
+      m.matrixAutoUpdate = false; m.updateMatrix(); this._normalle(m); this.nesne.add(m);
+      /* ışın sorusu ortak: grup bir kez cevaplar */
+      m.raycast = () => {}; return m;
+    });
     /* Işın testi 80 bin üçgeni denemez: yükseklik alanı üzerinde
        yürür, zemine girince ikiye bölerek noktayı bulur. Çukurları
        da kendiliğinden bilir (aynı yükseklik fonksiyonu). */
     const arazi = this;
     this.nesne.raycast = function (isin, sonuc) {
-      const o = isin.ray.origin, y = isin.ray.direction, yari = arazi.boyut / 2;
+      const o = isin.ray.origin, y = isin.ray.direction;
       const alti = (t) => o.y + y.y * t - arazi.yukseklik(o.x + y.x * t, o.z + y.z * t);
       if (alti(0) < 0) return;
       let once = 0, t = 0;
@@ -233,13 +281,12 @@ export class Arazi {
           sonuc.push({ distance: b, point, object: this, face: { normal: arazi.normal(point.x, point.z) } });
           return;
         }
-        if (Math.abs(o.x + y.x * t) > yari || Math.abs(o.z + y.z * t) > yari) return;
+        const px = o.x + y.x * t, pz = o.z + y.z * t; if (px < DUNYA.xMin || px > DUNYA.xMax || pz < DUNYA.zMin || pz > DUNYA.zMax) return;
         if (h > 60 && y.y >= 0) return;
         once = t;
         t += Math.min(12, Math.max(0.6, h * 0.5));
       }
     };
-    this.nesne.receiveShadow = true;
     this.nesne.name = 'arazi';
     this.nesne.userData.yuzey = 'toprak';
     this.nesne.matrixAutoUpdate = false;
@@ -257,11 +304,11 @@ export class Arazi {
 
   /** Verilen noktanın oynanabilir alanda olup olmadığı. */
   icerideMi(x, z) {
-    return Math.abs(x) < this.sinirYaricap && Math.abs(z) < this.sinirYaricap;
+    return Math.abs(x) < this.sinirYaricap && z > DUNYA.zMin + 38 && z < DUNYA.zMax - 38;
   }
 
   yikim() {
-    this.nesne.geometry.dispose();
+    for (const m of this.parcalar) m.geometry.dispose();
     this.malzeme.dispose();
   }
 }

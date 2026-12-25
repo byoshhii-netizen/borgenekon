@@ -10,6 +10,7 @@ import { ses } from '../core/Audio.js';
 import { ayarlar } from '../core/Settings.js';
 import { varliklar } from '../core/Assets.js';
 import { helikopterYap, ucakYap, fuzeYap } from './HavaAraclari.js';
+import { Ucus } from './Ucus.js';
 import { kistir, rastgele, isaretliRastgele, karistir as karistirSayi } from '../core/Utils.js';
 
 const HELI_KALKIS_SURE = 9;
@@ -90,9 +91,13 @@ export class HavaDestegi {
     const u = ucakYap();
     this.ucak = u.grup;
     this.alev = u.alev;
-    this.ucak.visible = false;
-    this.motor.sahne.add(this.ucak);
-    this.motor.golge?.hareketli.add(this.ucak);
+    /* uçak havalimanında, siper hangarında durur (bkz. Ucus.js) */
+    this.ucus = new Ucus(u, { dunya: this.dunya, motor: this.motor, meydan: this.dunya.havalimani.meydan });
+    this.ucus.olaylar.kalkis = () => { this._iziTemizle(); this.olaylar.ucakKalkti?.(); };
+    this.ucus.olaylar.gorevBitti = () => this.olaylar.ucakBirakti?.();
+    this.ucus.olaylar.inis = () => this.olaylar.ucakIndi?.();
+    this.ucus.olaylar.dusuyor = () => this.olaylar.ucakVuruldu?.();
+    this.ucus.olaylar.carpti = (_, k) => { this._patlamaEfekti(k, 14); };
 
     /* --- füze havuzu --- */
     this.fuzeler = [];
@@ -168,10 +173,10 @@ export class HavaDestegi {
     this._izSayac = 0;
   }
 
-  _iziGuncelle(dt) {
-    this._iziKur();
+  _iziGuncelle(dt, birak = true) {
+    this._iziKur(); this._izVar = birak || this.izParcalari.some((d) => d.sprite.visible);
     this._izSayac -= dt;
-    if (this._izSayac <= 0) {
+    if (birak && this._izSayac <= 0) {
       this._izSayac = 0.055;
       const d = this.izParcalari[this._izIndis];
       this._izIndis = (this._izIndis + 1) % this.izParcalari.length;
@@ -244,6 +249,7 @@ export class HavaDestegi {
    *   hasar/vuruş ölçeği. Elle çağrılan destekte 1.
    */
   cagir(turAnahtari = 'helikopter', hedefMerkez = null, isaretliHedefler = [], gucCarpani = 1) {
+    if (turAnahtari === 'ucak') return this._ucagiKaldir(hedefMerkez, isaretliHedefler, gucCarpani);
     if (this.aktif) return false;
     this.tur = HAVA_TURLERI[turAnahtari] ?? HAVA_TURLERI.helikopter;
     this.turAnahtari = turAnahtari;
@@ -261,21 +267,7 @@ export class HavaDestegi {
     // hedef: en yoğun düşman kümesi, yoksa sınırın karşısı
     this.hedefMerkez.copy(hedefMerkez ?? this._enYogunNokta());
 
-    if (turAnahtari === 'ucak') {
-      this.ucak.visible = true;
-      const yon = Math.random() < 0.5 ? 1 : -1;
-      /* Eskiden 840 m'lik yolu 11 saniyede alıyordu (≈76 m/sn) ve
-         120 m'den geçiyordu: oyuncu hiç göremiyordu. Yol kısaldı,
-         süre uzadı, irtifa düştü. */
-      this.baslangic = new THREE.Vector3(this.hedefMerkez.x - yon * 260, 84, this.hedefMerkez.z - 95);
-      this.bitis = new THREE.Vector3(this.hedefMerkez.x + yon * 260, 80, this.hedefMerkez.z + 70);
-      this.ucak.position.copy(this.baslangic);
-      this._ucakOnceki = this._ucakOnceki ?? new THREE.Vector3();
-      this._ucakOnceki.copy(this.baslangic);
-      this._iziTemizle();
-      this._ucakDurdur = ses.helikopter ? null : null;
-      ses.patlama?.(this.hedefMerkez, 0.5);
-    } else if (turAnahtari === 'helikopter') {
+    if (turAnahtari === 'helikopter') {
       this.helikopter.visible = true;
       // pistten kalkar
       this.helikopterDurum = 'kalkis';
@@ -301,6 +293,18 @@ export class HavaDestegi {
     this.olaylar.basladi?.(this.tur);
     return true;
   }
+
+  /** Taarruz uçağı: helikopterden bağımsız çalışır, kendi yolculuğunu yapar. */
+  _ucagiKaldir(merkez, isaretli, guc) {
+    const T = HAVA_TURLERI.ucak, m = (merkez ?? this._enYogunNokta()).clone(), L = isaretli.slice(0, 16).map((q) => q.clone()); if (!L.length) L.push(m); for (const q of L) q.y = this.dunya.yukseklik(q.x, q.z);
+    const adet = isaretli.length ? L.length : Math.max(2, Math.round(T.vurusSayisi * kistir(guc ?? 1, 0.25, 1.6)));
+    return this.ucus.gorevVer({ hedefler: L, adet, gecis: isaretli.length > 1 ? 3 : 1, irtifa: 44, aralik: 0.4, birak: (n, p, hiz) => {
+      let h = isaretli.length ? L[n].clone() : null; if (!h) { const C = this.dalgalar.aktifDusmanlar.filter((d) => d.konum.distanceToSquared(m) < 4900); h = C.length ? C[Math.floor(Math.random() * C.length)].konum.clone() : m.clone(); h.x += isaretliRastgele(4); h.z += isaretliRastgele(4); h.y = this.dunya.yukseklik(h.x, h.z); }
+      this.fuzeAt(p, hiz, h, T, guc ?? 1);
+    } });
+  }
+  /** Güdümlü mühimmat: uçaktan ya da başka bir araçtan. */
+  fuzeAt(p, hiz, hedef, tur, guc = 1) { const f = this.fuzeler.find((x) => !x.aktif); if (!f) return false; f.aktif = true; f.omur = 0; f.tur = tur; f.guc = guc; f.nesne.visible = true; f.nesne.position.copy(p); f.nesne.position.y -= 1.3; f.hedef.copy(hedef); f.hiz.copy(hiz); ses.atis('tufek', p); return true; }
 
   _enYogunNokta() {
     const liste = this.dalgalar.aktifDusmanlar;
@@ -396,6 +400,55 @@ export class HavaDestegi {
       }
     }
 
+    /* --- taarruz uçağı --- */
+    this.ucus.guncelle(dt, baglam);
+    if (this.ucus.havada && this.ucus.v > 60) this._iziGuncelle(dt); else if (this._izVar) this._iziGuncelle(dt, false);
+
+    /* --- uçan füzeler --- */
+    for (const f of this.fuzeler) {
+      if (!f.aktif) continue;
+      const fark = f.hedef.clone().sub(f.nesne.position);
+      const kalan = fark.length();
+      const istenen = fark.normalize().multiplyScalar(96);
+      f.hiz.lerp(istenen, Math.min(1, dt * 4.5));
+      f.nesne.position.addScaledVector(f.hiz, dt);
+      f.nesne.lookAt(f.nesne.position.clone().add(f.hiz));
+      f.nesne.rotateY(-Math.PI / 2);      // burun +X yönünde yontuldu
+      f.itki.scale.setScalar(0.8 + Math.random() * 0.5);
+      // duman izi
+      if (Math.random() < 0.8) {
+        baglam.balistik?.parcacikEkle({
+          konum: f.nesne.position.clone(),
+          hiz: new THREE.Vector3(isaretliRastgele(0.7), rastgele(0.2, 1.1), isaretliRastgele(0.7)),
+          renk: new THREE.Color(0xb9b2a6),
+          boyut: rastgele(0.5, 1.1), sure: rastgele(0.8, 1.6),
+          yercekimi: -0.05, surukleme: 1.6
+        });
+      }
+      f.omur = (f.omur ?? 0) + dt;
+      if (kalan < 2.2 || f.omur > 6) {
+        f.aktif = false;
+        f.nesne.visible = false;
+        const nokta = f.hedef.clone();
+        this._patlamaEfekti(nokta, (f.tur ?? this.tur).yaricap);
+        if (f.tur?.dusman) { this.dusmanFuzesi?.(nokta); continue; }
+        const vurulanlar = this.dalgalar.alanHasari(
+          nokta, (f.tur ?? this.tur).yaricap, (f.tur ?? this.tur).hasar * (f.guc ?? this.gucCarpani ?? 1), baglam);
+        this.olaylar.vurus?.(nokta, vurulanlar);
+        const om = baglam.oyuncu.konum.distanceTo(nokta);
+        if (om < 70) baglam.oyuncu.sarsintiEkle(kistir(1.6 - om / 70, 0.1, 1.4));
+        for (let i = 0; i < 22; i++) {
+          baglam.balistik?.parcacikEkle({
+            konum: nokta,
+            hiz: new THREE.Vector3(isaretliRastgele(9), rastgele(3, 12), isaretliRastgele(9)),
+            renk: new THREE.Color(0x6b5f49),
+            boyut: rastgele(0.7, 1.9), sure: rastgele(1.1, 2.4),
+            yercekimi: 0.3, surukleme: 0.9
+          });
+        }
+      }
+    }
+
     if (!this.aktif) return;
 
     this.gecenSure += dt;
@@ -436,66 +489,6 @@ export class HavaDestegi {
       this._helikopterDurdur?.(this.helikopter.position);
     }
 
-    /* --- uçak hareketi --- */
-    if (this.turAnahtari === 'ucak') {
-      const t = kistir(this.gecenSure / this.tur.sure, 0, 1);
-      this.ucak.position.lerpVectors(this.baslangic, this.bitis, t);
-      /* ortada alçalıp hedefin üstünden geçer, sonra tırmanır */
-      this.ucak.position.y = karistirSayi(this.baslangic.y, this.bitis.y, t)
-        - Math.sin(t * Math.PI) * 32;
-      this._ucusDurusu(this.ucak, dt, {
-        oncekiKonum: this._ucakOnceki, yunuslamaKat: 1.1, yatisKat: 2.2,
-        enCokYunuslama: 0.3, enCokYatis: 0.5
-      });
-      this.ucak.rotation.x += Math.sin(this.gecenSure * 0.6) * 0.06;
-      if (this.alev) this.alev.scale.setScalar(0.85 + Math.sin(this.gecenSure * 22) * 0.18);
-      this._iziGuncelle(dt);
-    }
-
-    /* --- uçan füzeler --- */
-    for (const f of this.fuzeler) {
-      if (!f.aktif) continue;
-      const fark = f.hedef.clone().sub(f.nesne.position);
-      const kalan = fark.length();
-      const istenen = fark.normalize().multiplyScalar(96);
-      f.hiz.lerp(istenen, Math.min(1, dt * 4.5));
-      f.nesne.position.addScaledVector(f.hiz, dt);
-      f.nesne.lookAt(f.nesne.position.clone().add(f.hiz));
-      f.nesne.rotateY(-Math.PI / 2);      // burun +X yönünde yontuldu
-      f.itki.scale.setScalar(0.8 + Math.random() * 0.5);
-      // duman izi
-      if (Math.random() < 0.8) {
-        baglam.balistik?.parcacikEkle({
-          konum: f.nesne.position.clone(),
-          hiz: new THREE.Vector3(isaretliRastgele(0.7), rastgele(0.2, 1.1), isaretliRastgele(0.7)),
-          renk: new THREE.Color(0xb9b2a6),
-          boyut: rastgele(0.5, 1.1), sure: rastgele(0.8, 1.6),
-          yercekimi: -0.05, surukleme: 1.6
-        });
-      }
-      f.omur = (f.omur ?? 0) + dt;
-      if (kalan < 2.2 || f.omur > 6) {
-        f.aktif = false;
-        f.nesne.visible = false;
-        const nokta = f.hedef.clone();
-        this._patlamaEfekti(nokta, this.tur.yaricap);
-        const vurulanlar = this.dalgalar.alanHasari(
-          nokta, this.tur.yaricap, this.tur.hasar * (this.gucCarpani ?? 1), baglam);
-        this.olaylar.vurus?.(nokta, vurulanlar);
-        const om = baglam.oyuncu.konum.distanceTo(nokta);
-        if (om < 70) baglam.oyuncu.sarsintiEkle(kistir(1.6 - om / 70, 0.1, 1.4));
-        for (let i = 0; i < 22; i++) {
-          baglam.balistik?.parcacikEkle({
-            konum: nokta,
-            hiz: new THREE.Vector3(isaretliRastgele(9), rastgele(3, 12), isaretliRastgele(9)),
-            renk: new THREE.Color(0x6b5f49),
-            boyut: rastgele(0.7, 1.9), sure: rastgele(1.1, 2.4),
-            yercekimi: 0.3, surukleme: 0.9
-          });
-        }
-      }
-    }
-
     /* --- vuruşlar --- */
     const gorevde = this.turAnahtari !== 'helikopter' || this.helikopterDurum === 'gorev';
     if (this.kalanVurus > 0 && gorevde) {
@@ -524,7 +517,7 @@ export class HavaDestegi {
         const f = (this.tur.fuzeli || heli) ? this.fuzeler.find((x) => !x.aktif) : null;
         if (f) {
           // füze fırlat: patlama hedefe varınca olur
-          f.aktif = true; f.omur = 0;
+          f.aktif = true; f.omur = 0; f.tur = this.tur; f.guc = this.gucCarpani;
           f.nesne.visible = true;
           const arac = heli ? this.helikopter : this.ucak;
           if (heli) {
@@ -570,7 +563,6 @@ export class HavaDestegi {
 
   bitir() {
     this.aktif = false;
-    if (this.ucak) this.ucak.visible = false;
     // helikopter yok olmaz: pistine geri döner
     if (this.turAnahtari === 'helikopter' && this.parkNoktasi) {
       this.helikopterDurum = 'donus';
@@ -590,7 +582,7 @@ export class HavaDestegi {
   }
 
   yikim() {
-    this.bitir();
+    this.bitir(); this.ucus.yikim();
     if (this.izParcalari) {
       for (const d of this.izParcalari) {
         this.motor.sahne.remove(d.sprite);

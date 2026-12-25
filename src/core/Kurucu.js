@@ -289,6 +289,9 @@ export function loftGeo(K, { halka = 28, ara = 5, uc = true, z = 0, acik = null 
     const m = P.length / 3; P.push(R[i][0], R[i][1], z); U.push(0, 0);
     for (let j = 0; j < halka; j++) { const a = i * H + j, b = i * H + (j + 1) % halka, y = (K[1][0] > K[0][0]) === on; if (y) I.push(m, b, a); else I.push(m, a, b); }
   }
+  /* halka açısı +Z'den +Y'ye döner: yukarıdaki sarım içe bakıyordu,
+     gövdeler tersyüz görünüyordu. Yüzler dışa çevrilir. */
+  for (let i = 0; i < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   g.setIndex(I); g.computeVertexNormals();

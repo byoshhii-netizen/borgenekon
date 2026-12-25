@@ -4,7 +4,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { sancakDokusu } from './Sancak.js';
+import { sancakDokusu, volkaryaCiz } from './Sancak.js';
 import { YAPI_UNI } from './YapiMalzeme.js';
 import { RUZGAR } from './Bitki.js';
 import { kistir } from '../core/Utils.js';
@@ -201,28 +201,7 @@ export class SilahDeposu {
 
   /** Düşman bayrağını gönderin tepesine çeker (üs düştüğünde). */
   dusmanBayragiCek() {
-    const tuval = document.createElement('canvas');
-    tuval.width = 192; tuval.height = 128;
-    const c = tuval.getContext('2d');
-    // kara zemin, kaba kırmızı işaret: düşman flaması
-    const grad = c.createLinearGradient(0, 0, 192, 128);
-    grad.addColorStop(0, '#1b1512'); grad.addColorStop(1, '#0c0908');
-    c.fillStyle = grad; c.fillRect(0, 0, 192, 128);
-    c.strokeStyle = '#5a1a12'; c.lineWidth = 7;
-    c.beginPath(); c.moveTo(34, 26); c.lineTo(158, 102); c.stroke();
-    c.beginPath(); c.moveTo(158, 26); c.lineTo(34, 102); c.stroke();
-    c.fillStyle = '#7a2318';
-    c.beginPath(); c.arc(96, 64, 23, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#120d0b';
-    c.beginPath(); c.arc(96, 64, 13, 0, Math.PI * 2); c.fill();
-    // yıpranma
-    c.globalAlpha = 0.18; c.fillStyle = '#000';
-    for (let i = 0; i < 90; i++) {
-      c.fillRect(Math.random() * 192, Math.random() * 128, Math.random() * 9, Math.random() * 4);
-    }
-    c.globalAlpha = 1;
-    const doku = new THREE.CanvasTexture(tuval);
-    doku.colorSpace = THREE.SRGBColorSpace;
+    const doku = sancakDokusu(400, volkaryaCiz);
     /* Kendi bayrağımızı atma: sonraki harekâtta geri çekilecek. */
     if (!this._ozBayrakDoku) {
       this._ozBayrakDoku = this.bayrakMal.map;

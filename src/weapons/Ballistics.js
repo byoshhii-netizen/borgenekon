@@ -181,6 +181,12 @@ export class Balistik {
       }
     }
 
+    /* --- uçan araçlar --- */
+    for (const a of this.havaAraclari?.() ?? []) {
+      if (!a.havada || !a.canli) continue; const v = a.p.clone().sub(baslangic), t = v.dot(yon); if (t < 0 || t > (enYakin?.mesafe ?? menzil) || v.addScaledVector(yon, -t).length() > 9) continue;
+      const h = this.isin.intersectObject(a.nesne, true).find((q) => q.object.isMesh && !q.object.material.transparent); if (h && (!enYakin || h.distance < enYakin.mesafe)) enYakin = { tur: 'dunya', hava: a, nokta: h.point.clone(), normal: yon.clone().negate(), mesafe: h.distance, yuzey: 'metal' };
+    }
+
     /* ---- bastırma ----
        Isabet etmeyen mermiler de iş görür: yakınından geçen
        mermi askeri siperine çeker. Eskiden böyle bir tepki

@@ -114,7 +114,7 @@ export class Karargah {
   serbestBirak() { for (const a of this.c.birlik.askerler) a.kesim = null; this.not('Kesimler kaldırıldı. Birlik tehdide göre kendi kayacak.'); }
   dinlendir(a, ver = !a.dinleniyor) { if (ver) { const k = this.c.dunya.yapilar.siginakKapilari?.[1]?.dunyaKonum ?? a.konum, n = new THREE.Vector3(k.x + rastgele(-4, 4), 0, k.z + 7 + rastgele(0, 3)); n.y = this.c.dunya.yukseklik(n.x, n.z); a.kesim = null; this.c.birlik.emirVer(a, 'siginak', n); a.dinleniyor = true; } else { a.dinleniyor = false; this.c.birlik.emriKaldir(a); } }
   egit(a) { if (a.yetenek >= 1.35) return this.not(`${a.ad} öğrenecek bir şey bırakmadı.`); if (!oyun.paraHarca(600)) return this.not('Eğitim atışı için 600 ₺ gerekiyor.', 'kotu'); a.yetenek = Math.min(1.35, (a.yetenek ?? 1) + 0.07); a.yorgunluk = Math.min(1, (a.yorgunluk ?? 0) + 0.12); this.not(`${a.ad} atış eğitimi yaptı.`, 'iyi'); }
-  takviyeIste() { const b = this.c.birlik, a = b.adaylar.find((q) => q.gorev === 'aday'); if (!a) return this.not('Kışlada hazır asker yok. Biraz bekle.', 'kotu'); if (b.askerler.filter((q) => q.durumKodu !== 'sehit').length >= 14) return this.not('Hattın mevcudu dolu (14).', 'kotu'); b.orduyaKat(a); this.not(`${a.ad} kışladan hatta koşuyor.`, 'iyi'); }
+  takviyeIste() { const b = this.c.birlik, a = b.adaylar.find((q) => q.gorev === 'aday'); if (!a) return this.not('Kışlada hazır asker yok. Biraz bekle.', 'kotu'); if (b.askerler.filter((q) => q.durumKodu !== 'sehit').length >= 30) return this.not('Hattın mevcudu dolu (30).', 'kotu'); b.orduyaKat(a); this.not(`${a.ad} kışladan hatta koşuyor.`, 'iyi'); }
 
   /* ------------------------------------------------------------ */
   guncelle(dt) {

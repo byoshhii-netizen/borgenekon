@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="styles/emir.css" />
 <link rel="stylesheet" href="styles/cephanelik.css" />
 <link rel="stylesheet" href="styles/komuta.css" />
+<link rel="stylesheet" href="styles/ordu.css" />
 <script type="importmap">
 {
   "imports": {
@@ -204,6 +205,7 @@
     <button class="telsiz-kisayol" id="telsiz-kisayol" type="button" aria-label="Telsizi kuşan">
       <span>◉</span><b>TELSİZ</b><kbd>6</kbd>
     </button>
+    <span class="bagir-kisayol" aria-hidden="true"><kbd>Tab</kbd> BAĞIR</span>
   </div>
 
   <!-- Sağ alt: harita -->
@@ -305,18 +307,8 @@
 
 
 <!-- ============ BİRLİK TELSİZİ ============ -->
-<div id="telsiz-panel" class="katman">
-  <section class="telsiz-cerceve" aria-labelledby="telsiz-baslik">
-    <header>
-      <div><small>ŞİFRELİ HAT · BÖLÜK KOMUTASI</small><h2 id="telsiz-baslik">BİRLİK TELSİZİ</h2></div>
-      <button class="dugme ikincil" id="telsiz-kapat" type="button">KAPAT <kbd>ESC</kbd></button>
-    </header>
-    <p>6 ile telsizi kuşan. Sol tık asker listesini açar; çağırdığın asker — çatışmada bile olsa — bulunduğun konuma koşar ve karşına selamla çıkar.</p>
-    <div class="telsiz-ozet" id="telsiz-ozet"></div>
-    <div id="telsiz-liste" class="telsiz-liste"></div>
-    <footer><kbd>6</kbd> Telsizi kuşan · <kbd>Sol tık</kbd> Birlik menüsü · <kbd>G</kbd> Kısa bas: hava desteği · basılı tut: hedef işaretle</footer>
-  </section>
-</div>
+<div id="telsiz-panel" class="katman" role="dialog" aria-label="Ordu telsizi"></div>
+<div id="bagir-carki" aria-hidden="true"></div>
 
 <!-- ============ HAREKÂT HARİTASI ============ -->
 <div id="buyuk-harita" class="katman">

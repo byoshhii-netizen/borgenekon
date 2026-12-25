@@ -6,7 +6,7 @@
    çıkılır, her odanın bir işi vardır.
    ============================================================ */
 
-import { sancakCiz } from './Sancak.js';
+import { sancakCiz, volkaryaCiz } from './Sancak.js';
 import * as THREE from 'three';
 import { Yapi, YON } from './Mimar.js';
 import * as E from './Esya.js';
@@ -28,10 +28,10 @@ function yagliBoya(b, x, z, yon, uzun, k, y = 0, ac = []) {
   koy(im, uzun / 2); K.cek();
 }
 const levha = (b, metin, x, y, z, ry = 0, g = 0.9, h = 0.2, K = b.i, o = {}) => { K.it(x, y, z, ry); b.tabela(K, 0, 0, 0, g, h, metin, { lamba: false, zemin: '#3d472f', yazi: '#efe6c0', kenar: '#c9b86a', ...o }); K.cek(); };
-const bayrakUV = () => atlasCiz('kendibayrak', 300, 200, sancakCiz);
+const bayrakUV = (dusman) => (dusman ? atlasCiz('volkaryabayrak', 300, 200, volkaryaCiz) : atlasCiz('kendibayrak', 300, 200, sancakCiz));
 /** Dalgalı kumaş: tek ağ, iki yüzlü. sark: uçtaki sarkma */
-function bayrakKumas(K, x, y, z, g, h, dalga, sark = 0.06) {
-  const uv = bayrakUV();
+export function bayrakKumas(K, x, y, z, g, h, dalga, sark = 0.06, dusman = false) {
+  const uv = bayrakUV(dusman);
   for (const s of [1, -1]) {
     const q = new THREE.PlaneGeometry(g, h, 14, 4), p = q.attributes.position, u = q.attributes.uv;
     for (let i = 0; i < p.count; i++) {

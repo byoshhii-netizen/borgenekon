@@ -126,7 +126,7 @@ export function el(etiket, ozellikler = {}, ...cocuklar) {
     if (k === 'class') n.className = v;
     else if (k === 'html') n.innerHTML = v;
     else if (k === 'metin') n.textContent = v;
-    else if (k === 'stil') Object.assign(n.style, v);
+    else if (k === 'stil') { for (const [a, d] of Object.entries(v)) a.startsWith('--') ? n.style.setProperty(a, d) : (n.style[a] = d); }
     else if (k.startsWith('on')) n.addEventListener(k.slice(2).toLowerCase(), v);
     else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? '' : v);
   }

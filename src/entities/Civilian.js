@@ -8,6 +8,7 @@
    devre dışıdır.
    ============================================================ */
 
+import { yolla, yurumeZemini } from './Yuruyus.js';
 import * as THREE from 'three';
 import { Dusman, gorunumSec } from './Enemy.js';
 import { KASABALILAR } from '../diyalog/Kasabali.js';
@@ -184,14 +185,14 @@ export class Sehirli extends Dusman {
     } else if (this.siginiyor) {
       /* Silah sesi yakından geldi: en yakın dükkânın duvar dibine
          koşar, çömelir, ortalık yatışana kadar kalkmaz. */
-      const h = this.siginiyor, dx = h.x - this.konum.x, dz = h.z - this.konum.z, u = Math.hypot(dx, dz);
-      if (u > 1.1 && !this.yer) { hedefHiz = 4.1; this.hedefYaw = Math.atan2(dx, dz); this._kacis(dt, dx / u, dz / u, hedefHiz); } else this.comelHedef = 1;
+      const s = this.siginiyor, son = Math.hypot(s.x - this.konum.x, s.z - this.konum.z), h = son > 1.1 ? yolla(this, s, dt) : s, dx = h.x - this.konum.x, dz = h.z - this.konum.z, u = son > 1.1 ? Math.hypot(dx, dz) || 1 : son;
+      if (son > 1.1 && !this.yer) { hedefHiz = 4.1; this.hedefYaw = Math.atan2(dx, dz); this._kacis(dt, dx / u, dz / u, hedefHiz); } else this.comelHedef = 1;
     } else if (this.sohbetSure > 0 && this.sohbetEs) {
       /* Ayaküstü sohbet: durur, yüzünü komşusuna döner. */
       this.hedefYaw = Math.atan2(this.sohbetEs.konum.x - this.konum.x, this.sohbetEs.konum.z - this.konum.z);
     } else if (this.evde) {
-      const h = this.evde, dx = h.x - this.konum.x, dz = h.z - this.konum.z, u = Math.hypot(dx, dz);
-      if (u > 1.3) { hedefHiz = this.tur.hiz * this.hizCarpan * 1.25; this.hedefYaw = Math.atan2(dx, dz); this._kacis(dt, dx / u, dz / u, hedefHiz); } else this.icerde = true;
+      const s = this.evde, son = Math.hypot(s.x - this.konum.x, s.z - this.konum.z), h = yolla(this, s, dt), dx = h.x - this.konum.x, dz = h.z - this.konum.z, u = Math.hypot(dx, dz) || 1;
+      if (son > 1.3) { hedefHiz = this.tur.hiz * this.hizCarpan * 1.25; this.hedefYaw = Math.atan2(dx, dz); this._kacis(dt, dx / u, dz / u, hedefHiz); } else this.icerde = true;
     } else if (oturuyor) {
       if (this.oturak?.yaw !== undefined) this.hedefYaw = this.oturak.yaw;
     } else if (this.yer) {
@@ -200,10 +201,11 @@ export class Sehirli extends Dusman {
       /* Esnaf ayakta, işinin başında: arada sağa sola bakınır. */
       else this.hedefYaw = this.yer.yaw + Math.sin((baglam?.zaman ?? 0) * 0.31 + this.yer.konum.x) * 0.5;
     } else if (this.yol?.length) {
-      const hedef = this.yol[this.yolIndis];
+      const varis = this.yol[this.yolIndis], kalan = Math.hypot(varis.x - this.konum.x, varis.z - this.konum.z);
+      const hedef = kalan < 1.4 ? varis : yolla(this, varis, dt);
       const dx = hedef.x - this.konum.x, dz = hedef.z - this.konum.z;
-      const uzak = Math.hypot(dx, dz);
-      if (uzak < 1.4) {
+      const uzak = Math.hypot(dx, dz) || 1;
+      if (kalan < 1.4) {
         this.bekleme -= dt;
         if (this.bekleme <= 0) {
           this.bekleme = rastgele(1.5, 7);
@@ -227,7 +229,7 @@ export class Sehirli extends Dusman {
     } else if (!oturuyor) {
       this.konum.x += this.hiz.x * dt;
       this.konum.z += this.hiz.z * dt;
-      this.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
+      this.konum.y = yurumeZemini(this, this.konum.x, this.konum.y, this.konum.z);
       this.dunya.carpismaCoz(this.konum, 0.38 * this.boyCarpan, 1.7 * this.boyCarpan, 0.5);
     }
 

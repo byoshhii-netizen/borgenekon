@@ -14,6 +14,7 @@
 
 import { Yapi, YON } from './Mimar.js';
 import * as E from './Esya.js';
+import { esyaYaz } from './EsyaKaydi.js';
 
 const PI = Math.PI, KT = 0.28;
 const TAKIM = [
@@ -69,7 +70,7 @@ export function evKur(S, t) {
   E.hali(b, X(solIc + 1.75), salonZ, 1.5, 2.0, no, 0);
   E.masa(b, X(solIc + 1.75), salonZ, PI / 2, { g: 0.95, d: 0.5, h: 0.42, ust: (K, y) => { K.kutu(0.5, 0.004, 0.3, 0, y + 0.003, 0, 'kumas', 0xf3ecd8); E.cayBardagi(K, 0.14, y + 0.005, 0.06); E.cayBardagi(K, -0.2, y + 0.005, -0.07); E.tabak(K, -0.02, y + 0.005, 0.02, 0.08, 0xb98a3a); } });
   E.tv(b, X(g * 0.08 - 0.07 - 0.3), d * 0.2 + Math.max(1.35, d * 0.15), -sagY, {});
-  E.saat(I, X(solIc + 0.9), 2.05, zb + 0.072, 0); E.cerceve(I, X(solIc + 1.9), 1.75, zb + 0.072, 0, 0.62, 0.46, no);
+  E.saat(I, X(solIc + 0.9), 2.05, zb + 0.072, 0); E.cerceve(I, X(solIc + 1.9), 1.75, zb + 0.072, 0, 0.62, 0.46, no); esyaYaz(b, I, 'saat', [X(solIc + 0.9), 2.05, zb + 0.09]); esyaYaz(b, I, 'cerceve', [X(solIc + 1.9), 1.75, zb + 0.09], { no });
   E.saksi(b, X(solIc + 0.35), d / 2 - KT - 0.4, { boy: 0.62 });
   for (let i = 0; i < 4; i++) I.kutu(0.05, 0.02, 0.06, X(kapiX + 0.95 + i * 0.14), 1.75, d / 2 - KT - 0.03, 'metal', 0x9a8c60);
   I.kutu(0.62, 0.09, 0.02, X(kapiX + 1.16), 1.76, d / 2 - KT - 0.012, 'cila', 0x7a5a36); I.kutu(0.3, 0.7, 0.1, X(kapiX + 1.02), 1.38, d / 2 - KT - 0.07, 'kumas', 0x46503a, { daralt: 0.3 });
@@ -156,7 +157,7 @@ export function evKur(S, t) {
     /* üst kat eşyası: büyük oda (ön), yatak odası (arka) */
     E.sedir(b, sx + X(0.4), salonZ, sagY, { y, g: Math.min(2.4, d * 0.27), renk: T.yatak, desen: no + 1 }); E.hali(b, X(solIc + 1.9), salonZ, 1.7, 2.3, no + 1, 0, y);
     E.masa(b, X(solIc + 1.9), salonZ, 0, { y, g: 0.7, d: 0.7, h: 0.36, ust: (K, yy) => { K.torna([[0.001, 0], [0.24, 0.004], [0.27, 0.02], [0.001, 0.012]], 0, yy, 0, 'metal', 0xc08a4a, { s: 18 }); E.caydanlik(K, 0, yy + 0.015, 0, 0.8); E.cayBardagi(K, 0.17, yy + 0.015, 0.05); E.cayBardagi(K, -0.12, yy + 0.015, 0.14); } });
-    E.raf(b, X(g * 0.08 - 1.4), zb + 0.24, 0, { y, g: 1.3, h: 1.8, d: 0.3, n: 4, icerik: (K, yy, k, gg) => kitaplar(K, yy, gg, k + no) });
+    E.raf(b, X(g * 0.08 - 1.4), zb + 0.24, 0, { y, g: 1.3, h: 1.8, d: 0.3, n: 4, icerik: (K, yy, k, gg) => kitaplar(K, yy, gg, k + no) }); esyaYaz(b, I, 'kitap', [X(g * 0.08 - 1.4), y + 1.15, zb + 0.34]);
     E.karyola(b, X(-g * 0.26), -d / 2 + KT + 1.06, 0, { y, renk: T.perde, cift: odaG > 4.6 }); E.gardirop(b, X(solIc + 0.34), yz + 0.15, sagY, { y, g: 1.3, renk: 0x946b42 });
     I.kutu(0.9, 0.5, 0.5, X(g * 0.08 - 0.75), y + 0.25, -d / 2 + KT + 0.3, 'cila', 0x6b4c2e); I.kutu(0.92, 0.05, 0.52, X(g * 0.08 - 0.75), y + 0.52, -d / 2 + KT + 0.3, 'cila', 0x8a643a);
     E.lamba(b, X(solIc + odaG / 2), y + h, salonZ, { renk: T.perde, guc: 5, menzil: 8 }); E.lamba(b, X(-g * 0.26), y + h, yz, { ciplak: true, isik: false }); E.lamba(b, mox + X(mutG * 0.32), y + h, 0, { ciplak: true, guc: 4, menzil: 7, isik: true });
@@ -168,7 +169,7 @@ export function evKur(S, t) {
   const cy = (kat - 1) * H + h, renkC = t.catiRenk ?? [0xa9654c, 0x9f5c46, 0xb07355, 0x95584a][no % 4];
   if (t.cati === 'duz') {
     b.duzCati(cy, { renk: dis, tur }); b.suDeposu(-g * 0.3, -d * 0.24, { renk: [0x3f6fa0, 0x8c8f8a][no % 2] }); b.gunesEnerjisi(X(g * 0.16), -d * 0.16, b.aci > 1 ? 0 : PI); b.canakAnten(X(g * 0.38), d * 0.3, 0.6);
-  } else if (t.cati === 'besik') { b.besikCati(cy, { duvar: dis, tur, renk: renkC }); b.baca(X(g * 0.22), -d * 0.16, { h: 0.9 }); b.antenDirek(X(-g * 0.3), 0.1); }
+  } else if (t.cati === 'besik') { b.besikCati(cy, { duvar: dis, tur, renk: renkC, egim: t.egim ?? 0.42, mal: t.catiMal ?? 'kiremit' }); b.baca(X(g * 0.22), -d * 0.16, { h: 0.9 }); b.antenDirek(X(-g * 0.3), 0.1); }
   else { b.kirmaCati(cy, { renk: renkC }); b.baca(X(g * 0.2), -d * 0.14, { h: 0.95 }); if (no % 2) b.canakAnten(X(-g * 0.2), d * 0.3, 0.4); else b.antenDirek(X(-g * 0.12), 0); }
   b.inis(X(g / 2 + 0.06), d / 2 - 0.16, cy, ay); b.inis(X(-g / 2 - 0.06), -d / 2 + 0.16, cy, -ay);
 

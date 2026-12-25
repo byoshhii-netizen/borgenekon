@@ -4,6 +4,7 @@
    isabet bölgeleri ve durum tabanlı yapay zekâ.
    ============================================================ */
 
+import { yolla, kurtar, yurumeZemini } from './Yuruyus.js';
 import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
@@ -99,6 +100,42 @@ export const DUSMAN_TURLERI = {
     renkler: { ust: '#2f3a30', alt: '#272b25', yelek: '#1a1f1b', bas: '#44483c' },
     baslik: 'kask', yelek: true, olcek: 1.08,
     silah: 'tufek', elit: true
+  },
+  /* ---- Volkarya düzenli ordusu: sızıcı değil, tabur tabur gelir ---- */
+  piyade: {
+    ad: 'VOLKARYA PİYADESİ', ordu: true,
+    can: 112, hiz: 3.6, odul: 210,
+    atisAraligi: [0.9, 1.6], hasar: 10, menzil: 58, isabet: 1.06,
+    renkler: { ust: '#4a5a64', alt: '#36444d', yelek: '#232f37', bas: '#6b6352' },
+    baslik: 'kask', yelek: true, olcek: 1.0, silah: 'vk9'
+  },
+  komando: {
+    ad: 'DAĞ KOMANDOSU', ordu: true,
+    can: 124, hiz: 5.0, odul: 330,
+    atisAraligi: [0.55, 1.1], hasar: 8, menzil: 40, isabet: 1.12,
+    renkler: { ust: '#6d7a80', alt: '#4e5b62', yelek: '#1f2a31', bas: '#5f5a49' },
+    baslik: 'bere', yelek: true, olcek: 1.0, silah: 'vk3'
+  },
+  roketci: {
+    ad: 'ROKETÇİ', ordu: true,
+    can: 110, hiz: 3.0, odul: 420,
+    atisAraligi: [5.5, 8.5], hasar: 40, menzil: 74, isabet: 1.0,
+    renkler: { ust: '#4a5a64', alt: '#36444d', yelek: '#5a3a22', bas: '#5b4336' },
+    baslik: 'kask', yelek: true, olcek: 1.04, silah: 'roketatar', roket: true
+  },
+  zirhli: {
+    ad: 'ZIRHLI HÜCUM ERİ', ordu: true,
+    can: 330, hiz: 2.5, odul: 560,
+    atisAraligi: [0.8, 1.5], hasar: 12, menzil: 56, isabet: 0.95,
+    renkler: { ust: '#26323a', alt: '#1f2a31', yelek: '#11181d', bas: '#44483c' },
+    baslik: 'kask', yelek: true, olcek: 1.14, silah: 'vk60'
+  },
+  subay: {
+    ad: 'VOLKARYA GENERALİ', ordu: true,
+    can: 280, hiz: 3.2, odul: 2600,
+    atisAraligi: [0.9, 1.5], hasar: 13, menzil: 52, isabet: 1.2,
+    renkler: { ust: '#23414f', alt: '#1b323d', yelek: '#d9691e', bas: '#44483c' },
+    baslik: 'bere', yelek: false, olcek: 1.05, silah: 'vk3', elit: true
   }
 };
 
@@ -120,7 +157,7 @@ const TEN_TONLARI = ['#a87c5c', '#936a4c', '#b3896a'];
  * Aynı görünüm bir kez üretilir, bütün karakterler paylaşır.
  */
 export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
-  let kalip, baslik = tur.baslik, ozellik = '', desen = 'tam';
+  let kalip, baslik = tur.baslik, ozellik = '', desen = 'tam', renkler_ = null;
   if (taraf === 'sivil') {
     desen = 'yok';
     kalip = { kadin: 'sivilKadin', cocuk: 'sivilCocuk', esnaf: 'sivilYelek', isci: 'sivilYelek' }[turAnahtari] ?? 'sivil';
@@ -130,11 +167,12 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
     kalip = tur.silah === 'makineli' ? 'agir' : tur.yelek ? 'zirh' : 'hafif';
     if (baslik === 'bere') baslik = 'askerBere';
   } else {
-    kalip = tur.intihar ? 'bomba' : tur.silah === 'makineli' ? 'agir' : tur.yelek ? 'zirh'
+    kalip = tur.intihar ? 'bomba' : tur.silah === 'makineli' || tur.silah === 'vk60' ? 'agir' : tur.yelek ? 'zirh'
       : tur.silah === 'nisanci' ? 'hafif' : 'hucum';
     desen = tur.yelek ? 'tam' : 'alt';
     if (baslik === 'bere' && varyant % 2 === 0) ozellik = 'maske';
-    if (baslik === 'kask') ozellik = 'maske';
+    if (baslik === 'kask' && !(tur.ordu && varyant % 3 === 0)) ozellik = 'maske';
+    if (tur.ordu && baslik === 'bere') { baslik = 'askerBere'; ozellik = turAnahtari === 'komando' && varyant % 2 ? 'maske' : ''; renkler_ = turAnahtari === 'subay' ? '#d9691e' : '#15303d'; }
   }
   const renkler = { ...tur.renkler };
   let yuz = varyant % 3;
@@ -153,6 +191,7 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
   if (turAnahtari === 'emekli' && !tur.kisi) renkler.sac = '#8d8780';
   if (taraf === 'dost') renkler.bere = tur.bere ?? (turAnahtari === 'sihhiyeci' ? '#5c1f26' : '#22324a');
   /* Tür renklerindeki 'bas' gri-yeşildi; yüzler ölü gibi duruyordu. */
+  if (renkler_) renkler.bere = renkler_;
   if (taraf === 'dusman') renkler.bas = TEN_TONLARI[varyant % TEN_TONLARI.length];
   return { kalip, baslik, ozellik, desen, yuz: tur.yuz ?? yuz, renkler };
 }
@@ -479,8 +518,8 @@ export class Dusman {
      ------------------------------------------------------------ */
   dogur(konum) {
     this.konum.copy(konum);
-    this.konum.y = this.dunya.zemin(konum.x, konum.y ?? 0, konum.z);
-    this.kok.position.copy(this.konum);
+    this.konum.y = yurumeZemini(this, konum.x, konum.y, konum.z);
+    this.kok.position.copy(this.konum); this._gecen = null; this._yl = null; this.siginakIzni = false;
     this.canli = true;
     this.can = this.enFazlaCan;
     this.durum = DURUM.YAKLASIYOR;
@@ -495,7 +534,7 @@ export class Dusman {
     this._tikanma = 0; this._zorlaGecis = false; this._sonZ = konum.z; this._ilerlemeSayac = 0;
     this._cikisRota = null; this._yersiz = 0; this._denemeNo = 0; this._izX = undefined;
     this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this._kusatmaHedefi = null;
-    this.gecit = undefined; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
+    this.gecit = undefined; this.garnizon = null; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
     this.kok.visible = true;
     this.kok.rotation.set(0, 0, 0);
     this.yaw = Math.PI;  // kuzeye (bizim tarafa) bakıyor
@@ -609,63 +648,30 @@ export class Dusman {
    * dünyadan gerçek bir çıkış rotası istenir ve o izlenir.
    */
   _takilmayiIzle(dt, istek) {
-    if (istek < 0.5 || this.durum === DURUM.ATES || this.durum === DURUM.SIPERDE) return;
+    if (istek < 0.5 || this.durum === DURUM.ATES || this.durum === DURUM.SIPERDE) { this._izSayac = 0; this._izX = undefined; return; }
     this._izSayac = (this._izSayac ?? 0) + dt;
-    if (this._cikisRota) {
-      this._rotaSure -= dt;
-      if (this._rotaSure <= 0) this._cikisRota = null;
-    }
     if (this._izSayac < 1) return;
     this._izSayac = 0;
     const yol = Math.hypot(this.konum.x - (this._izX ?? 1e9), this.konum.z - (this._izZ ?? 1e9));
     this._izX = this.konum.x; this._izZ = this.konum.z;
-    this._yersiz = yol < 1.1 ? (this._yersiz ?? 0) + 1 : Math.max(0, (this._yersiz ?? 0) - 1);
-    if (this._yersiz === 0) { this._denemeNo = 0; if (this.konum.y > this.dunya.yukseklik(this.konum.x, this.konum.z) - 0.7 && yol > 2) (this._iyiYer ??= new THREE.Vector3()).copy(this.konum); }
+    this._yersiz = yol < 0.7 ? (this._yersiz ?? 0) + 1 : Math.max(0, (this._yersiz ?? 0) - 1);
     if (this._yersiz < 3) return;
-    this._yersiz = 1;
-    const deneme = this._denemeNo = (this._denemeNo ?? 0) + 1;
-    /* Son çare: rotaya rağmen on saniyedir aynı kapı pervazına
-       dayanıyorsa ve oyuncu yakında değilse sıradaki ara noktaya
-       alınır. Tek takılan düşman dalgayı sonsuza kadar açık tutuyordu. */
-    const oy = this.dunya.motor?.kamera?.position;
-    if (deneme > 4 && this._cikisRota && (!oy || oy.distanceTo(this.konum) > 22)) {
-      const n = this._cikisNoktasi();
-      if (n) { this.konum.set(n.x, this.dunya.zemin(n.x, this.konum.y + 1, n.z), n.z); this._denemeNo = 0; return; }
-    }
-    /* Çukurun dibinde rota da çıkmıyorsa, son rahat yürüdüğü yere
-       döner (oyuncu yakında değilken) ve başka yönden dener. */
-    if (deneme > 5 && this._iyiYer && (!oy || oy.distanceTo(this.konum) > 18)) { this.konum.copy(this._iyiYer); this.hiz.set(0, 0, 0); this._denemeNo = 0; this._cikisRota = null; this._hedefSec(); this.hedefNokta.x += isaretliRastgele(24); return; }
-    /* Duvara dayanmış başlangıç hücresi duvarın öte yanına
-       sızmasın: önce duvardan bir adım içeri al. */
-    const bas = this.konum.clone();
-    this.dunya.carpismaCoz(bas, 0.95, 1.6, 0.55);
-    /* Kapı aralığını seçebilen ince ızgara; büyümesin diye hedefin
-       kendisi yerine o yöndeki 24 metrelik nokta aranır. */
-    const son = this.hedefNokta.clone().sub(this.konum);
-    son.y = 0;
-    son.clampLength(0, 24).add(this.konum);
-    this._cikisRota = this.dunya.yolBul?.(bas, son,
-      { hucre: 0.45, pay: 15, sisme: [0.42, 0.3, 0.5][deneme % 3], enFazlaHucre: 30000 }) || null;
-    this._cikisNo = 0;
-    this._rotaSure = 14;
-    if (!this._cikisRota) this._yersiz = 3;      // bütçe doluydu: bir saniye sonra yine dene
-  }
-
-  /** Çıkış rotasındaki sıradaki ara nokta; rota bittiyse null. */
-  _cikisNoktasi() {
-    const r = this._cikisRota;
-    if (!r) return null;
-    while (this._cikisNo < r.length) {
-      const n = r[this._cikisNo];
-      if (Math.hypot(n.x - this.konum.x, n.z - this.konum.z) > 0.8) return n;
-      this._cikisNo++;
-    }
-    this._cikisRota = null;
-    this._tikanma = 0;
-    return null;
+    this._yersiz = 0; this._denemeNo = (this._denemeNo ?? 0) + 1;
+    if (this._yl) { this._yl.r = null; this._yl.b = 0; }
+    /* Önce başka yöne; olmadıysa gövdenin sığdığı yakın yere; en son,
+       oyuncu görmüyorken dışarıdaki en yakın açıklığa. */
+    if (this._denemeNo % 3 === 1) { this._hedefSec(); this.hedefNokta.x += isaretliRastgele(10); }
+    else if (this._denemeNo % 3 === 2) kurtar(this);
+    else { const oy = this.dunya.motor?.kamera?.position; if (!oy || oy.distanceTo(this.konum) > 26) { const y = this.dunya.yolAgi.acikYer(this.konum.x, this.konum.z, 14, true); if (y) { this.konum.copy(y); this._gecen = null; this.hiz.set(0, 0, 0); } } this._hedefSec(); }
   }
 
   _hedefSec() {
+    /* Kendi ülkesini koruyan birlik sınıra koşmaz: gördüğünü sarar,
+       kimse kalmadıysa yerine döner. */
+    if (this.garnizon) {
+      const t = this._kisi?.konum; if (t && t.distanceTo(this.garnizon) < 95 && this.konum.distanceTo(t) < 120) { this._kusatmaPlani({ konum: t }); this.hedefNokta.copy(this._kusatmaHedefi); } else this.hedefNokta.copy(this.garnizon); return;
+    }
+    if (this.geriCekil) { this.hedefNokta.set(this.konum.x * 0.7, 0, -205); return; }
     // sınırı geçme noktası, sonra sızma çizgisi
     if (this.konum.z < SINIR_Z - 2) {
       if (this.toplan && !this.toplan.bitti) this.hedefNokta.copy(this.toplan.yer);
@@ -680,7 +686,7 @@ export class Dusman {
         (ic ? this.konum.x * 0.5 : this.konum.x) + isaretliRastgele(14),
         0, ic ? 34 + isaretliRastgele(8) : SIZMA_Z + 6
       );
-      this.hedefNokta.y = this.dunya.zemin(this.hedefNokta.x, this.konum.y, this.hedefNokta.z);
+      this.hedefNokta.y = yurumeZemini(this, this.hedefNokta.x, this.konum.y, this.hedefNokta.z);
     }
   }
 
@@ -705,7 +711,7 @@ export class Dusman {
     const hedefM = Math.max(this._kusatmaMesafe * 0.6, Math.min(m - 6, this._kusatmaMesafe));
     const h = this._kusatmaHedefi ?? (this._kusatmaHedefi = new THREE.Vector3());
     h.set(o.x + Math.sin(a) * hedefM, 0, o.z + Math.cos(a) * hedefM);
-    h.y = this.dunya.zemin(h.x, this.konum.y, h.z);
+    h.y = yurumeZemini(this, h.x, this.konum.y, h.z);
     return h;
   }
 
@@ -828,27 +834,7 @@ export class Dusman {
   }
 
   /** Sıkışan düşmanı çevresindeki en yakın açık noktaya taşır. */
-  _sikismayiCoz() {
-    const dene = this._cozV ?? (this._cozV = new THREE.Vector3());
-    for (let halka = 1; halka <= 3; halka++) {
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + halka;
-        dene.set(this.konum.x + Math.cos(a) * halka * 1.6, 0,
-                 this.konum.z + Math.sin(a) * halka * 1.6);
-        dene.y = this.dunya.zemin(dene.x, this.konum.y, dene.z);
-        const once = { x: dene.x, z: dene.z };
-        this.dunya.carpismaCoz(dene, 0.42 * this.boyCarpan, 1.8 * this.boyCarpan, 0.55);
-        if (Math.abs(dene.x - once.x) + Math.abs(dene.z - once.z) < 0.02) {
-          this.konum.copy(dene);
-          this.hiz.set(0, 0, 0);
-          this._kacinmaSure = 0;
-          this._takiliSure = 0;
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  _sikismayiCoz() { if (kurtar(this)) { this._kacinmaSure = 0; this._takiliSure = 0; return true; } return false; }
 
   guncelle(dt, baglam) {
     const { zaman } = baglam;
@@ -938,7 +924,7 @@ export class Dusman {
     this.comelHedef = nobette ? 0 : this.durum === DURUM.SIPERDE && hizDur(this) ? (bastirilmis || this.sarjorDegistiriyor > 0 || !this.oyuncuyuGoruyor ? 1 : 0.15) : this.durum === DURUM.ATES && mesafe > 24 && this.hizCarpan > 1 ? 0.85 : 0;
 
     /* ---- kuşatma: sınırı geçtiyse oyuncuyu yandan sar ---- */
-    if (!nobette && this.konum.z > SINIR_Z - 1 && !this._zorlaGecis && this.tur.silah !== 'yok' && mesafe < 62) {
+    if (!nobette && !this.geriCekil && (this.garnizon || this.konum.z > SINIR_Z - 1) && !this._zorlaGecis && this.tur.silah !== 'yok' && mesafe < 62) {
       this._kusatmaSayac = (this._kusatmaSayac ?? 0) - dt;
       if (this._kusatmaSayac <= 0) {
         this._kusatmaSayac = rastgele(1.2, 2.4);
@@ -954,7 +940,7 @@ export class Dusman {
 
     /* ---- ilerleme denetimi: tellerin arkasında takılıp kalmasın ---- */
     if (this.toplan?.bekliyor) this._tikanma = 0;
-    else if (!nobette && this.konum.z < SINIR_Z - 1) {
+    else if (!nobette && !this.garnizon && !this.geriCekil && this.konum.z < SINIR_Z - 1) {
       this._ilerlemeSayac = (this._ilerlemeSayac ?? 0) + dt;
       if (this._ilerlemeSayac > 1) {
         const kazanc = this.konum.z - (this._sonZ ?? this.konum.z);
@@ -980,12 +966,12 @@ export class Dusman {
 
     /* ---- hareket ---- */
     const hedefeYon = (this._hedefeYonV ?? (this._hedefeYonV = new THREE.Vector3()))
-      .subVectors(this._cikisNoktasi() ?? this.hedefNokta, this.konum);
+      .subVectors(yolla(this, this.hedefNokta, dt), this.konum);
     hedefeYon.y = 0;
     const hedefMesafe = hedefeYon.length();
     if (hedefMesafe > 0.001) hedefeYon.divideScalar(hedefMesafe);
 
-    if (!nobette && !this._cikisRota) this._engelKacinma(dt, hedefeYon);
+    if (!nobette && !this._yl?.r) this._engelKacinma(dt, hedefeYon);
 
     /* --- birbirinden ayrışma ---
        Düşmanlar tek sıra hâlinde üst üste binip aynı noktaya
@@ -1050,7 +1036,7 @@ export class Dusman {
     /* Arazi değil ZEMİN: bina/karakol döşemesi, sığınak tabanı ve
        pist de hesaba katılır. Düşman eskiden binanın içinde arazi
        kotunda yürüdüğü için döşemenin içine gömülüyordu. */
-    this.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
+    this.konum.y = yurumeZemini(this, this.konum.x, this.konum.y, this.konum.z);
     /* basamak payı: eşik, bordür ve alçak engeller düşmanı
        kilitlemesin (dostlarda zaten 0.55 kullanılıyordu) */
     this.dunya.carpismaCoz(this.konum, 0.42 * this.boyCarpan, 1.8 * this.boyCarpan, 0.55);
@@ -1058,7 +1044,7 @@ export class Dusman {
        korkuluğun ardında mahsur kalıyor ve baskın bitmiyordu. */
     if (this.konum.y - this.dunya.yukseklik(this.konum.x, this.konum.z) > 1.4) {
       this.konum.x = eskiX; this.konum.z = eskiZ;
-      this.konum.y = this.dunya.zemin(eskiX, this.konum.y - 0.6, eskiZ);
+      this.konum.y = yurumeZemini(this, eskiX, this.konum.y - 0.6, eskiZ);
       this.hiz.set(0, 0, 0);
     }
 
@@ -1153,6 +1139,10 @@ export class Dusman {
   _atesEt(baglam, mesafe) {
     const z = ayarlar.zorluk;
     const oyuncu = this._hedefKisi2 ?? baglam.oyuncu, asker = oyuncu.asker;
+    if (this.tur.roket) {
+      const n = new THREE.Vector3(); this.namluNoktasi ? this.namluNoktasi.getWorldPosition(n) : n.copy(this.konum).setY(this.konum.y + 1.5);
+      const h = oyuncu.konum.clone(); h.y += 0.3; if (baglam.roketAt?.(this, n, h)) this._geriTepme = 1; return;
+    }
     /* Şarjör: belli sayıda atıştan sonra siperde doldurur.
        Eskiden sonsuz mermiyle kesintisiz ateş ediyorlardı. */
     if (this.sarjorDegistiriyor > 0) return;

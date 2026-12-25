@@ -207,7 +207,7 @@ export class Kasaba {
     /* yaya geçitleri */
     for (const x of [-10, 38, -52]) donatim(this, x, CADDE_Z, (b, K) => { for (let i = 0; i < 9; i++) K.kutu(2.6, 0.008, 0.5, 0, 0.068, -CADDE_GEN / 2 + 0.5 + i * 1.0, 'saten', 0xe6e3d6); }, { ad: 'gecit' });
     /* ara sokaklar */
-    for (const sx of SOKAK) for (const [a, c] of [[178, CADDE_Z - CADDE_GEN / 2], [CADDE_Z + CADDE_GEN / 2, 256]]) donatim(this, sx, (a + c) / 2, (b, K) => { serit(K, b, sx - SOKAK_GEN / 2, sx + SOKAK_GEN / 2, a, c, 0.055, 'parke', 0x8f887a); for (const s of [-1, 1]) for (let z = a + 0.6; z < c; z += 1.2) K.kutu(0.14, 0.2, 1.18, s * (SOKAK_GEN / 2 + 0.06), this._zemin(sx + s * 2.9, z) + 0.03 - b.y0, z - b.z, 'beton', 0xb0a999); }, { ad: 'sokak' });
+    for (const sx of SOKAK) for (const [a, c] of [[178, CADDE_Z - CADDE_GEN / 2], [CADDE_Z + CADDE_GEN / 2, sx > 0 ? 241 : 256]]) /* doğu sokağı havalimanı yoluna bağlanır */ donatim(this, sx, (a + c) / 2, (b, K) => { serit(K, b, sx - SOKAK_GEN / 2, sx + SOKAK_GEN / 2, a, c, 0.055, 'parke', 0x8f887a); for (const s of [-1, 1]) for (let z = a + 0.6; z < c; z += 1.2) K.kutu(0.14, 0.2, 1.18, s * (SOKAK_GEN / 2 + 0.06), this._zemin(sx + s * 2.9, z) + 0.03 - b.y0, z - b.z, 'beton', 0xb0a999); }, { ad: 'sokak' });
     /* kasaba tabelaları */
     for (const [x, s] of [[-88, 1], [88, -1]]) this._kasabaTabelasi(x, CADDE_Z - 6.4 * s, s);
   }

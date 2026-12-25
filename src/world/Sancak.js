@@ -9,7 +9,8 @@
      · ortada iç içe geçmiş sekiz köşeli yıldız; içinde doğan güneş
        ve çift doruk; altında iki defne dalı
 
-   Hiçbir gerçek ülkenin bayrağı değildir.
+   Hiçbir gerçek ülkenin bayrağı değildir. Karşı tarafın
+   (Volkarya) bayrağı da burada çizilir; o da kurmacadır.
    ============================================================ */
 
 import * as THREE from 'three';
@@ -61,9 +62,16 @@ export function sancakCiz(c, w, h) {
   c.restore();
 }
 
+/** VOLKARYA bayrağı: koyu petrol mavisi zemin, turuncu kenarlı ak kuşak, ortada dişli ve dört kollu yıldız. Kurmaca ülke. */
+export function volkaryaCiz(c, w, h) {
+  c.save(); c.scale(w / 300, h / 200); c.fillStyle = '#15303d'; c.fillRect(0, 0, 300, 200); c.fillStyle = '#d9691e'; c.fillRect(0, 60, 300, 80); c.fillStyle = '#ece7da'; c.fillRect(0, 67, 300, 66);
+  c.translate(104, 100); c.fillStyle = '#15303d'; for (let i = 0; i < 14; i++) { c.save(); c.rotate(i * PI / 7); c.beginPath(); c.moveTo(-6.5, -38); c.lineTo(-4.4, -51); c.lineTo(4.4, -51); c.lineTo(6.5, -38); c.closePath(); c.fill(); c.restore(); } c.beginPath(); c.arc(0, 0, 43, 0, 7); c.fill();
+  c.fillStyle = '#ece7da'; c.beginPath(); c.arc(0, 0, 36, 0, 7); c.fill(); c.fillStyle = '#d9691e'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 2, r = i % 2 ? 8.5 : 33; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.fillStyle = '#15303d'; c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); c.restore();
+}
+
 /** Gönderdeki bayrak: dikiş, uçkurluk, kopça, dokuma ve hafif solma. */
-export function sancakDokusu(boy = 683) {
-  const w = Math.round(boy * 1.5), t = document.createElement('canvas'); t.width = w; t.height = boy; const c = t.getContext('2d'); sancakCiz(c, w, boy); const k = boy / 683;
+export function sancakDokusu(boy = 683, ciz = sancakCiz) {
+  const w = Math.round(boy * 1.5), t = document.createElement('canvas'); t.width = w; t.height = boy; const c = t.getContext('2d'); ciz(c, w, boy); const k = boy / 683;
   /* uçkurluk: gönder kenarında bez şerit ve pirinç kopçalar */
   c.fillStyle = '#e6dfcd'; c.fillRect(0, 0, 13 * k, boy); for (let i = 0; i < 6; i++) { const y = boy * (0.04 + i * 0.184); c.fillStyle = '#b08a3e'; c.beginPath(); c.arc(6.5 * k, y, 5 * k, 0, 7); c.fill(); c.fillStyle = '#2a1a10'; c.beginPath(); c.arc(6.5 * k, y, 2.4 * k, 0, 7); c.fill(); }
   /* kenar dikişleri: kıvrım gölgesi ve kesik iplik */

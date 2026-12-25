@@ -838,7 +838,7 @@ export class HUD {
    * @param {boolean} gorevde uçak şu an havada mı
    * @param {number} kalanSure görevdeyse kalan saniye
    */
-  ucakSayaciGuncelle(oran, gorevde = false, kalanSure = 0) {
+  ucakSayaciGuncelle(oran, gorevde = false, kalanSure = 0, durum = '') {
     const kok = this._ucakKok ??= $('#ucak-sayac');
     if (!kok) return;
     const dolgu = this._ucakDolgu ??= $('#ucak-sayac-dolgu');
@@ -846,16 +846,13 @@ export class HUD {
 
     /* Görevdeyken çubuk KALAN SÜREYİ gösterir: uçağın daha ne
        kadar sahada olduğu görünsün. */
-    const toplamGorev = 15;
-    const yuzde = gorevde
-      ? Math.round(Math.max(0, Math.min(1, kalanSure / toplamGorev)) * 100)
-      : Math.round(Math.max(0, Math.min(1, oran)) * 100);
+    const yuzde = gorevde ? 100 : Math.round(Math.max(0, Math.min(1, oran)) * 100);
     if (dolgu && this._sonUcakYuzde !== yuzde) {
       dolgu.style.width = yuzde + '%';
       this._sonUcakYuzde = yuzde;
     }
     const hazir = yuzde >= 100 && !gorevde;
-    const anahtar = gorevde ? 'gorevde:' + Math.ceil(kalanSure)
+    const anahtar = gorevde ? 'gorevde:' + durum
       : (hazir ? 'hazir' : 'dolu');
     if (this._sonUcakDurum === anahtar) return;
     this._sonUcakDurum = anahtar;
@@ -863,7 +860,7 @@ export class HUD {
     kok.classList.toggle('gorevde', gorevde);
     if (metin) {
       metin.textContent = gorevde
-        ? `UÇAK GÖREVDE · ${Math.ceil(kalanSure)} sn`
+        ? (durum || 'Uçak görevde').toLocaleUpperCase('tr-TR')
         : (hazir ? 'TAARRUZ UÇAĞI HAZIR' : 'TAARRUZ UÇAĞI');
     }
   }

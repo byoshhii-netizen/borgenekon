@@ -10,6 +10,7 @@
    geri alınabilir.
    ============================================================ */
 
+import { gecitX } from '../world/Terrain.js';
 import * as THREE from 'three';
 import { HILE } from './HileDurumu.js';
 import { oyun } from './GameState.js';
@@ -64,8 +65,16 @@ export const LISTE = [
   { kod: 'saatkac', ek: 'saat', ad: 'Saati ayarla', not: 'saatkac 21:30', is: (h, a) => { const [s, d] = (a[0] ?? '').split(/[:.]/).map(Number); if (!Number.isFinite(s) || s < 0 || s > 24) return false; h.z.saatiAyarla(s + (Number.isFinite(d) ? d : 0) / 60); return 'Saat ' + h.z.saatMetni; } },
   { kod: 'havadanbahset', ek: 'hava', ad: 'Havayı değiştir', not: 'acik, parcali, kapali, sis, yagmur, firtina', is: (h, a) => { const v = HAVA[a[0]]; if (!v) return false; h.z.havaAyarla(v, true); return 'Hava: ' + a[0]; } },
   { kod: 'agircekim', ek: 'hız', ad: 'Oyun hızı', not: 'agircekim 0,3 yavaşlatır, agircekim 3 hızlandırır', deger: 'zaman', v: 0.35, a: 0.1, u: 4 },
-  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, siginak, depo, kisla, hastane, pist, bakkal, kasaba, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
+  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, siginak, depo, kisla, hastane, pist, bakkal, kasaba, havalimani, gecit, drenova, saray, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
   { kod: 'sabaholdu', ad: 'Ertesi güne geç', is: (h) => { const o = h.c.takvim.gunuBitir(); h.hepsiniVur(); h.d.yeniGun(); h.z.saatiAyarla(6.2); return o.baslik; } },
+
+  { grup: 'Ordular' },
+  { kod: 'maresalnedusunur', ad: 'Düşman karargâhını dinle', not: 'Mareşalin er, mühimmat, yakıt, moral durumu ve sıradaki planı', is: (h) => h.c.maresal.rapor().map((r) => r.join(': ')).join(', ') },
+  { kod: 'baskomutan', ek: 'sayı', ad: 'Kıta takviyesi', not: 'baskomutan 12: hatta yeni asker, mangalara paylaştırılır', is: (h, a) => { const n = kistir(Math.round(Number(a[0]) || 12), 1, 40), r = h.takviye(n); h.c.ordu.mangala(); return r; } },
+  { kod: 'havalarbizim', ad: 'Düşman hava araçlarını düşür', is: (h) => { let n = 0; for (const u of [...h.c.maresal.jetler, h.c.maresal.heli]) if (u.havada) { u.hasarAl(1e5); n++; } return n ? n + ' hava aracı düştü' : 'Havada düşman yok'; } },
+  { kod: 'jetgelsin', ad: 'Düşman uçağı kaldır', is: (h) => { h.c.maresal.yakit = 90; return h.c.maresal._jetKaldir(0) === false ? 'Uçak hazır değil' : 'Volkarya uçağı kalkışa gidiyor'; } },
+  { kod: 'kuzgungelsin', ad: 'Düşman helikopteri çağır', not: 'kuzgungelsin indir: geriye komando bırakır', is: (h, a) => { h.c.maresal.yakit = 90; return h.c.maresal._kuzgun(0, a[0] === 'indir') ? 'Kuzgun kalkıyor' : 'Helikopter hazır değil'; } },
+  { kod: 'baristayiz', ek: 'gün', ad: 'Ateşkes', is: (h, a) => { h.c.maresal.ateskes = kistir(Math.round(Number(a[0]) || 3), 0, 99); return h.c.maresal.ateskes + ' gün ateşkes'; } },
 
   { grup: 'Geliştirici' },
   { kod: 'motorukaldir', ad: 'Ölçüm paneli', not: 'Kare süresi, çizim, bellek, konum, baskın sayacı', get: (h) => !!h.olcum, set: (h, v) => h.olcumPaneli(v) },
@@ -96,7 +105,7 @@ export class Hileler {
   hepsiniKapat() { for (const k of KOMUTLAR) { if (!this.acikMi(k)) continue; if (k.deger) HILE[k.deger] = 1; else if (k.bayrak) HILE[k.bayrak] = false; else k.set?.(this, false); } }
 
   /* ---------------- işler ---------------- */
-  hepsiniVur() { let n = 0; if (this.d.dalgaDurumu === 'aktif') this.d.dogacakKalan = 0; for (const x of this.d.dusmanlar) if (x.canli) { x.nobet = null; x.oldur(new THREE.Vector3(rastgele(-1, 1), 0, 1), 'govde', 'hile'); n++; } return n; }
+  hepsiniVur() { let n = 0; if (this.d.dalgaDurumu === 'aktif') this.d.dogacakKalan = 0; for (const x of this.d.dusmanlar) if (x.canli && !x.garnizon) { x.nobet = null; x.oldur(new THREE.Vector3(rastgele(-1, 1), 0, 1), 'govde', 'hile'); n++; } return n; }
   bilgi() {
     const d = this.d, b = d.plan?.baskin, yer = (x) => KESIMLER.find((k) => k.x === x)?.ad ?? '';
     if (d.dalgaDurumu === 'aktif') return `Baskın sürüyor: ${d.aktifSayi} sahada, ${d.dogacakKalan} yolda`; if (d.dalgaDurumu !== 'ara') return 'Bugün başka baskın yok, uyuyunca gün değişir';
@@ -115,8 +124,8 @@ export class Hileler {
   takviye(n) { const b = this.c.birlik; let g = 0; for (let i = 0; i < n; i++) { const a = b.adaylar.find((q) => q.gorev === 'aday') ?? b.adaylar[0] ?? b._adayUret(); if (!a) break; if (b.orduyaKat(a)) { const y = a.nobetNoktasi; a.konum.copy(y); a.kok.position.copy(y); a.rotayiTemizle?.(); g++; } } return g ? `${g} asker hatta` : false; }
   isinla(a) {
     const D = this.ana.dunya, o = this.c.oyuncu, T = D.tesisler, sg = D.yapilar.siginakKapilari?.find((k) => k.merkez)?.dunyaKonum, is = this.ana.harita.isaretler.at(-1);
-    const Y = { hat: { x: 0, z: 14 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
-    const x = Number(a[0]), z = Number(a[1]), p = Number.isFinite(x) && Number.isFinite(z) && a.length > 1 ? { x: kistir(x, -290, 290), z: kistir(z, -290, 290) } : Y[a[0]]; if (!p) return false;
+    const Y = { hat: { x: 0, z: 14 }, havalimani: { x: 44, z: 274 }, gecit: { x: gecitX(-230), z: -230 }, drenova: { x: 0, z: -430 }, saray: { x: 0, z: -520 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
+    const x = Number(a[0]), z = Number(a[1]), p = Number.isFinite(x) && Number.isFinite(z) && a.length > 1 ? { x: kistir(x, -290, 290), z: kistir(z, -900, 530) } : Y[a[0]]; if (!p) return false;
     o.konum.set(p.x, D.zemin(p.x, D.yukseklik(p.x, p.z) + 0.6, p.z), p.z); D.carpismaCoz(o.konum, 0.4, 1.7, 0.3); o.konum.y = D.zemin(o.konum.x, o.konum.y + 0.4, o.konum.z); o.hiz.set(0, 0, 0); return `${Math.round(o.konum.x)}, ${Math.round(o.konum.z)}`;
   }
 

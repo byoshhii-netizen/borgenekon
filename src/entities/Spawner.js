@@ -23,6 +23,8 @@ const TUR_KILIDI = {
 /* Türlerin görülme ağırlığı (dalgaya göre) */
 function turAgirliklari(dalga) {
   const a = {};
+  /* düzenli ordu: sızıcıların ardından tabur tabur gelir */
+  if (dalga >= 2) a.piyade = 1.5 + dalga * 0.75; if (dalga >= 4) a.komando = 0.5 + dalga * 0.22; if (dalga >= 5) a.roketci = 0.4 + dalga * 0.13; if (dalga >= 7) a.zirhli = 0.4 + dalga * 0.14;
   if (dalga >= TUR_KILIDI.sizici) a.sizici = Math.max(0.6, 10 - dalga * 0.62);
   if (dalga >= TUR_KILIDI.kesif) a.kesif = 3 + dalga * 0.24;
   if (dalga >= TUR_KILIDI.agirSilah) a.agirSilah = 1.4 + dalga * 0.38;
@@ -82,7 +84,8 @@ export class DalgaYoneticisi {
        dalgalarda düşmanlar pratikte öldürülemez oluyordu. */
     const temelCarpan = 1 + (dalga - 1) * 0.05 + Math.pow(Math.max(0, dalga - 10), 1.3) * 0.02;
     const zorlukCarpan = Math.min(temelCarpan, 3.2);
-    return { adet, araSure, dogmaAraligi, zorlukCarpan, baskin: this._baskinPlani(dalga) };
+    const plan = { adet, araSure, dogmaAraligi, zorlukCarpan, baskin: this._baskinPlani(dalga) };
+    return this.komutan?.planla(dalga, plan) ?? plan;      // karşı tarafın mareşali planı kendine göre değiştirir
   }
 
   /** Kayıttan dönüşte belirli bir dalgadan devam et. */
@@ -101,7 +104,8 @@ export class DalgaYoneticisi {
   yeniGun() {
     if (!this.takvim) return;
     this.takvim.duyuruldu = false; this._haberSayaci = 0;
-    if (this.takvim.dalgaSayisi() <= 0) {
+    if (this.komutan?.yeniGun()) this.takvim.gunlukDalga = 99;      // ateşkes sürüyor
+    if (this.takvim.dalgaSayisi() <= 0 || this.takvim.gunlukDalga >= 99) {
       this.dalgaDurumu = 'gunSonu';
       this.dogacakKalan = 0;
       this._haberSayaci = rastgele(50, 150);      // günün sessiz geçeceği sonradan anlaşılır
@@ -215,6 +219,7 @@ export class DalgaYoneticisi {
 
   _dusmanDogur() {
     const agirliklar = turAgirliklari(this.dalga);
+    for (const [k, v] of Object.entries(this.plan.tur ?? {})) agirliklar[k] = (agirliklar[k] ?? 0) * v;
     const tur = agirlikliSec(agirliklar);
     let d = this._havuzdanAl(tur);
     if (d) {
@@ -225,7 +230,7 @@ export class DalgaYoneticisi {
         dalga: this.dalga
       });
     }
-    this.dunya.dogmaNoktasi(this._gecici);
+    if (!this.komutan?.dogmaNoktasi(this._gecici)) this.dunya.dogmaNoktasi(this._gecici);
     d.dogur(this._gecici);
     this._goreviVer(d);
     this.dusmanlar.push(d);
@@ -281,7 +286,9 @@ export class DalgaYoneticisi {
     for (let i = 0; i < this.dusmanlar.length; i++) {
       if (this.dusmanlar[i].canli) a.push(this.dusmanlar[i]);
     }
-    this._aktifSayi = a.length;
+    /* baskın sayımına ülkesini koruyanlar girmez */
+    let g = 0; for (const d of a) if (d.garnizon) g++;
+    this._aktifSayi = a.length - g;
     return a;
   }
 
@@ -291,7 +298,7 @@ export class DalgaYoneticisi {
   get aktifSayi() {
     if (this._aktifSayi !== undefined) return this._aktifSayi;
     let n = 0;
-    for (const d of this.dusmanlar) if (d.canli) n++;
+    for (const d of this.dusmanlar) if (d.canli && !d.garnizon) n++;
     return n;
   }
 
@@ -363,7 +370,7 @@ export class DalgaYoneticisi {
   durumuVer() {
     const dusmanlar = [];
     for (const d of this.dusmanlar) {
-      if (!d.canli) continue;
+      if (!d.canli || d.garnizon) continue;
       dusmanlar.push({
         t: d.turAnahtari,
         x: Math.round(d.konum.x * 100) / 100,

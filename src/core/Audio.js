@@ -862,6 +862,18 @@ export class SesMotoru {
   }
 
   /** Helikopter pervane döngüsü; durdurma fonksiyonu döner. */
+  /** Düşen top mermisinin ıslığı. */
+  dusenMermi(konum) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), p = this._konum(konum); o.type = 'sine'; o.frequency.setValueAtTime(1700, t); o.frequency.exponentialRampToValueAtTime(420, t + 1.3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 1.32); o.connect(g); if (p) { p.refDistance = 18; g.connect(p); p.connect(this.kanallar.efekt); } else g.connect(this.kanallar.efekt); o.start(t); o.stop(t + 1.4); }
+
+  /** Jet motoru: gövde uğultusu, hava sesi, kompresör ıslığı. Dönen: (konum, guc) günceller, () susturur. */
+  jet(konum, { kalin = 1 } = {}) {
+    if (!this.hazir) return () => {};
+    const c = this.ctx, t = c.currentTime, k = this._gurultuKaynak(1.6); k.loop = true; const al = c.createBiquadFilter(), ba = c.createBiquadFilter(), kz = c.createGain(), ig = c.createGain(), o = c.createOscillator();
+    al.type = 'lowpass'; al.frequency.value = 500; ba.type = 'peaking'; ba.frequency.value = 140 / kalin; ba.gain.value = 12; o.type = 'triangle'; o.frequency.value = 900; ig.gain.value = 0.006; kz.gain.value = 0;
+    k.connect(al); al.connect(ba); ba.connect(kz); o.connect(ig); ig.connect(kz); const pan = this._konum(konum); if (pan) { pan.refDistance = 26; pan.rolloffFactor = 0.9; kz.connect(pan); pan.connect(this.kanallar.efekt); } else kz.connect(this.kanallar.efekt); k.start(t); o.start(t);
+    return (p, guc = 0.5) => { const s = c.currentTime; if (p) { if (pan) try { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; } catch {} kz.gain.setTargetAtTime(0.1 + guc * 0.85, s, 0.2); al.frequency.setTargetAtTime(260 + guc * 1500, s, 0.25); o.frequency.setTargetAtTime(500 + guc * 1500, s, 0.4); return; } kz.gain.setTargetAtTime(0, s, 0.3); k.stop(s + 1.4); o.stop(s + 1.4); };
+  }
+
   helikopter(konumNesnesi) {
     if (!this.hazir) return () => {};
     const t = this.ctx.currentTime;
@@ -952,6 +964,29 @@ export class SesMotoru {
     kaz.gain.exponentialRampToValueAtTime(0.0003, t + 0.045);
     o.connect(f); f.connect(kaz); kaz.connect(this.kanallar.diyalog);
     o.start(t); o.stop(t + 0.05);
+  }
+
+  /** Süregiden ev sesi; dönen işlev durdurur. */
+  dongu(tur, konum) {
+    if (!this.hazir) return () => {}; const c = this.ctx, t = c.currentTime, n = this._gurultuKaynak({ su: 1.5, tv: 0.7, ocak: 0.8, ates: 0.6, motor: 0.3 }[tur] ?? 1), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), ek = [];
+    f.type = 'bandpass'; [f.frequency.value, f.Q.value] = { su: [2600, 0.6], tv: [620, 1.6], ocak: [900, 0.5], ates: [420, 0.5], motor: [110, 3] }[tur] ?? [800, 1]; const s = { su: 0.16, tv: 0.1, ocak: 0.05, ates: 0.13, motor: 0.12 }[tur] ?? 0.1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(s, t + 0.2); l.frequency.value = { su: 7, tv: 4.3, ates: 2.7 }[tur] ?? 1.3; lg.gain.value = s * (tur === 'tv' ? 0.75 : 0.35); l.connect(lg); lg.connect(g.gain); n.connect(f); f.connect(g);
+    if (tur === 'tv') { const o = c.createOscillator(), og = c.createGain(), of = c.createBiquadFilter(), l2 = c.createOscillator(), l2g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 128; of.type = 'bandpass'; of.frequency.value = 720; of.Q.value = 2; og.gain.value = 0.16; l2.frequency.value = 0.9; l2g.gain.value = 26; l2.connect(l2g); l2g.connect(o.frequency); o.connect(of); of.connect(og); og.connect(g); o.start(t); l2.start(t); ek.push(o, l2); }
+    this._bagla(g, 'efekt', konum, 0.1); n.start(t); l.start(t); return () => { const s2 = c.currentTime; g.gain.cancelScheduledValues(s2); lg.gain.setValueAtTime(0, s2); g.gain.setValueAtTime(s, s2); g.gain.linearRampToValueAtTime(0, s2 + 0.2); for (const x of [n, l, ...ek]) x.stop(s2 + 0.25); };
+  }
+  _kisa(konum, f, q, sure, guc, hiz = 1, tip = 'bandpass', gec = 0) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime + gec, n = this._gurultuKaynak(hiz), F = c.createBiquadFilter(), g = c.createGain(); F.type = tip; F.frequency.value = f; F.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + Math.min(0.03, sure * 0.2)); g.gain.exponentialRampToValueAtTime(0.0005, t + sure); n.connect(F); F.connect(g); this._bagla(g, 'efekt', konum, 0.1); n.start(t); n.stop(t + sure + 0.05); }
+  sayfa(k) { for (let i = 0; i < 3; i++) this._kisa(k, 3400 - i * 500, 0.7, 0.16, 0.13, 1.8, 'bandpass', i * 0.2); }
+  isirik(k) { for (let i = 0; i < 4; i++) this._kisa(k, 1500, 1.4, 0.07, 0.2, 1.2, 'bandpass', i * 0.24); }
+  damla(k) { this._kisa(k, 2300, 0.8, 0.8, 0.14, 1.5); }
+  sifon(k) { this._kisa(k, 700, 0.5, 3.2, 0.34, 0.9); this._kisa(k, 2600, 0.6, 1.8, 0.12, 1.4); }
+  tikTak(k) { for (let i = 0; i < 4; i++) this._kisa(k, i % 2 ? 3100 : 2500, 9, 0.04, 0.5, 2, 'bandpass', i * 0.5); }
+  /** Radyodan tek nota: bağlama tınısı, dar bantlı hoparlör. */
+  nota(fr, sure, konum) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime, F = c.createBiquadFilter(), g = c.createGain(); F.type = 'bandpass'; F.frequency.value = 1100; F.Q.value = 0.6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0006, t + sure + 0.3); for (const [k, v, tp] of [[1, 1, 'sawtooth'], [1.005, 0.6, 'triangle'], [0.5, 0.35, 'triangle']]) { const o = c.createOscillator(), og = c.createGain(); o.type = tp; o.frequency.value = fr * k; og.gain.value = v; o.connect(og); og.connect(F); o.start(t); o.stop(t + sure + 0.35); } F.connect(g); this._bagla(g, 'efekt', konum, 0.2); }
+
+  /** Emir bağırışı: üç kısa hece, gırtlaktan. */
+  bagir() {
+    if (!this.hazir) return; const t0 = this.ctx.currentTime, c = this.ctx, cik = c.createGain(); cik.gain.value = 0.5; cik.connect(this.kanallar.diyalog);
+    [[0, 0.13, 168, 640, 1250], [0.17, 0.11, 190, 520, 1700], [0.31, 0.34, 212, 760, 1180]].forEach(([b, s, f, a1, a2], i) => { const t = t0 + b, o = c.createOscillator(), n = this._gurultuKaynak(1.1), g = c.createGain(), ng = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * rastgele(0.96, 1.04), t); o.frequency.linearRampToValueAtTime(f * (i === 2 ? 0.8 : 1.06), t + s); ng.gain.value = 0.16; n.connect(ng); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.025); g.gain.exponentialRampToValueAtTime(0.001, t + s);
+      for (const [q, k] of [[a1, 1], [a2, 0.55], [2700, 0.2]]) { const F = c.createBiquadFilter(), G = c.createGain(); F.type = 'bandpass'; F.frequency.value = q; F.Q.value = 5; G.gain.value = k; o.connect(F); ng.connect(F); F.connect(G); G.connect(g); } g.connect(cik); o.start(t); o.stop(t + s + 0.03); n.start?.(t); n.stop?.(t + s + 0.03); });
   }
 
   /** Telsiz açılış/kapanış cızırtısı. */

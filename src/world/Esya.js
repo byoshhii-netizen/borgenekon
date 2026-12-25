@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { yerlestir } from '../core/Kurucu.js';
+import { esyaYaz } from './EsyaKaydi.js';
 import { atlasCiz } from './YapiMalzeme.js';
 import { rafDoldur } from './Urunler.js';
 
@@ -28,7 +29,7 @@ export function karyola(b, x, z, ry = 0, o = {}) {
     for (const s of [-1, 1]) K.kutu(0.02, 0.24, L * 0.66, s * (g / 2 + 0.035), 0.42, L * 0.15, 'kumas', r, { dip: 0.8 });
     K.kutu(g + 0.03, 0.035, 0.28, 0, 0.575, -L * 0.14, 'kumas', 0xf2eee4);
     for (const s of o.cift ? [-0.36, 0.36] : [0]) K.kure(1, s, 0.59, -L / 2 + 0.28, 'kumas', 0xf6f3ea, { o: [0.3, 0.085, 0.19], s: 10 });
-    C(0, 0.32, 0, g, 0.64, L);
+    C(0, 0.32, 0, g, 0.64, L); esyaYaz(b, K, 'yat', [0, 0.6, 0], { boy: 0.55 });
   });
 }
 export function ranza(b, x, z, ry = 0, o = {}) {
@@ -81,14 +82,14 @@ export function sandalye(b, x, z, ry = 0, o = {}) {
     K.kutu(0.42, 0.035, 0.41, 0, 0.46, 0, o.minder ? 'kumas' : 'cila', o.minder ?? r);
     for (const y of [0.64, 0.76, 0.87]) K.kutu(0.34, 0.05, 0.02, 0, y, -0.205, 'cila', r);
     K.kutu(0.34, 0.03, 0.02, 0, 0.26, 0.18, 'cila', r);
-    if (o.eng) C(0, 0.3, 0, 0.4, 0.6, 0.4);
+    if (o.eng) C(0, 0.3, 0, 0.4, 0.6, 0.4); esyaYaz(b, K, 'otur', [0, 0.5, 0], { boy: 0.47 });
   });
 }
 export function tabure(b, x, z, o = {}) {
   koy(b, x, z, o.ry ?? 0, { eng: false, ...o }, (K) => {
     for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; K.cubuk([Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2], [Math.cos(a) * 0.14, 0.42, Math.sin(a) * 0.14], 0.018, 'cila', ah); }
     K.simit(0.17, 0.011, 0, 0.18, 0, 'cila', ah, { rx: PI / 2, s: 12 });
-    K.torna([[0.001, 0.45], [0.16, 0.455], [0.19, 0.44], [0.18, 0.41], [0.001, 0.41]], 0, 0, 0, o.minder ? 'kumas' : 'ahsap', o.minder ?? 0xc6a26a, { s: 14 });
+    K.torna([[0.001, 0.45], [0.16, 0.455], [0.19, 0.44], [0.18, 0.41], [0.001, 0.41]], 0, 0, 0, o.minder ? 'kumas' : 'ahsap', o.minder ?? 0xc6a26a, { s: 14 }); esyaYaz(b, K, 'otur', [0, 0.45, 0], { boy: 0.45 });
   });
 }
 export function masa(b, x, z, ry = 0, o = {}) {
@@ -109,7 +110,7 @@ export function koltuk(b, x, z, ry = 0, o = {}) {
     for (const s of [-1, 1]) { K.kutu(0.17, 0.5, 0.8, s * (g / 2 - 0.085), 0.36, 0, 'kumas', r, { dip: 0.7 }); K.silindir(0.095, 0.095, 0.8, s * (g / 2 - 0.085), 0.61, 0, 'kumas', r, { rx: PI / 2, s: 12 }); }
     const w = (g - 0.36) / n; for (let i = 0; i < n; i++) { const px = -g / 2 + 0.18 + w * (i + 0.5); K.kutu(w - 0.015, 0.14, 0.6, px, 0.41, 0.07, 'kumas', r, { daralt: 0.04 }); K.kutu(w - 0.02, 0.36, 0.13, px, 0.66, -0.19, 'kumas', r, { rx: -0.16, daralt: 0.05 }); }
     if (o.kirlent !== false) for (const s of n > 1 ? [-1, 1] : [1]) K.kure(1, s * (g / 2 - 0.38), 0.62, -0.06, 'kumas', o.kirlent ?? 0xc9a25a, { o: [0.2, 0.19, 0.08], rx: -0.3, ry: s * 0.2, s: 9 });
-    C(0, 0.42, 0, g, 0.84, 0.82);
+    C(0, 0.42, 0, g, 0.84, 0.82); esyaYaz(b, K, 'otur', [0, 0.5, 0.08], { boy: 0.46, uzun: Math.max(0, g / 2 - 0.5), menzil: 2.5 });
   });
 }
 /** Anadolu sediri: duvar boyu, halı örtülü, kırlentli. */
@@ -119,12 +120,12 @@ export function sedir(b, x, z, ry = 0, o = {}) {
     K.kutu(g, 0.32, 0.72, 0, 0.16, 0, 'tahta', ah, { dip: 0.8 }); K.kutu(g, 0.13, 0.72, 0, 0.385, 0, 'kumas', r);
     const uv = haliUV(o.desen ?? 1); K.yaprak(g, 0.3, 0, 0.3, 0.365, 'atlas', 0xffffff, { uv: [uv[0], uv[1], uv[2], uv[1] + (uv[3] - uv[1]) * 0.3] });
     const n = Math.round(g / 0.62); for (let i = 0; i < n; i++) K.kutu(g / n - 0.03, 0.36, 0.14, -g / 2 + (i + 0.5) * g / n, 0.62, -0.28, 'kumas', i % 2 ? 0xc9a25a : r, { rx: -0.2, daralt: 0.06 });
-    C(0, 0.3, 0, g, 0.6, 0.72);
+    C(0, 0.3, 0, g, 0.6, 0.72); esyaYaz(b, K, 'otur', [0, 0.48, 0.08], { boy: 0.45, uzun: Math.max(0, g / 2 - 0.4), menzil: 2.5 });
   });
 }
 export function bank(b, x, z, ry = 0, o = {}) {
   const g = o.g ?? 1.5;
-  koy(b, x, z, ry, o, (K, C) => { K.kutu(g, 0.045, 0.3, 0, 0.43, 0, 'cila', o.renk ?? ah); for (const s of [-1, 1]) K.kutu(0.05, 0.41, 0.26, s * (g / 2 - 0.12), 0.205, 0, 'cila', o.renk ?? ah); K.kutu(g - 0.3, 0.05, 0.03, 0, 0.2, 0, 'cila', o.renk ?? ah); C(0, 0.22, 0, g, 0.44, 0.3); });
+  koy(b, x, z, ry, o, (K, C) => { K.kutu(g, 0.045, 0.3, 0, 0.43, 0, 'cila', o.renk ?? ah); for (const s of [-1, 1]) K.kutu(0.05, 0.41, 0.26, s * (g / 2 - 0.12), 0.205, 0, 'cila', o.renk ?? ah); K.kutu(g - 0.3, 0.05, 0.03, 0, 0.2, 0, 'cila', o.renk ?? ah); C(0, 0.22, 0, g, 0.44, 0.3); esyaYaz(b, K, 'otur', [0, 0.45, 0], { boy: 0.45, uzun: Math.max(0, g / 2 - 0.3) }); });
 }
 
 /* ---------------- dolap, raf ---------------- */
@@ -133,7 +134,7 @@ export function gardirop(b, x, z, ry = 0, o = {}) {
   koy(b, x, z, ry, o, (K, C) => {
     K.kutu(g, h, 0.56, 0, h / 2, 0, 'cila', r, { dip: 0.8 }); K.kutu(g + 0.06, 0.06, 0.6, 0, h + 0.03, 0.01, 'cila', ahK); K.kutu(g + 0.02, 0.08, 0.58, 0, 0.04, 0.005, 'cila', ahK);
     for (let i = 0; i < n; i++) { const px = -g / 2 + (i + 0.5) * g / n; K.kutu(g / n - 0.02, h - 0.14, 0.02, px, h / 2 + 0.03, 0.285, 'cila', r); K.kutu(g / n - 0.13, h * 0.34, 0.012, px, h * 0.73, 0.298, 'cila', ahK); K.kutu(g / n - 0.13, h * 0.42, 0.012, px, h * 0.29, 0.298, 'cila', ahK); K.kutu(0.018, 0.1, 0.03, px + (i % 2 ? -1 : 1) * (g / n / 2 - 0.05), h * 0.5, 0.31, 'metal', 0xc2ab6a); }
-    C(0, h / 2, 0, g, h, 0.58);
+    C(0, h / 2, 0, g, h, 0.58); esyaYaz(b, K, 'gardirop', [-g / 2 + Math.min(g / 2, g / n), h * 0.55, 0.3], { g, h, renk: r });
   });
 }
 /** Asker dolabı sırası. */
@@ -212,17 +213,17 @@ export function mutfak(b, x, z, ry = 0, o = {}) {
     /* ufak tefek */
     for (let i = 0; i < 3; i++) K.torna([[0.001, 0], [0.05, 0], [0.055, 0.12], [0.05, 0.13], [0.001, 0.14]], ex + 0.5 + i * 0.13, 0.88, -0.17, 'saten', [0xb5402f, 0xe2d3a5, 0x41665a][i], { s: 12 });
     K.kutu(0.26, 0.018, 0.17, ex + 0.62, 0.89, 0.12, 'ahsap', 0xc4965a); K.kure(1, ex + 0.62, 0.935, 0.12, 'duz', 0xc88a45, { o: [0.11, 0.045, 0.055], s: 9 });
-    C(0, 0.44, 0, g, 0.88, 0.6);
+    C(0, 0.44, 0, g, 0.88, 0.6); esyaYaz(b, K, 'musluk', [ex, 1.115, -0.03], { dus: 0.222 }); esyaYaz(b, K, 'ocak', [ox - 0.13, 0.95, -0.08]);
   });
 }
 export function buzdolabi(b, x, z, ry = 0, o = {}) {
-  koy(b, x, z, ry, o, (K, C) => { K.kutu(0.62, 1.66, 0.6, 0, 0.86, 0, 'parlak', 0xe9ebe6); K.kutu(0.6, 0.46, 0.03, 0, 1.45, 0.31, 'parlak', 0xf1f2ee).kutu(0.6, 1.12, 0.03, 0, 0.63, 0.31, 'parlak', 0xf1f2ee); K.kutu(0.025, 0.24, 0.035, -0.25, 1.4, 0.34, 'metal', krom).kutu(0.025, 0.36, 0.035, -0.25, 0.98, 0.34, 'metal', krom); K.kutu(0.09, 0.07, 0.004, 0.12, 1.52, 0.328, 'saten', 0xd8463a); K.kutu(0.1, 0.13, 0.004, 0.02, 1.0, 0.328, 'saten', 0xf0e2a0); C(0, 0.85, 0, 0.62, 1.7, 0.62); });
+  koy(b, x, z, ry, o, (K, C) => { K.kutu(0.62, 1.66, 0.6, 0, 0.86, 0, 'parlak', 0xe9ebe6); K.kutu(0.6, 0.46, 0.03, 0, 1.45, 0.31, 'parlak', 0xf1f2ee).kutu(0.6, 1.12, 0.03, 0, 0.63, 0.31, 'parlak', 0xf1f2ee); K.kutu(0.025, 0.24, 0.035, -0.25, 1.4, 0.34, 'metal', krom).kutu(0.025, 0.36, 0.035, -0.25, 0.98, 0.34, 'metal', krom); K.kutu(0.09, 0.07, 0.004, 0.12, 1.52, 0.328, 'saten', 0xd8463a); K.kutu(0.1, 0.13, 0.004, 0.02, 1.0, 0.328, 'saten', 0xf0e2a0); C(0, 0.85, 0, 0.62, 1.7, 0.62); esyaYaz(b, K, 'buzdolabi', [0, 1.0, 0.33]); });
 }
 export function lavabo(b, x, z, ry = 0, o = {}) {
-  koy(b, x, z, ry, o, (K, C) => { K.torna([[0.001, 0.7], [0.12, 0.7], [0.22, 0.8], [0.25, 0.84], [0.235, 0.845], [0.2, 0.8], [0.1, 0.75], [0.001, 0.74]], 0, 0, 0, 'parlak', 0xf0f1ec, { s: 16, o: [1, 1, 0.82] }); K.silindir(0.06, 0.09, 0.7, 0, 0.35, -0.03, 'parlak', 0xf0f1ec, { s: 12 }); K.boru([[0, 0.83, -0.16], [0, 0.95, -0.16], [0, 0.95, -0.05]], 0.012, 'metal', krom); if (o.ayna !== false) { K.kutu(0.5, 0.65, 0.02, 0, 1.5, -0.2, 'cila', ahK); K.kutu(0.44, 0.59, 0.006, 0, 1.5, -0.186, 'parlak', 0xa9bcc2); } C(0, 0.42, 0, 0.5, 0.85, 0.4); });
+  koy(b, x, z, ry, o, (K, C) => { K.torna([[0.001, 0.7], [0.12, 0.7], [0.22, 0.8], [0.25, 0.84], [0.235, 0.845], [0.2, 0.8], [0.1, 0.75], [0.001, 0.74]], 0, 0, 0, 'parlak', 0xf0f1ec, { s: 16, o: [1, 1, 0.82] }); K.silindir(0.06, 0.09, 0.7, 0, 0.35, -0.03, 'parlak', 0xf0f1ec, { s: 12 }); K.boru([[0, 0.83, -0.16], [0, 0.95, -0.16], [0, 0.95, -0.05]], 0.012, 'metal', krom); if (o.ayna !== false) { K.kutu(0.5, 0.65, 0.02, 0, 1.5, -0.2, 'cila', ahK); K.kutu(0.44, 0.59, 0.006, 0, 1.5, -0.186, 'parlak', 0xa9bcc2); } C(0, 0.42, 0, 0.5, 0.85, 0.4); esyaYaz(b, K, 'musluk', [0, 0.945, -0.05], { lavabo: true, dus: 0.17 }); });
 }
 export function alaturka(b, x, z, ry = 0) {
-  koy(b, x, z, ry, {}, (K, C) => { K.torna([[0.001, 0], [0.15, 0], [0.13, 0.2], [0.19, 0.38], [0.2, 0.4], [0.15, 0.4], [0.1, 0.3], [0.001, 0.28]], 0, 0, 0, 'parlak', 0xf0f1ec, { s: 14, o: [0.9, 1, 1.15] }); K.simit(0.165, 0.022, 0, 0.415, 0.01, 'parlak', 0xf6f6f2, { rx: PI / 2, s: 16 }); K.kutu(0.38, 0.34, 0.16, 0, 0.62, -0.26, 'parlak', 0xf0f1ec); K.kutu(0.05, 0.02, 0.03, 0, 0.8, -0.25, 'metal', krom); C(0, 0.38, -0.08, 0.4, 0.76, 0.6); });
+  koy(b, x, z, ry, {}, (K, C) => { K.torna([[0.001, 0], [0.15, 0], [0.13, 0.2], [0.19, 0.38], [0.2, 0.4], [0.15, 0.4], [0.1, 0.3], [0.001, 0.28]], 0, 0, 0, 'parlak', 0xf0f1ec, { s: 14, o: [0.9, 1, 1.15] }); K.simit(0.165, 0.022, 0, 0.415, 0.01, 'parlak', 0xf6f6f2, { rx: PI / 2, s: 16 }); K.kutu(0.38, 0.34, 0.16, 0, 0.62, -0.26, 'parlak', 0xf0f1ec); K.kutu(0.05, 0.02, 0.03, 0, 0.8, -0.25, 'metal', krom); C(0, 0.38, -0.08, 0.4, 0.76, 0.6); esyaYaz(b, K, 'klozet', [0, 0.78, -0.25]); });
 }
 
 /* ---------------- küçük parçalar (K üzerinde) ---------------- */
@@ -262,7 +263,7 @@ export function soba(b, x, z, tavan, o = {}) {
     K.kutu(0.2, 0.17, 0.03, 0, 0.42, 0.235, 'metal', 0x2a2a29); K.kutu(0.14, 0.05, 0.01, 0, 0.4, 0.253, 'isik', 0xff7a22); K.kutu(0.05, 0.02, 0.05, 0.08, 0.48, 0.255, 'metal', krom);
     K.cubuk([0, 0.76, -0.12], [0, tavan - 0.5, -0.12], 0.06, 'metal', 0x77756d, { s: 12 }); K.boru([[0, tavan - 0.55, -0.12], [0, tavan - 0.42, -0.16], [0, tavan - 0.4, -0.6]], 0.06, 'metal', 0x77756d, { s: 10 });
     for (let y = 1.2; y < tavan - 0.6; y += 0.6) K.simit(0.063, 0.008, 0, y, -0.12, 'metal', 0x908e84, { rx: PI / 2, s: 12, k: 4 });
-    caydanlik(K, 0.04, 0.76, 0.04, 0.85); C(0, 0.4, 0, 0.5, 0.8, 0.5);
+    caydanlik(K, 0.04, 0.76, 0.04, 0.85); C(0, 0.4, 0, 0.5, 0.8, 0.5); esyaYaz(b, K, 'soba', [0, 0.45, 0.24]);
   });
 }
 export function lamba(b, x, y, z, o = {}) {
@@ -270,6 +271,7 @@ export function lamba(b, x, y, z, o = {}) {
   if (o.floresan) { K.it(x, y - 0.06, z, o.ry ?? 0); K.kutu(1.25, 0.05, 0.16, 0, 0.03, 0, 'saten', 0xe4e6e0); for (const s of [-1, 1]) K.cubuk([-0.58, -0.01, s * 0.04], [0.58, -0.01, s * 0.04], 0.014, 'isik', 0xe9f1ea, { s: 6 }); K.cek(); }
   else if (o.ciplak) { K.cubuk([x, y - d, z], [x, y, z], 0.006, 'duz', 0x1c1b1a, { s: 4 }); K.silindir(0.02, 0.024, 0.06, x, y - d, z, 'duz', 0x1c1b1a, { s: 8 }); K.kure(0.045, x, y - d - 0.06, z, 'isik', 0xffd9a0, { s: 9 }); }
   else { K.cubuk([x, y - d, z], [x, y, z], 0.006, 'duz', 0x1c1b1a, { s: 4 }); K.silindir(0.05, 0.05, 0.02, x, y - 0.01, z, 'cila', ahK); K.torna([[0.03, 0.14], [0.12, 0.08], [0.18, 0], [0.175, -0.004], [0.115, 0.07], [0.03, 0.13]], x, y - d - 0.08, z, 'saten', o.renk ?? 0xd9c49a, { s: 16 }); K.kure(0.045, x, y - d - 0.04, z, 'isik', 0xffd9a0, { s: 9 }); }
+  if (!o.floresan) { K.it(x, y - d - (o.ciplak ? 0.06 : 0.04), z); esyaYaz(b, K, 'lamba', [0, 0, 0], { menzil: 2.6 }); K.cek(); }
   if (o.isik !== false) b.isik(x, y - (o.floresan ? 0.25 : d + 0.2), z, { guc: o.guc ?? 5, menzil: o.menzil ?? 9, renk: o.floresan ? 0xf0f3e6 : 0xffd2a0 });
 }
 export function tv(b, x, z, ry = 0, o = {}) {
@@ -277,7 +279,7 @@ export function tv(b, x, z, ry = 0, o = {}) {
     K.kutu(1.1, 0.48, 0.42, 0, 0.26, 0, 'cila', ah); for (const s of [-1, 1]) { K.kutu(0.5, 0.36, 0.015, s * 0.26, 0.26, 0.215, 'cila', ahK); K.kure(0.014, s * 0.05, 0.28, 0.23, 'metal', 0xc2ab6a, { s: 6 }); }
     K.kutu(0.62, 0.46, 0.34, 0, 0.75, 0, 'saten', 0x2b2927, { daralt: 0.03 }); K.kutu(0.46, 0.36, 0.02, -0.055, 0.76, 0.175, 'parlak', 0x39444a); for (let i = 0; i < 3; i++) K.silindir(0.018, 0.018, 0.02, 0.25, 0.86 - i * 0.07, 0.178, 'metal', krom, { rx: PI / 2, s: 9 }); for (let i = 0; i < 5; i++) K.kutu(0.07, 0.006, 0.006, 0.25, 0.66 - i * 0.015, 0.176, 'duz', 0x0e0e0e);
     for (const s of [-1, 1]) K.cubuk([s * 0.03, 0.98, 0], [s * 0.22, 1.32, 0], 0.005, 'metal', krom, { s: 4 });
-    K.kutu(0.5, 0.006, 0.3, 0, 0.985, 0, 'kumas', 0xf2ecd8); C(0, 0.5, 0, 1.1, 1.0, 0.42);
+    K.kutu(0.5, 0.006, 0.3, 0, 0.985, 0, 'kumas', 0xf2ecd8); C(0, 0.5, 0, 1.1, 1.0, 0.42); esyaYaz(b, K, 'tv', [-0.055, 0.76, 0.187], { menzil: 3.6 });
   });
 }
 /** Duvar saati, çerçeve, takvim: duvar ekseninde (ön +Z). */
@@ -308,7 +310,7 @@ export function haliUV(no = 0) {
 }
 export function hali(b, x, z, g, d, no = 0, ry = 0, y = 0) { const K = b.i; K.it(x, y, z, ry); K.kutu(g, 0.012, d, 0, 0.007, 0, 'kumas', 0x6a1f1c); K.yaprak(g - 0.02, d - 0.02, 0, 0.0145, 0, 'atlas', 0xffffff, { rx: -PI / 2, uv: haliUV(no) }); for (const s of [-1, 1]) for (let i = 0; i < d / 0.06; i++) K.kutu(0.07, 0.004, 0.012, s * (g / 2 + 0.03), 0.004, -d / 2 + 0.03 + i * 0.06, 'duz', 0xe6dcc0); K.cek(); }
 export function saksi(b, x, z, o = {}) {
-  koy(b, x, z, 0, { eng: false, ...o }, (K) => { const h = o.h ?? 0.3; K.torna([[0.001, 0], [h * 0.36, 0], [h * 0.48, h * 0.8], [h * 0.54, h * 0.82], [h * 0.54, h], [h * 0.46, h], [h * 0.44, h * 0.9], [0.001, h * 0.88]], 0, 0, 0, 'duz', o.renk ?? 0xa2583a, { s: 14 }); const n = o.n ?? 12, L = o.boy ?? 0.5; for (let i = 0; i < n; i++) { const a = i * 2.4, e = 0.35 + (i % 4) * 0.2, k = L * (0.7 + (i % 3) * 0.15); K.kutu(0.055, k, 0.006, Math.cos(a) * 0.05 + Math.cos(a) * Math.sin(e) * k / 2, h * 0.9 + Math.cos(e) * k / 2, Math.sin(a) * 0.05 + Math.sin(a) * Math.sin(e) * k / 2, 'saten', i % 2 ? 0x4c7a38 : 0x3c6630, { ry: -a + PI / 2, rx: e, daralt: 0.75 }); } });
+  koy(b, x, z, 0, { eng: false, ...o }, (K) => { esyaYaz(b, K, 'saksi', [0, (o.h ?? 0.3) + 0.08, 0], { menzil: 1.9 }); const h = o.h ?? 0.3; K.torna([[0.001, 0], [h * 0.36, 0], [h * 0.48, h * 0.8], [h * 0.54, h * 0.82], [h * 0.54, h], [h * 0.46, h], [h * 0.44, h * 0.9], [0.001, h * 0.88]], 0, 0, 0, 'duz', o.renk ?? 0xa2583a, { s: 14 }); const n = o.n ?? 12, L = o.boy ?? 0.5; for (let i = 0; i < n; i++) { const a = i * 2.4, e = 0.35 + (i % 4) * 0.2, k = L * (0.7 + (i % 3) * 0.15); K.kutu(0.055, k, 0.006, Math.cos(a) * 0.05 + Math.cos(a) * Math.sin(e) * k / 2, h * 0.9 + Math.cos(e) * k / 2, Math.sin(a) * 0.05 + Math.sin(a) * Math.sin(e) * k / 2, 'saten', i % 2 ? 0x4c7a38 : 0x3c6630, { ry: -a + PI / 2, rx: e, daralt: 0.75 }); } });
 }
 
 /* ---------------- askerî ---------------- */
@@ -388,17 +390,17 @@ export function telsizMasasi(b, x, z, ry = 0, o = {}) {
   masa(b, x, z, ry, { g: 1.5, d: 0.7, renk: 0x5e6846, ...o, ust: (K, h) => {
     K.kutu(0.5, 0.3, 0.32, -0.38, h + 0.15, -0.08, 'saten', 0x4a5438); K.kutu(0.46, 0.26, 0.01, -0.38, h + 0.15, 0.083, 'saten', 0x353c2a); for (let i = 0; i < 4; i++) K.silindir(0.02, 0.024, 0.02, -0.54 + i * 0.1, h + 0.08, 0.095, 'duz', 0x17181a, { rx: PI / 2, s: 9 }); K.kutu(0.13, 0.07, 0.006, -0.45, h + 0.2, 0.09, 'isik', 0xffb75a); for (let i = 0; i < 5; i++) K.kutu(0.13, 0.006, 0.006, -0.28, h + 0.17 + i * 0.016, 0.09, 'duz', 0x0e0f10);
     K.cubuk([-0.6, h + 0.3, -0.2], [-0.62, h + 1.0, -0.22], 0.006, 'metal', 0x6d6d66, { s: 5 }); K.boru([[-0.2, h + 0.06, 0.09], [-0.05, h + 0.02, 0.2], [0.02, h + 0.01, 0.12], [0.06, h + 0.03, 0.05]], 0.008, 'duz', 0x17181a, { s: 5, n: 14 }); K.kutu(0.05, 0.035, 0.16, 0.09, h + 0.02, 0.0, 'duz', 0x1d1e20);
-    K.kutu(0.24, 0.015, 0.32, 0.38, h + 0.008, 0.03, 'saten', 0xeee6cc, { ry: 0.12 }); K.cubuk([0.3, h + 0.022, 0.1], [0.44, h + 0.022, 0.14], 0.005, 'saten', 0xc9a030, { s: 5 }); cayBardagi(K, 0.6, h, -0.14);
+    K.kutu(0.24, 0.015, 0.32, 0.38, h + 0.008, 0.03, 'saten', 0xeee6cc, { ry: 0.12 }); K.cubuk([0.3, h + 0.022, 0.1], [0.44, h + 0.022, 0.14], 0.005, 'saten', 0xc9a030, { s: 5 }); cayBardagi(K, 0.6, h, -0.14); esyaYaz(b, K, 'radyo', [-0.38, h + 0.16, 0.08]);
   } });
 }
-export function dosyaDolabi(b, x, z, ry = 0, o = {}) { koy(b, x, z, ry, o, (K, C) => { K.kutu(0.46, 1.3, 0.56, 0, 0.65, 0, 'saten', 0x7d8478, { dip: 0.85 }); for (let i = 0; i < 4; i++) { K.kutu(0.42, 0.29, 0.014, 0, 0.18 + i * 0.32, 0.286, 'saten', 0x8a9184); K.kutu(0.13, 0.02, 0.025, 0, 0.18 + i * 0.32, 0.3, 'metal', krom); K.kutu(0.1, 0.04, 0.004, 0, 0.25 + i * 0.32, 0.295, 'saten', 0xf1ecd8); } C(0, 0.65, 0, 0.46, 1.3, 0.56); }); }
+export function dosyaDolabi(b, x, z, ry = 0, o = {}) { koy(b, x, z, ry, o, (K, C) => { esyaYaz(b, K, 'dosya', [0, 0.95, 0.29]); K.kutu(0.46, 1.3, 0.56, 0, 0.65, 0, 'saten', 0x7d8478, { dip: 0.85 }); for (let i = 0; i < 4; i++) { K.kutu(0.42, 0.29, 0.014, 0, 0.18 + i * 0.32, 0.286, 'saten', 0x8a9184); K.kutu(0.13, 0.02, 0.025, 0, 0.18 + i * 0.32, 0.3, 'metal', krom); K.kutu(0.1, 0.04, 0.004, 0, 0.25 + i * 0.32, 0.295, 'saten', 0xf1ecd8); } C(0, 0.65, 0, 0.46, 1.3, 0.56); }); }
 export function ilacDolabi(b, x, z, ry = 0, o = {}) {
   koy(b, x, z, ry, o, (K, C) => {
     K.kutu(1.1, 0.7, 0.42, 0, 0.35, 0, 'saten', 0xeef0ea); for (const s of [-1, 1]) { K.kutu(0.5, 0.6, 0.012, s * 0.265, 0.35, 0.215, 'saten', 0xe2e6df); K.kutu(0.015, 0.1, 0.02, s * 0.05, 0.42, 0.23, 'metal', krom); }
     K.kutu(1.1, 1.25, 0.02, 0, 1.33, -0.2, 'saten', 0xe2e6df); for (const s of [-1, 1]) K.kutu(0.025, 1.25, 0.36, s * 0.54, 1.33, -0.02, 'saten', 0xeef0ea); K.kutu(1.1, 0.03, 0.38, 0, 1.96, -0.02, 'saten', 0xeef0ea);
     for (let k = 0; k < 3; k++) { K.kutu(1.05, 0.012, 0.32, 0, 0.71 + k * 0.4, -0.03, 'cam', 0xdceaee, { alfa: 0.6 }); rafDoldur(K, -0.5, 0.5, 0.72 + k * 0.4, 0.1, [['agrikesici', 'sargi', 'krem'], ['surup', 'tentur', 'vitamin'], ['sargi', 'tentur', 'agrikesici']][k], { sira: 1, bosluk: 0.18 }); }
     for (const s of [-1, 1]) K.yaprak(0.52, 1.2, s * 0.265, 1.33, 0.165, 'cam', 0xcfe2ea, { alfa: 0.16 }); K.kutu(0.16, 0.05, 0.004, 0, 1.96, 0.176, 'saten', 0xc22a26).kutu(0.05, 0.16, 0.004, 0, 1.96, 0.176, 'saten', 0xc22a26);
-    C(0, 1, 0, 1.1, 2, 0.42);
+    C(0, 1, 0, 1.1, 2, 0.42); esyaYaz(b, K, 'ilac', [0, 1.3, 0.17]);
   });
 }
 /** Dükkân tezgâhı. */
