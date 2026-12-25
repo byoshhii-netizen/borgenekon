@@ -147,7 +147,8 @@ export function katmanGoster(idVeyaDugum, gorunur = true) {
     void n.offsetWidth;
     n.classList.add('aktif', 'giris');
   } else {
-    n.classList.remove('aktif');
+    /* ızgara düzenli paneller (telsiz, atış masası) 'aktif' gidince blok düzene düşer; sönmeyi beklemeden kapanır */
+    const izgara = /grid|flex/.test(getComputedStyle(n).display); n.classList.remove('aktif'); if (izgara) { n.style.display = 'none'; return; }
     setTimeout(() => { if (!n.classList.contains('aktif')) n.style.display = 'none'; }, 260);
   }
 }

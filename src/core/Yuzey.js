@@ -18,13 +18,13 @@ float yzN(vec3 p){
  * Karakter kumaşı. Köşe başına `aYuzey` (x: kamuflaj payı,
  * y: pürüz) okur; ten, deri ve metal aynı malzemede yaşar.
  */
-export function bedenYuzeyi(m) {
+export function bedenYuzeyi(m, sade = false) {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aYuzey; varying vec2 vYz; varying vec3 vYp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvYz = aYuzey; vYp = position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vYz; varying vec3 vYp;' + GURULTU)
+      .replace('#include <common>', (sade ? '#define YZ_SADE\n' : '') + '#include <common>\nvarying vec2 vYz; varying vec3 vYp; float yzY;' + GURULTU)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         float yzUzak = clamp(1.6 - length(vViewPosition) * .06, 0., 1.);
         if (vYz.x > .01) {
@@ -36,11 +36,32 @@ export function bedenYuzeyi(m) {
           d = mix(d, acik, smoothstep(.535,.555, b)); d = mix(d, top, smoothstep(.575,.595, a)); d = mix(d, koyu, smoothstep(.43,.41, a));
           diffuseColor.rgb = mix(diffuseColor.rgb, d, vYz.x);
         }
-        float yzKumas = step(.8, vYz.y) * yzUzak;
-        diffuseColor.rgb *= 1. + (yzN(vYp * 260.) - .5) * .22 * yzKumas + (yzN(vYp * 26.) - .5) * .16;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vYz.y;');
+        float yzT = smoothstep(.70, .60, vYz.y) * step(.605, vYz.y), yzB = step(.935, vYz.y), yzV = step(.895, vYz.y) * step(vYz.y, .925) * step(fwidth(vYz.y), .0004), yzKumas = step(.8, vYz.y) * yzUzak;
+        diffuseColor.rgb *= 1. + (yzN(vYp * 260.) - .5) * .20 * yzKumas + (yzN(vYp * 26.) - .5) * .13;
+        yzY = 0.;
+        #ifndef YZ_SADE
+        if (yzB > .5) {
+          /* kumaş: çekme kırışıkları, dirsek diz ve belde sıklaşır; yakında bez dokusu */
+          vec3 q = vYp * vec3(19., 11., 19.); q += (yzN(vYp * 6.5) - .5) * 5.; float a = 1. - abs(yzN(q) * 2. - 1.), b = 1. - abs(yzN(q * 2.3 + 5.) * 2. - 1.);
+          float yk = .55 + .75 * (smoothstep(.13, .0, abs(vYp.y - 1.14)) * step(.15, abs(vYp.x)) + smoothstep(.14, .0, abs(vYp.y - .47)) + smoothstep(.09, .0, abs(vYp.y - 1.03)) + smoothstep(.10, .0, abs(vYp.y - .27)));
+          yzY = (a * a * .0042 + b * b * .0015) * yk; diffuseColor.rgb *= mix(1., .80 + .34 * a * a + .10 * b, min(1., yk));
+          vec2 w = fract(vec2(vYp.y * 118., (vYp.x + vYp.z) * 118.)); float iz = (step(.90, w.x) + step(.90, w.y)) * yzUzak * yzUzak; yzY += (yzN(vYp * 720.) - .5) * .00022 * yzUzak; diffuseColor.rgb *= 1. - iz * .05;
+        } else if (yzV > .5) {
+          /* teçhizat bezi: dikişli yatay kolonlar */
+          float u = vYp.y / .0265, r = fract(u), k = smoothstep(.06, .16, r) * smoothstep(.70, .60, r), d = smoothstep(.40, .47, abs(fract((vYp.x + vYp.z * .6) / .036) - .5)); yzY = k * .0016 * (1. - d * .7) + (yzN(vYp * 520.) - .5) * .0003; diffuseColor.rgb *= .80 + .26 * k - .16 * d * k;
+        } else if (yzT > .1) {
+          /* ten: gözenek, damar altı kızarıklık */
+          float p = yzN(vYp * 850.), g = yzN(vYp * 48.); yzY = (p - .5) * .00026 * yzUzak + (g - .5) * .0008; diffuseColor.rgb *= 1. + (g - .5) * vec3(.10, .20, .20) + (p - .5) * .10 * yzUzak;
+        } else { yzY = (yzN(vYp * 300.) - .5) * .0004; }
+        /* toz: paçada ve botta */ float tz = smoothstep(.42, .0, vYp.y) * (.30 + .5 * yzN(vYp * 14.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.21, .17, .115), tz * .45 * step(vYp.y, .5));
+        #endif`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vYz.y;')
+      .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
+        #ifndef YZ_SADE
+        { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float o = length(px) + length(py), k = clamp(1.25 - o * 70., 0., 1.) * step(fwidth(vYz.y), .0004); if (k > 0.) { vec2 dh = vec2(dFdx(yzY), dFdy(yzY)) * k; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float d = dot(px, r1); normal = normalize(abs(d) * normal + sign(d) * (dh.x * r1 + dh.y * r2)); } }
+        #endif`);
   };
-  m.customProgramCacheKey = () => 'beden1';
+  m.customProgramCacheKey = () => (sade ? 'beden2s' : 'beden2');
   return m;
 }
 

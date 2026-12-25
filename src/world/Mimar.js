@@ -19,6 +19,7 @@
      ön yon=0 · sağ yon=π/2 · arka yon=π · sol yon=-π/2
    ============================================================ */
 
+import { STATIK } from './Araclar.js';
 import * as THREE from 'three';
 import { Kurucu, yerlestir } from '../core/Kurucu.js';
 import { KATMAN, yapiMalzemeleri, tabelaUV } from './YapiMalzeme.js';
@@ -28,7 +29,7 @@ const PI = Math.PI;
 export const YON = { on: 0, sag: PI / 2, arka: PI, sol: -PI / 2 };
 
 /** Yapı içi gizleme listesi: dünya her çeyrek saniyede bir bakar. */
-export const icMekanlar = { liste: [], sifirla() { this.liste = []; yapiKaydi.length = 0; } };
+export const icMekanlar = { liste: [], sifirla() { this.liste = []; yapiKaydi.length = 0; STATIK.liste.length = 0; } };
 /** Kurulan binaların künyesi (denetim ve minimap için). */
 export const yapiKaydi = [];
 
@@ -551,7 +552,7 @@ const KARO = 40;
 export function yatir(b, K, g, d, pay = 0.02) { const h = (x, z) => b.arazi(x, z), x = g * 0.42, z = d * 0.32, a = h(-x, z), c = h(x, z), e = h(-x, -z), f = h(x, -z); K.it(0, (a + c + e + f) / 4 + pay, 0, 0, -Math.atan2((a + c - e - f) / 2, z * 2), Math.atan2((c + f - a - e) / 2, x * 2)); }
 export function donatim(S, x, z, f, { aci = 0, y = null, ad = 'donatim', yik = null } = {}) {
   const b = new Yapi(S, { x, z, aci, g: 1, d: 1, y: y ?? S.arazi.yukseklik(x, z), ad, cukur: 0 });
-  f(b, b.d, b.i); if (yik) yapiKaydi.push({ ad, x, z, aci, g: yik[0], d: yik[1], y: b.y0, can: yik[2], merdivenler: [] });
+  STATIK.acik = []; f(b, b.d, b.i); for (const s of STATIK.acik) { const m = s.M.premultiply(b.grup.matrixWorld).elements; STATIK.liste.push({ tip: s.tip, renk: s.renk, no: s.no, ek: s.ek, x: m[12], y: m[13], z: m[14], yaw: Math.atan2(m[8], m[10]) }); } STATIK.acik = null; if (yik) yapiKaydi.push({ ad, x, z, aci, g: yik[0], d: yik[1], y: b.y0, can: yik[2], merdivenler: [] });
   const kx = Math.round(x / KARO), kz = Math.round(z / KARO), an = kx + ',' + kz;
   S._karolar ??= new Map();
   let k = S._karolar.get(an);

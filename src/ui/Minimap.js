@@ -394,6 +394,8 @@ export class Harita {
   }
 
   _isaretCiz(g, o, k, yazi, don = 0) {
+    /* gelen füzeler: düşeceği yer yanıp söner, yolu kesik çizgidir */
+    for (const m of this.filo?.c.dusmanFuze?.ucan ?? []) { const y = 0.55 + 0.45 * Math.sin(performance.now() * 0.012); g.save(); g.strokeStyle = '#ff4a34'; g.globalAlpha = 0.75; g.lineWidth = 1.8 * k; g.setLineDash([7 * k, 6 * k]); g.beginPath(); g.moveTo(m.p.x * o, m.p.z * o); g.lineTo(m.h.x * o, m.h.z * o); g.stroke(); g.setLineDash([]); g.globalAlpha = y; g.lineWidth = 3 * k; g.beginPath(); g.arc(m.h.x * o, m.h.z * o, Math.max(11 * o, 9 * k), 0, 7); g.stroke(); g.globalAlpha = 1; g.fillStyle = '#ff4a34'; g.beginPath(); g.arc(m.p.x * o, m.p.z * o, 4.5 * k, 0, 7); g.fill(); g.restore(); }
     (this.havaDestekModu ? this.havaIsaretleri : this.isaretler).forEach((i, no) => {
       g.save(); g.translate(i.x * o, i.z * o); if (don) g.rotate(don); const r = 10 * k * (1 + Math.max(0, 1 - (performance.now() - i.zaman) / 420) * 1.6), renk = this.havaDestekModu ? DUSMAN : '#fff';
       for (const [w, c] of [[4.4 * k, 'rgba(6,9,7,.75)'], [1.9 * k, renk]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x * r * 0.55, y * r * 0.55); g.lineTo(x * r * 1.5, y * r * 1.5); } g.stroke(); }

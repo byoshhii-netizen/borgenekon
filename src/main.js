@@ -518,8 +518,11 @@ class Oyun {
     });
 
     /* --- fare kilidi kaybolursa duraklat --- */
-    this.girdi.dinle('kilit-degisti', (kilitli) => {
-      if (kilitli) return;
+    /* Telefonda kilit anında bırakılır, panel ondan sonra açılır: karar,
+       açan işlem bittikten sonra verilir. Yoksa panelin üstüne
+       duraklatma menüsü biniyordu. */
+    this.girdi.dinle('kilit-degisti', (kilitli) => { if (!kilitli) queueMicrotask(() => {
+      if (this.girdi.kilitli) return;
       if (oyun.durum !== DURUM.OYUN) return;
       if (!this.cephe.aktif || this.cephe.bitti) return;
       /* Oyun içi bir panel açıksa fare kilidi bilerek bırakılmıştır;
@@ -533,13 +536,13 @@ class Oyun {
       if (this.harita.buyukAcik || this.market.acik
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
-          || this.cephe.atolye?.acik || this.cephe.canta?.acik || this.cephe.fuzeMasasi?.acik || this.cephe._fuzeIzle
+          || this.cephe.atolye?.acik || this.cephe.canta?.acik || this.cephe.fuzeMasasi?.acik || this.cephe.aracAtis?.acik || this.cephe._fuzeIzle
           || this.cephe.komutaMasasi?.acik
           || this.cephe.diyalog?.aktif
           || this.cephe._isaretKipi
           || this.cephe._raporda) return;
       this.duraklat();
-    });
+    }); });
 
     /* --- kilit kurulamazsa veya kaybolursa: ekrana tıklayarak geri al --- */
     this.girdi.dinle('kilit-hatasi', () => {
@@ -549,7 +552,7 @@ class Oyun {
       if (oyun.durum === DURUM.OYUN && this.cephe?.aktif && !this.cephe.bitti
           && !this.girdi.kilitli && !this.harita.buyukAcik
           && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
-          && !this.cephe.atolye?.acik && !this.cephe.canta?.acik && !this.cephe.fuzeMasasi?.acik
+          && !this.cephe.atolye?.acik && !this.cephe.canta?.acik && !this.cephe.fuzeMasasi?.acik && !this.cephe.aracAtis?.acik
           && !this.cephe.komutaMasasi?.acik
           && !this.market.acik) {
         this._tamEkranSagla();

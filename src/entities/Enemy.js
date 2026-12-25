@@ -165,13 +165,13 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
     if (baslik === 'bere' && turAnahtari !== 'isci') baslik = 'kasket';
   } else if (taraf === 'dost') {
     kalip = tur.silah === 'makineli' ? 'agir' : tur.yelek ? 'zirh' : 'hafif';
-    if (baslik === 'bere') baslik = 'askerBere';
+    if (baslik === 'bere') baslik = 'askerBere'; if (baslik === 'kask' && varyant % 3) ozellik = 'balistik';
   } else {
     kalip = tur.intihar ? 'bomba' : tur.silah === 'makineli' || tur.silah === 'vk60' ? 'agir' : tur.yelek ? 'zirh'
       : tur.silah === 'nisanci' ? 'hafif' : 'hucum';
     desen = tur.yelek ? 'tam' : 'alt';
     if (baslik === 'bere' && varyant % 2 === 0) ozellik = 'maske';
-    if (baslik === 'kask' && !(tur.ordu && varyant % 3 === 0)) ozellik = 'maske';
+    if (baslik === 'kask' && !(tur.ordu && varyant % 3 === 0)) ozellik = varyant % 2 ? 'maske balistik' : 'maske';
     if (tur.ordu && baslik === 'bere') { baslik = 'askerBere'; ozellik = turAnahtari === 'komando' && varyant % 2 ? 'maske' : ''; renkler_ = turAnahtari === 'subay' ? '#d9691e' : '#15303d'; }
   }
   const renkler = { ...tur.renkler };

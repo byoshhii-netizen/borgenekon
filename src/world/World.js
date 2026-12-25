@@ -309,7 +309,7 @@ export class Dunya {
     topla(this.dukkan.nesne);
     topla(this.pist.nesne);
 
-    for (const n of this.isinHedefleri) hizliIsin(n);
+    for (const n of this.isinHedefleri) hizliIsin(n); this.zaman.yagmur.D = this;
 
     motor.sahne.add(this.kok);
 

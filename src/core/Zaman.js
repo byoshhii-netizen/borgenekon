@@ -6,6 +6,7 @@
    ve şimşek efektleri buradan sürülür.
    ============================================================ */
 
+import { Yagmur } from './Yagmur.js';
 import * as THREE from 'three';
 import { OlayYayici, kistir, karistir, rastgele, rastgeleSec, isaretliRastgele } from './Utils.js';
 import { ayarlar } from './Settings.js';
@@ -100,60 +101,10 @@ export class ZamanSistemi extends OlayYayici {
   }
 
   /* ------------------------------------------------------------
-     Yağmur parçacıkları (kamerayı takip eden kutu içinde)
+     Yağmur (bkz. Yagmur.js)
      ------------------------------------------------------------ */
   _yagmurKur() {
-    const adet = 7000;
-    this.yagmurAdet = adet;
-    const geo = new THREE.BufferGeometry();
-    const konum = new Float32Array(adet * 3);
-    const hiz = new Float32Array(adet);
-    this.yagmurAlan = { g: 46, y: 26 };
-    for (let i = 0; i < adet; i++) {
-      konum[i * 3] = rastgele(-this.yagmurAlan.g, this.yagmurAlan.g);
-      konum[i * 3 + 1] = rastgele(0, this.yagmurAlan.y);
-      konum[i * 3 + 2] = rastgele(-this.yagmurAlan.g, this.yagmurAlan.g);
-      hiz[i] = rastgele(0.75, 1.3);
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(konum, 3));
-    geo.setAttribute('hizCarpan', new THREE.BufferAttribute(hiz, 1));
-
-    this.yagmurMalzeme = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      blending: THREE.NormalBlending,
-      uniforms: {
-        uYogunluk: { value: 0 },
-        uRenk: { value: new THREE.Color(0x9fb4c4) },
-        uUzunluk: { value: 1.0 }
-      },
-      vertexShader: /* glsl */`
-        attribute float hizCarpan;
-        varying float vAlfa;
-        uniform float uYogunluk;
-        void main(){
-          vAlfa = uYogunluk * (0.35 + hizCarpan * 0.4);
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = max(1.0, 130.0 * hizCarpan / max(-mv.z, 1.0));
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: /* glsl */`
-        precision mediump float;
-        varying float vAlfa;
-        uniform vec3 uRenk;
-        void main(){
-          vec2 d = gl_PointCoord - vec2(0.5);
-          // dikey ince damla
-          float m = smoothstep(0.5, 0.0, abs(d.x) * 5.0) * smoothstep(0.55, 0.0, abs(d.y));
-          if (m < 0.02) discard;
-          gl_FragColor = vec4(uRenk, m * vAlfa);
-        }`
-    });
-
-    this.yagmur = new THREE.Points(geo, this.yagmurMalzeme);
-    this.yagmur.frustumCulled = false;
-    this.yagmur.visible = false;
-    this.yagmur.renderOrder = 5;
-    this.motor.sahne.add(this.yagmur);
+    this.yagmur = new Yagmur(this.motor.sahne);
 
     /* şimşek ışığı */
     this.simsekIsigi = new THREE.DirectionalLight(0xcfe2ff, 0);
@@ -368,9 +319,7 @@ export class ZamanSistemi extends OlayYayici {
 
     /* --- yağmur --- */
     const yogunluk = hava.yagmur * (ayarlar.al('parcacikYogunlugu') ?? 1);
-    this.yagmurMalzeme.uniforms.uYogunluk.value = yogunluk;
-    this.yagmur.visible = yogunluk > 0.02;
-    this.yagmurMalzeme.uniforms.uRenk.value.setHex(this.karanlikMi ? 0x7f94a6 : 0xaebecb);
+    this._yagisGucu = yogunluk;
   }
 
   /* ------------------------------------------------------------
@@ -400,42 +349,11 @@ export class ZamanSistemi extends OlayYayici {
     this.gokyuzu.guncelle(dt, zaman, kameraKonumu);
 
     /* --- yağmur hareketi --- */
-    if (this.yagmur.visible && kameraKonumu) {
-      this._yagmurGuncelle(dt, kameraKonumu);
-    }
+    if (kameraKonumu) this.yagmur.guncelle(dt, kameraKonumu, this._yagisGucu ?? 0, this.aktifHava?.ruzgar ?? 0.3, this.karanlikMi ? 0x7f94a6 : 0xb7c6d2, this.motor.hedef?.height ?? 900);
 
     /* --- şimşek --- */
     this._simsekGuncelle(dt, kameraKonumu);
     if (this.simsekIsigi.intensity > 0) this.motor.gokIsigi.intensity += this.simsekIsigi.intensity * 0.5;
-  }
-
-  _yagmurGuncelle(dt, kameraKonumu) {
-    const p = this.yagmur.geometry.attributes.position;
-    const h = this.yagmur.geometry.attributes.hizCarpan;
-    const a = this.yagmurAlan;
-    const dizi = p.array;
-    const ruzgar = (this.aktifHava?.ruzgar ?? 0.3);
-    const dusus = 26 + ruzgar * 16;
-    const kayma = ruzgar * 7;
-
-    // kutu kamerayı takip etsin
-    this.yagmur.position.set(
-      Math.round(kameraKonumu.x), Math.round(kameraKonumu.y), Math.round(kameraKonumu.z)
-    );
-
-    for (let i = 0; i < this.yagmurAdet; i++) {
-      const k = i * 3;
-      const hc = h.array[i];
-      dizi[k + 1] -= dusus * hc * dt;
-      dizi[k] += kayma * dt;
-      if (dizi[k + 1] < -6) {
-        dizi[k] = rastgele(-a.g, a.g);
-        dizi[k + 1] = a.y + rastgele(0, 6);
-        dizi[k + 2] = rastgele(-a.g, a.g);
-      }
-      if (dizi[k] > a.g) dizi[k] -= a.g * 2;
-    }
-    p.needsUpdate = true;
   }
 
   _simsekGuncelle(dt, kameraKonumu) {
@@ -474,9 +392,9 @@ export class ZamanSistemi extends OlayYayici {
       const simsekGucu = this._simsekGucu;
       this.yay('simsek', { guc: this._simsekGucu });
       // gök gürültüsü biraz gecikmeli
-      const gecikme = rastgele(900, 3200);
+      const gecikme = rastgele(500, 4200);
       setTimeout(() => {
-        if (this.motor?.calisiyor) ses.patlama(simsekKonumu, 0.55 + simsekGucu * 0.3);
+        if (this.motor?.calisiyor) ses.gokGurultusu?.(gecikme / 4200, simsekGucu);
       }, gecikme);
     }
   }
@@ -498,9 +416,7 @@ export class ZamanSistemi extends OlayYayici {
   }
 
   yikim() {
-    this.motor.sahne.remove(this.yagmur);
+    this.yagmur.yikim();
     this.motor.sahne.remove(this.simsekIsigi);
-    this.yagmur.geometry.dispose();
-    this.yagmurMalzeme.dispose();
   }
 }

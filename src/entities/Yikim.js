@@ -20,12 +20,12 @@ import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Yıkılabilen yapılar ve metrekare başına dayanımı. */
-const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4 };
-const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev' };
+const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, saray: 9 };
+const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', saray: 'Mareşallik' };
 
 export class Yikim {
   constructor(cephe) {
-    this.c = cephe; this.D = cephe.dunya; this.cokenler = []; this.liste = yapiKaydi.filter((k) => DAYANIM[k.ad] || k.can).map((k, no) => { const can = k.can ?? 160 + k.g * k.d * DAYANIM[k.ad]; return { ...k, no, can, enCan: can, c: Math.cos(k.aci), s: Math.sin(k.aci), yikik: false }; });
+    this.c = cephe; this.D = cephe.dunya; this.cokenler = []; this.liste = yapiKaydi.filter((k) => DAYANIM[k.ad] || k.can || (k.ad === 'siperhangar' && k.z < -300)).map((k) => (k.ad === 'siperhangar' ? { ...k, can: 1500 } : k)).map((k, no) => { const can = k.can ?? 160 + k.g * k.d * DAYANIM[k.ad]; return { ...k, no, can, enCan: can, c: Math.cos(k.aci), s: Math.sin(k.aci), yikik: false }; });
   }
   /** Noktanın yapı tabanına yatay uzaklığı. */
   _u(b, x, z) { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.g / 2), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.d / 2)); }
@@ -34,7 +34,7 @@ export class Yikim {
   /** Doğrudan isabet. */
   vur(p, hasar) { const b = this._yer(p.x, p.z, 1.4); if (b && p.y > b.y - 1.5) this._hasar(b, hasar, p); }
   /** Yakında patlama. */
-  alan(p, R) { for (const b of this.liste) { if (b.yikik) continue; const u = this._u(b, p.x, p.z); if (u < R * 0.6 && p.y > b.y - 3 && p.y < b.y + 24) this._hasar(b, R * 26 * (1 - u / (R * 0.75)), p); } }
+  alan(p, R) { for (const b of this.liste) { if (b.yikik) continue; const u = this._u(b, p.x, p.z); if (u < R * 0.6 && p.y > b.y - 3 && p.y < b.y + 24) this._hasar(b, Math.max(R * 26, R * R * 4.4) * (1 - u / (R * 0.75)), p); } }
   _hasar(b, h, p) {
     b.can -= h; const c = this.c; if (b.can <= 0) { this.yik(b, p); return; } const u = c.motor.kamera.position.distanceTo(p); if (u < 260) for (let i = 0; i < 4; i++) c.patlama.toz(p.x + isaretliRastgele(1.5), p.y + rastgele(0, 1.6), p.z + isaretliRastgele(1.5), rastgele(2, 4), 'beton', { sure: 2.2, hy: -0.2, t: 0.6 });
   }
@@ -68,7 +68,7 @@ export class Yikim {
 
   /* ---------------- yıkılış ---------------- */
   yik(b, p = null, { sessiz = false } = {}) {
-    if (b.yikik) return; b.yikik = true; b.can = 0; const c = this.c, D = this.D, uzak = c.motor.kamera.position.distanceTo(V(b.x, b.y, b.z)), gor = !sessiz && uzak < 340, grup = gor ? new THREE.Group() : null, R = [0, 0, 0, 0];
+    if (b.yikik) return; b.yikik = true; b.can = 0; if (!sessiz) this.yikildi?.(b); const c = this.c, D = this.D, uzak = c.motor.kamera.position.distanceTo(V(b.x, b.y, b.z)), gor = !sessiz && uzak < 340, grup = gor ? new THREE.Group() : null, R = [0, 0, 0, 0];
     /* sökülen üçgenler: çöken gövde */
     b.kayit = this._sok(b, 1.15, 0.14, 60, (n, sil) => {
       const G = n.geometry, ren = G.attributes.color, say = new Map(), ID = []; for (let i = 0; i < sil.length; i += 4) for (let q = 1; q < 4; q++) { const v = sil[i + q]; let k = say.get(v); if (k === undefined) say.set(v, k = say.size); ID.push(k); if (ren && (i & 28) === 0 && /yuzey/.test(n.name)) { R[0] += ren.getX(v); R[1] += ren.getY(v); R[2] += ren.getZ(v); R[3]++; } }
@@ -78,7 +78,7 @@ export class Yikim {
     /* engeller, içeri, kapılar */
     b.kutular = D.carpisanlar.filter((k) => { if (k.pasif || !k.min) return false; const x = k.mx ?? (k.min.x + k.max.x) / 2, z = k.mz ?? (k.min.z + k.max.z) / 2; return this._u(b, x, z) < 0.5 && k.max.y > b.y + 0.12; }); for (const k of b.kutular) k.pasif = true; b.icler = icMekanlar.liste.filter((q) => this._u(b, q.konum.x, q.konum.z) < 0.2 && !/donatim/.test(q.ic.parent?.name ?? '')); for (const q of b.icler) { q.ic.visible = false; icMekanlar.liste.splice(icMekanlar.liste.indexOf(q), 1); }
     b.kapilar = (D.kapilar.kapilar ?? D.kapilar.liste ?? []).filter((k) => this._u(b, k.konum.x, k.konum.z) < 1); for (const k of b.kapilar) { k.kok.visible = false; k.kutu.pasif = true; k.yikik = true; } b.odalar = this._odalar(b); for (const o of b.odalar) o.pasif = true;
-    this._moloz(b); D.motor?.golge?.tazele(); if (D.motor?.golge) D.motor.golge.uzakKirli = true; if (!sessiz) this._ezilenler(b);
+    this._moloz(b); D.motor?.golge?.tazele(); D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (D.motor?.golge) D.motor.golge.uzakKirli = true; if (!sessiz) this._ezilenler(b);
     if (!gor) return; D.kok.add(grup); const y0 = b.moloz.position.y; b.moloz.position.y -= 0.8; this.cokenler.push({ b, grup, t: 0, sure: 1.5 + b.ust * 0.09, egX: isaretliRastgele(0.16), egZ: isaretliRastgele(0.16), yon: p ? V(b.x - p.x, 0, b.z - p.z).normalize() : V(), y0 });
     ses.cokme(V(b.x, b.y + 2, b.z)); this._toz(b, 1); if (uzak < 90) c.oyuncu.sarsintiEkle(1.2 * (1 - uzak / 95));
   }
@@ -105,7 +105,7 @@ export class Yikim {
 
   /* ---------------- onarım ---------------- */
   onar(b) {
-    if (!b.yikik) return; b.yikik = false; b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; this.D.motor?.golge?.tazele(); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
+    if (!b.yikik) return; b.yikik = false; b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; this.D.motor?.golge?.tazele(); this.D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
   }
   /** Yeni gün: dünden beri yıkık duranlar toparlanır. */
   yeniGun(gun) { this.gun = gun; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) { e.k.pasif = undefined; this._geriYaz(e.P); } this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }

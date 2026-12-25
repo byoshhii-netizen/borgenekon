@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { S, yont, aynala, parca, yumusak } from '../core/Yontu.js';
 import { bedenYuzeyi } from '../core/Yuzey.js';
+import { ayarlar } from '../core/Settings.js';
 
 /* Eklem noktaları — Enemy.js grupları bu ölçülerle kurulur. */
 export const ISKELET = {
@@ -34,7 +35,7 @@ export const KEMIK = {
 const B = {
   TEN: 0, UST: 1, ALT: 2, YELEK: 3, YELEK2: 4, KAYIS: 5, BOT: 6, TABAN: 7, METAL: 8,
   ELDIVEN: 9, SARGI: 10, SAC: 11, KASK: 12, KIRMIZI: 13, GOZ: 14, IRIS: 15, MASKE: 16,
-  DUDAK: 17, SIYAH: 18, ORTU: 19, BERE: 20, GOMLEK: 21, ONLUK: 22, AGIZ: 23
+  DUDAK: 17, SIYAH: 18, ORTU: 19, BERE: 20, GOMLEK: 21, ONLUK: 22, AGIZ: 23, CAM: 24, ARMA: 25
 };
 /* bölge -> [kamuflaj payı, pürüz] */
 const YUZEY = {
@@ -42,7 +43,7 @@ const YUZEY = {
   [B.KAYIS]: [0, 0.88], [B.BOT]: [0, 0.6], [B.TABAN]: [0, 0.9], [B.METAL]: [0, 0.4], [B.ELDIVEN]: [0, 0.86],
   [B.SARGI]: [0, 0.97], [B.SAC]: [0, 0.85], [B.KASK]: [1, 0.86], [B.KIRMIZI]: [0, 0.8], [B.GOZ]: [0, 0.25],
   [B.IRIS]: [0, 0.15], [B.MASKE]: [0, 0.95], [B.DUDAK]: [0, 0.55], [B.SIYAH]: [0, 0.55], [B.ORTU]: [0, 0.95], [B.BERE]: [0, 0.95],
-  [B.GOMLEK]: [0, 0.94], [B.ONLUK]: [0, 0.96], [B.AGIZ]: [0, 0.8]
+  [B.GOMLEK]: [0, 0.94], [B.ONLUK]: [0, 0.96], [B.AGIZ]: [0, 0.8], [B.CAM]: [0, 0.08], [B.ARMA]: [0, 0.8]
 };
 
 /* Yakın / orta / uzak ayrıntı: hücre boyu çarpanı */
@@ -62,10 +63,10 @@ function govdeParcalari(tip) {
   const en = kadin ? 0.88 : cocuk ? 0.86 : 1;
 
   /* göğüs, omuz kuşağı, bel */
-  ek(kr(S.elips(0, 1.315, -0.004, 0.168 * en, 0.165, 0.118), 0.003, 48), 0.05, B.UST);
+  ek(kr(S.elips(0, 1.315, -0.004, 0.176 * en, 0.165, 0.121), 0.003, 48), 0.05, B.UST);
   ek(S.kapsul(-0.158 * en, 1.422, -0.012, 0.158 * en, 1.422, -0.012, 0.056), 0.05, B.UST);
   /* sırt-boyun kası: omuz çizgisi boyundan kola eğimle iner */
-  cift((s) => ek(S.kapsul(s * 0.03, 1.5, -0.024, s * 0.165 * en, 1.442, -0.014, 0.05, 0.042), 0.04, B.UST));
+  cift((s) => ek(S.kapsul(s * 0.03, 1.508, -0.026, s * 0.17 * en, 1.446, -0.014, 0.053, 0.044), 0.045, B.UST));
   ek(S.elips(0, 1.36, 0.052, 0.128 * en, 0.075, 0.056), 0.045, B.UST);
   ek(kr(S.elips(0, 1.12, 0, 0.152 * en, 0.16, 0.112), 0.004, 70), 0.05, B.UST);
   ek(S.kapsul(0, 1.43, -0.02, 0, sivil ? 1.485 : 1.51, -0.012, 0.075, 0.06), 0.05, B.UST);
@@ -165,13 +166,13 @@ function kolParcalari(tip) {
   const p = [], ek = (f, k, b) => p.push({ f, k, b });
   const x = ISKELET.omuzX, sivri = tip === 'sivilKol';
   const sivali = tip === 'sivaliKol', el = tip === 'zirhKol' ? B.ELDIVEN : B.TEN;
-  ek(S.elips(x - 0.016, 1.424, -0.008, 0.062, 0.062, 0.064), 0.03, B.UST);
-  ek(kr(S.kapsul(x, 1.405, -0.004, x + 0.006, 1.17, 0, 0.056, 0.048), 0.003, 61), 0.035, B.UST);
+  ek(S.elips(x - 0.018, 1.42, -0.008, 0.057, 0.06, 0.06), 0.035, B.UST);
+  ek(kr(S.kapsul(x, 1.405, -0.004, x + 0.006, 1.17, 0, 0.0515, 0.0445), 0.0036, 61), 0.035, B.UST);
   if (sivali) {
     ek(S.kapsul(x + 0.004, 1.17, 0, x + 0.003, 0.915, 0, 0.043, 0.029), 0.018, B.TEN);
     ek(kr(S.bant(x + 0.004, 1.13, 0, 0.05, 0.05, 0.022, 0.008), 0.003, 90), 0.008, B.UST);
   } else {
-    ek(kr(S.kapsul(x + 0.004, 1.17, 0, x + 0.003, 0.935, 0, 0.048, 0.037), 0.0028, 83), 0.02, B.UST);
+    ek(kr(S.kapsul(x + 0.004, 1.17, 0, x + 0.003, 0.935, 0, 0.0455, 0.035), 0.0034, 83), 0.02, B.UST);
     ek(S.bant(x + 0.003, 0.925, 0, 0.034, 0.036, 0.014, 0.005), 0.004, B.UST);
   }
   if (tip === 'zirhKol') {
@@ -220,7 +221,7 @@ function bacakParcalari(tip) {
     return p;
   }
   /* paça bota oturur, kargo cebi */
-  ek(kr(S.elips(x, 0.25, -0.008, 0.073, 0.044, 0.077), 0.004, 90), 0.012, B.ALT);
+  ek(kr(S.elips(x, 0.262, -0.01, 0.079, 0.052, 0.083), 0.005, 90), 0.014, B.ALT);
   ek(S.kutu(x + 0.083, 0.665, 0, 0.018, 0.082, 0.064, 0.012), 0.008, B.ALT);
   ek(S.kutu(x + 0.086, 0.738, 0, 0.019, 0.02, 0.068, 0.008), 0.002, B.ALT);
   if (tip === 'zirhBacak') {
@@ -228,9 +229,9 @@ function bacakParcalari(tip) {
     ek(S.bant(x, 0.41, 0.004, 0.068, 0.07, 0.008, 0.003), 0.002, B.KAYIS);
   }
   /* bot */
-  ek(S.kapsul(x, 0.245, -0.008, x, 0.085, -0.006, 0.05, 0.047), 0.012, B.BOT);
+  ek(S.kapsul(x, 0.245, -0.008, x, 0.085, -0.006, 0.053, 0.049), 0.012, B.BOT);
   ek(S.elips(x, 0.055, -0.002, 0.048, 0.058, 0.06), 0.02, B.BOT);
-  ek(S.elips(x, 0.04, 0.082, 0.047, 0.042, 0.084), 0.025, B.BOT);
+  ek(S.elips(x, 0.042, 0.086, 0.05, 0.045, 0.09), 0.025, B.BOT);
   ek(S.elips(x, 0.036, 0.13, 0.044, 0.035, 0.044), 0.015, B.BOT);
   ek(S.kutu(x, 0.002, 0.052, 0.048, 0.0145, 0.13, 0.012), 0.003, B.TABAN);
   ek(S.kutu(x, 0.008, -0.05, 0.043, 0.021, 0.034, 0.008), 0.003, B.TABAN);
@@ -253,14 +254,15 @@ function kafaParcalari(baslik, yuz, ozellik) {
   const ce = kadin ? 0.84 : cocuk ? 0.86 : q.ce, bu = kadin || cocuk ? 0.8 : q.bu, zy = cocuk ? -0.004 : (q.yz - 1) * 0.05;
   const ek = (f, k, b = B.TEN, x) => p.push({ f, k, b, ...x });
 
-  ek(S.elips(0, Y(1.705), -0.014, 0.0745, 0.089, 0.092), 0.03);
-  ek(S.elips(0, Y(1.652), 0.022, 0.0595, 0.085, 0.061), 0.03);
+  ek(S.elips(0, Y(1.705), -0.014, 0.077, 0.089, 0.092), 0.03);
+  ek(S.elips(0, Y(1.652), 0.022, 0.0625, 0.083, 0.061), 0.03);
   ek(S.elips(0, Y(1.604) - zy, 0.03, 0.0465 * ce, 0.034, 0.05), 0.03);
   ek(S.elips(0, Y(1.581) - zy, 0.068, 0.0175 * ce, 0.016, 0.016), 0.025);
   cift((s) => {
     ek(S.kapsul(s * 0.058 * ce, Y(1.632), -0.002, s * 0.03 * ce, Y(1.59) - zy, 0.052, 0.02, 0.014), 0.03);
-    ek(S.elips(s * 0.042, Y(1.65), 0.053, 0.021, 0.015 * q.el, 0.02), 0.03);
-    ek(S.kapsul(s * 0.012, Y(1.692), 0.083, s * 0.045, Y(1.694), 0.064, 0.0085, 0.0095), 0.016);
+    ek(S.elips(s * 0.045, Y(1.652), 0.052, 0.0225, 0.0145 * q.el, 0.0205), 0.026);
+    ek(S.kapsul(s * 0.010, Y(1.6915), 0.0855, s * 0.047, Y(1.6935), 0.0655, 0.0092, 0.0100), 0.014);
+    if (!kadin && !cocuk) { ek(S.kapsul(s * 0.018, Y(1.638), 0.0905, s * 0.031, Y(1.606) - zy, 0.074, 0.0042, 0.0055), 0.012); ek(S.elips(s * 0.051 * ce, Y(1.611), 0.012, 0.017, 0.024, 0.026), 0.022); }
     ek(S.elips(s * 0.0765, Y(1.663), -0.004, 0.0085, 0.029, 0.0165), 0.006);
     ek(S.elips(s * 0.0318, Y(1.674), 0.0945, 0.019, 0.0125, 0.019), 0.011, B.TEN, { oy: 1 });
     ek(S.elips(s * 0.0318, Y(1.6735), 0.0705, 0.0149, 0.0175, 0.0125), 0.004);
@@ -271,12 +273,8 @@ function kafaParcalari(baslik, yuz, ozellik) {
   ek(S.kapsul(-0.011, Y(1.606), 0.0832, 0.011, Y(1.606), 0.0832, 0.0056), 0.008);
   ek(S.kapsul(0, Y(1.63), -0.024, 0, 1.47, -0.022, 0.047, 0.053), 0.03);              // boyun
   if (!kadin && !cocuk) {
-    if (q.biyik) cift((s) => ek(S.kapsul(s * 0.003, Y(1.6262), 0.0945, s * 0.024, Y(1.6195), 0.0795,
-      0.0058 + 0.0016 * q.biyik, 0.0044), 0.006, B.SAC));
-    if (q.sakal) {
-      ek(S.elips(0, Y(1.592) - zy, 0.036, 0.0495 * ce, 0.033, 0.05), 0.008, B.SAC);
-      cift((s) => ek(S.kapsul(s * 0.0605 * ce, Y(1.65), 0.008, s * 0.036, Y(1.595) - zy, 0.048, 0.013, 0.015), 0.012, B.SAC));
-    }
+    /* Sakal ve bıyık burada yalnız dolgunluk; kılı boya ve ayrı parça verir (yontma ızgarası kenarını tırtıklı bırakıyordu). */
+    if (q.sakal) ek(S.elips(0, Y(1.590) - zy, 0.036, 0.0485 * ce, 0.034, 0.05), 0.02);
   }
 
   const maskeli = ozellik.includes('maske');
@@ -317,7 +315,6 @@ function kafaParcalari(baslik, yuz, ozellik) {
     ek(S.elips(0, Y(1.754), -0.006, 0.09, 0.046, 0.11), 0.01, B.BERE);
     ek(S.bant(0, Y(1.735), -0.014, 0.08, 0.097, 0.012, 0.004), 0.006, B.BERE);
     ek(S.don(S.elips(0, Y(1.733), 0.098, 0.062, 0.007, 0.04), 0, Y(1.733), 0.098, 0.2), 0.006, B.BERE);
-    ek(S.bant(0, Y(1.69), -0.03, 0.074, 0.083, 0.026, 0.003), 0.006, B.SAC);
   } else if (baslik === 'basortu') {
     ek(kr(S.elips(0, Y(1.703), -0.022, 0.09, 0.104, 0.11), 0.0014, 60), 0.01, B.ORTU);
     /* yüz açıklığı */
@@ -339,35 +336,37 @@ function kafaParcalari(baslik, yuz, ozellik) {
   } else if (baslik === 'takke') {
     const t = S.elips(0, Y(1.742), -0.014, 0.084, 0.058, 0.099);
     ek((a, b, c) => Math.max(t(a, b, c), Y(1.735) - b), 0.004, B.BERE);
-    ek(S.bant(0, Y(1.69), -0.032, 0.0735, 0.082, 0.026, 0.003), 0.006, B.SAC);
   } else {
     /* saç */
     const s = kr(S.elips(0, Y(1.713), -0.019, 0.081, 0.09, 0.1), 0.0022, 190);
     ek((a, b, c) => Math.max(s(a, b, c), Y(1.69) + 0.044 * yumusak(-0.01, 0.075, c) - 0.03 * yumusak(-0.02, -0.08, c) - b), 0.004, B.SAC);
   }
-  if (baslik === 'kask' || baslik === 'bere' || baslik === 'askerBere') {
-    ek(S.bant(0, Y(1.69), -0.032, 0.0725, 0.081, 0.024, 0.003), 0.006, B.SAC);
-  }
   return p;
 }
 
 /* Göz küreleri ve kaşlar: SDF çözünürlüğünden bağımsız, hep net. */
-function yuzEkleri(ozellik, kaba) {
+function yuzEkleri(ozellik, kaba, baslik, yuz) {
+  const er = !/kadin|cocuk/.test(ozellik), tup = (P, r, bo, sy = 1) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(([x, y, z]) => new THREE.Vector3(x, (y + KD) / sy, z))), kaba ? 6 : 14, r, kaba ? 4 : 7); g.scale(1, sy, 1); g.computeVertexNormals(); L.push(parca(g, bo)); };
   const L = [], m = (x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz));
   const goz = new THREE.SphereGeometry(0.0138, kaba ? 6 : 12, kaba ? 4 : 8);
-  const iris = new THREE.SphereGeometry(0.0074, kaba ? 5 : 10, kaba ? 3 : 6);
-  const kapakUst = new THREE.SphereGeometry(0.0149, kaba ? 6 : 12, 5, 0, Math.PI * 2, 0, 1.3).rotateX(0.17);
-  const kapakAlt = new THREE.SphereGeometry(0.0147, kaba ? 6 : 12, 4, 0, Math.PI * 2, 0, 1.12).rotateX(Math.PI - 0.06);
-  const kas = new THREE.CapsuleGeometry(0.0034, 0.024, 2, 6).rotateZ(Math.PI / 2);
+  const iris = new THREE.SphereGeometry(0.0080, kaba ? 5 : 10, kaba ? 3 : 6);
+  const kapakUst = new THREE.SphereGeometry(0.0151, kaba ? 6 : 14, 6, 0, Math.PI * 2, 0, 1.26).rotateX(0.20);
+  const kapakAlt = new THREE.SphereGeometry(0.0149, kaba ? 6 : 14, 5, 0, Math.PI * 2, 0, 1.17).rotateX(Math.PI - 0.12);
   cift((s) => {
-    L.push(parca(goz, B.GOZ, m(s * 0.0318, 1.6735 + KD, 0.0716)));
-    L.push(parca(iris, B.IRIS, m(s * 0.0318, 1.6725 + KD, 0.0832, 1, 1, 0.42)));
+    L.push(parca(goz, B.GOZ, m(s * 0.0318, 1.6735 + KD, 0.0692)));
+    L.push(parca(iris, B.IRIS, m(s * 0.0314, 1.6738 + KD, 0.0811, 1, 1, 0.36)));
     /* üst ve alt göz kapağı: donuk bakış bunlarla kayboluyor */
-    L.push(parca(kapakUst, B.TEN, m(s * 0.0318, 1.6735 + KD, 0.0716)));
-    L.push(parca(kapakAlt, B.TEN, m(s * 0.0318, 1.6735 + KD, 0.0716)));
-    if (!ozellik.includes('kadin')) L.push(parca(kas, B.SAC, m(s * 0.032, 1.6975 + KD, 0.0805, 1, 1.15, 1, s * -0.12)));
-    else L.push(parca(kas, B.SAC, m(s * 0.032, 1.6975 + KD, 0.0795, 1, 0.62, 0.7, s * -0.2)));
+    L.push(parca(kapakUst, B.TEN, m(s * 0.0318, 1.6735 + KD, 0.0692)));
+    L.push(parca(kapakAlt, B.TEN, m(s * 0.0318, 1.6735 + KD, 0.0692)));
+    if (!ozellik.includes('kadin')) tup([[s * 0.0125, 1.6900, 0.0905], [s * 0.026, 1.6942, 0.0868], [s * 0.039, 1.6940, 0.0770], [s * 0.0500, 1.6890, 0.0635]], 0.0036, B.SAC, 1.25);
+    else tup([[s * 0.0135, 1.6925, 0.0885], [s * 0.027, 1.6975, 0.0858], [s * 0.039, 1.6970, 0.0768], [s * 0.0485, 1.6915, 0.0650]], 0.0022, B.SAC, 1.1);
+  });
+  if (er && YUZLER[yuz].biyik && !ozellik.includes('maske')) { const k = YUZLER[yuz].biyik; cift((s) => { tup([[0, 1.6238, 0.0905], [s * 0.012, 1.6228, 0.0900], [s * 0.0225, 1.6180, 0.0838], [s * 0.0300, 1.6085, 0.0745]], 0.0040 + 0.0008 * k, B.SAC, 1.1); tup([[s * 0.002, 1.6200, 0.0915], [s * 0.012, 1.6188, 0.0895], [s * 0.021, 1.6150, 0.0838]], 0.0034, B.SAC, 1.1); }); }
+  /* kulak: kepçe, iç çukur, meme */
+  if (!['kask', 'basortu', 'uzunSac', 'topuz', 'poşu'].includes(baslik)) cift((s) => {
+    const ke = new THREE.TorusGeometry(0.0155, 0.0040, kaba ? 4 : 7, kaba ? 9 : 18); ke.scale(1, 1.62, 1); ke.rotateY(Math.PI / 2); ke.rotateX(-0.14); L.push(parca(ke, B.TEN, m(s * 0.0825, 1.664 + KD, -0.004, 1, 1, 1, s * -0.10)));
+    const ic = new THREE.SphereGeometry(1, kaba ? 6 : 10, kaba ? 4 : 7), a = parca(ic, B.TEN, m(s * 0.0775, 1.664 + KD, -0.004, 0.0052, 0.0225, 0.0135)); a.ao.fill(0.55); L.push(a); L.push(parca(ic, B.TEN, m(s * 0.0800, 1.6455 + KD, 0.0005, 0.0042, 0.0072, 0.0068)));
   });
   /* Dudaklar ayrı parçadır: yontma ızgarası bu kadar ince bir hattı
      tutamıyor, renk yanağa taşıp kızıl leke bırakıyordu. */
@@ -439,6 +438,48 @@ function giysiEkleri(tip, ozellik, ag0) {
 }
 
 /* ------------------------------------------------------------
+   Asker teçhizatı: yontma ızgarasının tutamadığı keskin parçalar.
+   Şarjör ağızları, telsiz ve anteni, su hortumu, turnike, tokalar,
+   arma, kemer kütükleri, bacak kılıfı; başta kulaklık, mikrofon,
+   dürbün ayağı, balistik gözlük. Hepsi gövde ağına gömülür.
+   ------------------------------------------------------------ */
+function techizatEkleri(tip, kaba) {
+  const G = [], BC = [], Q = new THREE.Quaternion(), E = new THREE.Euler(), V1 = new THREE.Vector3(1, 1, 1), at = (L, g, b, x, y, z, rx = 0, ry = 0, rz = 0) => L.push(parca(g, b, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), V1)));
+  /* pahlı kutu: ön yüzü biraz dar, ışık kenarından kırılır */
+  const pah = (g, h, d, p = 0.18) => { const q = Math.min(g, h) * p, s = new THREE.Shape([[-g / 2 + q, -h / 2], [g / 2 - q, -h / 2], [g / 2, -h / 2 + q], [g / 2, h / 2 - q], [g / 2 - q, h / 2], [-g / 2 + q, h / 2], [-g / 2, h / 2 - q], [-g / 2, -h / 2 + q]].map(([a, b]) => new THREE.Vector2(a, b))); const e = new THREE.ExtrudeGeometry(s, { depth: d * 0.72, bevelEnabled: !kaba, bevelThickness: d * 0.14, bevelSize: q * 0.4, bevelOffset: -q * 0.4, bevelSegments: 1 }); e.translate(0, 0, -d * 0.36); return e; };
+  const kutu = (L, g, h, d, b, x, y, z, rx, ry, rz) => at(L, pah(g, h, d), b, x, y, z, rx, ry, rz), sil = (L, r, h, b, x, y, z, rx, ry, rz, r2 = r) => at(L, new THREE.CylinderGeometry(r2, r, h, kaba ? 7 : 12), b, x, y, z, rx, ry, rz), hort = (L, P, r, b, n = 18) => L.push(parca(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p))), kaba ? 8 : n, r, kaba ? 4 : 6), b));
+  const zirh = tip === 'zirh' || tip === 'agir';
+  if (zirh) {
+    for (const x of [-0.088, 0, 0.088]) { const z = 0.158 - Math.abs(x) * 0.18; kutu(G, 0.050, 0.034, 0.020, B.SIYAH, x, 1.283, z, -0.06, x * 1.6, 0); kutu(G, 0.044, 0.006, 0.024, B.TABAN, x, 1.300, z, -0.06, x * 1.6, 0); hort(G, [[x - 0.02, 1.266, z + 0.026], [x, 1.310, z + 0.018], [x + 0.02, 1.266, z + 0.026]], 0.0022, B.KAYIS, 10); kutu(G, 0.012, 0.024, 0.006, B.KAYIS, x, 1.222, z + 0.026, 0, x * 1.6, 0); }
+    /* göğüs: harita cebi, arma, isimlik */ kutu(G, 0.115, 0.052, 0.018, B.YELEK2, 0.024, 1.366, 0.150, -0.10); kutu(G, 0.105, 0.006, 0.006, B.KAYIS, 0.024, 1.384, 0.160, -0.10); kutu(G, 0.044, 0.028, 0.005, B.ARMA, -0.074, 1.372, 0.143, -0.12, -0.12); kutu(G, 0.016, 0.012, 0.004, B.METAL, -0.074, 1.372, 0.147, -0.12, -0.12);
+    /* omuz askıları: ped, toka, turnike, su hortumu */ cift((s) => { for (let i = 0; i < 4; i++) { const u = i / 3; kutu(G, 0.046, 0.030, 0.016, B.YELEK2, s * (0.096 + u * 0.004), 1.435 + Math.sin(u * Math.PI * 0.55) * 0.083, 0.112 - u * 0.105, -0.35 - u * 1.05); } kutu(G, 0.034, 0.022, 0.010, B.SIYAH, s * 0.094, 1.418, 0.128, -0.2); for (const y of [1.165, 1.215]) { kutu(G, 0.016, 0.026, 0.052, B.SIYAH, s * 0.182, y, 0.055); } });
+    sil(G, 0.0115, 0.066, B.TABAN, -0.103, 1.452, 0.110, 0, 0, Math.PI / 2 + 0.1); sil(G, 0.0128, 0.010, B.KAYIS, -0.103, 1.452, 0.110, 0, 0, Math.PI / 2 + 0.1); hort(G, [[0.112, 1.31, 0.128], [0.120, 1.40, 0.128], [0.116, 1.475, 0.068], [0.106, 1.525, -0.04], [0.085, 1.47, -0.15]], 0.0062, B.SIYAH);
+    /* telsiz: gövde, düğmeler, anten, bas-konuş kablosu */ kutu(G, 0.040, 0.115, 0.034, B.SIYAH, 0.182, 1.245, 0.062, 0, 0.5); for (const q of [-0.009, 0.009]) sil(G, 0.0062, 0.018, B.TABAN, 0.182 + q, 1.312, 0.062 - q * 0.5); sil(G, 0.0036, 0.30, B.SIYAH, 0.196, 1.452, 0.028, -0.22, 0, -0.06, 0.0018); hort(G, [[0.178, 1.31, 0.07], [0.15, 1.36, 0.13], [0.10, 1.40, 0.142], [0.082, 1.35, 0.15]], 0.0025, B.SIYAH, 14); kutu(G, 0.026, 0.034, 0.016, B.SIYAH, 0.080, 1.335, 0.158);
+    /* yan ve sırt: ilk yardım, el bombaları, çanta kayışları */ kutu(G, 0.052, 0.085, 0.062, B.YELEK2, -0.196, 1.195, -0.004, 0, Math.PI / 2); kutu(G, 0.026, 0.026, 0.004, B.ARMA, -0.222, 1.21, -0.004, 0, -Math.PI / 2); for (const z of [0.075, 0.118]) { sil(G, 0.0175, 0.052, B.KASK, 0.150 - (z - 0.075) * 0.7, 1.125, z, 0, 0, 0, 0.0165); sil(G, 0.007, 0.018, B.METAL, 0.150 - (z - 0.075) * 0.7, 1.160, z); }
+    const c = tip === 'agir' ? 1.3 : 1; cift((s) => { kutu(G, 0.018, 0.22 * c, 0.008, B.KAYIS, s * 0.062 * c, 1.285, -0.238 * c + (c > 1 ? 0.03 : 0)); kutu(G, 0.026, 0.018, 0.012, B.SIYAH, s * 0.062 * c, 1.33, -0.242 * c + (c > 1 ? 0.03 : 0)); }); kutu(G, 0.05, 0.016, 0.02, B.KAYIS, 0, 1.445 + (c - 1) * 0.13, -0.19);
+  }
+  if (tip === 'hucum') { for (const x of [-0.086, 0, 0.086]) { const z = 0.147 - Math.abs(x) * 0.18; kutu(G, 0.044, 0.030, 0.020, B.SIYAH, x, 1.312, z, -0.05, x * 1.5); kutu(G, 0.010, 0.040, 0.007, B.KAYIS, x, 1.262, z + 0.026, 0, x * 1.5); sil(G, 0.005, 0.007, B.METAL, x, 1.245, z + 0.030, Math.PI / 2); } cift((s) => kutu(G, 0.024, 0.030, 0.008, B.METAL, s * 0.094, 1.36, 0.108, -0.2)); sil(G, 0.0175, 0.052, B.KASK, 0.156, 1.215, 0.072); sil(G, 0.007, 0.018, B.METAL, 0.156, 1.25, 0.072); }
+  if (!kaba || tip !== 'bomba') { /* dik yaka */ const g = new THREE.LatheGeometry([[0.094, -0.022], [0.0845, 0.002], [0.0775, 0.028], [0.0725, 0.0315], [0.069, 0.027], [0.070, 0]].map(([r, y]) => new THREE.Vector2(r, y)), kaba ? 12 : 24, 0.32, Math.PI * 2 - 0.64); g.scale(0.98, 1, 1.02); at(G, g, B.UST, 0, 1.527, -0.016, 0.24); }
+  if (tip === 'hafif') { cift((s) => { sil(G, 0.0062, 0.006, B.METAL, s * 0.1, 1.034, 0.142, Math.PI / 2); kutu(G, 0.020, 0.026, 0.007, B.METAL, s * 0.086, 1.20, 0.122, -0.05); kutu(G, 0.048, 0.010, 0.006, B.METAL, s * 0.176, 1.492, -0.012, 0, 0, s * -0.42); }); for (let i = 0; i < 5; i++) sil(G, 0.0055, 0.004, B.SIYAH, 0, 1.42 - i * 0.082, 0.124 - Math.abs(1.3 - (1.42 - i * 0.082)) * 0.09, Math.PI / 2); kutu(G, 0.05, 0.013, 0.004, B.ARMA, 0.075, 1.408, 0.121, -0.12); }
+  /* kemer: arka ve yan kütükler, atık şarjör torbası */ if (zirh || tip === 'hucum') { kutu(G, 0.062, 0.070, 0.036, B.YELEK2, -0.126, 0.992, -0.092, 0, 2.4); kutu(G, 0.075, 0.095, 0.050, B.YELEK2, -0.176, 0.955, 0.012, 0, Math.PI / 2, 0.05); kutu(G, 0.070, 0.050, 0.030, B.YELEK2, 0.0, 1.0, -0.132, 0, Math.PI); }
+  /* sağ uyluk: tabanca kılıfı */ if (zirh) { kutu(BC, 0.082, 0.120, 0.014, B.SIYAH, 0.196, 0.745, 0.012, 0, Math.PI / 2); kutu(BC, 0.044, 0.135, 0.030, B.SIYAH, 0.212, 0.735, 0.016, 0.10, Math.PI / 2); kutu(BC, 0.030, 0.070, 0.026, B.TABAN, 0.214, 0.822, -0.012, 0, Math.PI / 2, 0.38); for (const y of [0.70, 0.785]) { const t = new THREE.TorusGeometry(0.090, 0.0065, kaba ? 4 : 6, kaba ? 12 : 22); t.scale(1, 1, 2.0); at(BC, t, B.KAYIS, 0.099, y, 0.003, Math.PI / 2); } }
+  return { G, BC };
+}
+/** Başta taşınanlar: kask donanımı ve balistik gözlük. */
+function basEkleri(baslik, ozellik, kaba) {
+  const L = [], Q = new THREE.Quaternion(), E = new THREE.Euler(), at = (g, b, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => L.push(parca(g, b, new THREE.Matrix4().compose(new THREE.Vector3(x, y + KD, z), Q.setFromEuler(E.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)))), kt = (g, h, d) => new THREE.BoxGeometry(g, h, d), n = kaba ? 10 : 20;
+  if (baslik === 'kask') {
+    cift((s) => { /* kulaklık */ at(new THREE.CylinderGeometry(0.0285, 0.0335, 0.026, n), B.SIYAH, s * 0.092, 1.662, -0.006, 0, 0, s * -Math.PI / 2, 1, 1, 1.22); at(new THREE.TorusGeometry(0.029, 0.0065, 6, n), B.TABAN, s * 0.081, 1.662, -0.006, 0, Math.PI / 2, 0, 1.2, 1, 1); at(kt(0.008, 0.026, 0.030), B.KASK, s * 0.107, 1.664, -0.006); at(kt(0.006, 0.05, 0.008), B.SIYAH, s * 0.104, 1.702, -0.006, 0, 0, s * 0.12); /* yan ray vidaları */ for (const z of [-0.045, 0.036]) at(new THREE.CylinderGeometry(0.0045, 0.0045, 0.006, 6), B.METAL, s * 0.1155, 1.722, z, 0, 0, Math.PI / 2); });
+    L.push(parca(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.094, 1.648, 0.016], [-0.088, 1.618, 0.058], [-0.062, 1.603, 0.090], [-0.030, 1.603, 0.106]].map(([x, y, z]) => new THREE.Vector3(x, y + KD, z))), kaba ? 6 : 14, 0.0024, 5), B.SIYAH)); at(new THREE.SphereGeometry(0.0082, 8, 6), B.TABAN, -0.026, 1.603, 0.106, 0, 0, 0, 1.5, 1, 0.9);
+    /* dürbün ayağı, pil kutusu, ışık çubuğu, kılıf lastiği */ at(kt(0.034, 0.044, 0.010), B.SIYAH, 0, 1.762, 0.1235, -0.42); at(kt(0.020, 0.018, 0.022), B.SIYAH, 0, 1.777, 0.131, -0.42); at(kt(0.052, 0.034, 0.024), B.YELEK2, 0, 1.752, -0.142, 0.42); at(kt(0.030, 0.012, 0.020), B.SIYAH, 0, 1.834, -0.03, 0.05); { const t = new THREE.TorusGeometry(1, 0.028, 5, kaba ? 16 : 34); t.scale(0.1135, 0.1345, 0.13); t.rotateX(Math.PI / 2); at(t, B.KAYIS, 0, 1.738, -0.012); }
+  }
+  if (ozellik.includes('balistik')) {
+    /* tek parça sarma cam: çerçeve + lens */ const lens = new THREE.CylinderGeometry(0.0765, 0.0715, 0.041, kaba ? 10 : 22, 1, true, -0.92, 1.84); { /* lens alttan açılır, burun üstünde kesik; üstten alta renk geçişi */ const v = lens.attributes.position; for (let i = 0; i < v.count; i++) if (v.getY(i) < 0) { const x = Math.abs(v.getX(i)); v.setY(i, v.getY(i) + 0.013 * Math.exp(-((x / 0.011) ** 2)) + 0.012 * yumusak(0.040, 0.066, x)); } lens.computeVertexNormals(); } at(lens, B.CAM, 0, 1.6725, 0.0365, 0, 0, 0, 1, 1, 0.98); const ust = new THREE.TorusGeometry(0.0765, 0.0024, 5, kaba ? 10 : 22, 1.86); ust.rotateX(Math.PI / 2); ust.rotateY(-Math.PI / 2 + 0.93); at(ust, B.SIYAH, 0, 1.6935, 0.0365, 0, 0, 0, 1, 1, 0.98); cift((s) => at(kt(0.0032, 0.009, 0.078), B.SIYAH, s * 0.0705, 1.682, 0.045, 0, s * -0.16)); at(kt(0.012, 0.010, 0.010), B.SIYAH, 0, 1.660, 0.110);
+  }
+  return L;
+}
+
+/* ------------------------------------------------------------
    Kemik ağırlıkları
    ------------------------------------------------------------ */
 const AGIRLIK = {
@@ -500,7 +541,11 @@ function parcalariTopla(kalip, baslik, yuz, ozellik, lod) {
      önlük ya da gözlük için yeniden yontulmaz. */
   const ko = ['kadin', 'cocuk', 'maske'].filter((x) => ozellik.includes(x)).join(' ');
   ekle(ag(`h|${baslik}|${yuz}|${ko}|${lod}`, () => yont(kafaParcalari(baslik, yuz, ko), [-0.17, 1.42, -0.18, 0.17, 1.9, 0.17], 0.0084 * (lod ? c * 1.2 : 1))), AGIRLIK.kafa);
-  if (lod < 2) for (const e of yuzEkleri(ozellik, lod > 0)) ekle(e, AGIRLIK.kafa);
+  if (lod < 2) for (const e of yuzEkleri(ozellik, lod > 0, baslik, yuz)) ekle(e, AGIRLIK.kafa);
+  if (lod < 2 && !q.govde.startsWith('sivil')) {
+    const T = ag(`t|${q.govde}|${lod}`, () => techizatEkleri(q.govde, lod > 0)); for (const e of T.G) ekle(e, AGIRLIK.govde); for (const e of T.BC) ekle(e, AGIRLIK.bacak(KEMIK.sagKalca, KEMIK.sagDiz));
+  }
+  if (lod < 2 && (baslik === 'kask' || ozellik.includes('balistik'))) for (const e of basEkleri(baslik, ozellik, lod > 0)) ekle(e, AGIRLIK.kafa);
   if (lod < 2 && q.govde.startsWith('sivil')) {
     const G = L[0].m, on = ozellik.includes('onluk');
     for (const e of ag(`x|${q.govde}|${on}|${lod}`, () => giysiEkleri(q.govde, on ? 'onluk' : '', G))) ekle(e, AGIRLIK.etek);
@@ -531,7 +576,7 @@ function taslak(kalip, baslik, yuz, ozellik, desen, lod) {
       const g = w(a.pos[i * 3], a.pos[i * 3 + 1], a.pos[i * 3 + 2]), k = (o + i) * 4;
       for (let j = 0; j < g.length; j++) { si[k + j] = g[j][0]; sw[k + j] = Math.round(g[j][1] * 255); }
       const y = YUZEY[a.bol[i]];
-      yz[(o + i) * 2] = desen === 'tam' || (desen === 'alt' && a.bol[i] === B.ALT) ? y[0] : 0; yz[(o + i) * 2 + 1] = y[1];
+      yz[(o + i) * 2] = desen === 'tam' || (desen === 'alt' && a.bol[i] === B.ALT) ? y[0] : 0; yz[(o + i) * 2 + 1] = a.bol[i] === B.YELEK && kalip.startsWith('sivil') ? 0.95 : y[1];
     }
     for (let i = 0; i < a.ind.length; i++) ind[q++] = a.ind[i] + o;
     o += c;
@@ -549,17 +594,19 @@ function taslak(kalip, baslik, yuz, ozellik, desen, lod) {
   return t;
 }
 
-const koyult = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 function paletYap(r, sivil) {
   const ten = new THREE.Color(r.bas), c = (h) => new THREE.Color(h);
+  /* üniforma: gün ışığında solmuş bez; koyu ve doygun yeşil oyuncak asker gibi duruyordu */
+  const bez = (h, k = 1.34) => { const q = c(h); if (sivil) return q; const l = q.r * 0.3 + q.g * 0.59 + q.b * 0.11; return q.lerp(new THREE.Color(l * 1.06, l, l * 0.84), 0.30).multiplyScalar(k); };
   return {
-    [B.TEN]: ten, [B.UST]: c(r.ust), [B.ALT]: c(r.alt), [B.YELEK]: c(r.yelek), [B.YELEK2]: koyult(r.yelek, 0.74),
+    [B.TEN]: ten, [B.UST]: bez(r.ust), [B.ALT]: bez(r.alt), [B.YELEK]: bez(r.yelek, 1.2), [B.YELEK2]: bez(r.yelek, 0.92),
     [B.KAYIS]: c(r.kayis ?? '#26251d'), [B.BOT]: c(r.bot ?? (sivil ? '#2a2119' : '#201b15')), [B.TABAN]: c('#0f0e0c'),
     [B.METAL]: c('#8a7a4e'), [B.ELDIVEN]: c(r.eldiven ?? '#2f3127'), [B.SARGI]: c(r.sargi ?? '#7b735c'),
-    [B.SAC]: c(r.sac ?? '#19130e'), [B.KASK]: c(r.kask ?? r.ust), [B.KIRMIZI]: c('#7a2a1c'), [B.GOZ]: c('#b9b0a2'),
+    [B.SAC]: c(r.sac ?? '#19130e'), [B.KASK]: bez(r.kask ?? r.ust), [B.KIRMIZI]: c('#7a2a1c'), [B.GOZ]: c('#8d857a'),
     [B.IRIS]: c('#1c120b'), [B.MASKE]: c(r.maske ?? '#1b1c1e'), [B.DUDAK]: ten.clone().multiply(c('#eec0b4')),
     [B.SIYAH]: c('#141516'), [B.ORTU]: c(r.ortu ?? '#7a5a60'), [B.BERE]: c(r.bere ?? r.yelek),
-    [B.GOMLEK]: c(r.gomlek ?? '#cfc7b6'), [B.ONLUK]: c(r.onluk ?? '#e4ded0'), [B.AGIZ]: ten.clone().multiplyScalar(0.3)
+    [B.GOMLEK]: c(r.gomlek ?? '#cfc7b6'), [B.ONLUK]: c(r.onluk ?? '#e4ded0'), [B.AGIZ]: ten.clone().multiplyScalar(0.3),
+    [B.CAM]: c(r.cam ?? '#2a3230'), [B.ARMA]: c(r.arma ?? '#6e191b')
   };
 }
 
@@ -575,9 +622,17 @@ export function bedenGeometrisi(t, lod = 0) {
   let g = GEOMETRILER.get(anahtar);
   if (g) return g;
   const s = taslak(t.kalip, t.baslik, t.yuz, t.ozellik, t.desen, lod), renk = new Uint8Array(s.n * 3);
-  const palet = paletYap(r, t.kalip.startsWith('sivil'));
+  const palet = paletYap(r, t.kalip.startsWith('sivil')), erkek = !/kadin|cocuk/.test(t.ozellik ?? ''), sakalli = YUZLER[t.yuz ?? 0]?.sakal, kisaSac = erkek && ['kask', 'bere', 'askerBere', 'kasket', 'takke'].includes(t.baslik), KP = s.nitelik.position.array;
   for (let i = 0; i < s.n; i++) {
     const c = palet[s.bol[i]], a = s.ao[i];
+    if (s.bol[i] === B.TEN && KP[i * 3 + 1] > 1.54) {
+      /* yüz boyası: göz çukuru, yanak ve burun kızarıklığı, sakal/sakal gölgesi, ensede kısa saç */
+      const x = Math.abs(KP[i * 3]), y = KP[i * 3 + 1] - KD, z = KP[i * 3 + 2], on = yumusak(0.02, 0.07, z), cn = (m, w) => ((m) / w) ** 2, aa = 0.58 + a * 0.42;
+      const gz = on * Math.exp(-cn(x - 0.032, 0.019) - cn(y - 1.678, 0.011)), yn = on * Math.exp(-cn(x - 0.046, 0.018) - cn(y - 1.646, 0.017)), br = on * Math.exp(-cn(x, 0.014) - cn(y - 1.645, 0.014));
+      const ust = 1.618 + 0.040 * yumusak(0.030, 0.066, x), sb = erkek ? yumusak(-0.012, 0.012, z) * yumusak(ust + 0.008, ust - 0.008, y) * yumusak(1.556, 1.580, y) : 0, sk = sb * (sakalli ? 0.86 : 0.24);
+      const en = kisaSac ? yumusak(0.030, 0.004, z - (y - 1.68) * 0.5) * yumusak(1.628, 1.664, y - z * 0.18) * (x > 0.0782 ? 0 : 0.80) : 0, k = 1 - gz * 0.26, kz = (yn * 0.55 + br * 0.6) * 0.30, h = Math.max(sk, en), q = 1 - h, S0 = palet[B.SAC], t = 1.25;
+      renk[i * 3] = Math.min(255, (c.r * k * (1 + kz * 0.25) * q + S0.r * t * h) * aa * 255); renk[i * 3 + 1] = Math.min(255, (c.g * k * (1 - kz * 0.45) * q + S0.g * t * h) * aa * 255); renk[i * 3 + 2] = Math.min(255, (c.b * k * (1 - kz * 0.35) * q + S0.b * t * h) * aa * 255); continue;
+    }
     renk[i * 3] = Math.min(255, c.r * a * 255); renk[i * 3 + 1] = Math.min(255, c.g * a * 255); renk[i * 3 + 2] = Math.min(255, c.b * a * 255);
   }
   g = new THREE.BufferGeometry();
@@ -597,7 +652,7 @@ const MALZEMELER = [];
 export function bedenMalzemesi(ton = 0) {
   return MALZEMELER[ton] ?? (MALZEMELER[ton] = bedenYuzeyi(new THREE.MeshStandardMaterial({
     color: TONLAR[ton], vertexColors: true, roughness: 0.9, metalness: 0
-  })));
+  }), !!ayarlar.sade));
 }
 
 /**

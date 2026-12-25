@@ -441,7 +441,8 @@ export const SEMA = {
           sarjorDegistir: { etiket: 'Şarjör değiştir', tur: 'tus', varsayilan: 'KeyR' },
           atesModu: { etiket: 'Atış modu değiştir', tur: 'tus', varsayilan: 'KeyB' },
           silahBirak: { etiket: 'Silah atölyesi (parça tak/çıkar)', tur: 'tus', varsayilan: 'KeyY' },
-          bicakHizli: { etiket: 'Hızlı bıçak', tur: 'tus', varsayilan: 'KeyV' }
+          bicakHizli: { etiket: 'Hızlı bıçak', tur: 'tus', varsayilan: 'KeyV' },
+          bicakCevir: { etiket: 'Bıçağı çevir', tur: 'tus', varsayilan: 'KeyX' }
         }
       },
       {

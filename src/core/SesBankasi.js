@@ -85,16 +85,24 @@ class SesBankasi {
   arayuz(tur = 'gez') { const [ad, g] = { gez: ['ui_gez', 0.35], tik: ['ui_gez', 0.45], sec: ['ui_sec', 0.5], ac: ['ui_sec', 0.42], geri: ['ui_geri', 0.5], hata: ['ui_hata', 0.5], satin: ['ui_satin', 0.55], bildirim: ['ui_bildirim', 0.32], dalga: ['ui_dalga', 0.7] }[tur] ?? ['ui_gez', 0.35]; this.cal(ad, { guc: g, kanal: 'arayuz', oncelik: 2 }); }
   konusmaTik() { /* harf başına bip yok: yazı sessiz akar */ }
 
+  /** Gök gürültüsü. uzak: 0 tepede çatlar, 1 ufukta yuvarlanır. Kapalı yerde tizi kesilir. */
+  gokGurultusu(uzak = 0.5, g = 1) { const ic = this.m._dinleyiciKapali; this.cal(uzak < 0.3 ? 'gok1' : uzak < 0.65 ? 'gok2' : 'gok3', { guc: Math.min(1, (1.05 - uzak * 0.6) * (0.6 + g * 0.3)) * (ic ? 0.6 : 1), hiz: rastgele(0.88, 1.06), sus: ic ? 420 : 0, oncelik: 2 }); }
+  /** Yağmur ve fırtına: açıkta şırıltı, çatı altında tok tıkırtı. */
+  hava({ yagmur = 0, firtina = 0, yuksek = 0 } = {}) {
+    const ic = this.m._dinleyiciKapali, yer = this.m._dunya?.siginaktaMi && this.m._dinleyiciKonum ? this.m._dunya.siginaktaMi(this.m._dinleyiciKonum.x, this.m._dinleyiciKonum.y, this.m._dinleyiciKonum.z) : false; if (yagmur > 0.02 || this._yg) { this._yg ??= this.dongu('yagmur', { hiz: 0.95 }); this._yi ??= this.dongu('yagmur_ic', { hiz: 1 }); const k = Math.min(1, yagmur) ** 0.7; this._yg.ayarla({ guc: k * (yer ? 0 : ic ? 0.09 : 0.46) * (1 - yuksek * 0.5), sus: ic ? 1100 : 16000, hiz: 0.92 + yagmur * 0.12 }, 0.7); this._yi.ayarla({ guc: k * (yer ? 0.07 : ic ? 0.62 : 0), sus: yer ? 240 : 3200 }, 0.7); }
+    if (firtina > 0.02 || this._fi) { this._fi ??= this.dongu('firtina', { hiz: 0.9 }); this._fi.ayarla({ guc: Math.min(1, firtina) * (yer ? 0 : ic ? 0.12 : 0.4), sus: ic ? 600 : 9000, hiz: 0.8 + firtina * 0.25 }, 1.6); }
+  }
   /** Ortam: açıkta rüzgâr, gece cırcır böceği, gündüz arada bir kuş. */
-  ortam({ gece = 0, ruzgar = 0.3, sessiz = false, yuksek = 0 } = {}) {
-    const m = this.m, ic = m._dinleyiciKapali; this._rz ??= this.dongu('ruzgar', { hiz: 0.9 }); this._bc ??= this.dongu('bocek', {}); this._rz.ayarla({ guc: sessiz ? 0 : (0.05 + ruzgar * 0.17 + yuksek * 0.2) * (ic ? 0.18 : 1), sus: ic ? 500 : 9000, hiz: 0.85 + ruzgar * 0.35 }, 1.2); this._bc.ayarla({ guc: sessiz || ic ? 0 : kistir((gece - 0.45) * 2, 0, 1) * 0.07 * (1 - yuksek) }, 1.6);
-    const t = m.ctx.currentTime; if (!sessiz && !ic && gece < 0.2 && yuksek < 0.2 && t > (this._ks ?? t + 6)) { const d = m._dinleyiciKonum, a = Math.random() * 6.28, u = rastgele(18, 42); if (d) this.sec('kus', 3, { konum: { x: d.x + Math.cos(a) * u, y: d.y + 5, z: d.z + Math.sin(a) * u }, guc: 0.32, hiz: rastgele(0.92, 1.1), ref: 9 }); this._ks = t + rastgele(14, 45); } this._ks ??= t + 6;
+  ortam({ gece = 0, ruzgar = 0.3, sessiz = false, yuksek = 0, yagmur = 0 } = {}) {
+    this.hava({ yagmur: sessiz ? 0 : yagmur, firtina: sessiz ? 0 : kistir((ruzgar - 0.45) * 1.7, 0, 1), yuksek });
+    const m = this.m, ic = m._dinleyiciKapali; this._rz ??= this.dongu('ruzgar', { hiz: 0.9 }); this._bc ??= this.dongu('bocek', {}); this._rz.ayarla({ guc: sessiz ? 0 : (0.05 + ruzgar * 0.17 + yuksek * 0.2) * (ic ? 0.18 : 1), sus: ic ? 500 : 9000, hiz: 0.85 + ruzgar * 0.35 }, 1.2); this._bc.ayarla({ guc: sessiz || ic ? 0 : kistir((gece - 0.45) * 2, 0, 1) * 0.07 * (1 - yuksek) * (yagmur > 0.1 ? 0 : 1) }, 1.6);
+    const t = m.ctx.currentTime; if (!sessiz && !ic && gece < 0.2 && yuksek < 0.2 && yagmur < 0.1 && t > (this._ks ?? t + 6)) { const d = m._dinleyiciKonum, a = Math.random() * 6.28, u = rastgele(18, 42); if (d) this.sec('kus', 3, { konum: { x: d.x + Math.cos(a) * u, y: d.y + 5, z: d.z + Math.sin(a) * u }, guc: 0.32, hiz: rastgele(0.92, 1.1), ref: 9 }); this._ks = t + rastgele(14, 45); } this._ks ??= t + 6;
   }
 }
 
 /** Audio.js'in yöntemleri banka hazırken bankaya, değilken eski sentezlerine gider. */
 export function bankayiBagla(Motor) {
   const P = Motor.prototype; for (const ad of ['atis', 'patlama', 'isabet', 'kovanCarpti', 'sarjor', 'kuruTetik', 'savur', 'adim', 'kapi', 'dusenMermi', 'fuzeKalkis', 'jet', 'aracMotoru', 'helikopter', 'arayuz', 'konusmaTik']) { const eski = P[ad]; P[ad] = function (...a) { return this.banka?.hazir ? this.banka[ad](...a) : eski.apply(this, a); }; }
-  P.top = function (k) { if (this.banka?.hazir) this.banka.top(k); else this.patlama(k, 0.95); }; P.cokme = function (k) { if (this.banka?.hazir) this.banka.cokme(k); else this.patlama(k, 1.2); }; P.vizilti = function (k) { if (this.banka?.hazir) this.banka.vizilti(k); }; P.ortam = function (o) { if (this.banka?.hazir && this.ctx.state === 'running') this.banka.ortam(o); };
+  P.top = function (k) { if (this.banka?.hazir) this.banka.top(k); else this.patlama(k, 0.95); }; P.cokme = function (k) { if (this.banka?.hazir) this.banka.cokme(k); else this.patlama(k, 1.2); }; P.gokGurultusu = function (u, g) { if (this.banka?.hazir) this.banka.gokGurultusu(u, g); else this.patlama(null, 0.6); }; P.vizilti = function (k) { if (this.banka?.hazir) this.banka.vizilti(k); }; P.ortam = function (o) { if (this.banka?.hazir && this.ctx.state === 'running') this.banka.ortam(o); };
   const bas = P.baslat; P.baslat = function () { const ilk = !this.ctx; bas.call(this); if (ilk && this.ctx) { this.banka = new SesBankasi(this); this.banka.yukle(); } };
 }

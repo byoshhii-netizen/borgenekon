@@ -12,13 +12,14 @@ import * as THREE from 'three';
 import { kistir, rastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { ARACLAR, aracKur, paletCiz } from './AracModel.js';
+import { kokpitGuncelle } from './Kokpit.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, fark = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), T1 = V(), T2 = V();
 const yumus = (a, b, h, dt) => a + (b - a) * (1 - Math.exp(-h * dt));
 
 export class Arac {
-  constructor(filo, tip, { volk = false, no = '07', x, z, yaw = 0, renk = null, id = null } = {}) {
-    this.f = filo; this.D = filo.D; this.tip = tip; this.T = ARACLAR[tip]; this.volk = volk; this.no = no; this.id = id; this.renk = renk; this.m = aracKur(tip, { volk, no, renk }); this.nesne = this.m.kok; this.ad = volk ? this.T.volkAd : this.T.ad;
+  constructor(filo, tip, { volk = false, no = '07', x, z, yaw = 0, renk = null, id = null, plaka = null, yuk = null } = {}) {
+    this.f = filo; this.D = filo.D; this.tip = tip; this.T = ARACLAR[tip]; this.volk = volk; this.no = no; this.id = id; this.renk = renk; this.plaka = plaka; this.yuk = yuk; this.m = aracKur(tip, { volk, no, renk, plaka, yuk }); this.nesne = this.m.kok; this.ad = volk ? this.T.volkAd : this.T.ad;
     this.p = V(x, 0, z); this.yaw = yaw; this.v = 0; this.donus = 0; this.egim = 0; this.yatis = 0; this.sars = 0; this.can = this.enCan = this.T.can; this.canli = true; this.havada = true; this.yok = false;
     this.kum = { gaz: 0, don: 0, el: false }; this.kuleYaw = 0; this.namluEgim = 0; this.hedefYaw = null; this.hedefEgim = 0; this.dolum = 0; this.mermi = 30; this.mgBekle = 0; this.dorseYaw = yaw; this.koltuk = { surucu: null, yolcu: null, arka: [] }; this.durus = 0; this.yanma = 0; this.kare = (Math.random() * 6) | 0;
     this.nesne.rotation.order = 'YXZ'; this.D.kok.add(this.nesne); this.D.motor?.golge?.hareketli.add(this.nesne); this.nesne.userData.hava = this; this.nesne.traverse((n) => { if (n.isMesh) { n.userData.hava = this; n.userData.yuzey = 'metal'; } }); this._zemin(1, true); this._yaz();
@@ -39,7 +40,7 @@ export class Arac {
 
   /* ---------------- sürüş ---------------- */
   guncelle(dt) {
-    if (this.yok) return; this.kare++; const T = this.T, k = this.kum, tank = T.tur === 'tank'; if (!this.canli) { this._enkaz(dt); return; }
+    if (this.yok) return; if (this.fz?.u > 0) { this.kum.gaz = 0; this.kum.el = true; this.v = 0; } this.kare++; const T = this.T, k = this.kum, tank = T.tur === 'tank'; if (!this.canli) { this._enkaz(dt); return; }
     const uzak = this.f.uzaklik(this.p), uyku = !k.gaz && !k.don && Math.abs(this.v) < 0.05; this.durus = uyku ? this.durus + dt : 0;
     if (!(this.durus > 0.6 && !this.f.acil)) {
       const yama = this.f.yol?.c?.[this.f.yol.goz(this.p.x, this.p.z)] ?? 2, zem = tank ? (yama <= 1 ? 1 : 0.86) : yama <= 1 ? 1 : 0.72, tir = kistir(1 - Math.sign(k.gaz || this.v) * this.egim / T.tirman, 0.0, 1.25), h = k.gaz > 0 ? k.gaz * T.hiz * zem * tir : k.gaz * T.geri * tir, ters = h * this.v < 0 || !k.gaz;
@@ -79,7 +80,7 @@ export class Arac {
     if (m.kule) { m.kule.rotation.y = this.kuleYaw; m.namlu.rotation.x = -this.namluEgim; m.namlu.position.z = (T.tur === 'tank' ? 1.28 : 0) - (this.tepme ?? 0) * 0.34; }
     const yol = this.v / 60; if (m.palet) { const f = this.donus * 1.42 / 60; m.palet.s[0] += yol + f; m.palet.s[1] += yol - f; if (uzak < 130) paletCiz(m); } else if (uzak < 160) for (const t of m.tekerler) { t.d = (t.d ?? 0) + yol / t.r; t.m.rotation.x = t.d; if (t.yon) t.n.rotation.y = this.donus; }
     if (m.dorse) { const i = this.ileri; m.dorse.position.set(0, 0, T.perno); m.dorse.rotation.y = fark(this.dorseYaw, this.yaw); const a = this.dorseYaw, px = this.p.x + i.x * T.perno, pz = this.p.z + i.z * T.perno, y0 = this._h(px, pz), y1 = this.kare % 3 === 0 || this._dy1 === undefined ? (this._dy1 = this._h(px - Math.sin(a) * 8, pz - Math.cos(a) * 8)) : this._dy1; m.dorse.rotation.x = -(Math.atan2(y0 - y1, 8) - this.egim); }
-    if (m.dir?.parent?.visible) m.dir.rotation.z = -this.donus * 4.5;
+    if (m.ic && m.kokpit.visible) kokpitGuncelle(m.ic, this.donus, this.v, this.kum.gaz); if (m.fir) m.fir.guncelle?.(uzak);
   }
   _ses(uzak) { const cal = this.koltuk.surucu && uzak < 190; if (cal && !this._sm) this._sm = ses.aracMotoru?.(this.p, { kalin: this.T.ses, palet: this.T.tur === 'tank' }); else if (!cal && this._sm) { this._sm(); this._sm = null; } if (this._sm && this.kare % 4 === 0) this._sm(this.p, 0.18 + 0.82 * Math.min(1, Math.abs(this.v) / this.T.hiz * 0.75 + Math.abs(this.kum.gaz) * 0.3 + (this.T.tur === 'tank' ? Math.abs(this.donus) * 0.3 : 0))); }
 

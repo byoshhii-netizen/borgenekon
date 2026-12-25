@@ -59,7 +59,7 @@ const SIMGE = {
 const TAKIM = {
   yaya: [
     { k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Ateş' }, { k: 'ates', y: 'ates2', t: 'Mouse0', s: 1, ad: 'Sol elle ateş' }, { k: 'nisan', y: 'nisan', t: 'Mouse2', a: 1, s: 1, ad: 'Nişan al' }, { k: 'sarjor', y: 'sarjor', t: 'sarjorDegistir', ad: 'Şarjör değiştir' },
-    { k: 'zipla', y: 'zipla', t: 'zipla', s: 1, ad: 'Zıpla' }, { k: 'egil', y: 'egil', t: 'egil', tut: 'yat', ad: 'Eğil, basılı tut: yat' }, { k: 'bicak', y: 'bicak', t: 'bicakHizli', ad: 'Bıçakla' }
+    { k: 'zipla', y: 'zipla', t: 'zipla', s: 1, ad: 'Zıpla' }, { k: 'egil', y: 'egil', t: 'egil', tut: 'yat', ad: 'Eğil, basılı tut: yat' }, { k: 'bicak', y: 'bicak', t: 'bicakHizli', tut: 'bicakCevir', ad: 'Bıçakla, basılı tut: çevir' }
   ],
   arac: [{ k: 'fren', y: 'nisan', t: 'zipla', ad: 'Fren' }, { k: 'kamera', y: 'yan1', t: 'KeyC', ad: 'Kamera' }, { k: 'in', y: 'yan2', t: 'etkilesim', ad: 'İn' }, { k: 'asker', y: 'yan3', t: 'KeyB', ad: 'Asker bindir, indir' }, { k: 'direksiyon', y: 'yan4', t: 'KeyG', ad: 'Direksiyonu askere ver' }, { k: 'korna', y: 'yan5', t: 'KeyT', ad: 'Korna' }],
   heli: [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Makineli' }, { k: 'roket', y: 'nisan', t: 'Mouse2', s: 1, ad: 'Roket' }, { k: 'yuksel', y: 'zipla', t: 'zipla', s: 1, ad: 'Yüksel' }, { k: 'alcal', y: 'sarjor', t: 'kos', s: 1, ad: 'Alçal' }, { k: 'in', y: 'yan2', t: 'etkilesim', ad: 'İn' }, { k: 'asker', y: 'yan3', t: 'KeyB', ad: 'Asker bindir, indir' }],
@@ -67,7 +67,7 @@ const TAKIM = {
   isaret: [{ k: 'onay', y: 'ates', t: 'Mouse0', ad: 'Buraya' }, { k: 'vazgec', y: 'nisan', t: 'Escape', ad: 'Vazgeç' }],
   izle: [{ k: 'vazgec', y: 'nisan', t: 'Space', ad: 'Geri dön' }]
 };
-const TOP = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Top' }, { k: 'mod', y: 'sarjor', t: 'Mouse2', s: 1, ad: 'Makineli' }], MAKINELI = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Makineli' }];
+const TOP = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Top' }, { k: 'mod', y: 'sarjor', t: 'Mouse2', s: 1, ad: 'Makineli' }], FUZELI = [{ k: 'yuksel', y: 'ates', t: 'KeyR', ad: 'Kur, topla' }, { k: 'roket', y: 'sarjor', t: 'harita', ad: 'Hedef göster' }], MAKINELI = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Makineli' }];
 const UST = [{ k: 'duraklat', t: 'Escape', ad: 'Duraklat' }, { k: 'canta', t: 'canta', ad: 'Çanta' }, { k: 'telsiz', t: '#telsiz', ad: 'Telsiz' }, { k: 'bagir', t: 'gorevListesi', a: 1, ad: 'Bağır' }, { k: 'diger', t: '#diger', ad: 'Diğer' }];
 const DIGER = [{ k: 'atolye', t: 'silahBirak', ad: 'Silah atölyesi' }, { k: 'mod', t: 'atesModu', ad: 'Atış modu' }, { k: 'heli', t: 'havaDestegi', ad: 'Helikopter desteği' }, { k: 'jet', t: 'ucakDestegi', ad: 'Uçak desteği' }];
 /* fareyle yazılmış, sürüklenen alanlar */
@@ -126,7 +126,7 @@ export class Dokunmatik {
 
   /* ---------------- her kare ---------------- */
   guncelle() {
-    const c = this.ana.cephe, g = this.g, acik = g.kilitli && c?.aktif && !c.bitti; let t = null, a = null; if (acik) { a = c.filo?.binili; t = c._fuzeIzle ? 'izle' : c._isaretKipi ? 'isaret' : c.pilot?.binili ? c.pilot.binili.tip : a ? 'arac' : 'yaya'; } const im = t === 'arac' ? 'arac' + a.tip + (c.filo.rol ?? '') : t; if (im !== this._im) { this._im = im; this._hepsiniBirak(); this.takim = t; this.kok.classList.toggle('acik', !!t); this.kok.dataset.takim = t ?? ''; this.sag.replaceChildren(...(t ? [...TAKIM[t], ...(t === 'arac' ? (a.T.tur === 'tank' ? TOP : a.m.kule ? MAKINELI : []) : [])].map((d) => this._dugme(d)) : [])); }
+    const c = this.ana.cephe, g = this.g, acik = g.kilitli && c?.aktif && !c.bitti; let t = null, a = null; if (acik) { a = c.filo?.binili; t = c._fuzeIzle ? 'izle' : c._isaretKipi ? 'isaret' : c.pilot?.binili ? c.pilot.binili.tip : a ? 'arac' : 'yaya'; } const im = t === 'arac' ? 'arac' + a.tip + (c.filo.rol ?? '') : t; if (im !== this._im) { this._im = im; this._hepsiniBirak(); this.takim = t; this.kok.classList.toggle('acik', !!t); this.kok.dataset.takim = t ?? ''; this.sag.replaceChildren(...(t ? [...TAKIM[t], ...(t === 'arac' ? (a.T.tur === 'tank' ? TOP : a.m.kule ? MAKINELI : a.T.fuze ? FUZELI : []) : [])].map((d) => this._dugme(d)) : [])); }
     if (!t) return; if ((this._n = (this._n ?? 0) + 1) % 5 === 0) this._yapisHesap(); if (t === 'yaya') { const n = this.sag.querySelector('.dk-nisan'); if (n?.classList.contains('basili') && !g.fareBasili.has(2)) n.classList.remove('basili'); const b = this.ust.children[3]; if (b.classList.contains('basili') && !g.basili.has(ayarlar.al('gorevListesi'))) b.classList.remove('basili'); }
   }
 }

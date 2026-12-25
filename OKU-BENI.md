@@ -42,7 +42,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `R` | Şarjör değiştir |
 | `B` | Atış modu (otomatik / üçlü / tek) |
 | `V` | Hızlı bıçak |
-| Bıçakta `Sol tık` / `Sağ tık` / `Y` | Kesik / ağır saplama / çevir |
+| Bıçakta `Sol tık` / `Sağ tık` / `X` | Kesik / ağır saplama / çevir |
 | `Y` | Silah masası: şema üstünde parça tak, çıkar, satın al |
 | `Alt` | Nefesini tut (nişanda kamera sabitlenir) |
 | `1` | El (yumruk) |
@@ -77,6 +77,7 @@ Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
 | `G` | Direksiyonu askere ver, sonra `H` ile yer göster | yok | Tekerleri aç, kapat |
 | `X` / `Z` | yok | yok | Işıldak / takla |
 | `L` | yok | yok | Otomatik iniş |
+| `R` / `H` | Füze aracında kur, topla / hedef ekranı | yok | yok |
 | `C` / `V` / `T` | Kamera / yok / korna | yok | Etrafa bak / kamera / yok |
 | `F` | İn | Yerde in, havada atla | Yerde in, havada atla |
 
@@ -145,6 +146,7 @@ Borgenekon/
     │   ├── Kurucu.js      Tek malzemede toplu model kurucusu (bina, eşya, hava aracı)
     │   ├── Hafif.js       Ucuz ışık hesabı
     │   ├── Isin.js        Mermi ışınları için sınır kutusu ağacı
+    │   ├── Yagmur.js       Çatı ve duvar altına girmeyen yağmur, yerde sıçramalar
     │   ├── Audio.js        Ses motoru: kanallar, siren, müzik, yedek sentez sesler
     │   ├── SesBankasi.js   Silah, patlama, motor, adım, kapı kayıtları (assets/ses)
     │   ├── Assets.js       Prosedürel doku ve sprite üretimi
@@ -202,6 +204,9 @@ Borgenekon/
     │   ├── FuzeModel.js · Fuzeler.js   Yedi füze ve rampaları; atış, uçuş, uzmanlar
     │   ├── DusmanHava.js   Kuzgun helikopteri, roketler, uçaksavar
     │   ├── Arac.js · AracModel.js · AracYolu.js · AracFilosu.js   Kara araçları
+    │   ├── Kokpit.js       Araçların içi: ön panel, göstergeler, direksiyon, eller
+    │   ├── FuzeAraci.js · DusmanFuze.js   Gökperde, Yıldıran, Sağanak; düşman füzeleri
+    │   ├── Garaj.js        Araç deposu: yeni aracı çıkarıp yerine park eder
     │   ├── Pilot.js        Helikopter ve uçak kullanmak
     │   ├── JetUcus.js      F-16: uçuş, teker, silahlar, kamera
     │   ├── Yikim.js · Patlama.js   Yıkılan binalar; patlama
@@ -220,6 +225,7 @@ Borgenekon/
     │   ├── BagirCarki.js · Radio.js   Tab emir halkası; ordu telsizi
     │   ├── Canta.js        Çanta ekranı
     │   ├── FuzeMasasi.js   Atış masası: harita, koordinat, rampa, ekip
+    │   ├── AracAtis.js     Füze aracının hedef ekranı
     │   ├── KomutaMasasi.js Komuta sığınağının altı ekranı
     │   ├── Vitrin.js · SilahOlcut.js   3B silah stüdyosu; silah ölçüleri
     │   ├── MenuSahnesi.js  Ana menünün canlı arka planı
@@ -275,10 +281,26 @@ indirip kendi bayrağını çekersen üç gün ateşkes olur.
 
 ## Araçlar ve zırhlı savaş
 
-Garnizonun önündeki parkta iki tank, tır, iki kamyon, iki cip ve bir araba durur.
-Helikopter pistte, taarruz uçağı havalimanındadır. Vurulan araç bir süre sonra
-yenilenir; parka çekilen araç onarılır, mermisi dolar. Pistteki helikopter ve
-uçak da öyle.
+Garnizonun önündeki parkta iki tank, tır, iki kamyon, iki cip, bir araba ve üç
+füze aracı durur. Yol kenarındaki ve evlerin önündeki araba, minibüs, kamyonet ve
+traktörlere de binilir. Vurulan aracın yenisi parkın yanındaki **araç deposundan**
+çıkar: kapı açılır, araç kendi yerine kadar gidip park eder. Parka çekilen araç
+onarılır, mermisi dolar. Pistteki helikopter ve havalimanındaki uçak da öyle.
+
+### Füze araçları
+
+| Araç | İş | Menzil |
+|---|---|---|
+| Gökperde | Hava savunma, dört füze. Kurulunca gelen füze, uçak ve helikopteri kendisi vurur | 460 m |
+| Yıldıran | Tek ağır balistik füze | Bütün harita |
+| Sağanak | On iki roketlik salvo | 430 m |
+
+Aracı istediğin yere sür, dur, `R` ile kur, `H` ile hedefi haritada göster. Tekrar
+`R` toplar; kuruluyken yürümez. Kurulu araca telsizden (`6`) de atış istenir.
+
+Düşman da füze atar. Siren çalar, düşeceği yer haritada işaretlenir. Gökperde ya da
+rampadaki Gökbörü havada vurabilir. Drenova'daki cephaneliği yıkarsan atamaz.
+Karşı tarafın yapıları, mareşallik dahil, bomba ve füzeyle yıkılır.
 
 Top, roket, bomba ve füze binaları yıkar; yıkılanlar ertesi gün onarılır.
 İkinci baskından sonra düşman tank, cip ve kamyon dolusu askerle de gelir. Bazen
@@ -290,7 +312,8 @@ kamyonları yolda vurmak bunu önler.
 Hattı geçen düşman göndere gider. Hatta yeterince askerin varken bayrağa
 dokunamaz; savunma iyice zayıflarsa bayrağımızı indirip kendininkini çeker.
 Ardından bir kol yavaş yavaş Közlüpınar'a iner, halkı meydanda esir tutar.
-Beklersen kayıp olur; kasabadaki düşmanı temizleyip esirleri çöz (`F`).
+Beklersen kayıp olur. Esirin yanına gidip `F` ile bağını tek tek çözebilir ya da
+kasabayı temizleyip meydanda hepsini birden çözebilirsin.
 Müdahale etmezsen talan edip giderler. Göndere gidip `F` ile onların bayrağını
 indir, bizimkini çek. Jandarma komutanından tahliye planı alırsan halkın çoğu
 bodruma iner ve kayıp olmaz.
@@ -405,6 +428,13 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.9.0** — Karakterler baştan elden geçti: yüz, sakal, kulak, kask donanımı, balistik
+gözlük, plaka taşıyıcı, telsiz, kılıf, kumaş kırışığı. Sürülüp kurulan üç füze aracı,
+düşman füzeleri, araç deposu, baştan yapılan araç içleri, yol kenarındaki araçlara
+binme, esirlerin bağını çözme, yağmur ve gök gürültüsü sesleri geldi. Yağmur
+binaların içine girmiyor, düşman yapıları yıkılıyor, savaş sürerken yolcu uçağı
+kalkmıyor. Bıçak çevirme `X` tuşuna taşındı.
 
 **s1.8.0** — Uçak F-16 oldu; takla, tono, dalış serbest, art yakıcı, hava freni,
 teker kumandası, ışıldak ve beş çeşit mühimmat geldi. Telsiz baştan: tek tek ya da
