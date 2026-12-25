@@ -525,7 +525,7 @@ export class Yapi {
   /* ---------------- bitir ---------------- */
   bitir({ golge = true } = {}) {
     const M = yapiMalzemeleri();
-    this.d.bitir(this.grup, M, { ad: this.ad, golge, golgesiz: ['atlas', 'isik', 'cam'] });
+    for (const n of this.d.bitir(this.grup, M, { ad: this.ad, golge, golgesiz: ['atlas', 'isik', 'cam'] })) n.userData.sabit = true;      // yigin() komşularla birleştirebilir
     const ic = new THREE.Group(); ic.name = this.ad + '-ic';
     this.i.bitir(ic, M, { ad: this.ad + '-ic', golge: false });
     if (ic.children.length) { this.grup.add(ic); icMekanlar.liste.push({ ic, konum: new THREE.Vector3(this.x, this.y0 + 1.5, this.z), r: this.gorus + Math.hypot(this.g, this.dr) / 2 }); }
@@ -562,7 +562,7 @@ export function donatimBitir(S, { ad = 'donatim', gorus = 34 } = {}) {
   const M = yapiMalzemeleri();
   for (const k of S._karolar?.values() ?? []) {
     const g = new THREE.Group(); g.position.set(k.x, k.y, k.z); g.name = ad;
-    k.d.bitir(g, M, { ad, golgesiz: ['atlas', 'isik', 'cam'] });
+    for (const n of k.d.bitir(g, M, { ad, golgesiz: ['atlas', 'isik', 'cam'] })) n.userData.sabit = true;
     const ic = new THREE.Group(); k.i.bitir(ic, M, { ad: ad + '-ic', golge: false });
     if (ic.children.length) { g.add(ic); icMekanlar.liste.push({ ic, konum: g.position.clone(), r: gorus + KARO * 0.7 }); }
     g.matrixAutoUpdate = false; g.updateMatrix(); S.nesne.add(g);

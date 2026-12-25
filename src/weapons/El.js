@@ -302,7 +302,7 @@ function malzeme() {
 export function elleriHazirla() { geometriler(); }
 
 /* ---------------- dirsekler (kamera uzayı) ---------------- */
-const DIRSEK = { sag: V(0.33, -0.47, 0.06), sol: V(-0.33, -0.47, 0.02) };
+const DIRSEK = { sag: V(0.33, -0.47, 0.06), sol: V(-0.27, -0.50, 0.00) };
 const KOL_BOY = 0.43;
 
 /**

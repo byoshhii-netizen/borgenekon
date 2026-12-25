@@ -244,10 +244,19 @@ export class Oyuncu {
     /* --- konum --- */
     this.konum.x += this.hiz.x * dt;
     this.konum.z += this.hiz.z * dt;
+    const ayakY = this.konum.y, basiyordu = this.yerde && this.hiz.y <= 0;
     this.konum.y += this.hiz.y * dt;
 
-    /* --- zemin --- */
-    const zemin = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
+    /* --- zemin ---
+       Üst kat döşemesi, masa, sandık gibi kutuların üstü de zemindir.
+       Eskiden yalnız arazi ve zemin kat döşemesi sayılıyordu: kutu
+       üstünde duran oyuncu her karede bir santim düşüp geri kalkıyor,
+       bina içinde görüntü titriyordu. */
+    let zemin = this.dunya.zemin(this.konum.x, basiyordu ? ayakY : this.konum.y, this.konum.z);
+    const ust = this.dunya.ustYuzey(this.konum.x, this.konum.z, Math.max(zemin, this.konum.y - (basiyordu ? 0.42 : 0.02)), ayakY + 0.012, YARICAP);
+    if (ust > zemin) zemin = ust;
+    /* Basamak ya da yokuş aşağı: havada kalıp düşmek yerine zemini izle. */
+    if (basiyordu && this.konum.y > zemin && ayakY - zemin < 0.42) { const f = ayakY - zemin; if (f > 0.05) this.basamakOfset = Math.min(0.5, (this.basamakOfset ?? 0) + f); this.konum.y = zemin; }
     if (this.konum.y <= zemin) {
       if (!this.yerde && this.hiz.y < -11) {
         // düşme hasarı

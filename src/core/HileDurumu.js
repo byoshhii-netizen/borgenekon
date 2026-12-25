@@ -6,6 +6,7 @@
    ============================================================ */
 export const HILE = {
   dalgaYok: false,     // yeni baskın çıkmaz
+  fuzeSinirsiz: false, // rampalar hemen dolar, depo bitmez
   dondur: false,       // düşman kıpırdamaz
   kor: false,          // düşman ıskalar
   gorunmez: false,     // düşman oyuncuyu görmez

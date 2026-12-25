@@ -446,7 +446,8 @@ export const SEMA = {
           gorevListesi: { etiket: 'Yakındakilere bağır (basılı tut)', tur: 'tus', varsayilan: 'Tab' },
           havaDestegi: { etiket: 'Helikopter desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
           ucakDestegi: { etiket: 'Taarruz uçağı çağır', tur: 'tus', varsayilan: 'KeyU' },
-          telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' }
+          telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' },
+          canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' }
         }
       },
       {

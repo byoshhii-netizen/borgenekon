@@ -126,7 +126,7 @@ export class Kidemliler {
       while (!cevap) {
         const secim = await c.diyalog.cevapSor([
           ...CEVAPLAR.map((x, i) => ({ metin: degisik(n + x.tur, CEVAP_SOZ[x.tur]), deger: i, onemli: i === 0 })),
-          ...(duydu ? [] : [{ metin: 'Dinliyorum. Sen olsan ne yapardın?', deger: 'oneri' }])
+          ...(duydu ? [] : [{ metin: 'Peki sen ne diyorsun, ne yapalım?', deger: 'oneri' }])
         ]);
         if (secim === 'oneri') { duydu = true; await soyle(degisik(n + 'oneri', profil.oneri)); continue; }
         cevap = CEVAPLAR[secim] ?? CEVAPLAR[1];
@@ -141,12 +141,12 @@ export class Kidemliler {
       if (cevap.kin > 0 && Math.random() < 0.7) {
         await soyle(degisik(n + 'israr', profil.israr));
         const geri = await c.diyalog.cevapSor([
-          { metin: '...Sözümü geri alıyorum. Haklılık payın var.', deger: true, onemli: true },
-          { metin: 'Konuşma bitti dedim.', deger: false }
+          { metin: 'Tamam, haklısın. Kusura bakma, sinirlendim.', deger: true, onemli: true },
+          { metin: 'Bitti dedim, çıkabilirsin.', deger: false }
         ]);
         if (geri && !c.diyalog._atlandi) {
           this.kin = Math.max(0, this.kin - cevap.kin); this.moral -= cevap.moral;
-          await soyle(['* Omuzları biraz iniyor.', 'Bunu söylemek emir vermekten zordur komutanım. Sağ olun.']);
+          await soyle(['* Omuzları biraz iniyor.', 'Estağfurullah komutanım. Sağ olun.']);
         }
       }
     } catch { /* atlandı */ }

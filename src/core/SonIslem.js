@@ -32,7 +32,9 @@ uniform float uGuc;
 float uz(vec2 u){ float d = texture2D(tDerin, u).x; return uPro.z * uPro.w / (uPro.w - d * (uPro.w - uPro.z)); }
 vec3 yer(vec2 u, float z){ return vec3((u / uOran * 2.0 - 1.0) * uPro.xy * z, -z); }
 void main(){
-  vec2 u = vUv * uOran;
+  /* konum, derinliğin okunduğu pikselin TAM ortasından kurulur: yarım
+     piksellik kayma, yandan bakılan duvarda dikey çizgiler yapıyordu */
+  vec2 u = (floor(vUv * uOran / uPik) + 0.5) * uPik;
   float z = uz(u);
   if (z > 90.0){ gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
   vec3 p = yer(u, z);
@@ -49,7 +51,7 @@ void main(){
     float a = faz + float(i) * 2.399, r = (float(i) + 0.25 + js * 0.75) / 9.0;
     vec2 su = u + vec2(cos(a) * uPik.x / uPik.y, sin(a)) * r * yc * uOran;
     su = clamp(su, vec2(0.0), vec2(uOran) - uPik);
-    vec3 v = yer(su, uz(su)) - p;
+    su = (floor(su / uPik) + 0.5) * uPik; vec3 v = yer(su, uz(su)) - p;
     float m2 = dot(v, v);
     k += max(0.0, dot(v, n) - 0.02 - z * 0.0032) / (m2 + 0.05) * step(m2, 1.7);
   }

@@ -529,7 +529,7 @@ class Oyun {
       if (this.harita.buyukAcik || this.market.acik
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
-          || this.cephe.atolye?.acik
+          || this.cephe.atolye?.acik || this.cephe.canta?.acik || this.cephe.fuzeMasasi?.acik || this.cephe._fuzeIzle
           || this.cephe.komutaMasasi?.acik
           || this.cephe.diyalog?.aktif
           || this.cephe._isaretKipi
@@ -545,7 +545,7 @@ class Oyun {
       if (oyun.durum === DURUM.OYUN && this.cephe?.aktif && !this.cephe.bitti
           && !this.girdi.kilitli && !this.harita.buyukAcik
           && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
-          && !this.cephe.atolye?.acik
+          && !this.cephe.atolye?.acik && !this.cephe.canta?.acik && !this.cephe.fuzeMasasi?.acik
           && !this.cephe.komutaMasasi?.acik
           && !this.market.acik) {
         this._tamEkranSagla();
@@ -725,7 +725,9 @@ class Oyun {
     const sahada = oyun.oyunSahnesiAcikMi && this.cephe.aktif;
     this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi && !this.motor.silahGizle;
     const menude = !sahada && this.menuSahnesi?.acik;
-    this.motor.dunyaGoster = sahada || menude;
+    /* harekât haritası ekranı tümüyle kaplar: arkasındaki dünya boşuna çizilmesin */
+    const haritada = sahada && this.harita.buyukAcik; if (haritada) this.motor.silahGoster = false;
+    this.motor.dunyaGoster = (sahada && !haritada) || menude;
     if (this.vitrin.acik) this.vitrin.guncelle(dt);
 
     if (sahada) {

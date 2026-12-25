@@ -865,6 +865,11 @@ export class SesMotoru {
   /** Düşen top mermisinin ıslığı. */
   dusenMermi(konum) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), p = this._konum(konum); o.type = 'sine'; o.frequency.setValueAtTime(1700, t); o.frequency.exponentialRampToValueAtTime(420, t + 1.3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 1.32); o.connect(g); if (p) { p.refDistance = 18; g.connect(p); p.connect(this.kanallar.efekt); } else g.connect(this.kanallar.efekt); o.start(t); o.stop(t + 1.4); }
 
+  /** Füze kalkışı: patlak, kalın gürleme, sonra uzaklaşan hırıltı. Dönen: (konum, guc) günceller, () susturur. */
+  fuzeKalkis(konum, k = 1) {
+    if (!this.hazir) return null; const t = this.ctx.currentTime; this.patlama(konum, 0.55 * k); const j = this.jet(konum, { kalin: 1 + k * 0.7 }), o = this.ctx.createOscillator(), g = this.ctx.createGain(), p = this._konum(konum); o.type = 'sawtooth'; o.frequency.setValueAtTime(54 / k, t); o.frequency.linearRampToValueAtTime(31, t + 3); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55 * k, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 4.5); o.connect(f); f.connect(g); if (p) { p.refDistance = 34; g.connect(p); p.connect(this.kanallar.efekt); } else g.connect(this.kanallar.efekt); o.start(t); o.stop(t + 4.6); return j;
+  }
+
   /** Jet motoru: gövde uğultusu, hava sesi, kompresör ıslığı. Dönen: (konum, guc) günceller, () susturur. */
   jet(konum, { kalin = 1 } = {}) {
     if (!this.hazir) return () => {};

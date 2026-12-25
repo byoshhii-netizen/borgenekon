@@ -1,11 +1,20 @@
 /* ============================================================
    BORGENEKON — envanter / teçhizat
-   4 yuva: 1 el · 2 birincil · 3 bıçak · 4 ikincil
-   Sayı tuşları ve fare tekerleği ile geçiş.
+   Beş hazır yuva (1–5) + sınırsız ÇANTA.
+   Yuvalar türe bağlı değildir: çantadan ne sürüklenirse o yuvaya
+   girer, oradaki çantaya döner. Yeni alınan şey önce kendi alışılmış
+   yuvasına (tüfek 2, bıçak 3, tabanca 4, erzak 5), orası doluysa
+   çantaya gider.
+
+   Çantadaki silahın modeli kurulu değildir; yalnız mermisi tutulur
+   ve kuşanıldığında kurulur. Böylece çanta ne kadar dolarsa dolsun
+   oyuna yük olmaz.
    ============================================================ */
 
 import { Silah } from './Weapon.js';
 import { SILAHLAR } from './WeaponRegistry.js';
+import { cantaTanim } from './CantaEsya.js';
+import { silahiHesapla } from './WeaponRegistry.js';
 import { oyun } from '../core/GameState.js';
 import { ses } from '../core/Audio.js';
 
@@ -30,6 +39,71 @@ export class Tecizhat {
     this.aktif = this.yuvalar.get(2) ?? this.yuvalar.get(1);
     this.aktifYuva = this.aktif === this.yuvalar.get(2) ? 2 : 1;
     this.aktif.cek();
+    /** Çanta: {tur:'silah', anahtar, sarjordaki, yedek} | {tur:'esya', anahtar, adet} */
+    this.canta = [];
+    for (const a of oyun.kunye.sahipSilahlar) if (!this.nerede(a)) this.canta.push(this._yeniKayit(a));
+  }
+
+  /* ---------------- çanta ---------------- */
+  _yeniKayit(a, adet = null) {
+    const t = SILAHLAR[a]; if (t.tur === 'kullanilir') { const n = adet ?? 1, s = Math.min(t.sarjor, n); return { tur: 'silah', anahtar: a, sarjordaki: s, yedek: n - s }; }
+    return { tur: 'silah', anahtar: a, sarjordaki: t.tur !== 'atesli' ? null : silahiHesapla(a, oyun.takiliAl(a)).sarjor, yedek: t.yedekSarjor ?? 0 };
+  }
+  _kaydaCevir(s) { return { tur: 'silah', anahtar: s.anahtar, sarjordaki: Number.isFinite(s.sarjordaki) ? s.sarjordaki : null, yedek: s.yedek ?? 0 }; }
+  _kayittanKur(no, k) {
+    const s = this.yuvaKur(no, k.anahtar, oyun.takiliAl(k.anahtar)); if (!s) return null;
+    if (Number.isFinite(k.sarjordaki)) s.sarjordaki = Math.min(k.sarjordaki, s.tanim.sarjor); if (Number.isFinite(k.yedek)) s.yedek = k.yedek; s.kaldir(); return s;
+  }
+  /** Eşya nerede: {no} yuvada, {i} çantada, yoksa null. */
+  nerede(a) { for (const [no, s] of this.yuvalar) if (s.anahtar === a) return { no }; const i = this.canta?.findIndex((k) => k.anahtar === a) ?? -1; return i >= 0 ? { i } : null; }
+  static adet(k) { return k.tur === 'esya' ? k.adet : (k.sarjordaki ?? 0) + (k.yedek ?? 0); }
+
+  /**
+   * Oyuncuya bir şey verir. Zaten varsa üstüne eklenir.
+   * @returns {{no?:number, i?:number, ad:string, adet:number}} nereye gittiği
+   */
+  ver(a, { adet = null, kusan = false } = {}) {
+    const t = SILAHLAR[a];
+    if (!t) { let k = this.canta.find((x) => x.anahtar === a); if (k) k.adet += adet ?? 1; else this.canta.push(k = { tur: 'esya', anahtar: a, adet: adet ?? 1 }); return { i: this.canta.indexOf(k), ad: cantaTanim(a)?.ad ?? a, adet: k.adet }; }
+    let y = this.nerede(a); const sarf = t.tur === 'kullanilir';
+    if (y && sarf && adet) { const k = y.no ? this.yuvalar.get(y.no) : this.canta[y.i], n = (k.sarjordaki ?? 0) + (k.yedek ?? 0) + adet; k.sarjordaki = Math.min(t.sarjor, n); k.yedek = n - k.sarjordaki; }
+    if (!y) { this.canta.push(this._yeniKayit(a, adet)); y = { i: this.canta.length - 1 }; if (!this.yuvalar.has(t.yuva)) { this.yuvayaKoy(t.yuva, y.i); y = this.nerede(a); } }
+    if (kusan) { if (!y.no) { this.yuvayaKoy(t.yuva, y.i); y = this.nerede(a); } this.gec(y.no, true); }
+    const k = y.no ? this.yuvalar.get(y.no) : this.canta[y.i]; return { ...y, ad: t.ad, adet: (k.sarjordaki ?? 0) + (k.yedek ?? 0) };
+  }
+
+  /** Çantadaki i. eşyayı yuvaya koyar; yuvadaki aynı yere, çantaya döner. */
+  yuvayaKoy(no, i) {
+    const k = this.canta[i]; if (!k || k.tur !== 'silah') return false;
+    const eski = this.yuvalar.get(no), elde = this.aktifYuva === no; if (eski) this.canta[i] = this._kaydaCevir(eski); else this.canta.splice(i, 1);
+    const s = this._kayittanKur(no, k); if (elde && s) { this.aktif = s; s.cek(); } return !!s;
+  }
+  /** Yuvadakini çantaya kaldırır. */
+  cantayaKoy(no) {
+    const s = this.yuvalar.get(no); if (!s) return false; this.canta.push(this._kaydaCevir(s)); const elde = this.aktifYuva === no; s.yikim(); this.yuvalar.delete(no);
+    if (elde) this._bosEl(); return true;
+  }
+  /** İki yuvayı değiştirir (biri boş olabilir). */
+  yuvaDegis(a, b) {
+    if (a === b) return false; const x = this.yuvalar.get(a), y = this.yuvalar.get(b); if (y) this.yuvalar.set(a, y); else this.yuvalar.delete(a); if (x) this.yuvalar.set(b, x); else this.yuvalar.delete(b);
+    if (this.aktifYuva === a) this.aktifYuva = b; else if (this.aktifYuva === b) this.aktifYuva = a; if (!this.yuvalar.has(this.aktifYuva)) this._bosEl(); return true;
+  }
+  /** Çantadan çıkarıp bırakır (silah künyede kalır, cephanelikten yeniden kuşanılır). */
+  birak(i) { return this.canta.splice(i, 1)[0] ?? null; }
+  /** Elde hiçbir şey kalmadıysa çıplak el. */
+  _bosEl() { const n = this.doluYuvalar[0]; if (n) { this.aktifYuva = n; this.aktif = this.yuvalar.get(n); } else { this.aktifYuva = 0; this.aktif = (this._ciplak ??= new Silah('el', this.motor, { takviyeler: [] })); } this.aktif.cek(); }
+  esyaAdet(a) { return this.canta.find((k) => k.anahtar === a)?.adet ?? 0; }
+  esyaAl(a, n = 1) { const i = this.canta.findIndex((k) => k.anahtar === a); if (i < 0 || this.canta[i].adet < n) return false; if ((this.canta[i].adet -= n) <= 0) this.canta.splice(i, 1); return true; }
+
+  cantaVerisi() { return this.canta.map((k) => ({ ...k })); }
+  /** Kayıttan: yuvalar aynen, boş bırakılan yuva boş kalır. */
+  kayittan(silahlar, canta, aktifYuva) {
+    for (const no of [...this.yuvalar.keys()]) if (!silahlar[no] || !SILAHLAR[silahlar[no].anahtar]) { this.yuvalar.get(no).yikim(); this.yuvalar.delete(no); }
+    for (const [n, v] of Object.entries(silahlar)) { const no = Number(n); if (!SILAHLAR[v.anahtar]) continue; if (this.yuvalar.get(no)?.anahtar !== v.anahtar) this._kayittanKur(no, v); else { const s = this.yuvalar.get(no); if (Number.isFinite(v.sarjordaki)) s.sarjordaki = v.sarjordaki; if (Number.isFinite(v.yedek)) s.yedek = v.yedek; } }
+    this.canta = (Array.isArray(canta) ? canta : []).filter((k) => k && (k.tur === 'esya' ? cantaTanim(k.anahtar) : SILAHLAR[k.anahtar])).map((k) => ({ ...k }));
+    /* çantadan önceki kayıtlarda sahip olunan silahlar yalnız cephanelikteydi */
+    if (!Array.isArray(canta)) for (const a of oyun.kunye.sahipSilahlar) if (!this.nerede(a) && SILAHLAR[a]) this.canta.push(this._yeniKayit(a));
+    for (const s of this.yuvalar.values()) s.kaldir(); this.aktif = null; if (this.yuvalar.has(aktifYuva)) { this.aktifYuva = aktifYuva; this.aktif = this.yuvalar.get(aktifYuva); this.aktif.cek(); } else this._bosEl();
   }
 
   yuvaKur(no, silahAnahtari, takviyeler = []) {
@@ -74,33 +148,26 @@ export class Tecizhat {
   yuvaBosalt(no) {
     const s = this.yuvalar.get(no);
     if (!s) return;
-    if (this.aktifYuva === no) this.gec(1);
-    s.yikim();
-    this.yuvalar.delete(no);
+    s.yikim(); this.yuvalar.delete(no);
+    if (this.aktifYuva === no) this._bosEl();
   }
 
   get doluYuvalar() {
     return YUVA_SIRASI.filter((n) => this.yuvalar.has(n));
   }
 
-  /** Belirli yuvaya geç. */
-  /** 5. yuvadaki sarf malzemeleri (sigara, sargı) arasında döner. */
+  /** Elindeki erzak yuvasının tuşuna yeniden basmak, çantadaki
+      sıradaki erzağı (çay, sargı, sigara…) aynı yuvaya getirir. */
   sarfDongusu() {
-    const sira = (this.sarfSirasi ?? []).filter((a) => a);
-    if (sira.length < 2) return false;
-    const simdi = this.yuvalar.get(5)?.anahtar;
-    const i = sira.indexOf(simdi);
-    const sonraki = sira[(i + 1) % sira.length];
-    if (!sonraki || sonraki === simdi) return false;
-    this.yuvaKur(5, sonraki, []);
-    return this.gec(5, true);
+    const no = this.aktifYuva; if (this.yuvalar.get(no)?.tanim.tur !== 'kullanilir') return false;
+    const i = this.canta.findIndex((k) => SILAHLAR[k.anahtar]?.tur === 'kullanilir'); if (i < 0) return false;
+    const k = this.canta.splice(i, 1)[0]; this.canta.push(this._kaydaCevir(this.yuvalar.get(no))); this._kayittanKur(no, k); return this.gec(no, true);
   }
 
+  /** Belirli yuvaya geç. */
   gec(no, zorla = false) {
     if (!this.yuvalar.has(no)) return false;
-    /* 5'e tekrar basmak sarf malzemesini değiştirir:
-       sigara ↔ sargı bezi. */
-    if (no === 5 && no === this.aktifYuva && !zorla && this.gecisKilidi <= 0) {
+    if (no === this.aktifYuva && !zorla && this.gecisKilidi <= 0) {
       return this.sarfDongusu();
     }
     if (no === this.aktifYuva && !zorla) return false;
@@ -131,10 +198,10 @@ export class Tecizhat {
 
   /** Hızlı bıçak: bıçağa geç, savur, eski silaha dön. */
   hizliBicak(baglam) {
-    const bicak = this.yuvalar.get(3);
-    if (!bicak) return false;
+    const no = [...this.yuvalar].find(([, s]) => s.anahtar === 'bicak')?.[0]; if (!no) return false;
+    const bicak = this.yuvalar.get(no);
     const geriDon = this.aktifYuva;
-    if (this.aktifYuva !== 3) this.gec(3, true);
+    if (this.aktifYuva !== no) this.gec(no, true);
     bicak.tetikBasildi(baglam);
     this._hizliBicakGeri = { yuva: geriDon, sure: (bicak.tanim.savurmaSuresi ?? 0.45) + 0.12 };
     return true;
@@ -150,11 +217,14 @@ export class Tecizhat {
       }
     }
     this.aktif?.guncelle(dt, baglam);
+    /* biten erzak elden kalkar, varsa çantadaki sıradaki gelir */
+    const a = this.aktif; if (a?.tanim.tur === 'kullanilir' && (a.sarjordaki ?? 0) + (a.yedek ?? 0) <= 0 && !a.sigaraDurum?.dalVar) { if ((this._bitti = (this._bitti ?? 0) + dt) > 0.9) { this._bitti = 0; const no = this.aktifYuva; if (this.sarfDongusu()) this.canta.pop(); else { a.yikim(); this.yuvalar.delete(no); this._bosEl(); } } } else this._bitti = 0;
   }
 
   /** Tüm silahlara cephane doldur. */
   cephaneyiTamamla() {
-    for (const s of this.yuvalar.values()) s.cephaneyiTamamla();
+    for (const s of this.yuvalar.values()) if (s.tanim.tur === 'atesli') s.cephaneyiTamamla();
+    for (const k of this.canta) { const t = SILAHLAR[k.anahtar]; if (t?.tur === 'atesli') { k.sarjordaki = silahiHesapla(k.anahtar, oyun.takiliAl(k.anahtar)).sarjor; k.yedek = t.enFazlaYedek; } }
   }
   /** Aktif silahı yeniden kuşan; bekleyen silahların duruşunu da
       sıfırla (ölüm anında donmuş geri tepme/sürgü kalmasın). */
@@ -170,6 +240,7 @@ export class Tecizhat {
     for (const s of this.yuvalar.values()) {
       if (s.anahtar === silahAnahtari) return s.cephaneEkle(miktar);
     }
+    const k = this.canta.find((x) => x.anahtar === silahAnahtari); if (k) { const o = k.yedek; k.yedek = Math.min(SILAHLAR[silahAnahtari].enFazlaYedek ?? 9999, k.yedek + miktar); return k.yedek - o; }
     return 0;
   }
 
@@ -184,13 +255,14 @@ export class Tecizhat {
         ad: s?.tanim.ad ?? '—',
         ikon: s?.tanim.ikon ?? null,
         anahtar: s?.anahtar ?? null,
-        takili: s?.tanim.takviyeler ?? []
+        takili: s?.tanim.takviyeler ?? [],
+        adet: s?.tanim.tur === 'kullanilir' ? (s.sarjordaki ?? 0) + (s.yedek ?? 0) : null
       };
     });
   }
 
   yikim() {
     for (const s of this.yuvalar.values()) s.yikim();
-    this.yuvalar.clear();
+    this._ciplak?.yikim(); this._ciplak = null; this.yuvalar.clear();
   }
 }

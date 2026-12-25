@@ -43,7 +43,7 @@ function malzemeler() {
     eldivenAvuc: new THREE.MeshStandardMaterial({ color: 0x5e4c37, roughness: 0.9, metalness: 0.03 }),
     durbunGovde: new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.44, metalness: 0.62 }),
     durbunHalka: new THREE.MeshStandardMaterial({ color: 0x33383c, roughness: 0.36, metalness: 0.84 }),
-    durbunKaucuk: new THREE.MeshStandardMaterial({ color: 0x101112, roughness: 0.96, metalness: 0.02 }),
+    durbunKaucuk: new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.94, metalness: 0.02, side: THREE.DoubleSide }),
     durbunCam: new THREE.MeshPhysicalMaterial({
       color: 0x8fd0e8, roughness: 0.04, metalness: 0.2, transparent: true,
       opacity: 0.55, clearcoat: 1, emissive: 0x16303c, emissiveIntensity: 0.6
@@ -55,7 +55,7 @@ function malzemeler() {
   /* kumaş ve deri ayrıntısı: eller düz plastik gibi durmasın */
   for (const a of ['eldiven', 'eldivenSirt', 'eldivenAvuc', 'elSargi', 'eldivenKayis', 'bicakKabza']) silahYuzeyi(MAL[a], { tane: 0.42 });
   silahYuzeyi(MAL.ten, { tane: 0.12 });
-  silahYuzeyi(MAL.bicakCelik, { tane: 0.05, asinma: 0.08 });
+  silahYuzeyi(MAL.bicakCelik, { tane: 0.05, asinma: 0.08 }); silahYuzeyi(MAL.durbunGovde, { tane: 0.14, asinma: 0.2 }); silahYuzeyi(MAL.durbunHalka, { tane: 0.1, asinma: 0.3 }); silahYuzeyi(MAL.durbunKaucuk, { tane: 0.3 });
   return MAL;
 }
 

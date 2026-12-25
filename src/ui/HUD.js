@@ -68,15 +68,11 @@ export class HUD {
       gorevGunDurum: $('#gorev-gun-durum'),
       gorevKill: $('#gorev-kill'),
       gorevSizan: $('#gorev-sizan'),
-      gorevIlerleme: $('#gorev-ilerleme-dolgu'),
 
       para: $('#hud-para'),
       saat: $('#hud-saat'),
       hava: $('#hud-hava'),
       havaIkon: $('#hud-hava-ikon'),
-      firarUyari: $('#firar-uyari'),
-      firarSure: $('#firar-sure'),
-      firarDolgu: $('#firar-dolgu'),
       paraKutu: $('.para-kutu'),
       dalgaSayac: $('#dalga-sayac'),
       dalgaSure: $('#dalga-sure'),
@@ -186,6 +182,8 @@ export class HUD {
   _simge(kap, anahtar, takili = [], ikon = null) {
     if (!anahtar) { kap.replaceChildren(); return; }
     const v = vitrin();
+    /* erzak küçük ve karanlık bir gölge olarak okunmuyordu: kendi fotoğrafı konur */
+    if (v && /^(cay|kahve|sargi|sigara)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12 }); kap.replaceChildren(im); return; }
     if (!v || anahtar === 'el') { kap.innerHTML = KUCUK[ikon] ?? KUCUK.el ?? ''; return; }
     try { v.siluetKoy(kap, anahtar, takili); } catch (e) { console.warn('[simge]', e); kap.innerHTML = KUCUK[ikon] ?? ''; }
   }
@@ -197,7 +195,7 @@ export class HUD {
       const s = serit[i];
       sinifYaz(y.yuva, 'yok', !s.var);
       sinifYaz(y.yuva, 'aktif', !!s.aktif);
-      metinYaz(y.ad, s.var ? s.ad : '—');
+      metinYaz(y.ad, s.var ? (s.adet > 1 ? `${s.ad} ×${s.adet}` : s.ad) : '');
       const im = s.anahtar ? s.anahtar + (s.takili ?? []).join() : '';
       if (y.ikon.dataset.ikon !== im) { y.ikon.dataset.ikon = im; this._simge(y.ikon, s.anahtar, s.takili, s.ikon); }
     }
@@ -432,7 +430,7 @@ export class HUD {
      ------------------------------------------------------------ */
   guncelle(dt, veri) {
     const { oyuncu, silah, tecizhat, dalgalar, para, etkilesim, zaman,
-            zamanSistemi, firar } = veri;
+            zamanSistemi } = veri;
 
     /* --- can --- */
     const canOran = kistir(oyuncu.can / oyuncu.enFazlaCan, 0, 1);
@@ -494,7 +492,7 @@ export class HUD {
         this.e.nisangah.style.setProperty('--yayilma', yayilmaMetni);
       }
       // nişan alırken nişangâhı gizle
-      const nisanda = h.nisanOrani > 0.55;
+      const nisanda = h.nisanOrani > 0.55 || (h.kosuOrani ?? 0) > 0.35;      // koşarken namlu ortaya bakmaz
       stilYaz(this.e.nisangah, 'opacity', nisanda ? '0' : '1');
 
       /* --- dürbün --- */
@@ -513,12 +511,7 @@ export class HUD {
       metinYaz(this.e.gorevDalga, tk ? tk.baslik : dalgalar.dalga);
       if (this.e.gorevGunDurum && tk) metinYaz(this.e.gorevGunDurum, tk.durumMetni);
       metinYaz(this.e.gorevKill, dalgalar.oldurulen);
-      const sinir = ayarlar.zorluk.sizmaSiniri;
-      metinYaz(this.e.gorevSizan, `${dalgalar.sizan} / ${sinir}`);
-      sinifYaz(this.e.gorevSizan, 'kotu', dalgalar.sizan > 0);
-      const kalan = dalgalar.dalgaToplam > 0
-        ? 1 - (dalgalar.dogacakKalan + dalgalar.aktifSayi) / dalgalar.dalgaToplam : 0;
-      genislikYaz(this.e.gorevIlerleme, kistir(kalan, 0, 1));
+      metinYaz(this.e.gorevSizan, dalgalar.sizan);
     }
 
     /* --- para --- */
@@ -534,16 +527,6 @@ export class HUD {
       }
     }
 
-    /* --- firar sayacı --- */
-    if (firar && firar.aktif) {
-      sinifYaz(this.e.firarUyari, 'gizli', false);
-      const k = Math.max(0, firar.kalan);
-      const dk = Math.floor(k / 60), sn = Math.floor(k % 60);
-      metinYaz(this.e.firarSure, `${String(dk).padStart(2, '0')}:${String(sn).padStart(2, '0')}`);
-      genislikYaz(this.e.firarDolgu, kistir(k / firar.toplam, 0, 1));
-    } else {
-      sinifYaz(this.e.firarUyari, 'gizli', true);
-    }
 
     /* --- etkileşim --- */
     /* duruş göstergesi: yalnız ayakta değilken görünür */
@@ -932,8 +915,7 @@ export class HUD {
 
   /** Görev panelindeki ilk satırın adı: cephede 'Gün', hikâyede 'Aşama'. */
   gorevKipi(ad) {
-    const n = this.e.gorevDalga?.previousElementSibling;
-    if (n) n.textContent = ad;
+    this.kok.classList.toggle('hikayede', ad !== 'Gün');
   }
 
   gorevBasligi(metin) {

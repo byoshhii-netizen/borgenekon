@@ -46,26 +46,42 @@ export function bedenYuzeyi(m) {
 
 /**
  * Silah yüzeyi. tane: ince pütür, asinma: kenar/yüzey aşınma payı,
- * lif: ahşap damarı.
+ * lif: ahşap damarı. Köşe pahları `uv.x = 10 + pay` ile işaretlidir
+ * (bkz. Shapes.js): boya oradan açılır, altından çıplak metal görünür.
+ * Pütür, çizik ve damar yalnız renkte değil yüzey eğiminde de vardır:
+ * ışık üstünde gezinir, parça düz plastik gibi durmaz.
  */
 export function silahYuzeyi(m, { tane = 0.12, asinma = 0, lif = 0 } = {}) {
+  const metal = m.metalness > 0.4 ? 1 : 0;
   m.onBeforeCompile = (s) => {
-    s.uniforms.uYz = { value: [tane, asinma, lif] };
+    s.uniforms.uYz = { value: [tane, asinma, lif, metal] };
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vYp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvYp = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vYp; varying float vYk;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvYp = position; vYk = uv.x > 9.5 ? uv.x - 10. : 0.;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vYp; uniform float uYz[3]; float yzP;' + GURULTU)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vYp; varying float vYk; uniform float uYz[4]; float yzP; float yzHh; float yzKn;' + GURULTU)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
-        float yzI = yzN(vYp * 900.), yzG = yzN(vYp * vec3(38., 70., 70.));
-        diffuseColor.rgb *= 1. + (yzI - .5) * uYz[0] * 1.6 + (yzG - .5) * .28;
-        float yzA = smoothstep(.66, .84, yzN(vYp * vec3(60.,150.,150.)) * .55 + yzN(vYp * vec3(17.,31.,31.)) * .5) * uYz[1];
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.33,.31), yzA);
-        if (uYz[2] > 0.) { float l = yzN(vec3(vYp.x * 14., vYp.y * 210., vYp.z * 210.)) * .6 + yzN(vec3(vYp.x * 5., vYp.y * 60. + sin(vYp.x * 22.) * 1.6, vYp.z * 60.)) * .6;
-          diffuseColor.rgb *= mix(1., .46 + l * .95, uYz[2]); }
-        yzP = (yzI - .5) * uYz[0] + (yzG - .5) * .16 - yzA * .12;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + yzP, .08, 1.);');
+        float yzI = yzN(vYp * 1150.), yzO = yzN(vYp * 420.), yzG = yzN(vYp * vec3(24., 46., 46.));
+        diffuseColor.rgb *= 1. + (yzI - .5) * uYz[0] * .9 + (yzG - .5) * .16;
+        yzHh = (yzI * .6 + yzO * .4) * uYz[0];
+        /* kenar aşınması: pahta, düzensiz ama kenarı izleyen */
+        float yzL = yzN(vYp * vec3(70., 160., 160.)) * .6 + yzN(vYp * vec3(260., 420., 420.)) * .4;
+        yzKn = smoothstep(.30, .72, vYk * (.42 + yzL)) * min(1., uYz[1] * 3.);
+        /* el değen yerlerde boyunca ince çizikler */
+        float yzC = smoothstep(.80, .93, yzN(vec3(vYp.x * 26., vYp.y * 900. + vYp.x * 120., vYp.z * 60.))) * smoothstep(.5, .75, yzN(vYp * vec3(16., 30., 30.) + 9.)) * uYz[1];
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 1.5 + .03, vec3(.50, .485, .46), uYz[3]), clamp(yzKn * .85 + yzC * .30, 0., 1.));
+        yzHh -= yzC * .35;
+        if (uYz[2] > 0.) { float e = vYp.y * 60. + sin(vYp.x * 22. + vYp.z * 40.) * 1.6, l = yzN(vec3(vYp.x * 14., vYp.y * 260., vYp.z * 260.)) * .55 + yzN(vec3(vYp.x * 5., e, vYp.z * 60.)) * .65;
+          float g = smoothstep(.62, .80, yzN(vec3(vYp.x * 9., vYp.y * 520., vYp.z * 520.)));
+          diffuseColor.rgb *= mix(1., (.50 + l * .92) * (1. - g * .45), uYz[2]); yzHh += (l * .5 - g) * uYz[2] * .8;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.55, 1.35, 1.15), smoothstep(.35, .8, vYk * (.5 + yzL)) * .5); }
+        yzP = (yzI - .5) * uYz[0] * .8 + (yzG - .5) * .14 - yzKn * .16 - yzC * .10;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + yzP, .08, 1.);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, .92, yzKn * uYz[3]);')
+      .replace('#include <normal_fragment_maps>', /* glsl */`#include <normal_fragment_maps>
+        { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float o = length(px) + length(py), k = clamp(1.4 - o * 900., 0., 1.);
+          if (k > 0.) { vec2 dh = vec2(dFdx(yzHh), dFdy(yzHh)) * .00042 * k; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float d = dot(px, r1); normal = normalize(abs(d) * normal + sign(d) * (dh.x * r1 + dh.y * r2)); } }`);
   };
-  m.customProgramCacheKey = () => 'silah1';
+  m.customProgramCacheKey = () => 'silah2';
   return m;
 }

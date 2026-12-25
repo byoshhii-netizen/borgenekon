@@ -200,7 +200,7 @@ export class ZamanSistemi extends OlayYayici {
   uyu(saatSayisi) {
     const once = this.saat;
     this.saat += saatSayisi;
-    while (this.saat >= 24) { this.saat -= 24; this.gun++; }
+    while (this.saat >= 24) { this.saat -= 24; this.gun++; this.yay('gun', this.gun); }
     this.aniUygula();
     this.yay('uyandi', { once, sonra: this.saat, sure: saatSayisi });
     return this.saat;

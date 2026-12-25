@@ -4,7 +4,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { sancakDokusu, volkaryaCiz } from './Sancak.js';
+import { sancakDokusu, volkaryaCiz, Kumas } from './Sancak.js';
 import { YAPI_UNI } from './YapiMalzeme.js';
 import { RUZGAR } from './Bitki.js';
 import { kistir } from '../core/Utils.js';
@@ -166,7 +166,7 @@ export class SilahDeposu {
     this.bayrakAsilma.add(this.bayrak);
     grup.add(this.bayrakAsilma);
     this._bayrakTemel = this.bayrakGeo.attributes.position.array.slice();
-    this._bayrakOlcu = { g: BAYRAK_G, y: BAYRAK_Y };
+    this._bayrakOlcu = { g: BAYRAK_G, y: BAYRAK_Y }; this.bayrakGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6.5);
     this._bayrakTepeY = this.bayrakAsilma.position.y;
     this._bayrakDipY = this._gonder.taban + BAYRAK_Y / 2 + 0.4;
 
@@ -231,20 +231,10 @@ export class SilahDeposu {
     }
 
     if (!this.bayrakDusman) this.bayrakMal.emissiveIntensity = 0.13 - 0.05 * YAPI_UNI.uGece.value; // gece kaidedeki projektörler vurur
-    /* Dalgalar gönderden uca KOŞAR: her kıvrım büyüyerek ilerler,
-       rüzgâr düşünce uç sarkar, esince gerilir. */
-    const p = this.bayrakGeo.attributes.position, t = this._bayrakTemel, G = this._bayrakOlcu.g, H = this._bayrakOlcu.y;
-    const r = 0.62 + Math.sin(zaman * 0.21) * 0.2 + Math.sin(zaman * 0.57 + 1.3) * 0.16 + (RUZGAR.uEsinti.value) * 0.16;
-    for (let i = 0; i < p.count; i++) {
-      const x = Math.max(0, t[i * 3] + G / 2), y = t[i * 3 + 1], u = x / G, v = y / H + 0.5;
-      const f = x * 2.05 - zaman * (3.1 + r) + v * 0.75, k = Math.pow(u, 0.85) * (1 - Math.exp(-x * 1.6));
-      const z = (Math.sin(f) * 0.36 + Math.sin(f * 1.83 + v * 1.9 + 0.6) * 0.115 + Math.sin(x * 6.1 - zaman * 8.3 + v * 4.0) * 0.028 * u) * k * (0.55 + r * 0.6);
-      /* kıvrıldıkça boy kısalır; üst köşe sarkar, alt kenar geriden gelir */
-      const kis = Math.abs(Math.cos(f)) * 0.10 * k * r, sark = u * u * (0.62 - r * 0.42) * (0.75 + v * 0.35);
-      p.setXYZ(i, x - G / 2 - x * kis * 0.5 - sark * 0.18, y - sark + Math.sin(f * 0.9 + 1) * 0.045 * k, z + (1 - v) * 0.10 * k);
-    }
-    p.needsUpdate = true;
-    this.bayrakGeo.computeVertexNormals();
+    /* kumaşın hareketi havaya bağlıdır (bkz. Sancak.js, Kumas) */
+    this.kumas ??= new Kumas(this.bayrakGeo, this._bayrakOlcu.g, this._bayrakOlcu.y);
+    if (this.bayrakAsilma.visible) this.kumas.guncelle(dt, this.ruzgar ?? 0.3);
+    this.bayrakAsilma.rotation.y = Math.sin(zaman * 0.043) * 0.22;
   }
 
   yikim() {

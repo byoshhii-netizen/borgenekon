@@ -51,7 +51,7 @@
 @keyframes oGir{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
 
 /* tam ekran menüler açıkken oyun göstergeleri çekilir */
-body:has(#market.aktif) #hud,body:has(#duraklatma.aktif) #hud,body:has(#ayarlar-ekrani.aktif) #hud,body:has(#gorev-sonu.aktif) #hud,body:has(#buyuk-harita.aktif) #hud,body:has(#atolye:not(.gizli)) #hud,body:has(#komuta:not(.gizli)) #hud{visibility:hidden;}
+body:has(#market.aktif) #hud,body:has(#duraklatma.aktif) #hud,body:has(#ayarlar-ekrani.aktif) #hud,body:has(#gorev-sonu.aktif) #hud,body:has(#buyuk-harita.aktif) #hud,body:has(#atolye:not(.gizli)) #hud,body:has(#canta:not(.gizli)) #hud,body:has(#fuze-masasi.aktif) #hud,body:has(#komuta:not(.gizli)) #hud{visibility:hidden;}
 /* üstte tam ekran bir pencere açıkken menünün yazıları çekilir */
 body:has(#ayarlar-ekrani.aktif) #ana-menu>*,body:has(#kunye-ekrani.aktif) #ana-menu>*,body:has(#ayarlar-ekrani.aktif) #duraklatma>*{visibility:hidden;}
 

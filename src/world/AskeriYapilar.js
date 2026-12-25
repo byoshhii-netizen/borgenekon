@@ -20,14 +20,14 @@ const pen = (m, g = 1.2, ek = {}) => ({ tur: 'pencere', m, g, alt: 1.0, ust: 2.2
 const kapi = (m, g = 1.1, ek = {}) => ({ tur: 'kapi', m, g, ust: 2.3, kanat: 'celik', renk: 0x5c6849, kasaRenk: 0x4b553b, ...ek });
 const oda = (m, g = 1.1, ek = {}) => ({ tur: 'kapi', ic: true, m, g, ust: 2.1, kanat: 'demir', renk: 0x7c8864, kasaRenk: 0x66714f, sinir: 1.52, ...ek });
 /* iki renkli askerî iç duvar: altı yeşil yağlı boya */
-function yagliBoya(b, x, z, yon, uzun, k, y = 0, ac = []) {
+export function yagliBoya(b, x, z, yon, uzun, k, y = 0, ac = []) {
   const K = b.i; let im = -uzun / 2; K.it(x, y, z, yon);
   const L = [...ac].filter((a) => (a.alt ?? 0) < 1.2).sort((p, q) => p.m - q.m);
   const koy = (a, c) => { if (c - a > 0.05) { K.kutu(c - a, 1.05, 0.008, (a + c) / 2, 0.615, k, 'saten', 0x8a9673, { atla: 'alt,arka' }); K.kutu(c - a, 0.025, 0.01, (a + c) / 2, 1.15, k, 'saten', 0x55603f, { atla: 'arka' }); } };
   for (const a of L) { koy(im, a.m - a.g / 2 - 0.1); im = a.m + a.g / 2 + 0.1; }
   koy(im, uzun / 2); K.cek();
 }
-const levha = (b, metin, x, y, z, ry = 0, g = 0.9, h = 0.2, K = b.i, o = {}) => { K.it(x, y, z, ry); b.tabela(K, 0, 0, 0, g, h, metin, { lamba: false, zemin: '#3d472f', yazi: '#efe6c0', kenar: '#c9b86a', ...o }); K.cek(); };
+export const levha = (b, metin, x, y, z, ry = 0, g = 0.9, h = 0.2, K = b.i, o = {}) => { K.it(x, y, z, ry); b.tabela(K, 0, 0, 0, g, h, metin, { lamba: false, boy: 48, zemin: '#3d472f', yazi: '#efe6c0', kenar: '#c9b86a', ...o }); K.cek(); };
 const bayrakUV = (dusman) => (dusman ? atlasCiz('volkaryabayrak', 300, 200, volkaryaCiz) : atlasCiz('kendibayrak', 300, 200, sancakCiz));
 /** Dalgalı kumaş: tek ağ, iki yüzlü. sark: uçtaki sarkma */
 export function bayrakKumas(K, x, y, z, g, h, dalga, sark = 0.06, dusman = false) {
@@ -44,9 +44,9 @@ export function bayrakKumas(K, x, y, z, g, h, dalga, sark = 0.06, dusman = false
   }
 }
 /** Ayaklı makam bayrağı. */
-function makamBayragi(b, x, z, y = 0) { const K = b.i; K.torna([[0.001, 0], [0.16, 0], [0.16, 0.03], [0.05, 0.06], [0.03, 0.12]], x, y, z, 'metal', 0xc2a24a, { s: 14 }); K.cubuk([x, y, z], [x, y + 2.15, z], 0.016, 'metal', 0xc2a24a); K.kure(0.035, x, y + 2.17, z, 'metal', 0xc2a24a, { s: 8 }); bayrakKumas(K, x + 0.015, y + 1.6, z, 0.62, 0.9, 0.05, 0.16); }
+export function makamBayragi(b, x, z, y = 0) { const K = b.i; K.torna([[0.001, 0], [0.16, 0], [0.16, 0.03], [0.05, 0.06], [0.03, 0.12]], x, y, z, 'metal', 0xc2a24a, { s: 14 }); K.cubuk([x, y, z], [x, y + 2.15, z], 0.016, 'metal', 0xc2a24a); K.kure(0.035, x, y + 2.17, z, 'metal', 0xc2a24a, { s: 8 }); bayrakKumas(K, x + 0.015, y + 1.6, z, 0.62, 0.9, 0.05, 0.16); }
 /** Direkte asılı bayrak (dış). */
-function bayrakDiregi(b, x, z, h = 5, y = 0) { const K = b.d, a = Math.min(y, b.arazi(x, z)); K.kutu(0.5, 0.3 + (y - a), 0.5, x, y - (y - a) / 2 + 0.05, z, 'beton', 0xa9a294); K.cubuk([x, y, z], [x, y + h, z], 0.045, 'metal', 0xc9c9c2, { r2: 0.028, s: 9 }); K.kure(0.06, x, y + h + 0.04, z, 'metal', 0xc9a24a, { s: 8 }); bayrakKumas(K, x + 0.04, y + h - 0.62, z, 1.6, 1.07, 0.16); }
+export function bayrakDiregi(b, x, z, h = 5, y = 0) { const K = b.d, a = Math.min(y, b.arazi(x, z)); K.kutu(0.5, 0.3 + (y - a), 0.5, x, y - (y - a) / 2 + 0.05, z, 'beton', 0xa9a294); K.cubuk([x, y, z], [x, y + h, z], 0.045, 'metal', 0xc9c9c2, { r2: 0.028, s: 9 }); K.kure(0.06, x, y + h + 0.04, z, 'metal', 0xc9a24a, { s: 8 }); bayrakKumas(K, x + 0.04, y + h - 0.62, z, 1.6, 1.07, 0.16); }
 const kumluMevzi = (b, x, z, ry, n, k, y = null) => { const yy = y ?? b.arazi(x, z) - 0.05; E.kumTorbasi(b.d, x, yy, z, ry, n, k); b.d.it(x, yy, z, ry); b.carp(0, k * 0.0775 + 0.02, 0, n * 0.55, k * 0.155 + 0.04, 0.36, null, b.d); b.d.cek(); b.sahip.siperler?.push({ konum: b.dunya(x, yy, z), yuksek: k * 0.155, yukseklik: k * 0.155 }); };
 
 /* ============================================================

@@ -12,9 +12,12 @@
 import * as THREE from 'three';
 import { $, el, katmanGoster, kistir } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
+import { FUZELER, FUZE_SIRASI } from '../entities/FuzeModel.js';
 import { ORDU_EMIRLERI, DUZENLER, MANGALAR, duzenYerleri, emirBul } from '../entities/Ordu.js';
 
-const SAF = ORDU_EMIRLERI, ARALIK = [['Sıkı', 2.2], ['Normal', 3.2], ['Açık', 5.4]];
+/* yalnız telsizden verilir: rampada teknisyen ister */
+const FUZE_EMRI = { k: 'fuze', ad: 'FÜZE DESTEĞİ İSTE', not: 'Teknisyenli rampadan, gösterdiğin yere', isaret: true, renk: '#ff8b5a' };
+const SAF = [...ORDU_EMIRLERI.slice(0, 4), FUZE_EMRI, ...ORDU_EMIRLERI.slice(4)], emirAl = (k) => (k === 'fuze' ? FUZE_EMRI : emirBul(k)), ARALIK = [['Sıkı', 2.2], ['Normal', 3.2], ['Açık', 5.4]];
 const d2 = (s) => el('div', { class: s });
 /** Düzenin küçük şeması. */
 export function duzenSimgesi(k, n = 7, b = 34) {
@@ -39,7 +42,7 @@ export class TelsizMenusu {
 
   _kur() {
     const D = (ad, f, s = '', ek) => el('button', { type: 'button', class: s, onClick: f }, ek ? [el('b', { metin: ad }), el('small', { metin: ek })] : ad);
-    this.mangaY = d2('ot-mangalar'); this.uyeY = d2('ot-uyeler'); this.emirY = d2('ot-emirler'); this.duzenY = d2('ot-duzenler'); this.araY = d2('ot-secim'); this.kayitY = d2('ot-kayit'); this.durumY = d2('ot-durum'); this.ipucu = el('p', { class: 'ot-ipucu' });
+    this.mangaY = d2('ot-mangalar'); this.uyeY = d2('ot-uyeler'); this.emirY = d2('ot-emirler'); this.duzenY = d2('ot-duzenler'); this.fuzeY = d2('ot-fuzeler'); this.araY = d2('ot-secim'); this.kayitY = d2('ot-kayit'); this.durumY = d2('ot-durum'); this.ipucu = el('p', { class: 'ot-ipucu' });
     this.tuval = el('canvas'); this.tuval.addEventListener('mousedown', (e) => this._bas(e)); this.tuval.addEventListener('contextmenu', (e) => e.preventDefault()); this.tuval.addEventListener('mouseleave', () => { this.imlec = null; });
     this.tuval.addEventListener('wheel', (e) => { e.preventDefault(); const a = this._yer(e); this.gor.o = kistir(this.gor.o * (e.deltaY < 0 ? 1.17 : 0.855), 0.45, 11); const b = this._yer(e); this.gor.x += a.x - b.x; this.gor.z += a.z - b.z; this._sinirla(); }, { passive: false });
     const git = (x, z, o) => () => { this.gor = { x, z, o }; ses.arayuz('gez'); }, p = this.c.oyuncu.konum;
@@ -47,11 +50,17 @@ export class TelsizMenusu {
       el('header', { class: 'ot-ust' }, el('h2', { metin: 'Ordu telsizi' }), this.durumY, D('Kapat', () => this.kapat(), 'ot-kapat')),
       el('section', { class: 'ot-sol' }, el('h3', { metin: 'Mangalar' }), this.mangaY, this.uyeY),
       el('section', { class: 'ot-orta' }, this.tuval, el('nav', { class: 'ot-yerler' }, D('Buradayım', git(p.x, p.z, 3)), D('Cephe', git(0, 4, 2.6)), D('Kasaba', git(0, 215, 2)), D('Havalimanı', git(0, 390, 1.8)), D('Geçit', git(0, -230, 1.8)), D('Volkarya', git(0, -590, 1.15))), this.ipucu, this.kayitY),
-      el('section', { class: 'ot-sag' }, el('h3', { metin: 'Emir' }), this.emirY, el('h3', { metin: 'Düzen' }), this.duzenY, this.araY));
-    this._emirYaz(); this._duzenYaz(); this._mangaYaz(true); this._ipucuYaz(); this._kayitYaz();
+      el('section', { class: 'ot-sag' }, el('h3', { metin: 'Emir' }), this.emirY, this.fuzeY, el('h3', { metin: 'Düzen' }), this.duzenY, this.araY));
+    this._emirYaz(); this._fuzeYaz(); this._duzenYaz(); this._mangaYaz(true); this._ipucuYaz(); this._kayitYaz();
   }
   _emirYaz() { this.emirY.replaceChildren(...SAF.map((e) => el('button', { type: 'button', class: (e.isaret && this.emir === e.k ? 'aktif' : ''), onClick: () => this._emirSec(e) }, [el('b', { metin: e.ad }), el('small', { metin: e.not })]))); }
-  _emirSec(e) { if (e.isaret) { this.emir = e.k; this.duraklar = []; ses.arayuz('gez'); this._emirYaz(); this._ipucuYaz(); } else this._gonder(e.k, null); }
+  _emirSec(e) { if (e.isaret) { this.emir = e.k; this._fuzeYaz(); this.duraklar = []; ses.arayuz('gez'); this._emirYaz(); this._ipucuYaz(); } else this._gonder(e.k, null); }
+  /** Füze desteği seçiliyken hangi rampadan isteneceği. */
+  _fuzeYaz() {
+    const F = this.c.fuzeler, ac = this.emir === 'fuze'; this.fuzeY.replaceChildren(); if (!ac || !F) return; const L = FUZE_SIRASI.filter((k) => FUZELER[k].ucus !== 'hava'); const hz = (k) => F.rampa[k].teknisyen && F.rampa[k].durum === 'hazir'; if (!this.fuze || !hz(this.fuze)) this.fuze = L.find(hz) ?? null;
+    this.fuzeY.append(...L.map((k) => { const r = F.rampa[k]; return el('button', { type: 'button', class: this.fuze === k ? 'aktif' : '', disabled: !r.teknisyen, onClick: () => { this.fuze = k; ses.arayuz('gez'); this._fuzeYaz(); this._ipucuYaz(); } }, [el('b', { metin: FUZELER[k].ad }), el('small', { metin: !r.teknisyen ? 'teknisyen yok' : r.durum === 'hazir' ? 'hazır' : r.durum === 'dolum' ? 'doluyor' : 'meşgul' })]); }));
+  }
+  _fuzeIste(n) { const F = this.c.fuzeler; if (!this.fuze) { ses.arayuz('hata'); this.yaz('Teknisyenli ve dolu rampa yok. Kışlada teknisyen yetiştirip atış masasından görevlendir.'); return; } const e = F.istek(this.fuze, n.x, n.z); if (e) { ses.arayuz('hata'); this.yaz(e); return; } ses.arayuz('sec'); ses.telsiz(true); setTimeout(() => ses.telsiz(false), 500); this.yaz(`Füze desteği: ${FUZELER[this.fuze].ad}, ${this.c.harita._izgaraReferansi(n.x, n.z)} karesi.`); this._fuzeYaz(); this._yazSay = 0; }
   _duzenYaz() {
     const O = this.ordu; this.duzenY.replaceChildren(...DUZENLER.map((d) => el('button', { type: 'button', title: d.not, class: O.duzen === d.k ? 'aktif' : '', onClick: () => { O.duzen = d.k; ses.arayuz('gez'); this._duzenYaz(); } }, [duzenSimgesi(d.k), el('span', { metin: d.ad })])));
     const s = (ad, L) => el('div', {}, [el('span', { metin: ad }), ...L.map(([t, a, f]) => el('button', { type: 'button', class: a ? 'aktif' : '', metin: t, onClick: () => { f(); ses.arayuz('gez'); this._duzenYaz(); } }))]);
@@ -67,7 +76,7 @@ export class TelsizMenusu {
   }
   _harekatAdi(g) { return { git: g.vardi ? 'Yerinde, mevzide' : 'İlerliyor', taarruz: g.vardi ? 'Hedefi aldı' : 'Taarruzda', ates: 'Baskı ateşinde', savun: g.vardi ? 'Mevzide' : 'Mevziye gidiyor', takip: 'Peşinde', cekil: g.vardi ? 'Geri hatta' : 'Çekiliyor' }[g.tur] ?? 'Görevde'; }
   _sec(n) { const S = this.ordu.secili; if (n === 0) S.size === 4 ? S.clear() : [1, 2, 3, 4].forEach((i) => S.add(i)); else S.has(n) ? S.delete(n) : S.add(n); ses.arayuz('gez'); this._mangaYaz(true); }
-  _ipucuYaz() { const e = emirBul(this.emir); this.ipucu.textContent = this.duraklar.length ? `${this.duraklar.length} durak eklendi. Son noktaya Shift olmadan bas, emir gitsin.` : this.emir === 'ates' ? 'Ateş edilecek yere bas.' : `${e.ad.toLocaleLowerCase('tr-TR').replace(/^./, (h) => h.toLocaleUpperCase('tr-TR'))}: noktaya bas, yön için sürükle. Shift ile durak ekle.`; }
+  _ipucuYaz() { const e = emirAl(this.emir); this.ipucu.textContent = this.duraklar.length ? `${this.duraklar.length} durak eklendi. Son noktaya Shift olmadan bas, emir gitsin.` : this.emir === 'fuze' ? (this.fuze ? `${FUZELER[this.fuze].ad} nereye düşsün? Haritaya bas.` : 'Hazır rampa yok: teknisyen ve dolu füze gerekir.') : this.emir === 'ates' ? 'Ateş edilecek yere bas.' : `${e.ad.toLocaleLowerCase('tr-TR').replace(/^./, (h) => h.toLocaleUpperCase('tr-TR'))}: noktaya bas, yön için sürükle. Shift ile durak ekle.`; }
   _kayitYaz() { this.kayitY.replaceChildren(...this.kayit.slice(0, 4).map((k) => el('p', {}, [el('time', { metin: k.s }), ' ' + k.t]))); }
   yaz(t) { this.kayit.unshift({ s: this.c?.dunya.zaman?.saatMetni ?? '', t }); this.kayit.length = Math.min(8, this.kayit.length); if (this.acik) this._kayitYaz(); }
 
@@ -81,7 +90,7 @@ export class TelsizMenusu {
   _surukle(e) { this.imlec = e.target === this.tuval ? this._yer(e) : null; const s = this.sur; if (!s) return; if (s.tip === 'kay') { this.gor.x -= (e.clientX - s.x) / this.gor.o; this.gor.z -= (e.clientY - s.y) / this.gor.o; s.x = e.clientX; s.y = e.clientY; this._sinirla(); } else s.son = this._yer(e); }
   _yon(s) { const dx = s.son.x - s.p.x, dz = s.son.z - s.p.z; if (Math.hypot(dx, dz) * this.gor.o < 14) { const M = this.ordu.mevcut([...this.ordu.secili]); if (!M.length) return 0; let x = 0, z = 0; for (const a of M) { x += a.konum.x; z += a.konum.z; } const b = this.duraklar.at(-1)?.nokta; x = b ? b.x : x / M.length; z = b ? b.z : z / M.length; return Math.atan2(-(s.p.x - x), -(s.p.z - z)); } return Math.atan2(-dx, -dz); }
   _birakti(e) {
-    const s = this.sur; this.sur = null; if (!s || s.tip !== 'nokta') return; const n = new THREE.Vector3(s.p.x, 0, s.p.z), yon = this._yon(s);
+    const s = this.sur; this.sur = null; if (!s || s.tip !== 'nokta') return; if (this.emir === 'fuze') { this._fuzeIste(s.p); return; } const n = new THREE.Vector3(s.p.x, 0, s.p.z), yon = this._yon(s);
     if (e.shiftKey && this.emir !== 'ates') { this.duraklar.push({ nokta: n, yon }); ses.arayuz('gez'); this._ipucuYaz(); return; } this._gonder(this.emir, n, yon);
   }
   _gonder(k, n, yon) {
@@ -92,7 +101,7 @@ export class TelsizMenusu {
   }
 
   guncelle(dt) {
-    if (!this.acik) return; if ((this._yazSay -= dt) <= 0) { this._yazSay = 0.5; this._mangaYaz(); const d = this.c.dalgalar.aktifDusmanlar.filter((x) => x.canli && !x.garnizon), M = this.ordu.mevcut([1, 2, 3, 4]); this.durumY.textContent = `${this.c.dunya.zaman?.saatMetni ?? ''}   ${M.length} asker emirde   ${d.length ? 'Sınırda temas var' : 'Hat sakin'}`; }
+    if (!this.acik) return; if ((this._yazSay -= dt) <= 0) { this._yazSay = 0.5; this._mangaYaz(); if (this.emir === 'fuze') this._fuzeYaz(); const d = this.c.dalgalar.aktifDusmanlar.filter((x) => x.canli && !x.garnizon), M = this.ordu.mevcut([1, 2, 3, 4]); this.durumY.textContent = `${this.c.dunya.zaman?.saatMetni ?? ''}   ${M.length} asker emirde   ${d.length ? 'Sınırda temas var' : 'Hat sakin'}`; }
     if ((this._cs = (this._cs ?? 0) - dt) > 0) return; this._cs = 1 / 30; this._ciz();
   }
   _ciz() {
@@ -102,9 +111,9 @@ export class TelsizMenusu {
     for (const m of MANGALAR) for (const a of O.uyeler(m.no)) { if (!a.sahadaMi) continue; g.strokeStyle = m.renk; g.globalAlpha = O.secili.has(m.no) ? 1 : 0.35; g.lineWidth = 2.2 * k; g.beginPath(); g.arc(a.konum.x * o, a.konum.z * o, 12.5 * k, 0, 7); g.stroke(); } g.globalAlpha = 1;
     /* yürüyen harekâtlar */
     for (const G of O.harekatlar) { const r = emirBul(G.tur)?.renk ?? '#fff'; if (G.tur === 'ates') { this._halka(g, G.alan, o, k, 8.5, r); g.strokeStyle = r; g.globalAlpha = 0.35; g.lineWidth = 1.4 * k; for (const a of G.uyeler) { g.beginPath(); g.moveTo(a.konum.x * o, a.konum.z * o); g.lineTo(G.alan.x * o, G.alan.z * o); g.stroke(); } g.globalAlpha = 1; continue; } if (G.tur === 'takip') continue; const P = [G.cipa, ...(G.vardi ? [] : G.yol.slice(G.i)), ...G.kuyruk.map((q) => q.nokta)]; this._yolCiz(g, P, o, k, r); this._ok(g, P.at(-1), G.kuyruk.at(-1)?.yon ?? G.sonYaw ?? G.yaw, o, k, r); }
-    const e = emirBul(this.emir), s = this.sur?.tip === 'nokta' ? this.sur : this.imlec ? { p: this.imlec, son: this.imlec, uc: true } : null; if (this.duraklar.length || s) {
+    const e = emirAl(this.emir), s = this.sur?.tip === 'nokta' ? this.sur : this.imlec ? { p: this.imlec, son: this.imlec, uc: true } : null; if (this.duraklar.length || s) {
       const P = [...this.duraklar.map((q) => q.nokta), ...(s ? [s.p] : [])]; if (this.duraklar.length) this._yolCiz(g, P, o, k, '#fff'); for (const q of this.duraklar) this._ok(g, q.nokta, q.yon, o, k, '#fff');
-      if (s) { g.globalAlpha = s.uc ? 0.55 : 1; if (this.emir === 'ates') this._halka(g, s.p, o, k, 8.5, e.renk); else { const y = this._yon(s), M = O.mevcut([...O.secili]); for (const [G, c] of O.dagilim(M, y, this.ayri)) { const S = Math.sin(y), C = Math.cos(y); g.fillStyle = MANGALAR[G[0].manga - 1]?.renk ?? e.renk; for (const [a, b] of duzenYerleri(O.duzen, G.length, O.aralik)) { const x = s.p.x + C * (a + c.yan) - S * (b + c.ileri), z = s.p.z - S * (a + c.yan) - C * (b + c.ileri); g.beginPath(); g.arc(x * o, z * o, Math.max(3 * k, 0.45 * o), 0, 7); g.fill(); } } this._ok(g, s.p, y, o, k, e.renk); } g.globalAlpha = 1; }
+      if (s) { g.globalAlpha = s.uc ? 0.55 : 1; if (this.emir === 'fuze') this._halka(g, s.p, o, k, FUZELER[this.fuze ?? 'sahbaz'].R, e.renk); else if (this.emir === 'ates') this._halka(g, s.p, o, k, 8.5, e.renk); else { const y = this._yon(s), M = O.mevcut([...O.secili]); for (const [G, c] of O.dagilim(M, y, this.ayri)) { const S = Math.sin(y), C = Math.cos(y); g.fillStyle = MANGALAR[G[0].manga - 1]?.renk ?? e.renk; for (const [a, b] of duzenYerleri(O.duzen, G.length, O.aralik)) { const x = s.p.x + C * (a + c.yan) - S * (b + c.ileri), z = s.p.z - S * (a + c.yan) - C * (b + c.ileri); g.beginPath(); g.arc(x * o, z * o, Math.max(3 * k, 0.45 * o), 0, 7); g.fill(); } } this._ok(g, s.p, y, o, k, e.renk); } g.globalAlpha = 1; }
     } g.restore();
   }
   _halka(g, p, o, k, r, c) { g.strokeStyle = c; g.lineWidth = 2.4 * k; g.setLineDash([7 * k, 5 * k]); g.beginPath(); g.arc(p.x * o, p.z * o, r * o, 0, 7); g.stroke(); g.setLineDash([]); g.beginPath(); for (const [x, y] of [[1, 0], [0, 1]]) { g.moveTo(p.x * o - x * 8 * k, p.z * o - y * 8 * k); g.lineTo(p.x * o + x * 8 * k, p.z * o + y * 8 * k); } g.stroke(); }

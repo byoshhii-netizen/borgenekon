@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Dusman, gorunumSec } from './Enemy.js';
 import { KASABALILAR } from '../diyalog/Kasabali.js';
 import { ESNAF, PAZARCI } from '../diyalog/Esnaf.js';
+import { YETKILILER, yetkiliKisi } from '../diyalog/Yetkili.js';
 import { rastgele, rastgeleTam, yaklas } from '../core/Utils.js';
 
 /* ------------------------------------------------------------
@@ -73,7 +74,7 @@ export function kisiTuru(turAnahtari, kisi) {
 }
 /** Kasabadaki herkesin görünümü (yükleme ekranında önceden yontulur). */
 export function halkGorunumleri() {
-  return [...KASABALILAR, ...Object.values(ESNAF), ...Object.values(PAZARCI).flat()]
+  return [...KASABALILAR, ...Object.values(ESNAF), ...Object.values(PAZARCI).flat(), ...Object.values(YETKILILER)]
     .map((k) => gorunumSec(kisiTuru(k.tur ?? 'esnaf', k), 'sivil', k.tur ?? 'esnaf', 0));
 }
 
@@ -114,6 +115,11 @@ export class Sehirli extends Dusman {
     this.konusmaKilidi = 0;
     this.oyuncuyaDonuk = false;
   }
+
+  /** Esir: meydanda gösterilen yerde, yerde oturur; bırakılınca eski hayatına döner. */
+  esirAl(y) { this._esir ??= { yer: this.yer, oturak: this.oturak, durum: this.durumSivil, konum: this.konum.clone() }; this.siginiyor = null; this.evde = false; this.icerde = false; this.panikSure = 0; this.yer = null; this.oturak = { konum: y.konum.clone().setY(y.konum.y + 0.12), yaw: y.yaw }; this.durumSivil = 'oturuyor'; this.konum.copy(y.konum); this.kok.visible = true; }
+  esirBirak() { const e = this._esir; if (!e) return; this._esir = null; this.yer = e.yer; this.oturak = e.oturak; this.durumSivil = e.durum; if (e.yer || e.oturak) this.konum.copy(e.konum); else this.konum.y = this.dunya.yukseklik(this.konum.x, this.konum.z); if (this.govde) this.govde.position.y = 0; }
+  get esir() { return !!this._esir; }
 
   /** Sivillerde muharebe yok: hasar almazlar, ölmezler. */
   hasarAl() { return { oldurdu: false, hasar: 0 }; }
@@ -258,6 +264,7 @@ export class Sehirli extends Dusman {
       this.bacaklar.sag.kalca.rotation.x = -1.35;
       this.bacaklar.sol.diz.rotation.x = 1.45;
       this.bacaklar.sag.diz.rotation.x = 1.45;
+      if (this._esir) { /* yerde, dizleri altında; eller ensede */ this.bacaklar.sol.diz.rotation.x = this.bacaklar.sag.diz.rotation.x = 2.55; for (const [k, s] of [[this.kollar?.sag, 1], [this.kollar?.sol, -1]]) if (k) { k.omuz.rotation.set(-2.5, 0, s * 0.5); k.dirsek.rotation.x = -2.05; } }
     }
   }
 }
@@ -308,6 +315,11 @@ export class Halk {
     }
   }
 
+  /** Resmî binaların ve kışlanın görevlileri: yerlerinden ayrılmazlar. */
+  yetkilileriKur(yerler) {
+    for (const y of yerler) { const kisi = yetkiliKisi(y.k); if (!kisi) continue; const s = new Sehirli(kisi.tur, this.dunya, { kisi, yer: { konum: y.konum.clone(), yaw: y.yaw, dukkan: 'resmi' } }); s.dogur(y.konum.clone()); s.resmi = y.k; s.konum.copy(y.konum); s.kok.position.copy(y.konum); s.yaw = s.hedefYaw = y.yaw; this.siviller.push(s); this.dunya.kok.add(s.kok); }
+  }
+
   /** O dükkânın sahibi (aynı türden birkaç tane varsa en yakını). */
   esnafBul(dukkan, konum) {
     let en = null, d = 81;
@@ -329,7 +341,7 @@ export class Halk {
     this.siviller.forEach((s, i) => {
       const m = o ? s.konum.distanceToSquared(o) : 0;
       /* Tezgâhtar içeridedir: dükkânın içi görünmeyen mesafede o da görünmez. */
-      const gor = !s.icerde && m < (s.dukkan && s.dukkan !== 'pazar' ? 1000 : 6400);
+      const gor = !s.icerde && m < (s.dukkan && s.dukkan !== 'pazar' && !s.esir ? 1000 : 6400);
       if (s.kok.visible !== gor) s.kok.visible = gor;
       if (!gor && (s.yer || s.oturak)) return;
       s._birikenDt = (s._birikenDt ?? 0) + dt;
@@ -343,7 +355,7 @@ export class Halk {
   /** Yakında silah atıldı ya da patlama oldu. */
   panik(yer, menzil = 55) {
     for (const s of this.siviller) {
-      if (s.konum.distanceToSquared(yer) > menzil * menzil) continue; s.panikSure = rastgele(9, 17); if (s.siginiyor) continue;
+      if (s.esir || s.konum.distanceToSquared(yer) > menzil * menzil) continue; s.panikSure = rastgele(9, 17); if (s.siginiyor) continue;
       let en = null, m = 1e9; for (const y of this.kasaba.esnafYerleri ?? []) { const u = y.konum.distanceToSquared(s.konum), geri = (y.konum.x - s.konum.x) * (yer.x - s.konum.x) + (y.konum.z - s.konum.z) * (yer.z - s.konum.z) > 0 ? 1.8 : 1; if (u * geri < m) { m = u * geri; en = y.konum; } }
       s.siginiyor = s.yer || !en || m > 900 ? s.konum.clone() : en.clone(); s.sohbetSure = 0;
     }
@@ -353,7 +365,7 @@ export class Halk {
   _gunlukHayat(dt, baglam) {
     for (const s of this.siviller) if (s.siginiyor && (s.panikSure -= dt) <= 0) { s.siginiyor = null; if (s.oturak) { s.konum.copy(s.oturak.konum); } }
     this._hayat = (this._hayat ?? 0) - dt; if (this._hayat > 0) return; this._hayat = 0.5; const saat = this.dunya.zaman?.saat ?? 12, gece = saat > 22.3 || saat < 5.8, evler = this.kasaba.gezinmeYolu ?? [];
-    const Y = this.siviller.filter((s) => s.yol?.length && !s.yer && !s.oturak);
+    const Y = this.siviller.filter((s) => s.yol?.length && !s.yer && !s.oturak && !s.esir);
     for (const [i, s] of Y.entries()) { if (gece && !s.evde && s.konusmaKilidi <= 0) { let e = null, m = 1e9; for (let q = i % 3; q < evler.length; q += 3) { const u = evler[q].distanceToSquared(s.konum); if (u < m) { m = u; e = evler[q]; } } s.evde = e?.clone() ?? null; } else if (!gece && s.evde) { s.evde = null; s.icerde = false; } }
     for (let i = 0; i < Y.length; i++) for (let j = i + 1; j < Y.length; j++) { const a = Y[i], b = Y[j]; if (a.evde || b.evde || a.siginiyor || b.siginiyor || a.sohbetSure > 0 || b.sohbetSure > 0) continue; const u = a.konum.distanceToSquared(b.konum); if (u < 5 && u > 0.5 && (a._sonSohbet ?? 0) < baglam.zaman && (b._sonSohbet ?? 0) < baglam.zaman && Math.random() < 0.6) { const t = rastgele(6, 16); a.sohbetSure = b.sohbetSure = t; a.sohbetEs = b; b.sohbetEs = a; a._sonSohbet = b._sonSohbet = baglam.zaman + t + rastgele(30, 80); } }
   }
@@ -362,7 +374,7 @@ export class Halk {
   yakindaki(konum, menzil = 2.8) {
     let enIyi = null, enKisa = menzil * menzil;
     for (const s of this.siviller) {
-      if (s.icerde || s.siginiyor) continue;
+      if (s.icerde || s.siginiyor || Math.abs(s.konum.y - konum.y) > 1.9) continue;      // üst kattaki aşağıdan duyulmaz
       const dx = s.konum.x - konum.x, dz = s.konum.z - konum.z;
       const m2 = dx * dx + dz * dz;
       if (m2 > enKisa) continue;

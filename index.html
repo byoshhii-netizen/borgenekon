@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="styles/cephanelik.css" />
 <link rel="stylesheet" href="styles/komuta.css" />
 <link rel="stylesheet" href="styles/ordu.css" />
+<link rel="stylesheet" href="styles/fuze.css" />
 <script type="importmap">
 {
   "imports": {
@@ -60,7 +61,7 @@
   </header>
 
   <nav class="am-liste" id="menu-liste" aria-label="Ana menü">
-    <button class="menu-ogesi secili" data-eylem="cephe"><b>CEPHE</b></button>
+    <button class="menu-ogesi secili" data-eylem="cephe"><b>SERBEST MOD</b></button>
     <button class="menu-ogesi" data-eylem="hikaye"><b>HİKÂYE</b></button>
     <button class="menu-ogesi" data-eylem="egitim"><b>ATIŞ POLİGONU</b></button>
     <button class="menu-ogesi kucuk ayrac" data-eylem="ayarlar"><b>Ayarlar</b></button>
@@ -152,16 +153,6 @@
   <div id="hasar-vinyet"></div>
   <div id="kan-katman"></div>
 
-  <!-- Sol üst: görev -->
-  <div class="hud-gorev">
-    <div class="gorev-baslik" id="gorev-baslik">HAT NÖBETİ</div>
-    <div class="gorev-satir"><span>Gün</span><b id="gorev-dalga">PAZARTESİ</b></div>
-    <div class="gorev-gun-durum" id="gorev-gun-durum">HAT SAKİN</div>
-    <div class="gorev-satir"><span>Etkisiz hâle getirilen</span><b id="gorev-kill">0</b></div>
-    <div class="gorev-satir"><span>Sızan</span><b id="gorev-sizan" class="kotu">0 / 5</b></div>
-    <div class="gorev-ilerleme"><div id="gorev-ilerleme-dolgu"></div></div>
-  </div>
-
   <!-- Sağ üst: saat / hava / para / dalga uyarısı -->
   <div class="hud-sag-ust">
     <div class="zaman-kutu">
@@ -169,13 +160,8 @@
       <div class="zk-hava"><span id="hud-hava-ikon">☀</span><span id="hud-hava">AÇIK</span></div>
     </div>
     <div class="para-kutu"><span class="para-ikon">₺</span><b id="hud-para">0</b></div>
-  </div>
-
-  <!-- Firar uyarısı -->
-  <div class="firar-uyari gizli" id="firar-uyari">
-    <div class="fu-baslik">GÖREV BÖLGESİNİN DIŞINDASIN</div>
-    <div class="fu-sayac">FİRAR SAYILMASINA <b id="firar-sure">05:00</b></div>
-    <div class="fu-bar"><div id="firar-dolgu"></div></div>
+    <!-- gün ve sayaçlar: hikâyede bölümün hedefi de burada -->
+    <div class="gorev-mini"><b id="gorev-baslik"></b><span id="gorev-dalga"></span><i id="gorev-gun-durum"></i><span class="gm-sayac"><em>Leş</em> <u id="gorev-kill">0</u> <em>Sızan</em> <u id="gorev-sizan">0</u></span></div>
   </div>
 
   <!-- Sol alt: can / silah -->
@@ -206,6 +192,7 @@
       <span>◉</span><b>TELSİZ</b><kbd>6</kbd>
     </button>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>Tab</kbd> BAĞIR</span>
+    <span class="bagir-kisayol" aria-hidden="true"><kbd>I</kbd> ÇANTA</span>
   </div>
 
   <!-- Sağ alt: harita -->
@@ -306,8 +293,27 @@
   </section>
 
 
+<!-- ============ ÇANTA ============ -->
+<section class="canta gizli" id="canta" role="dialog" aria-label="Çanta" style="display:none">
+  <div id="cn-alan"></div>
+  <div class="cn-sol">
+    <div class="cn-ust"><h2>ÇANTA</h2><span id="cn-sayac"></span><div id="cn-suzgec"></div></div>
+    <div id="cn-izgara"></div>
+    <div class="cn-ara"><span>Elinin altında</span><span id="cn-at">Bırakmak için buraya sürükle</span></div>
+    <div id="cn-yuvalar"></div>
+  </div>
+  <aside class="cn-sag" id="cn-kunye"></aside>
+  <div class="ck-bildirim" id="cn-bildirim" role="status"></div>
+  <footer class="at-alt">
+    <button type="button" id="cn-kapat"><kbd>ESC</kbd> Kapat</button>
+    <span>Sürükle bırak: yer değiştir</span><span>Çift tık: kuşan</span><span><kbd>1</kbd>–<kbd>5</kbd> Yuvaya koy</span>
+  </footer>
+</section>
+
 <!-- ============ BİRLİK TELSİZİ ============ -->
 <div id="telsiz-panel" class="katman" role="dialog" aria-label="Ordu telsizi"></div>
+<div id="fuze-masasi" class="katman" role="dialog" aria-label="Atış masası"></div>
+<div id="fuze-izle" class="fuze-izle"><kbd>Boşluk</kbd> Geri dön</div>
 <div id="bagir-carki" aria-hidden="true"></div>
 
 <!-- ============ HAREKÂT HARİTASI ============ -->
@@ -345,7 +351,7 @@
   <aside class="ck-sag" id="market-kunye"></aside>
   <div class="ck-bildirim" id="market-bildirim" role="status"></div>
   <footer class="at-alt">
-    <button type="button" id="market-kapat"><kbd>ESC</kbd> Cepheye dön</button>
+    <button type="button" id="market-kapat"><kbd>ESC</kbd> Kapat</button>
     <span><kbd>↑</kbd><kbd>↓</kbd> Raf</span><span><kbd>Enter</kbd> Al</span><span>Sürükle: çevir</span>
   </footer>
 </div>

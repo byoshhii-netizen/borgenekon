@@ -747,7 +747,7 @@ export const ESYALAR = {
   },
   cay_bardagi: {
     ad: 'ÇAY (3 BARDAK)', ikon: 'cay', fiyat: 60, tur: 'sarf',
-    aciklama: 'Termosta demli çay. 5. yuvaya girer; sağ tık basılı tutarak yudumlarsın. Her yudum can ve sakinlik verir, el titremesi azalır.',
+    aciklama: 'Termosta demli çay. Elinin altına ya da çantana girer; sağ tık basılı tutarak yudumlarsın. Her yudum can ve sakinlik verir, el titremesi azalır.',
     etki: { icecek: { tur: 'cay', adet: 3 } }
   },
 
@@ -759,7 +759,7 @@ export const ESYALAR = {
 
   sihhiye_paketi: {
     ad: 'SIHHİYE PAKETİ (TAŞINIR)', ikon: 'sargi', fiyat: 320, tur: 'sarf',
-    aciklama: 'Sargı bezi, turnike ve antiseptik. 5. yuvaya girer, sahaya yanında götürürsün; sağ tık BASILI tutarak yarayı sararsın. 5\'e tekrar basınca sigarayla yer değiştirir.',
+    aciklama: 'Sargı bezi, turnike ve antiseptik. Yanında taşırsın; sağ tık BASILI tutarak yarayı sararsın. Erzak tuşuna yeniden basmak çantandaki sıradaki erzağı getirir.',
     etki: { sargi: 2 }
   },
 

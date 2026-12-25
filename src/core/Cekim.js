@@ -76,7 +76,7 @@ export class Cekim {
     /* yukarıdan ince çizgi gibi duran kart yapraklar yerine haritada
        daire basılır; çim, gökyüzü ve canlılar da kareye girmez */
     m.sahne.traverse((n) => { if (n.visible && (/agac-yaprak|cimen|cali|bulut/i.test(n.name) || n.isSprite || m.golge?.hareketli?.has(n) || n === dunya.gokyuzu.nesne || n === dunya.sizmaMalzeme)) { n.visible = false; gizli.push(n); } });
-    const bolge = [dunya.ulke, dunya.havalimani, dunya.kasaba].filter(Boolean).map((b) => [b.nesne, b.nesne.visible]); for (const [n] of bolge) n.visible = true;      // uzak bölgeler gizli olabilir
+    const bolge = [dunya.ulke, dunya.havalimani, dunya.kasaba, ...(dunya.devlet ?? [])].filter(Boolean).map((b) => [b.nesne, b.nesne.visible]); for (const [n] of bolge) n.visible = true;      // uzak bölgeler gizli olabilir
     const y = kapsam / 2, k = new THREE.OrthographicCamera(-y, y, y, -y, 1, 700); k.position.set(mx, 380, mz); k.up.set(0, 0, -1); k.lookAt(mx, 0, mz); k.updateMatrixWorld(true);
     const ham = new THREE.WebGLRenderTarget(boy, boy, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 }), son = new THREE.WebGLRenderTarget(boy, boy);
     const eski = R.getRenderTarget(); R.setRenderTarget(ham); R.clear(true, true, true); R.render(m.sahne, k);

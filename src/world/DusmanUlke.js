@@ -18,11 +18,12 @@ import * as THREE from 'three';
 import { Yapi, YON, donatim, donatimBitir, zeminKaydi } from './Mimar.js';
 import { pistKur, apronKur, siperHangar, buyukHangar, kuleKur, radarKur, tulumKur, ucaksavarKur } from './Meydan.js';
 import { bayrakKumas } from './AskeriYapilar.js';
-import { sancakDokusu, volkaryaCiz } from './Sancak.js';
+import { sancakDokusu, volkaryaCiz, Kumas } from './Sancak.js';
 import { atlasCiz } from './YapiMalzeme.js';
 import { evKur } from './Evler.js';
 import { agacEkle } from './Bitki.js';
 import { gecitX } from './Terrain.js';
+import { volkAtomKur } from './Nukleer.js';
 import * as E from './Esya.js';
 import * as A from './Araclar.js';
 
@@ -39,7 +40,7 @@ export class DusmanUlke {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'volkarya';
     this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.noktalar = {}; this.tesisler = []; this.yolAlanlari = []; this.oturaklar = [];
     arazi.duzleToplu([{ x: 0, z: -500, yarimG: 205, yarimD: 132, gecis: 26, y: Y0 }, { x: 0, z: -738, yarimG: 250, yarimD: 66, gecis: 22, y: Y0 }, { x: 0, z: -650, yarimG: 60, yarimD: 40, gecis: 24, y: Y0 }]);
-    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi();
+    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); volkAtomKur(this, Y0);
     donatimBitir(this, { ad: 'volkarya-donatim', gorus: 60 });
   }
 
@@ -217,6 +218,6 @@ export class DusmanUlke {
 
   guncelle(dt, zaman, ruzgar = 0.6, gece = 0) {
     if (!this.nesne.visible) return; const rd = this.tesisler.find((t) => t.id === 'radar'); if (!(rd?.can <= 0)) this.radar.guncelle(dt); this.tulum.guncelle(dt, ruzgar); this.bayrakMal.emissiveIntensity = 0.12 - 0.05 * gece;
-    const p = this.bayrak.geometry.attributes.position, t = this._bt, G = 4.8, H = 3.2, r = 0.6 + Math.sin(zaman * 0.23 + 2) * 0.2; for (let i = 0; i < p.count; i++) { const x = Math.max(0, t[i * 3] + G / 2), y = t[i * 3 + 1], u = x / G, v = y / H + 0.5, f = x * 2.05 - zaman * (3.1 + r) + v * 0.75, k = Math.pow(u, 0.85) * (1 - Math.exp(-x * 1.6)), sark = u * u * (0.62 - r * 0.42) * (0.75 + v * 0.35); p.setXYZ(i, x - G / 2 - x * Math.abs(Math.cos(f)) * 0.05 * k - sark * 0.18, y - sark, (Math.sin(f) * 0.34 + Math.sin(f * 1.83 + v * 1.9) * 0.11) * k * (0.55 + r * 0.6)); } p.needsUpdate = true; this.bayrak.geometry.computeVertexNormals();
+    this.kumas ??= new Kumas(this.bayrak.geometry, 4.8, 3.2, 3); this.kumas.guncelle(dt, this.havaRuzgar ?? 0.3);
   }
 }

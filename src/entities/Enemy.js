@@ -187,6 +187,8 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
     renkler.sac = k.yasli ? '#a8a39a' : (k.sac ?? '#19130e');
     renkler.bere = k.baslik === 'onlukkep' || k.baslik === 'fes' ? '#e6e2d8' : k.renk;
     renkler.ortu = k.renk;
+    /* resmî görevli: kamuflaj ya da düz üniforma, bere */
+    if (k.asker) { if (!kadin || k.asker === true || k.pantolon) kalip = 'hafif'; desen = k.asker === 'duz' ? 'yok' : 'tam'; baslik = k.bere ? 'askerBere' : baslik; renkler.bere = k.bere ?? renkler.bere; renkler.alt = k.alt ?? renkler.ust; }
   }
   if (turAnahtari === 'emekli' && !tur.kisi) renkler.sac = '#8d8780';
   if (taraf === 'dost') renkler.bere = tur.bere ?? (turAnahtari === 'sihhiyeci' ? '#5c1f26' : '#22324a');
@@ -534,7 +536,7 @@ export class Dusman {
     this._tikanma = 0; this._zorlaGecis = false; this._sonZ = konum.z; this._ilerlemeSayac = 0;
     this._cikisRota = null; this._yersiz = 0; this._denemeNo = 0; this._izX = undefined;
     this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this._kusatmaHedefi = null;
-    this.gecit = undefined; this.garnizon = null; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
+    this.gecit = undefined; this.garnizon = null; this.ustHedef = null; this.isgalci = false; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
     this.kok.visible = true;
     this.kok.rotation.set(0, 0, 0);
     this.yaw = Math.PI;  // kuzeye (bizim tarafa) bakıyor
@@ -671,6 +673,8 @@ export class Dusman {
     if (this.garnizon) {
       const t = this._kisi?.konum; if (t && t.distanceTo(this.garnizon) < 95 && this.konum.distanceTo(t) < 120) { this._kusatmaPlani({ konum: t }); this.hedefNokta.copy(this._kusatmaHedefi); } else this.hedefNokta.copy(this.garnizon); return;
     }
+    /* hattı geçen ya da savunma çözülünce: doğruca gönder */
+    if (this.ustHedef && this.konum.z > SINIR_Z - 2 && !this._kusatmaHedefi) { this.hedefNokta.copy(this.ustHedef); return; }
     if (this.geriCekil) { this.hedefNokta.set(this.konum.x * 0.7, 0, -205); return; }
     // sınırı geçme noktası, sonra sızma çizgisi
     if (this.konum.z < SINIR_Z - 2) {

@@ -235,3 +235,43 @@ export function ornekliAg(geo, malzeme, ogeler, { golgeVer = true, golgeAl = tru
   ag.computeBoundingSphere?.();
   return ag;
 }
+
+/**
+ * Komşu yapıların kabuklarını karo karo tek ağda toplar.
+ *
+ * Her bina kendi içinde malzemeye göre zaten birleşikti, ama kasabaya
+ * bakınca kırk binanın her biri beş altı çağrı daha demekti: çizim
+ * kartı boş dururken işlemci çağrı yetiştirmeye çalışıyordu. Aynı
+ * karodaki aynı malzemeli kabuklar (yalnız `userData.sabit` işaretli,
+ * hiç kıpırdamayan ağlar) tek çağrıya iner. İç eşyalar uzaklığa göre
+ * gizlendiği, kapılar döndüğü için dokunulmaz.
+ */
+export function yigin(kok, { karo = 84 } = {}) {
+  kok.updateMatrixWorld(true); const K = new Map(), v = new THREE.Vector3(), ters = new THREE.Matrix4().copy(kok.matrixWorld).invert(); let once = 0;
+  kok.traverse((n) => {
+    if (!n.isMesh || !n.userData.sabit) return; const g = n.geometry, s = g.boundingSphere; if (!s || s.radius > karo * 0.9) return;
+    v.copy(s.center).applyMatrix4(n.matrixWorld); const an = [n.material.uuid, Math.floor(v.x / karo), Math.floor(v.z / karo), +n.castShadow, +n.receiveShadow, n.layers.mask, n.renderOrder, Object.keys(g.attributes).sort()].join('|');
+    let k = K.get(an); if (!k) K.set(an, k = []); k.push(n); once++;
+  });
+  let sonra = 0; const nm = new THREE.Matrix3(), m = new THREE.Matrix4(), p = new THREE.Vector3();
+  for (const L of K.values()) {
+    sonra++; if (L.length < 2) continue;
+    let nk = 0, ni = 0; for (const n of L) { nk += n.geometry.attributes.position.count; ni += n.geometry.index.count; }
+    const ilk = L[0], O = {}; for (const [ad, a] of Object.entries(ilk.geometry.attributes)) O[ad] = new a.array.constructor(nk * a.itemSize); const D = nk > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    const orta = new THREE.Vector3(); for (const n of L) orta.add(v.copy(n.geometry.boundingSphere.center).applyMatrix4(n.matrixWorld)); orta.multiplyScalar(1 / L.length).applyMatrix4(ters);
+    let kb = 0, ib = 0;
+    for (const n of L) {
+      const g = n.geometry, a = g.attributes, c = a.position.count; m.multiplyMatrices(ters, n.matrixWorld); nm.getNormalMatrix(m);
+      for (const ad in O) if (ad !== 'position' && ad !== 'normal') O[ad].set(a[ad].array, kb * a[ad].itemSize);
+      for (let i = 0; i < c; i++) {
+        p.fromBufferAttribute(a.position, i).applyMatrix4(m).sub(orta); O.position[(kb + i) * 3] = p.x; O.position[(kb + i) * 3 + 1] = p.y; O.position[(kb + i) * 3 + 2] = p.z;
+        const q = a.normal.itemSize, w = (kb + i) * q, r = i * q, A = a.normal.array; p.set(A[r], A[r + 1], A[r + 2]).applyMatrix3(nm).normalize().multiplyScalar(a.normal.normalized ? 127 : 1); O.normal[w] = p.x; O.normal[w + 1] = p.y; O.normal[w + 2] = p.z;
+      }
+      const I = g.index.array; for (let i = 0; i < I.length; i++) D[ib + i] = I[i] + kb; kb += c; ib += I.length;
+    }
+    const g = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(ilk.geometry.attributes)) g.setAttribute(ad, new THREE.BufferAttribute(O[ad], a.itemSize, a.normalized)); g.setIndex(new THREE.BufferAttribute(D, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+    const y = new THREE.Mesh(g, ilk.material); y.name = 'yigin-' + ilk.name.split('-').pop(); y.castShadow = ilk.castShadow; y.receiveShadow = ilk.receiveShadow; y.renderOrder = ilk.renderOrder; y.layers.mask = ilk.layers.mask; Object.assign(y.userData, ilk.userData); y.position.copy(orta); y.matrixAutoUpdate = false; y.updateMatrix(); kok.add(y);
+    for (const n of L) { n.removeFromParent(); n.geometry.dispose(); }
+  }
+  kok.updateMatrixWorld(true); return { once, sonra };
+}

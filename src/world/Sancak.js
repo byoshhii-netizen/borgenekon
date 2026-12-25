@@ -83,3 +83,33 @@ export function sancakDokusu(boy = 683, ciz = sancakCiz) {
   const im = c.getImageData(0, 0, w, boy), d = im.data; for (let y = 0; y < boy; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, n = 1 + (((x + y) & 1) ? 0.022 : -0.022) + ((x % 3 === 0) ? 0.012 : 0) + Math.sin(x * 12.9898 + y * 78.233) * 0.012, s = Math.max(0, x / w - 0.72) * 0.16; for (let q = 0; q < 3; q++) d[i + q] = Math.min(255, d[i + q] * n + (205 - d[i + q]) * s * 0.35); } c.putImageData(im, 0, 0);
   const doku = new THREE.CanvasTexture(t); doku.colorSpace = THREE.SRGBColorSpace; doku.anisotropy = 8; return doku;
 }
+
+
+/**
+ * Gönderdeki kumaş. Dalganın yeri süreyle çarpılarak değil, her karede
+ * biriktirilerek bulunur: eskiden esinti değiştikçe geçmişteki bütün süre
+ * yeniden çarpılıyor, oyun uzadıkça bayrak çıldırmış gibi hızlanıyordu.
+ *
+ *   sakin hava : kumaş gönder boyunca sarkar, ucu ağır ağır kıpırdar
+ *   esinti     : yarı gerilir, geniş ve yavaş kıvrımlar koşar
+ *   fırtına    : yatay gerilir, sık dalgalanır, ucu çırpınır
+ */
+export class Kumas {
+  constructor(geo, g, h, tohum = 0) { Object.assign(this, { geo, g, h }); this.t = geo.attributes.position.array.slice(); this.faz = tohum * 7; this.cirp = 0; this.w = 0.3; this.s = tohum * 31; }
+  /** @param {number} ruzgar 0 sakin … 1 fırtına */
+  guncelle(dt, ruzgar) {
+    dt = Math.min(dt, 0.05); this.s += dt; const s = this.s, es = ruzgar * (0.78 + 0.22 * Math.sin(s * 0.37) + 0.16 * Math.sin(s * 0.83 + 1.7) + 0.07 * Math.sin(s * 1.9 + 0.4)); this.w += (Math.max(0.02, Math.min(1.1, es)) - this.w) * Math.min(1, dt * 0.9); const w = this.w;
+    this.faz = (this.faz + dt * (0.75 + w * 3.4)) % (Math.PI * 200); this.cirp = (this.cirp + dt * (2.2 + w * 7.5)) % (Math.PI * 200);
+    const ger = 1 - Math.exp(-w * 4.2), aci = (1 - ger) * 1.34 + 0.05, p = this.geo.attributes.position, T = this.t, G = this.g, H = this.h, gen = (0.10 + 0.34 * Math.sin(Math.min(1, w * 1.7) * Math.PI * 0.62)) * G / 5.4;
+    for (let i = 0; i < p.count; i++) {
+      const x = Math.max(0, T[i * 3] + G / 2), y = T[i * 3 + 1], u = x / G, v = y / H + 0.5, bag = 1 - Math.exp(-x * 1.7);
+      /* sarkma: gönderden uzaklaştıkça açı büyür, alt kenar toplanır */
+      const a = aci * (0.35 + 0.65 * u) * (0.86 + 0.22 * v), c = Math.cos(a), n = Math.sin(a), f = x * (1.75 + 0.35 * w) * 5.4 / G - this.faz + v * 0.7;
+      const kivrim = (Math.sin(f) + 0.3 * Math.sin(f * 1.87 + v * 1.8 + 0.6)) * gen * bag * Math.pow(u + 0.02, 0.7), cirp = Math.sin(x * 5.2 - this.cirp + v * 3.1) * 0.035 * w * w * u;
+      /* sakin havada dikey pileler */
+      const pile = Math.sin(v * 9.5 + u * 5 + Math.sin(s * 0.5) * 0.3) * 0.17 * (1 - ger) * bag, kis = Math.abs(Math.cos(f)) * 0.07 * gen * 3 * u;
+      p.setXYZ(i, x * c * (1 - kis) - G / 2 + pile * 0.35, y - x * n * (0.92 - 0.2 * (1 - v) * (1 - ger)) + Math.sin(f * 0.9 + 1) * 0.03 * bag * ger, kivrim + cirp + pile + (1 - v) * 0.06 * bag);
+    }
+    p.needsUpdate = true; this.geo.computeVertexNormals();
+  }
+}

@@ -637,7 +637,7 @@ export class Asker extends Dusman {
 
     this._takilmayiCoz(dt, baglam);
 
-    { const o = baglam?.oyuncu?.konum; this.dostIsareti.visible = this.canli && this.durumKodu === 'gorevde' && (!o || o.distanceToSquared(this.konum) > 100); }
+    { const o = baglam?.oyuncu?.konum; this.dostIsareti.visible = this.canli && this.durumKodu === 'gorevde' && (!o || ((m) => m > 100 && m < 10000)(o.distanceToSquared(this.konum))); }
     this._etiketGorunurluk(baglam);
 
     /* --- bakış --- */
@@ -1543,8 +1543,10 @@ export class Birlik {
       if (this.adaylar.length < enFazla) this._adayUret();
     }
 
+    /* Kasaba işgal edilirken acemiler kışlaya kapanır: silahsız sayılırlar. */
+    const kapali = !!baglam.kislaKapali, bg = kapali ? { ...baglam, dusmanlar: [] } : baglam;
     for (const aday of this.adaylar) {
-      aday.guncelle(dt, baglam);
+      aday.guncelle(dt, bg); if (kapali) { aday.hedefDusman = null; aday.kok.visible = false; } else if (!aday.kok.visible && aday.canli) aday.kok.visible = true;
       /* Sıradaki aday tam noktasına otursun (kaymasın). */
       if (aday.gorev === GOREV.ADAY && aday.adayNoktasi
           && aday.konum.distanceToSquared(aday.adayNoktasi) > 0.04) {

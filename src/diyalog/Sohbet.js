@@ -104,7 +104,7 @@ export class Sohbet {
       const K = (kisi.konular ?? []).filter((q) => (!q.ac || h.konu.has(q.ac)) && (!q.sart || q.sart(c, h)));
       const yeni = K.filter((q) => !h.konu.has(q.k)), eski = K.filter((q) => h.konu.has(q.k) && q.y);
       const L = [...yeni.slice(0, 4), ...eski.sort(() => Math.random() - 0.5)].slice(0, Math.max(1, 5 - ek.length));
-      const m = [...ek.map((e) => ({ metin: e.metin, deger: e, onemli: e.onemli, etiket: e.etiket })), ...L.map((q) => ({ metin: h.konu.has(q.k) ? (q.s2 ?? q.s) : q.s, deger: q })), { metin: cikis ?? (tur ? sec(CIKIS) : 'Sonra uğrarım, kolay gelsin.'), deger: null }];
+      const m = [...ek.map((e) => ({ metin: e.metin, deger: e, onemli: e.onemli, etiket: e.etiket })), ...L.map((q) => ({ metin: h.konu.has(q.k) ? (q.s2 ?? q.s) : q.s, deger: q })), { metin: cikis ?? (tur ? sec(CIKIS) : 'Yok bir şey, geçiyordum.'), deger: null }];
       const q = await this.d.cevapSor(m);
       if (this.d._atlandi) return;
       if (q === null || q === undefined) break;
@@ -115,4 +115,4 @@ export class Sohbet {
     await this.oyna(degisik(kisi.k + 'v', kisi.veda ?? ['Güle güle.']));
   }
 }
-const CIKIS = ['Müsaade et, hatta dönmem lazım.', 'Kolay gelsin, görüşürüz.', 'Beni beklerler, gideyim artık.', 'Kendine iyi bak.', 'Eyvallah, kaçtım ben.'];
+const CIKIS = ['Neyse, gideyim ben.', 'Hadi görüşürüz.', 'Kolay gelsin.', 'Tamam, sonra konuşuruz.', 'Benim gitmem lazım.'];

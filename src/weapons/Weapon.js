@@ -24,6 +24,11 @@ const BEL_ACI = new THREE.Euler(0.02, -0.075, 0.015);
    dipçik sağ koltukaltına gelir. */
 const KOSU_KONUM = new THREE.Vector3(0.10, -0.235, -0.44);
 const KOSU_ACI = new THREE.Euler(-0.2, 0.62, -0.42);
+/* k: yer farkı, a: açı farkı, s: kolun adımla salınımı */
+const KOSU_HAFIF = {
+  bicak: { k: [0.012, -0.045, 0.035], a: [-0.10, 0.10, 0.04], s: 0.042 }, el: { k: [0, -0.03, 0.03], a: [-0.04, 0, 0], s: 0.02 },
+  icecek: { k: [0, -0.02, 0.02], a: [0, 0, 0], s: 0.008 }, sigara: { k: [0.005, -0.03, 0.02], a: [-0.05, 0.04, 0.02], s: 0.024 }
+};
 
 /* Yumruk duruşunda ellerin model uzayındaki temel konumları */
 const YUMRUK_SAG = new THREE.Vector3(0.470, -0.142, 0.160);
@@ -628,6 +633,10 @@ export class Silah {
 
     /* ---- yön ---- */
     const yon = baglam.bakisYonu.clone();
+    /* Koşarken silah yana ve yukarı kalkıktır: mermi ekranın ortasına
+       değil, namlunun O AN baktığı yere gider. */
+    const kosu = kistir(((this._kosuOran ?? 0) - 0.06) / 0.4, 0, 1);
+    if (kosu > 0 && !HILE.tepmesiz) { this.modelKok.updateWorldMatrix(true, false); const nm = new THREE.Vector3(1, 0, 0).transformDirection(this.modelKok.matrixWorld).applyQuaternion(this.motor.kamera.quaternion); yon.lerp(nm, kosu).normalize(); }
     if (toplam > 0.001) {
       const aci = (toplam * Math.PI / 180);
       const sapmaX = gauss(0, aci * 0.5);
@@ -999,7 +1008,14 @@ export class Silah {
     const kosuHedef = (baglam.kosuyor && hareketSiddeti > 0.25) ? (1 - this.nisanOrani) : 0;
     this._kosuOran = yaklas(this._kosuOran ?? 0, kosuHedef, 7, dt);
     const kosuOran = this._kosuOran;
-    if (kosuOran > 0.001) {
+    const KD = this.anahtar === 'bicak' ? KOSU_HAFIF.bicak : this.anahtar === 'el' ? KOSU_HAFIF.el : this.model.icecek ? KOSU_HAFIF.icecek : this.model.sigara || this.anahtar === 'sargi' ? KOSU_HAFIF.sigara : null;
+    if (kosuOran > 0.001 && KD) {
+      /* Tek elle tutulan şeyler tüfek gibi yana devrilmez: el kendi
+         duruşunu korur, kol adımla birlikte ileri geri işler. */
+      const s = Math.sin(this.yurumeFazi), k = kosuOran;
+      hedefKonum.x += (KD.k[0] + s * KD.s * 0.45) * k; hedefKonum.y += (KD.k[1] + Math.abs(s) * KD.s * 0.5) * k; hedefKonum.z += (KD.k[2] + s * KD.s) * k;
+      hedefAci.x += (KD.a[0] + s * KD.s * 1.6) * k; hedefAci.y += KD.a[1] * k; hedefAci.z += (KD.a[2] + s * KD.s * 0.8) * k;
+    } else if (kosuOran > 0.001) {
       hedefKonum.lerp(KOSU_KONUM, kosuOran * 0.85);
       hedefAci.x = karistir(hedefAci.x, KOSU_ACI.x, kosuOran * 0.85);
       hedefAci.y = karistir(hedefAci.y, KOSU_ACI.y, kosuOran * 0.85);
@@ -1360,7 +1376,7 @@ export class Silah {
       atisModu: ATIS_MODU[this.atisModu]?.ad ?? '',
       sarjorDegistiriyor: this.sarjorDegistiriyor,
       sarjorIlerleme: this.sarjorIlerleme,
-      nisanOrani: this.nisanOrani,
+      nisanOrani: this.nisanOrani, kosuOrani: this._kosuOran ?? 0,
       durbunEkrani: (this.tanim.durbunEkrani || this.durbunBuyutmesi >= 2.2)
         && this.nisanOrani > 0.6,
       buyutme: this.durbunBuyutmesi,

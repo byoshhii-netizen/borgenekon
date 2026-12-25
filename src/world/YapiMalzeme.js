@@ -57,7 +57,7 @@ function doku(kanal, srgb) {
    dokuda. ciz(g, en, boy, tuvalİşlevi) -> [u0, v0, u1, v1]
    ------------------------------------------------------------ */
 class Atlas {
-  constructor(n = 2048, m = 4096) {
+  constructor(n = 2048, m = 5120) {
     this.n = n; this.m = m; this.y = 0; this.raflar = []; this.bellek = new Map();
     this.tuval = document.createElement('canvas'); this.tuval.width = n; this.tuval.height = m;
     this.c = this.tuval.getContext('2d');

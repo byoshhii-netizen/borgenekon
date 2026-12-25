@@ -73,9 +73,9 @@ export class DalgaYoneticisi {
     const temel = 6 + Math.floor(dalga * 2.4) + Math.floor(Math.pow(dalga, 1.45) * 0.65);
     const adet = Math.max(5, Math.round(temel * z.spawnCarpan));
     /* Dalga arası sessizlik RASTGELEDİR ve hiçbir yerde yazmaz:
-       baskın yarım dakika sonra da gelebilir, dört dakika sonra da.
-       Çoğu iki dakikanın altındadır, arada uzun bir sükût düşer. */
-    const araSure = Math.random() < 0.22 ? rastgele(120, 240) : rastgele(28, 120);
+       baskın bir dakika sonra da gelebilir, yedi dakika sonra da.
+       Oyuncunun kasabada, üste, karşı ülkede yapacak işi vardır. */
+    const r = Math.random(), araSure = r < 0.42 ? rastgele(45, 120) : r < 0.78 ? rastgele(120, 260) : rastgele(260, 460);
     const dogmaAraligi = kistir(2.4 - dalga * 0.105, 0.28, 2.4);
     /* Zorluk tırmanışı artık CAN ÜZERİNDEN DEĞİL.
        Düşmanların canı her dalgada aynı kalır (ilk dalga değeri);
@@ -100,18 +100,11 @@ export class DalgaYoneticisi {
     }
   }
 
-  /** Uyuyup yeni güne geçince çağrılır. */
+  /** Yeni gün. Baskınların gün kotası yoktur; yalnız ateşkes araya girer. */
   yeniGun() {
-    if (!this.takvim) return;
-    this.takvim.duyuruldu = false; this._haberSayaci = 0;
-    if (this.komutan?.yeniGun()) this.takvim.gunlukDalga = 99;      // ateşkes sürüyor
-    if (this.takvim.dalgaSayisi() <= 0 || this.takvim.gunlukDalga >= 99) {
-      this.dalgaDurumu = 'gunSonu';
-      this.dogacakKalan = 0;
-      this._haberSayaci = rastgele(50, 150);      // günün sessiz geçeceği sonradan anlaşılır
-      return;
-    }
-    this.sonrakiDalgayaGec(rastgele(30, 170));
+    if (!this.takvim) return; const ateskes = this.komutan?.yeniGun(); this.takvim.ateskes = !!ateskes; if (this.isgalde) return;
+    if (ateskes) { if (this.dalgaDurumu !== 'aktif') { this.dalgaDurumu = 'gunSonu'; this.dogacakKalan = 0; if (!this._atS) { this._atS = true; this.olaylar.ateskes?.(); } } return; }
+    this._atS = false; if (this.dalgaDurumu === 'gunSonu') this.sonrakiDalgayaGec(rastgele(60, 200));
   }
 
   baslat() {
@@ -123,16 +116,8 @@ export class DalgaYoneticisi {
   }
 
   sonrakiDalgayaGec(gecikme = null, zorla = false) {
-    /* Takvim: günün baskın kotası dolduysa yeni dalga BAŞLAMAZ.
-       Gün, oyuncu sığınakta uyuyunca değişir. */
-    if (this.takvim && this.takvim.gunTamamlandi && !zorla) {
-      this.dalgaDurumu = 'gunSonu';
-      this.dogacakKalan = 0;
-      /* "Bugünlük bitti" haberi hemen gelmez: oyuncu yeni bir
-         baskın mı gelecek, gün mü kapandı bilmeden bekler. */
-      this._haberSayaci = rastgele(35, 110);
-      return;
-    }
+    /* Ateşkeste ve kasaba işgal altındayken yeni baskın kurulmaz. */
+    if ((this.takvim?.ateskes || this.isgalde) && !zorla) { this.dalgaDurumu = 'gunSonu'; this.dogacakKalan = 0; return; }
     this.dalga++;
     this.plan = this.dalgaPlani(this.dalga);
     this.dogacakKalan = this.plan.adet;
@@ -312,10 +297,6 @@ export class DalgaYoneticisi {
       return;
     }
     if (this.takvim) this.takvim.baskinVar = this.dalgaDurumu === 'aktif';
-    if (this.dalgaDurumu === 'gunSonu' && this.takvim && !this.takvim.duyuruldu) {
-      this._haberSayaci = (this._haberSayaci ?? 0) - dt;
-      if (this._haberSayaci <= 0) { this.takvim.duyuruldu = true; (this.takvim.dalgaSayisi() > 0 ? this.olaylar.gunBitti : this.olaylar.sessizGun)?.(this.takvim); }
-    }
     /* --- dalga akışı --- */
     if (this.dalgaDurumu === 'ara') {
       if (!HILE.dalgaYok) this.araSuresi -= dt;

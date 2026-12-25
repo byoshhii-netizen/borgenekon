@@ -105,15 +105,15 @@ export class Market {
     const S = SATILIK.filter((a) => SILAHLAR[a]), sira = [...new Set(S.map((a) => SILAHLAR[a].sinif))];
     for (const a of S.sort((x, y) => sira.indexOf(SILAHLAR[x].sinif) - sira.indexOf(SILAHLAR[y].sinif))) {
       const s = SILAHLAR[a]; if (!s) continue; if (s.sinif !== sinif) { sinif = s.sinif; this.liste.append(el('div', { class: 'ck-baslik', metin: SINIF_ADI[sinif] ?? sinif })); }
-      const elde = this.tecizhat?.yuvalar.get(s.yuva)?.anahtar === a, sahip = oyun.silahSahip(a), takili = oyun.takiliAl(a);
-      this._satir(a, { ad: s.ad, alt: silahKunyesi(a)[0][1], durum: elde ? 'Elinde' : sahip ? 'Sende' : '', foto: [a, takili, KUCUK_FOTO], ac: () => this._silahGoster(a) });
+      const elde = !!this.tecizhat?.nerede(a)?.no, sahip = oyun.silahSahip(a), takili = oyun.takiliAl(a);
+      this._satir(a, { ad: s.ad, alt: silahKunyesi(a)[0][1], durum: elde ? 'Elinde' : this.tecizhat?.nerede(a) ? 'Çantanda' : sahip ? 'Sende' : '', foto: [a, takili, KUCUK_FOTO], ac: () => this._silahGoster(a) });
     }
   }
   _silahGoster(a) {
-    const s = SILAHLAR[a], takili = oyun.takiliAl(a), eldeki = this.tecizhat?.yuvalar.get(s.yuva), elde = eldeki?.anahtar === a, sahip = oyun.silahSahip(a); this.vit.odakla(null); this.vit.koy(a, takili);
+    const s = SILAHLAR[a], takili = oyun.takiliAl(a), eldeki = this.tecizhat?.yuvalar.get(s.yuva), elde = !!this.tecizhat?.nerede(a)?.no, sahip = oyun.silahSahip(a); this.vit.odakla(null); this.vit.koy(a, takili);
     const kiyas = eldeki && !elde && SILAHLAR[eldeki.anahtar]?.tur === 'atesli' ? silahiHesapla(eldeki.anahtar, oyun.takiliAl(eldeki.anahtar)) : null;
     this._kunye({ ust: SINIF_ADI[s.sinif] ?? s.sinif, ad: s.ad, aciklama: s.aciklama ?? '', olcut: [silahiHesapla(a, takili), kiyas], kunye: silahKunyesi(a, takili), not: kiyas ? `Renkli farklar elindeki ${SILAHLAR[eldeki.anahtar].ad} ile karşılaştırmadır.` : elde ? `Parçalarını değiştirmek için oyunda Y'ye bas.` : '',
-      dugme: { metin: elde ? 'Elinde' : sahip ? 'Kuşan' : 'Al ve kuşan', kapali: elde, sonuc: `${s.ad} kuşanıldı`, is: () => { oyun.silahAl(a); this.tecizhat?.yuvaKur(s.yuva, a, oyun.takiliAl(a)); this.tecizhat?.gec(s.yuva, true); } } });
+      dugme: { metin: elde ? 'Elinde' : sahip ? 'Kuşan' : 'Al ve kuşan', kapali: elde, sonuc: `${s.ad} kuşanıldı`, is: () => { oyun.silahAl(a); this.tecizhat?.ver(a, { kusan: true }); } } });
   }
 
   _parcaRafi() {
@@ -157,58 +157,18 @@ export class Market {
       }
     }
     if (e.can && this.oyuncu) this.oyuncu.canVer(e.can);
+    /* Üstündeki yelek daha sağlamsa yenisi çantaya girer. */
+    if (e.zirh && this.oyuncu && (this.oyuncu.zirh ?? 0) >= e.zirh) { this.tecizhat?.ver(e.zirh >= 100 ? 'zirh_agir' : 'zirh_hafif'); this.olaylar.etkiUygulandi?.(esya); return; }
     if (e.zirh && this.oyuncu) this.oyuncu.zirhVer(e.zirh);
     if (e.hareketCarpan && this.oyuncu) {
       this.oyuncu.zirhHareketCarpani = 1 + e.hareketCarpan;
     }
     if (e.icecek) {
-      /* Çay / kahve envantere girer: 5. yuva (sarf). */
-      const a = e.icecek.tur;
-      let yuva = this.tecizhat?.yuvalar.get(5);
-      if (!yuva || yuva.anahtar !== a) {
-        yuva = this.tecizhat?.yuvaKur(5, a);
-        if (this.tecizhat) {
-          this.tecizhat.sarfSirasi =
-            [...new Set([...(this.tecizhat.sarfSirasi ?? []), a, 'sigara'])];
-        }
-      }
-      if (yuva) {
-        yuva.sarjordaki = 1;
-        yuva.yedek = Math.min(yuva.tanim.enFazlaYedek,
-          (yuva.yedek ?? 0) + (e.icecek.adet ?? 1));
-      }
-      this.olaylar?.envanterDegisti?.();
+      this.tecizhat?.ver(e.icecek.tur, { adet: e.icecek.adet ?? 1 });
     }
-    if (e.sargi) {
-      /* Sıhhiye paketi envantere girer: 5. yuva (sarf). */
-      let yuva = this.tecizhat?.yuvalar.get(5);
-      if (!yuva || yuva.anahtar !== 'sargi') {
-        yuva = this.tecizhat?.yuvaKur(5, 'sargi');
-        if (this.tecizhat) {
-          this.tecizhat.sarfSirasi = [...new Set([...(this.tecizhat.sarfSirasi ?? []), 'sargi', 'sigara'])];
-        }
-      }
-      if (yuva) {
-        yuva.sarjordaki = 1;
-        yuva.yedek = Math.min(yuva.tanim.enFazlaYedek, (yuva.yedek ?? 0) + e.sargi);
-      }
-      this.olaylar?.envanterDegisti?.();
-    }
-    if (e.sigara) {
-      // paket envantere girer; 5. yuvada Zarlement
-      let yuva = this.tecizhat?.yuvalar.get(5);
-      if (!yuva || yuva.anahtar !== 'sigara') {
-        yuva = this.tecizhat?.yuvaKur(5, 'sigara');
-        if (this.tecizhat) {
-          this.tecizhat.sarfSirasi = [...new Set([...(this.tecizhat.sarfSirasi ?? []), 'sigara', 'sargi'])];
-        }
-      }
-      if (yuva) {
-        yuva.sarjordaki = Math.min(20, (yuva.sarjordaki ?? 0) + Math.min(20, e.sigara));
-        yuva.yedek = Math.min(yuva.tanim.enFazlaYedek,
-          (yuva.yedek ?? 0) + Math.max(0, e.sigara - 20));
-      }
-    }
+    if (e.sargi) this.tecizhat?.ver('sargi', { adet: e.sargi });
+    if (e.sigara) this.tecizhat?.ver('sigara', { adet: e.sigara });
+    this.olaylar?.envanterDegisti?.();
     if (e.havaDestegi && this.oyuncu) {
       /* Hava desteği artık satılmaz; süre sayacıyla gelir.
          Eski kayıtlarda kalan ürün için sayaç doldurulur. */

@@ -19,6 +19,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ONBELLEK = new Map();
 
@@ -27,6 +28,19 @@ function onbellekli(anahtar, uret) {
   if (!g) { g = uret(); ONBELLEK.set(anahtar, g); }
   return g;
 }
+
+/**
+ * Kenarları yumuşat ve işaretle. Pah üç dilimde kırılır, normaller
+ * 40 dereceye kadar kaynaşır: kenarda yuvarlak bir parlama çizgisi
+ * oluşur. uv.x = 10 + pay, gölgelendiriciye pahın yerini söyler.
+ */
+function kenarla(ham, derinlik, p) {
+  const g = toCreasedNormals(ham, 0.72), P = g.attributes.position, U = new Float32Array(P.count * 2), a = derinlik / 2 - p; ham.dispose();
+  for (let i = 0; i < P.count; i++) { const t = Math.min(1, Math.max(0, (Math.abs(P.getZ(i)) - a) / p)); U[i * 2] = 10 + Math.min(1, 4.4 * t * (1 - t)); }
+  g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return g;
+}
+/** Dönel ve hazır parçalarda pah işareti yok. */
+const uvSifirla = (g) => { const u = g.attributes.uv; if (u) for (let i = 0; i < u.count; i++) u.setXY(i, 0, 0); return g; };
 
 /** Araç setinin ürettiği bütün geometrileri serbest bırakır. */
 export function sekilleriBosalt() {
@@ -73,13 +87,12 @@ export function pahliKutuGeo(g, y, d, pah = 0.004) {
       bevelEnabled: true,
       bevelThickness: p,
       bevelSize: p,
-      bevelSegments: 1,
-      curveSegments: 2,
+      bevelSegments: 3,
+      curveSegments: 3,
       steps: 1
     });
-    geo.translate(0, 0, -(d - p * 2) / 2 - p);
-    geo.computeVertexNormals();
-    return geo;
+    geo.translate(0, 0, -(d - p * 2) / 2);
+    return kenarla(geo, d, p);
   });
 }
 
@@ -113,13 +126,12 @@ export function yanProfilGeo(noktalar, derinlik, pah = 0.004) {
       bevelEnabled: true,
       bevelThickness: p,
       bevelSize: p,
-      bevelSegments: 1,
-      curveSegments: 2,
+      bevelSegments: 3,
+      curveSegments: 3,
       steps: 1
     });
-    geo.translate(0, 0, -(derinlik - p * 2) / 2 - p);
-    geo.computeVertexNormals();
-    return geo;
+    geo.translate(0, 0, -(derinlik - p * 2) / 2);
+    return kenarla(geo, derinlik, p);
   });
 }
 
@@ -146,8 +158,7 @@ export function tornaGeo(profil, dilim = 14) {
     const geo = new THREE.LatheGeometry(noktalar, dilim);
     /* Lathe ekseni +Y; silah ekseni +X. */
     geo.rotateZ(-Math.PI / 2);
-    geo.computeVertexNormals();
-    return geo;
+    return uvSifirla(toCreasedNormals(geo, 0.6));
   });
 }
 

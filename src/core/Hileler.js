@@ -19,6 +19,8 @@ import { kistir, rastgele } from './Utils.js';
 import { SILAHLAR, TAKVIYELER } from '../weapons/WeaponRegistry.js';
 import { DUSMAN_TURLERI } from '../entities/Enemy.js';
 import { KESIMLER } from '../entities/Taktik.js';
+import { FUZE_SIRASI } from '../entities/FuzeModel.js';
+import { PARCA_SIRASI } from '../world/Nukleer.js';
 
 const sayi = (m, v, a, u) => { const n = Number(String(m ?? '').replace(',', '.')); return Number.isFinite(n) && m !== '' && m != null ? kistir(n, a, u) : v; };
 const HAVA = { acik: 'acik', açık: 'acik', parcali: 'parcali', parçalı: 'parcali', kapali: 'kapali', kapalı: 'kapali', sis: 'sis', yagmur: 'yagmur', yağmur: 'yagmur', firtina: 'firtina', fırtına: 'firtina' };
@@ -30,7 +32,7 @@ export const LISTE = [
   { grup: 'Baskınlar' },
   { kod: 'denizcarsafgibi', ad: 'Baskınları kapat', not: 'Süren baskın biter, açık kaldıkça yenisi gelmez', bayrak: 'dalgaYok', ac: (h) => h.hepsiniVur() },
   { kod: 'dalgagel', ek: 'sayı', ad: 'İstediğin baskını başlat', not: 'dalgagel 7', is: (h, a) => { const n = Number(a[0]); if (!Number.isInteger(n) || n < 1 || n > 100) return false; HILE.dalgaYok = false; h.c.dalgaAyarla(n); return `${n}. baskın hazırlanıyor`; } },
-  { kod: 'gelsinler', ad: 'Baskını hemen başlat', not: 'Beklemeyi atlar, gün bitmişse bile', is: (h) => { const d = h.d; HILE.dalgaYok = false; if (d.dalgaDurumu === 'aktif') return 'Baskın zaten sürüyor'; if (d.dalgaDurumu !== 'ara') d.sonrakiDalgayaGec(0.2, true); d.araSuresi = 0.2; return 'Geliyorlar'; } },
+  { kod: 'gelsinler', ad: 'Baskını hemen başlat', not: 'Beklemeyi atlar, ateşkeste bile', is: (h) => { const d = h.d; HILE.dalgaYok = false; if (d.dalgaDurumu === 'aktif') return 'Baskın zaten sürüyor'; if (d.dalgaDurumu !== 'ara') d.sonrakiDalgayaGec(0.2, true); d.araSuresi = 0.2; return 'Geliyorlar'; } },
   { kod: 'nezamanulan', ad: 'Baskın ne zaman?', not: 'Gizli sayacı ve asıl yönü söyler', is: (h) => h.bilgi() },
   { kod: 'dagilinlan', ad: 'Sahadaki düşmanı temizle', is: (h) => `${h.hepsiniVur()} düşman etkisiz` },
   { kod: 'kipirdamayin', ad: 'Düşmanı dondur', bayrak: 'dondur' },
@@ -51,7 +53,7 @@ export const LISTE = [
   { grup: 'Cephanelik ve para' },
   { kod: 'hoi4bokumuyesin', ad: 'Para', not: 'Kapatınca eski paran döner', get: () => oyun.kunye.hileYedek?.para !== undefined, set: (h, v) => { const k = oyun.kunye, y = (k.hileYedek ??= {}); if (v) { y.para = k.para; k.para = 99999999; } else { k.para = y.para; delete y.para; } oyun.kaydet(); } },
   { kod: 'cephanelikbenim', ad: 'Bütün silahlar ve parçalar', not: 'Kapatınca kendi envanterin döner', get: () => !!oyun.kunye.hileYedek?.silah, set: (h, v) => { const k = oyun.kunye, y = (k.hileYedek ??= {}); if (v) { y.silah = [...k.sahipSilahlar]; y.takviye = structuredClone(k.takviyeler); const L = Object.keys(SILAHLAR).filter((s) => [2, 4].includes(SILAHLAR[s].yuva)); k.sahipSilahlar = [...new Set([...k.sahipSilahlar, ...L])]; for (const s of L) k.takviyeler[s] = [...new Set([...(k.takviyeler[s] ?? []), ...Object.keys(TAKVIYELER)])]; } else { k.sahipSilahlar = y.silah; k.takviyeler = y.takviye; delete y.silah; delete y.takviye; } oyun.kaydet(); } },
-  { kod: 'silahver', ek: 'ad', ad: 'Eline silah ver', not: `silahver akm. ${Object.keys(SILAHLAR).filter((s) => [2, 4].includes(SILAHLAR[s].yuva)).join(', ')}`, is: (h, a) => { const s = Object.keys(SILAHLAR).find((k) => k.toLowerCase() === (a[0] ?? '').toLowerCase() && [2, 4].includes(SILAHLAR[k].yuva)); if (!s) return false; const t = h.c.tecizhat; t.yuvaKur(SILAHLAR[s].yuva, s, oyun.takiliAl(s)); t.gec(SILAHLAR[s].yuva, true); return SILAHLAR[s].ad; } },
+  { kod: 'silahver', ek: 'ad', ad: 'Eline silah ver', not: `silahver akm. ${Object.keys(SILAHLAR).filter((s) => [2, 4].includes(SILAHLAR[s].yuva)).join(', ')}`, is: (h, a) => { const s = Object.keys(SILAHLAR).find((k) => k.toLowerCase() === (a[0] ?? '').toLowerCase() && [2, 4].includes(SILAHLAR[k].yuva)); if (!s) return false; const t = h.c.tecizhat; t.ver(s, { kusan: true }); return SILAHLAR[s].ad; } },
 
   { grup: 'Birlik ve sığınak' },
   { kod: 'demirbirlik', ad: 'Askerler ölmesin', bayrak: 'birlik' },
@@ -65,7 +67,7 @@ export const LISTE = [
   { kod: 'saatkac', ek: 'saat', ad: 'Saati ayarla', not: 'saatkac 21:30', is: (h, a) => { const [s, d] = (a[0] ?? '').split(/[:.]/).map(Number); if (!Number.isFinite(s) || s < 0 || s > 24) return false; h.z.saatiAyarla(s + (Number.isFinite(d) ? d : 0) / 60); return 'Saat ' + h.z.saatMetni; } },
   { kod: 'havadanbahset', ek: 'hava', ad: 'Havayı değiştir', not: 'acik, parcali, kapali, sis, yagmur, firtina', is: (h, a) => { const v = HAVA[a[0]]; if (!v) return false; h.z.havaAyarla(v, true); return 'Hava: ' + a[0]; } },
   { kod: 'agircekim', ek: 'hız', ad: 'Oyun hızı', not: 'agircekim 0,3 yavaşlatır, agircekim 3 hızlandırır', deger: 'zaman', v: 0.35, a: 0.1, u: 4 },
-  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, siginak, depo, kisla, hastane, pist, bakkal, kasaba, havalimani, gecit, drenova, saray, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
+  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, gonder, siginak, depo, kisla, hastane, pist, bakkal, kasaba, meydan, havalimani, garnizon, fuze, atom, gecit, drenova, enstitu, saray, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
   { kod: 'sabaholdu', ad: 'Ertesi güne geç', is: (h) => { const o = h.c.takvim.gunuBitir(); h.hepsiniVur(); h.d.yeniGun(); h.z.saatiAyarla(6.2); return o.baslik; } },
 
   { grup: 'Ordular' },
@@ -75,6 +77,16 @@ export const LISTE = [
   { kod: 'jetgelsin', ad: 'Düşman uçağı kaldır', is: (h) => { h.c.maresal.yakit = 90; return h.c.maresal._jetKaldir(0) === false ? 'Uçak hazır değil' : 'Volkarya uçağı kalkışa gidiyor'; } },
   { kod: 'kuzgungelsin', ad: 'Düşman helikopteri çağır', not: 'kuzgungelsin indir: geriye komando bırakır', is: (h, a) => { h.c.maresal.yakit = 90; return h.c.maresal._kuzgun(0, a[0] === 'indir') ? 'Kuzgun kalkıyor' : 'Helikopter hazır değil'; } },
   { kod: 'baristayiz', ek: 'gün', ad: 'Ateşkes', is: (h, a) => { h.c.maresal.ateskes = kistir(Math.round(Number(a[0]) || 3), 0, 99); return h.c.maresal.ateskes + ' gün ateşkes'; } },
+
+  { grup: 'Füze, atom, işgal' },
+  { kod: 'bacayasigmaz', ad: 'Füzeler bitmesin', not: 'Depo eksilmez, boş rampa hemen dolar', bayrak: 'fuzeSinirsiz' },
+  { kod: 'hocamgeldi', ad: 'Teknisyen ve koordinatör hazır', not: 'Yedi rampaya teknisyen, salona koordinatör', is: (h) => { const f = h.c.fuzeler; let n = 0; for (const k of FUZE_SIRASI) if (!f.rampa[k].teknisyen) { const u = f.uzmanlar.find((q) => q.tur === 'teknisyen' && !q.yer) ?? f.uzmanEkle('teknisyen'); if (u) { f.gorevVer(u, k); n++; } } if (!f.koordinator) { const u = f.uzmanlar.find((q) => q.tur === 'koordinator') ?? f.uzmanEkle('koordinator'); if (u) { f.gorevVer(u, 'salon'); n++; } } return `${n} kişi görev başında`; } },
+  { kod: 'profesorum', ad: 'Atom parçaları çantaya', is: (h) => { const a = h.c.atomGorevi; let n = 0; for (const k of PARCA_SIRASI) if (a.durum[k] === 'dusman') { a.durum[k] = 'canta'; h.c.tecizhat.ver('atom_' + k); n++; } a._goster(); return n ? n + ' parça çantanda' : 'Alınacak parça kalmamış'; } },
+  { kod: 'tufankoptu', ad: 'Atom başlığını rampaya tak', not: 'Generalin telsizini de duyarsın', is: (h) => { const a = h.c.atomGorevi; if (a.asama) return 'Zaten rampada'; for (const k of PARCA_SIRASI) { if (a.durum[k] === 'canta') h.c.tecizhat.esyaAl('atom_' + k); a.durum[k] = 'takili'; } a.asama = 1; a.t = 0; a._goster(); return 'Vinç kalkıyor'; } },
+  { kod: 'kapilaracik', ad: 'Bayrak düşsün, işgal başlasın', is: (h) => { const i = h.c.isgal; if (i.bayrakYok || i.surer) return 'Zaten sürüyor'; i._dustu(); return 'Bayrak iniyor'; } },
+  { kod: 'evinizedonun', ad: 'İşgali bitir, kasabayı düzelt', is: (h) => { h.c.isgal.duzelt(); return 'Kasaba eski hâline döndü, bayrak gönderde'; } },
+  { kod: 'gorevbittiabi', ad: 'Aldığın görevi tamamla', is: (h) => h.c.gorevler.tamamla() ? 'Görev tamam' : 'Üstünde görev yok' },
+  { kod: 'cantamagir', ad: 'Bütün silahlar çantaya', is: (h) => { let n = 0; for (const s of Object.keys(SILAHLAR)) if ([2, 4].includes(SILAHLAR[s].yuva)) { h.c.tecizhat.ver(s); n++; } return n + ' silah çantanda'; } },
 
   { grup: 'Geliştirici' },
   { kod: 'motorukaldir', ad: 'Ölçüm paneli', not: 'Kare süresi, çizim, bellek, konum, baskın sayacı', get: (h) => !!h.olcum, set: (h, v) => h.olcumPaneli(v) },
@@ -108,7 +120,7 @@ export class Hileler {
   hepsiniVur() { let n = 0; if (this.d.dalgaDurumu === 'aktif') this.d.dogacakKalan = 0; for (const x of this.d.dusmanlar) if (x.canli && !x.garnizon) { x.nobet = null; x.oldur(new THREE.Vector3(rastgele(-1, 1), 0, 1), 'govde', 'hile'); n++; } return n; }
   bilgi() {
     const d = this.d, b = d.plan?.baskin, yer = (x) => KESIMLER.find((k) => k.x === x)?.ad ?? '';
-    if (d.dalgaDurumu === 'aktif') return `Baskın sürüyor: ${d.aktifSayi} sahada, ${d.dogacakKalan} yolda`; if (d.dalgaDurumu !== 'ara') return 'Bugün başka baskın yok, uyuyunca gün değişir';
+    if (d.dalgaDurumu === 'aktif') return `Baskın sürüyor: ${d.aktifSayi} sahada, ${d.dogacakKalan} yolda`; if (d.dalgaDurumu !== 'ara') return 'Şu an baskın kurulmuyor (ateşkes ya da işgal)';
     return `${Math.ceil(d.araSuresi)} saniye sonra, ${d.dogacakKalan} kişi, asıl yön ${yer(b?.asil)}${HILE.dalgaYok ? ' (baskınlar kapalı, sayaç durdu)' : ''}`;
   }
   dogur(a) {
@@ -124,7 +136,7 @@ export class Hileler {
   takviye(n) { const b = this.c.birlik; let g = 0; for (let i = 0; i < n; i++) { const a = b.adaylar.find((q) => q.gorev === 'aday') ?? b.adaylar[0] ?? b._adayUret(); if (!a) break; if (b.orduyaKat(a)) { const y = a.nobetNoktasi; a.konum.copy(y); a.kok.position.copy(y); a.rotayiTemizle?.(); g++; } } return g ? `${g} asker hatta` : false; }
   isinla(a) {
     const D = this.ana.dunya, o = this.c.oyuncu, T = D.tesisler, sg = D.yapilar.siginakKapilari?.find((k) => k.merkez)?.dunyaKonum, is = this.ana.harita.isaretler.at(-1);
-    const Y = { hat: { x: 0, z: 14 }, havalimani: { x: 44, z: 274 }, gecit: { x: gecitX(-230), z: -230 }, drenova: { x: 0, z: -430 }, saray: { x: 0, z: -520 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
+    const Y = { hat: { x: 0, z: 14 }, havalimani: { x: 44, z: 274 }, gonder: { x: D.depo.bayrakKonumu.x + 4, z: D.depo.bayrakKonumu.z + 5 }, meydan: { x: 5, z: 226 }, garnizon: { x: -30, z: 160 }, fuze: { x: 160, z: 178 }, atom: { x: -160, z: 176 }, enstitu: { x: 190, z: -612 }, gecit: { x: gecitX(-230), z: -230 }, drenova: { x: 0, z: -430 }, saray: { x: 0, z: -520 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
     const x = Number(a[0]), z = Number(a[1]), p = Number.isFinite(x) && Number.isFinite(z) && a.length > 1 ? { x: kistir(x, -290, 290), z: kistir(z, -900, 530) } : Y[a[0]]; if (!p) return false;
     o.konum.set(p.x, D.zemin(p.x, D.yukseklik(p.x, p.z) + 0.6, p.z), p.z); D.carpismaCoz(o.konum, 0.4, 1.7, 0.3); o.konum.y = D.zemin(o.konum.x, o.konum.y + 0.4, o.konum.z); o.hiz.set(0, 0, 0); return `${Math.round(o.konum.x)}, ${Math.round(o.konum.z)}`;
   }

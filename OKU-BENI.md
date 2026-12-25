@@ -52,6 +52,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `Tekerlek` | Silahlar arası geçiş (aynı sırayla) |
 | `F` | Kapı aç/kapat, konuş, alışveriş yap, uyu, sandıktan al |
 | `E` | Market / etkileşim (silah deposunun yanında) |
+| `I` | Çanta: sürükleyip bırakarak ilk beş yuvayla değiştir |
 | `H` | Harekât haritası (büyük harita) |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
@@ -66,15 +67,15 @@ Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
 
 ## Oyun modları
 
-### Cephe Modu
-Komutan brifingiyle başlar. Sınır hattını tutarsın; sınırı geçip ülkeye
-sızmaya çalışan unsurları etkisiz hâle getirirsin. Her hedef için para
-kazanırsın, silah deposunun yanındaki ikmal masasından cephane, zırh,
-sıhhiye ve silah takviyesi alırsın.
+### Serbest Mod
+Hat, kasaba, garnizon, füze üssü, atom merkezi ve karşı ülke tek dünyadadır.
+Gün hedefi ve baskın kotası yoktur; ne yapacağına sen karar verirsin. İş
+istersen Garnizon Komutanlığı'ndaki harekât subayından görev alırsın.
 
-- Dalga ilerledikçe düşman **sayısı, türü, hızı ve isabeti** artar
-- 5. dalgadan sonra **hava desteği** hakkı kazanılır (`G`)
-- Zorluk seviyesine göre belirli sayıda sızmaya izin var; aşılırsa harekât düşer
+- Baskınlar 45 saniye ile 8 dakika arasında rastgele gelir, zamanı söylenmez
+- Gün gece yarısı döner; istediğin zaman uyuyabilirsin
+- Vurulursan sığınakta uyanırsın, dünya olduğu gibi sürer
+- Düşman sızınca oyun bitmez, bayrağa yönelir (aşağıda *Bayrak ve işgal*)
 
 Düşman türleri: Sızıcı · Keşif Eri · Ağır Silahçı · Bombacı · Keskin Nişancı ·
 Hücre Sorumlusu. Hepsi benzer ama birbirinden ayrışan model, renk, başlık ve
@@ -139,6 +140,10 @@ Borgenekon/
     │   ├── EsyaKaydi.js · EsyaEtki.js   Evlerdeki eşyayı kullanmak
     │   ├── Meydan.js · Havalimani.js   Pist, hangar, kule; kasabanın havalimanı
     │   ├── DusmanUlke.js   Volkarya ve başkenti Drenova
+    │   ├── Resmi.js        Garnizon, askerlik şubesi, jandarma, istihbarat
+    │   ├── FuzeUssu.js     Bozkır Füze Üssü
+    │   ├── Nukleer.js      Atom Araştırma Merkezi ve Drenova Atom Enstitüsü
+    │   ├── Cevre.js        Yol, tel örgü, nizamiye, kule, projektör
     │   └── World.js        Birleştirme, çarpışma, koruma bölgesi
     ├── weapons/
     │   ├── WeaponRegistry.js  Tüm denge değerleri, takviyeler, market eşyaları
@@ -148,7 +153,8 @@ Borgenekon/
     │   ├── Weapon.js          Ateş, şarjör, nişan, geri tepme, animasyon
     │   ├── Ballistics.js      Işın atışı, mermi izi, isabet, kan, namlu alevi
     │   ├── Casings.js         Fırlayan ve yerde kalan boş kovanlar
-    │   ├── Loadout.js         4 yuvalı envanter ve geçişler
+    │   ├── Loadout.js         Beş yuva ve sınırsız çanta
+    │   ├── CantaEsya.js       Yalnız çantada duran eşya: yelek, atom parçası
     │   └── Icons.js           HUD ve market siluetleri (SVG)
     ├── entities/
     │   ├── Player.js       Hareket, kamera, can/zırh, etkileşim
@@ -161,6 +167,7 @@ Borgenekon/
     │   ├── Yuruyus.js      Yürüyenlerin ortak kuralı, duvar ve sığınak denetimi
     │   ├── Ordu.js         Mangalar, düzenler, toplu harekât
     │   ├── Ucus.js · SivilHava.js   Uçakların yolculuğu; yolcu seferleri
+    │   ├── FuzeModel.js · Fuzeler.js   Yedi füze ve rampaları; atış, uçuş, uzmanlar
     │   ├── DusmanHava.js   Kuzgun helikopteri, roketler, uçaksavar
     │   └── AirSupport.js   Helikopter ve topçu desteği
     ├── diyalog/
@@ -168,12 +175,15 @@ Borgenekon/
     │   ├── Kasabali.js     On dört kasabalı
     │   ├── Esnaf.js        Dükkân sahipleri, pazarcılar, ürün ve fiyatlar
     │   ├── Asker.js        Asker hayatları, hastane ve aday görüşmeleri
+    │   ├── Yetkili.js      Resmî binalardaki görevliler ve yaptıkları işler
     │   ├── General.js · Kidemli.js   Brifing, rapor, kıdemli uyarıları
     │   └── Avatar.js       Konuşan kişinin yüz çizimi
     ├── ui/
     │   ├── HUD.js          Can, silah kutusu, envanter, bildirim, hasar sayıları
     │   ├── Minimap.js      Küçük harita, harekât haritası, ortak harita çizimi
     │   ├── BagirCarki.js · Radio.js   Tab emir halkası; ordu telsizi
+    │   ├── Canta.js        Çanta ekranı
+    │   ├── FuzeMasasi.js   Atış masası: harita, koordinat, rampa, ekip
     │   ├── KomutaMasasi.js Komuta sığınağının altı ekranı
     │   ├── Vitrin.js · SilahOlcut.js   3B silah stüdyosu; silah ölçüleri
     │   ├── MenuSahnesi.js  Ana menünün canlı arka planı
@@ -182,7 +192,10 @@ Borgenekon/
     │   ├── SettingsMenu.js Şemadan üretilen ayar arayüzü
     │   └── Menus.js        Yükleme, ana menü, duraklatma, görev sonu
     └── modes/
-        ├── Frontline.js    Cephe modu oynanış döngüsü
+        ├── Frontline.js    Serbest mod oynanış döngüsü
+        ├── Isgal.js        Bayrağın düşmesi, kasabanın işgali, esirler, geri alma
+        ├── AtomGorevi.js   Tufan: dört parça, rampa, generalin ikazı
+        ├── Gorevler.js     Harekât subayının verdiği isteğe bağlı görevler
         ├── Maresal.js      Volkarya ordusunu yöneten komutan
         ├── Karargah.js     Enerji, havan, telsiz dinleme, tel engeli, kadro
         ├── UzakSavunma.js  Sen yokken hattın durumu ve telsiz raporları
@@ -215,6 +228,44 @@ mareşal yönetir: er, mühimmat, yakıt ve moral hesabı tutar, zayıf kesimi a
 Kuzgun helikopteri kullanır, kamyonla asker yollar. Tesislerini vurmak elini
 zayıflatır. Mareşali vurursan ordusu üç gün başsız kalır. Saray önündeki bayrağı
 indirip kendi bayrağını çekersen üç gün ateşkes olur.
+
+## Bayrak ve işgal
+
+Hattı geçen düşman göndere gider. Hatta yeterince askerin varken bayrağa
+dokunamaz; savunma iyice zayıflarsa bayrağımızı indirip kendininkini çeker.
+Ardından bir kol yavaş yavaş Közlüpınar'a iner, halkı meydanda esir tutar.
+Beklersen kayıp olur; kasabadaki düşmanı temizleyip esirleri çöz (`F`).
+Müdahale etmezsen talan edip giderler. Göndere gidip `F` ile onların bayrağını
+indir, bizimkini çek. Jandarma komutanından tahliye planı alırsan halkın çoğu
+bodruma iner ve kayıp olmaz.
+
+## Füze üssü
+
+Kasabanın kuzeydoğusunda, yedi rampa: Dolu, Şahbaz, Kesişleme, Alaz, Zelzele,
+Tulpar ve uçaklara karşı Gökbörü. Atış salonundaki masadan ya da rampanın
+panosundan hedefi haritada işaretle veya koordinatını yaz.
+
+- Kışlanın önündeki eğitim subayı **teknisyen** ve **koordinatör** yetiştirir.
+  Teknisyen rampada durur, telsizden (`6`) istenen atışı yapar; koordinatör
+  salonda oturur, baskında hedefi kendisi seçer.
+- Dostun üstüne ve mahalleye atış açılmaz.
+
+## Atom merkezi
+
+Kasabanın kuzeybatısında. Dört parça Drenova Atom Enstitüsü'ndedir; al, montaj
+salonundaki yuvalarına tak. Başlık rampaya yerleşir ve orada kalır: general
+atışa izin vermez. Karşı taraf bir süre baskın yapmaz.
+
+## Garnizon caddesi
+
+| Kim | Ne işe yarar |
+|---|---|
+| Harekât subayı | Görev verir |
+| İkmal başçavuşu | Günde bir kez mermi, sargı, yelek; füze satar |
+| Garnizon komutanı | Günde bir kez kışladan hatta takviye yollar |
+| Askerlik şubesi | Kışlaya yeni aday çağırır |
+| Jandarma komutanı | Üç günlük tahliye planı |
+| İstihbarat | Sıradaki baskının yönü ve gücü, mareşalin yeri |
 
 ## Havalimanı
 
@@ -286,7 +337,7 @@ açıklama paneli var.
   için tasarlandı: al zemin, gönder yanında kilim bordürü, ortada sekiz köşeli
   yıldız içinde doğan güneş ve çift doruk. Tek yerden çizilir: `world/Sancak.js`.
 - **Baskınların zamanı:** Bir baskın bitince yenisi rastgele bir süre sonra gelir
-  (28 saniye ile 4 dakika arası). Süre hiçbir ekranda yazmaz.
+  (45 saniye ile 8 dakika arası). Süre hiçbir ekranda yazmaz.
 - **Tarayıcı kısayolları:** Oyun içindeyken Ctrl ve Alt birleşimleri, F tuşları
   ve farenin yan tuşları tarayıcıya geçmez. Normal sekmede Chrome Ctrl+W, Ctrl+T
   ve Ctrl+N'yi kendine ayırır; orada sekme kapanmadan önce onay sorulur.
@@ -296,6 +347,14 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.6.0** — Serbest mod: gün hedefi yok, hat düşünce oyun bitmiyor; bayrak,
+işgal, esirler ve geri alma. Füze üssü, yedi füze, teknisyen ve koordinatör.
+Atom merkezi ve karşı enstitü. Garnizon, askerlik şubesi, jandarma, istihbarat.
+Sürükle bırak çanta. Bütün konuşmalar gündelik dille baştan yazıldı. Silah
+modelleri, sol el ve koşu duruşları yenilendi; koşarken mermi namlunun baktığı
+yere gider. Bayrak rüzgâra göre dalgalanır. Bina içi titremesi ve haritadaki
+takılma giderildi.
 
 **s1.5.0** — Volkarya: başkenti, mareşali, generalleri, uçakları ve yeni silahlı
 birlikleriyle karşı ülke. Ordu yönetimi: `Tab` ile bağırarak, telsizle haritadan.

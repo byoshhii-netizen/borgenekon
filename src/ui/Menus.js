@@ -120,7 +120,7 @@ export class AnaMenu {
     const saat = (s) => String(Math.floor(s)).padStart(2, '0') + '.' + String(Math.floor((s % 1) * 60)).padStart(2, '0');
     const gun = o?.takvim?.gun, bitti = k.tamamlananBolumler?.length ?? 0, sira = BOLUMLER.find((b) => !k.tamamlananBolumler?.includes(b.anahtar));
     const D = {
-      cephe: ['Cephe', o ? 'Harekât kaldığın yerden sürer: birliğin, silahların ve hattaki durum olduğu gibi bekliyor.' : 'Sınır hattını tut. Birliğini yerleştir, baskınları karşıla, geceyi çıkar.',
+      cephe: ['Serbest mod', o ? 'Harekât kaldığın yerden sürer: birliğin, silahların ve hattaki durum olduğu gibi bekliyor.' : 'Hat, kasaba, füze üssü ve karşı ülke tek haritada. Ne yapacağına sen karar ver.',
         o ? [['Gün', gun ? `${gun}. gün, ${GUNLER[(gun - 1) % 7]?.toLocaleLowerCase('tr-TR') ?? ''}` : `${o.dalga ?? 1}. baskın`], ['Saat', o.zaman ? saat(o.zaman.saat) : '—'], ['Hattaki asker', String(o.birlik?.askerler?.length ?? '—')], ['Sızan', String(o.sizan ?? 0)]]
           : [['En uzun direniş', k.rekorDalga ? `${k.rekorDalga}. baskın` : 'Henüz yok'], ['En çok etkisiz', String(k.rekorKill ?? 0)]]],
       hikaye: ['Hikâye', sira ? `Sıradaki: ${sira.ad.replace(/^BÖLÜM (\d+) — /, '$1. bölüm, ').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (c) => c.toLocaleUpperCase('tr-TR'))}. ${sira.aciklama ?? ''}` : 'Dört bölüm de tamamlandı. Dilediğini yeniden oynayabilirsin.',
