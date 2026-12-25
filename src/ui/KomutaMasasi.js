@@ -111,7 +111,6 @@ export class KomutaMasasi {
   }
   _ozetYaz() {
     const b = this.b, k = this.k, d = b.dalgalar, sah = b.birlik.askerler.filter((a) => a.sahadaMi).length, L = [['Gün', buyuk(b.takvim?.gunAdi)], ['Saat', b.dunya.zaman?.saatMetni ?? ''], ['Hatta', sah + ' asker'], ['Temas', this._gorulen?.size ? this._gorulen.size + ' düşman' : 'yok'], ['Yakıt', '%' + Math.round(k.yakit)]];
-    if (d.dalgaDurumu === 'ara') L.push(['Baskına', Math.ceil(d.araSuresi) + ' sn']);
     this._ozet.replaceChildren(...L.map(([a, c]) => el('div', {}, [el('span', { metin: a }), el('b', { metin: c })])));
   }
   _gunlukYaz() { const L = this.k.gunluk.slice(0, 3); this._gunlukYeri.replaceChildren(...L.map((g) => el('p', { class: g.tur }, [el('time', { metin: g.saat }), ' ' + g.metin]))); }

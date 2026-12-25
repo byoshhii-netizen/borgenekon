@@ -8,6 +8,7 @@ import { ayarlar } from '../core/Settings.js';
 import { Dusman, DUSMAN_TURLERI, karakterMalzemeleriniUret } from './Enemy.js';
 import { ASKER_TURLERI } from './Friendly.js';
 import { kistir, rastgele, rastgeleSec } from '../core/Utils.js';
+import { HILE } from '../core/HileDurumu.js';
 
 /* Dalga bileşimi: hangi dalgadan sonra hangi tür görünür */
 const TUR_KILIDI = {
@@ -69,14 +70,10 @@ export class DalgaYoneticisi {
     const z = ayarlar.zorluk;
     const temel = 6 + Math.floor(dalga * 2.4) + Math.floor(Math.pow(dalga, 1.45) * 0.65);
     const adet = Math.max(5, Math.round(temel * z.spawnCarpan));
-    /* Dalga arası sessizlik: nöbet tutmaya, markete gitmeye,
-       mevzi almaya yetecek kadar — ama oyuncuyu bekletmeyecek
-       kadar kısa. Eskiden ilk dalgalarda 40-165 saniyeye kadar
-       çıkabiliyordu (2,5 dakikaya yakın ölü bekleme); şimdi en
-       kötü ihtimalle yarım dakika. */
-    const enAz = kistir(13 - dalga * 0.3, 6, 13);
-    const enCok = kistir(30 - dalga * 0.9, 14, 30);
-    const araSure = rastgele(enAz, enCok);
+    /* Dalga arası sessizlik RASTGELEDİR ve hiçbir yerde yazmaz:
+       baskın yarım dakika sonra da gelebilir, dört dakika sonra da.
+       Çoğu iki dakikanın altındadır, arada uzun bir sükût düşer. */
+    const araSure = Math.random() < 0.22 ? rastgele(120, 240) : rastgele(28, 120);
     const dogmaAraligi = kistir(2.4 - dalga * 0.105, 0.28, 2.4);
     /* Zorluk tırmanışı artık CAN ÜZERİNDEN DEĞİL.
        Düşmanların canı her dalgada aynı kalır (ilk dalga değeri);
@@ -89,12 +86,12 @@ export class DalgaYoneticisi {
   }
 
   /** Kayıttan dönüşte belirli bir dalgadan devam et. */
-  baslatDalgadan(dalga, { oldurulen = 0, sizan = 0, kalan = null } = {}) {
+  baslatDalgadan(dalga, { oldurulen = 0, sizan = 0, kalan = null, zorla = false } = {}) {
     this.dalga = Math.max(1, dalga) - 1;
     this.sizan = sizan;
     this.oldurulen = oldurulen;
     this.toplamDogan = 0;
-    this.sonrakiDalgayaGec(4.5);
+    this.sonrakiDalgayaGec(4.5, zorla);
     if (kalan !== null) {
       this.dogacakKalan = Math.max(1, Math.min(kalan, this.plan.adet));
     }
@@ -103,13 +100,14 @@ export class DalgaYoneticisi {
   /** Uyuyup yeni güne geçince çağrılır. */
   yeniGun() {
     if (!this.takvim) return;
+    this.takvim.duyuruldu = false; this._haberSayaci = 0;
     if (this.takvim.dalgaSayisi() <= 0) {
       this.dalgaDurumu = 'gunSonu';
       this.dogacakKalan = 0;
-      this.olaylar.sessizGun?.(this.takvim);
+      this._haberSayaci = rastgele(50, 150);      // günün sessiz geçeceği sonradan anlaşılır
       return;
     }
-    this.sonrakiDalgayaGec(rastgele(45, 110));
+    this.sonrakiDalgayaGec(rastgele(30, 170));
   }
 
   baslat() {
@@ -117,16 +115,18 @@ export class DalgaYoneticisi {
     this.sizan = 0;
     this.oldurulen = 0;
     this.toplamDogan = 0;
-    this.sonrakiDalgayaGec(2.5);
+    this.sonrakiDalgayaGec(rastgele(14, 75));
   }
 
-  sonrakiDalgayaGec(gecikme = null) {
+  sonrakiDalgayaGec(gecikme = null, zorla = false) {
     /* Takvim: günün baskın kotası dolduysa yeni dalga BAŞLAMAZ.
        Gün, oyuncu sığınakta uyuyunca değişir. */
-    if (this.takvim && this.takvim.gunTamamlandi) {
+    if (this.takvim && this.takvim.gunTamamlandi && !zorla) {
       this.dalgaDurumu = 'gunSonu';
       this.dogacakKalan = 0;
-      this.olaylar.gunBitti?.(this.takvim);
+      /* "Bugünlük bitti" haberi hemen gelmez: oyuncu yeni bir
+         baskın mı gelecek, gün mü kapandı bilmeden bekler. */
+      this._haberSayaci = rastgele(35, 110);
       return;
     }
     this.dalga++;
@@ -304,9 +304,14 @@ export class DalgaYoneticisi {
       // uyku sırasında düşmanlar da bekler
       return;
     }
+    if (this.takvim) this.takvim.baskinVar = this.dalgaDurumu === 'aktif';
+    if (this.dalgaDurumu === 'gunSonu' && this.takvim && !this.takvim.duyuruldu) {
+      this._haberSayaci = (this._haberSayaci ?? 0) - dt;
+      if (this._haberSayaci <= 0) { this.takvim.duyuruldu = true; (this.takvim.dalgaSayisi() > 0 ? this.olaylar.gunBitti : this.olaylar.sessizGun)?.(this.takvim); }
+    }
     /* --- dalga akışı --- */
     if (this.dalgaDurumu === 'ara') {
-      this.araSuresi -= dt;
+      if (!HILE.dalgaYok) this.araSuresi -= dt;
       this.olaylar.araSayaci?.(Math.max(0, this.araSuresi));
       if (this.araSuresi <= 0) {
         this.dalgaDurumu = 'aktif';
@@ -314,6 +319,7 @@ export class DalgaYoneticisi {
         this.olaylar.dalgaBasladi?.(this.dalga, this.plan);
       }
     } else if (this.dalgaDurumu === 'aktif') {
+      if (HILE.dalgaYok) this.dogacakKalan = 0;
       if (this.dogacakKalan > 0) {
         this.dogmaSayaci -= dt;
         if (this.dogmaSayaci <= 0 && this.aktifSayi < this.aktifSinir) {
@@ -336,7 +342,7 @@ export class DalgaYoneticisi {
     /* --- düşmanlar --- */
     for (let i = this.dusmanlar.length - 1; i >= 0; i--) {
       const d = this.dusmanlar[i];
-      d.guncelle(dt, baglam);
+      if (!HILE.dondur || !d.canli) d.guncelle(dt, baglam);
       if (d.temizlensinMi()) {
         this.dusmanlar.splice(i, 1);
         this._havuzaKoy(d);            // yok etme: yeniden kullan
@@ -403,6 +409,7 @@ export class DalgaYoneticisi {
     this.dalgaDurumu = k.durum === 'bekleme' ? 'aktif' : (k.durum ?? 'aktif');
     this.araSuresi = Math.max(0, k.ara ?? 0);
     this.dogacakKalan = Math.max(0, k.kalan ?? 0);
+    this._haberSayaci = 0;
     this.dalgaToplam = k.toplam ?? this.plan.adet;
     this.oldurulen = k.oldurulen ?? 0;
     this.sizan = k.sizan ?? 0;

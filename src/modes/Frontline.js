@@ -4,6 +4,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { oyun, DURUM } from '../core/GameState.js';
@@ -69,7 +70,9 @@ export class CepheModu {
     this._ctrlWKapatmayiEngelle = (ev) => {
       if (!this.aktif || this.bitti || !ev.ctrlKey || ev.code !== 'KeyW') return;
       ev.preventDefault();
-      ev.stopImmediatePropagation();
+      /* Oyun içinde Ctrl+W "çömelerek ilerle" demektir: tuş oyuna
+         ulaşsın, uyarı yalnızca duraklatılmışken çıksın. */
+      if (oyun.durum !== DURUM.DURAKLATILDI) return;
       this.hud.bildirim('OYUN AÇIK', 'Oyundan çıkmak için ESC menüsünü kullan', 'uyari');
     };
     this._oyunKapanirkenUyar = (ev) => {
@@ -159,11 +162,8 @@ export class CepheModu {
 
     /* --- dalgalar --- */
     this.dalgalar.olaylar.dalgaHazirlaniyor = (dalga, sure, plan) => {
-      if (dalga > 1 && !this._dalgaKomutuylaAyarlandi) {
-        const dk = Math.floor(sure / 60), sn = Math.round(sure % 60);
-        const metin = dk > 0 ? `${dk} dk ${sn} sn sessizlik` : `${sn} saniye sessizlik`;
-        this.hud.bildirim(`BASKIN PÜSKÜRTÜLDÜ · ${this.takvim.gunAdi}`, metin, 'basari');
-      }
+      /* Sonraki baskının ne zaman geleceği söylenmez. */
+      if (dalga > 1 && !this._dalgaKomutuylaAyarlandi) this._puskurtuldu();
       // hava desteği hakkı kazanımı
       if (dalga >= 5 && dalga % 3 === 0) {
         this.havaSayaci = HAVA_BEKLEME;   // dalga bitti: sayaç dolsun
@@ -202,6 +202,7 @@ export class CepheModu {
       this._sirenCal(dalga);
     };
     this.dalgalar.olaylar.dalgaBitti = (dalga) => {
+      if (this.takvim.kalanDalga <= 1) this._puskurtuldu();      // günün son baskını: aynı haber, ipucu yok
       this.dunya.alarmAyarla(false);
       ses.yogunlukAyarla(0.2);
       // hikâye modu hedefi
@@ -346,7 +347,7 @@ export class CepheModu {
     this.dalgalar.temizle();
     this._dalgaKomutuylaAyarlandi = true;
     try {
-      this.dalgalar.baslatDalgadan(dalga);
+      this.dalgalar.baslatDalgadan(dalga, { zorla: true });
     } finally {
       this._dalgaKomutuylaAyarlandi = false;
     }
@@ -2114,7 +2115,7 @@ export class CepheModu {
 
     /* --- düşman isabeti --- */
     const d = vurus.dusman;
-    const hasar = bolgeHasari(silah.tanim, vurus.bolge, vurus.mesafe);
+    const hasar = HILE.tekAtis ? 99999 : bolgeHasari(silah.tanim, vurus.bolge, vurus.mesafe);
     const sonuc = d.hasarAl(hasar, vurus.bolge, yon.clone(), silah.anahtar);
 
     oyun.oturum.isabet++;
@@ -2123,7 +2124,7 @@ export class CepheModu {
     const kafa = vurus.bolge === 'kafa';
     this.balistik.kanEfekti(vurus.nokta, yon);
     this.hud.isabetIsareti(sonuc.oldurdu, kafa);
-    this.hud.hasarSayisi(vurus.nokta, hasar, kafa);
+    this.hud.hasarSayisi(vurus.nokta, Math.min(hasar, 999), kafa);
 
     if (sonuc.oldurdu) this._dusmanOldu(d, silah.anahtar, kafa);
   }
@@ -2160,7 +2161,7 @@ export class CepheModu {
 
     let hasar = silah.tanim.hasar * (silah.savurmaAgir ? 2.1 : 1);
     let kafa = false;
-    if (arkadan && silah.tanim.arkadanOldur) {
+    if (HILE.tekAtis || (arkadan && silah.tanim.arkadanOldur)) {
       hasar = 99999;
       kafa = true;
     }
@@ -2200,6 +2201,10 @@ export class CepheModu {
     if (dusman.tur.elit) {
       this.hud.bildirim('HÜCRE SORUMLUSU ETKİSİZ', `+${sayiBicim(odul)} ₺`, 'basari');
     }
+  }
+
+  _puskurtuldu() {
+    this.hud.bildirim('BASKIN PÜSKÜRTÜLDÜ', 'Hat sakin. Tetikte kal.', 'basari');
   }
 
   /* ------------------------------------------------------------
@@ -2675,8 +2680,8 @@ export class CepheModu {
     const a = this.senaryo?.aktif ? this.senaryo.adim : null;
     if (a) return a.aciklama ?? a.baslik ?? 'Görevi sürdür.';
     if (d.dalgaDurumu === 'aktif') return d.dogacakKalan + d.aktifSayi > 0 ? `Baskını püskürt. ${d.dogacakKalan + d.aktifSayi} düşman kaldı.` : 'Hattı temizle.';
-    if (d.dalgaDurumu === 'gunSonu') return 'Gün bitti. Bir ranzada dinlen, ertesi güne geç.';
-    return 'Baskın bekleniyor. Birliğini yerleştir, eksiklerini tamamla.';
+    if (d.dalgaDurumu === 'gunSonu' && this.takvim.duyuruldu) return 'Gün bitti. Bir ranzada dinlen, ertesi güne geç.';
+    return 'Hat sakin. Baskın her an gelebilir: birliğini yerleştir, eksiklerini tamamla.';
   }
 
   _yolGoster(dt) {
@@ -2694,7 +2699,7 @@ export class CepheModu {
           etiket = 'KALAN';
         }
       } else this._sonDusmanSure = 0;
-      if (d.dalgaDurumu === 'gunSonu' && !this.uyuyor) {
+      if (d.dalgaDurumu === 'gunSonu' && this.takvim.duyuruldu && !this.uyuyor) {
         hedef = this._enYakinRanza();
         etiket = 'RANZA'; tur = 'dinlen';
       }

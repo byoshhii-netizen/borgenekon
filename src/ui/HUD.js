@@ -519,10 +519,6 @@ export class HUD {
       const kalan = dalgalar.dalgaToplam > 0
         ? 1 - (dalgalar.dogacakKalan + dalgalar.aktifSayi) / dalgalar.dalgaToplam : 0;
       genislikYaz(this.e.gorevIlerleme, kistir(kalan, 0, 1));
-
-      const arada = dalgalar.dalgaDurumu === 'ara' && dalgalar.araSuresi > 0;
-      sinifYaz(this.e.dalgaSayac, 'gizli', !arada);
-      if (arada) metinYaz(this.e.dalgaSure, Math.ceil(dalgalar.araSuresi) + ' sn');
     }
 
     /* --- para --- */

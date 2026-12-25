@@ -28,9 +28,18 @@ const KABZA = {
 };
 const KUNDAK = {
   aci: elYonu([0.34, 0.02, 0.94], [0, -1, 0.05]),
-  parmakBukumu: [[0.42, 0.92, 0.45], [0.46, 0.95, 0.45], [0.50, 0.95, 0.45], [0.55, 0.95, 0.45]],
+  parmakBukumu: [[0.80, 1.02, 0.42], [0.84, 1.05, 0.42], [0.88, 1.05, 0.42], [0.92, 1.05, 0.42]],
   basparmakBukumu: [0.10, -0.05, 0.28, 0.20]
 };
+
+/* Destek eli kundağı tam alttan değil, sol alttan kavrar: avuç
+   silaha bakar, bileğin içi (ve içe takılı saat) tüfeğe döner.
+   Dönüş kundağın kendi ekseni çevresindedir; el yüzeyden ayrılmaz. */
+const DONUK = 0.66;
+function kundakTut(x, alt, yari) {
+  const c = Math.cos(DONUK), s = Math.sin(DONUK), y = -(yari + 0.016), z = -0.014, q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), DONUK).multiply(new THREE.Quaternion().setFromEuler(KUNDAK.aci));
+  return { ...KUNDAK, aci: new THREE.Euler().setFromQuaternion(q), konum: new THREE.Vector3(x, alt + yari + y * c - z * s, y * s + z * c) };
+}
 
 let MAL = null;
 export function tufekMalzemeleri() {
@@ -599,7 +608,7 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
     hareketli: { tetik, surgu, sarjor, kurmaKolu, nisanGrup, durbunLensleri },
     elTutuslari: {
       sag: { ...KABZA, konum: new THREE.Vector3(T.kabzaX - 0.012, -0.052, 0.030) },
-      sol: { ...KUNDAK, konum: new THREE.Vector3(kx, (T.solY !== undefined ? T.solY - 0.044 : ka) - 0.016, -0.014) }
+      sol: kundakTut(kx, T.solY !== undefined ? T.solY - 0.044 : ka, 0.024)
     },
     durbunVar, nisanYuksekligi: nisanY,
     /* silah menüsündeki okların değdiği yerler (model uzayı) */

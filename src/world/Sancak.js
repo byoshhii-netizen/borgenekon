@@ -1,0 +1,77 @@
+/* ============================================================
+   Sancak.js — BORGENEKON BAYRAĞI
+
+   Tek çizim, her yerde aynı bayrak: gönderdeki büyük bayrak,
+   karargâh ve karakol direkleri, makam odası. Ölçü 3:2.
+
+     · düz al zemin (gerçek bayrak kumaşı tek renktir, geçişsizdir)
+     · gönder yanında altın kilim bordürü
+     · ortada iç içe geçmiş sekiz köşeli yıldız; içinde doğan güneş
+       ve çift doruk; altında iki defne dalı
+
+   Hiçbir gerçek ülkenin bayrağı değildir.
+   ============================================================ */
+
+import * as THREE from 'three';
+
+const AL = '#a90f1e', ALTIN = '#e8b84a', BEYAZ = '#f7f1e2', PI = Math.PI;
+
+/** Bayrağı verilen ölçüde çizer (w:h = 3:2). */
+export function sancakCiz(c, w, h) {
+  const o = h / 200; c.save(); c.scale(w / 300, o); c.fillStyle = AL; c.fillRect(0, 0, 300, 200);
+
+  /* --- kilim bordürü: 5 tekrar, eli belinde ve göz motifi --- */
+  c.fillStyle = BEYAZ; c.fillRect(41, 0, 2.2, 200); c.fillStyle = ALTIN; c.fillRect(6.5, 0, 1.6, 200); c.fillRect(36.4, 0, 1.6, 200);
+  for (let i = 0; i < 5; i++) {
+    const y = 20 + i * 40; c.save(); c.translate(22.2, y); c.fillStyle = ALTIN;
+    const ucgen = (...p) => { c.beginPath(); p.forEach(([a, b], k) => (k ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); c.fill(); };
+    /* baklava, içi oyuk, içinde küçük göz */
+    c.beginPath(); c.moveTo(0, -13); c.lineTo(10.5, 0); c.lineTo(0, 13); c.lineTo(-10.5, 0); c.closePath(); c.moveTo(0, -8.2); c.lineTo(-6.6, 0); c.lineTo(0, 8.2); c.lineTo(6.6, 0); c.closePath(); c.fill('evenodd');
+    ucgen([0, -4.4], [3.6, 0], [0, 4.4], [-3.6, 0]);
+    /* koç boynuzları */
+    c.strokeStyle = ALTIN; c.lineWidth = 1.7; c.lineCap = 'butt'; c.lineJoin = 'miter';
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, s * 13); c.lineTo(0, s * 16.4); c.moveTo(-8.6, s * 11.4); c.lineTo(-8.6, s * 16.2); c.lineTo(-3.6, s * 16.2); c.moveTo(8.6, s * 11.4); c.lineTo(8.6, s * 16.2); c.lineTo(3.6, s * 16.2); c.stroke(); ucgen([s * 13.6, -5], [s * 11.6, 0], [s * 13.6, 5]); }
+    c.fillRect(-13.8, 19.2, 27.6, 1.6); c.restore();
+  }
+
+  /* --- arma --- */
+  c.translate(172, 94); c.lineJoin = 'miter';
+  /* defne dalları */
+  for (const s of [-1, 1]) {
+    c.save(); c.scale(s, 1); c.strokeStyle = ALTIN; c.lineWidth = 1.9; c.beginPath(); c.arc(0, 0, 70, 0.5 * PI, 0.02 * PI, true); c.stroke(); c.fillStyle = ALTIN;
+    for (let i = 0; i < 11; i++) { const a = 0.455 * PI - i * 0.0425 * PI, b = 1 - i * 0.035; for (const q of [-1, 1]) { c.save(); c.translate(Math.cos(a) * 70, Math.sin(a) * 70); c.rotate(a - PI / 2 + q * 0.62); c.scale(b, b); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(5, -4.6 * 0.9, 14.5, 0); c.quadraticCurveTo(5, 4.6 * 0.9, 0, 0); c.fill(); c.restore(); } }
+    c.restore();
+  }
+  { c.fillStyle = ALTIN; c.beginPath(); c.moveTo(-6, 66); c.lineTo(6, 74); c.lineTo(6, 66); c.lineTo(-6, 74); c.closePath(); c.fill(); }
+  /* iç içe iki kare: örgü, altından üstünden geçer */
+  const kare = (don, renk, k) => { c.save(); c.rotate(don); c.strokeStyle = renk; c.lineWidth = k; c.strokeRect(-36, -36, 72, 72); c.restore(); };
+  kare(0, ALTIN, 6); kare(PI / 4, AL, 9.6); kare(PI / 4, ALTIN, 6);
+  /* sekiz kesişmenin dördünde ilk kare üste çıkar */
+  const t = 36 * (Math.SQRT2 - 1);
+  for (let k = 0; k < 4; k++) { c.save(); c.rotate(k * PI / 2); c.fillStyle = AL; for (const y of [-40.8, -33]) { const m = t + 36 + y; c.beginPath(); c.moveTo(m - 5, y); c.lineTo(m + 5, y); c.lineTo(m + 6.8, y + 1.8); c.lineTo(m - 3.2, y + 1.8); c.fill(); } c.fillStyle = ALTIN; c.fillRect(t - 9, -39, 18, 6); c.restore(); }
+  /* güneş ve ışınlar */
+  c.save(); c.beginPath(); c.arc(0, 0, 29.5, 0, 7); c.clip(); c.fillStyle = BEYAZ;
+  for (let i = 0; i <= 14; i++) { const a = PI + i * PI / 14, d = 0.045; c.beginPath(); c.moveTo(Math.cos(a - d) * 13, 5 + Math.sin(a - d) * 13); c.lineTo(Math.cos(a) * (i % 2 ? 23 : 28), 5 + Math.sin(a) * (i % 2 ? 23 : 28)); c.lineTo(Math.cos(a + d) * 13, 5 + Math.sin(a + d) * 13); c.fill(); }
+  c.beginPath(); c.arc(0, 5, 10.4, PI, 0); c.fill();
+  /* çift doruk: karlı uçlar */
+  const dag = (p) => { c.beginPath(); p.forEach(([a, b], k) => (k ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); };
+  c.fillStyle = AL; dag([[-34, 24], [-11, -7.5], [-1, 5.5], [10, -3.5], [34, 24]]); c.fill(); c.fillStyle = ALTIN; dag([[-31, 24], [-11, -3.6], [-1.6, 9], [10, 0], [31, 24]]); c.fill();
+  c.fillStyle = BEYAZ; dag([[-11, -3.6], [-17, 4.7], [-13.2, 3.2], [-11.2, 6.2], [-8.6, 3.4], [-5.4, 4.4]]); c.fill(); dag([[10, 0], [3.6, 5], [7.4, 4.9], [9.6, 7.6], [12.2, 5.2], [16, 6.9]]); c.fill();
+  c.fillStyle = AL; c.fillRect(-32, 17.2, 64, 1.5); c.restore();
+  c.restore();
+}
+
+/** Gönderdeki bayrak: dikiş, uçkurluk, kopça, dokuma ve hafif solma. */
+export function sancakDokusu(boy = 683) {
+  const w = Math.round(boy * 1.5), t = document.createElement('canvas'); t.width = w; t.height = boy; const c = t.getContext('2d'); sancakCiz(c, w, boy); const k = boy / 683;
+  /* uçkurluk: gönder kenarında bez şerit ve pirinç kopçalar */
+  c.fillStyle = '#e6dfcd'; c.fillRect(0, 0, 13 * k, boy); for (let i = 0; i < 6; i++) { const y = boy * (0.04 + i * 0.184); c.fillStyle = '#b08a3e'; c.beginPath(); c.arc(6.5 * k, y, 5 * k, 0, 7); c.fill(); c.fillStyle = '#2a1a10'; c.beginPath(); c.arc(6.5 * k, y, 2.4 * k, 0, 7); c.fill(); }
+  /* kenar dikişleri: kıvrım gölgesi ve kesik iplik */
+  const g = (x, y, a, b) => { c.fillStyle = 'rgba(40,0,6,.24)'; c.fillRect(x, y, a, b); }; g(0, 11 * k, w, 2 * k); g(0, boy - 13 * k, w, 2 * k); g(w - 16 * k, 0, 2.4 * k, boy);
+  c.strokeStyle = 'rgba(255,190,180,.34)'; c.lineWidth = 1.2 * k; c.setLineDash([6 * k, 3.4 * k]); for (const q of [5, 9]) { c.beginPath(); c.moveTo(14 * k, q * k); c.lineTo(w, q * k); c.moveTo(14 * k, boy - q * k); c.lineTo(w, boy - q * k); c.moveTo(w - q * k, 0); c.lineTo(w - q * k, boy); c.stroke(); } c.setLineDash([]);
+  /* kumaş enleri: iki yatay birleşme dikişi */
+  for (const y of [0.333, 0.667]) { g(13 * k, boy * y, w, 1.6 * k); }
+  /* dokuma ve uçta güneş solması */
+  const im = c.getImageData(0, 0, w, boy), d = im.data; for (let y = 0; y < boy; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, n = 1 + (((x + y) & 1) ? 0.022 : -0.022) + ((x % 3 === 0) ? 0.012 : 0) + Math.sin(x * 12.9898 + y * 78.233) * 0.012, s = Math.max(0, x / w - 0.72) * 0.16; for (let q = 0; q < 3; q++) d[i + q] = Math.min(255, d[i + q] * n + (205 - d[i + q]) * s * 0.35); } c.putImageData(im, 0, 0);
+  const doku = new THREE.CanvasTexture(t); doku.colorSpace = THREE.SRGBColorSpace; doku.anisotropy = 8; return doku;
+}

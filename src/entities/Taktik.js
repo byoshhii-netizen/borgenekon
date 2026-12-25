@@ -14,6 +14,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { HILE } from '../core/HileDurumu.js';
 import { kistir, rastgele } from '../core/Utils.js';
 
 const A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -183,7 +184,7 @@ export function hedefKisiSec(d, dt, baglam) {
   if (su && d._kisiSayac > 0 && (su === o || (su.asker.canli && su.asker.durumKodu === 'gorevde'))) return su;
   d._kisiSayac = rastgele(0.55, 1); const G = A.copy(d.konum); G.y += 1.5; const M = d.tur.menzil * 1.15, L = [];
   const ek = (k, p, carp) => { const m = Math.hypot(p.x - d.konum.x, p.z - d.konum.z); if (m > M || Math.abs(p.y - d.konum.y) > 9) return; L.push([carp * 100 / (9 + m) * (k === su ? 1.45 : 1) / (1 + (k.asker?._nisanAlan ?? 0) * 0.3), k, p]); };
-  if (o.can > 0 && !o.siginakta) ek(o, o.konum, 1.25); for (const a of baglam.askerler ?? []) if (a.canli && a.durumKodu === 'gorevde' && !a.gizli) ek(kisiYap(a), a.konum, a.turAnahtari === 'makineli' ? 1.15 : 1);
+  if (o.can > 0 && !o.siginakta && !HILE.gorunmez) ek(o, o.konum, 1.25); for (const a of baglam.askerler ?? []) if (a.canli && a.durumKodu === 'gorevde' && !a.gizli) ek(kisiYap(a), a.konum, a.turAnahtari === 'makineli' ? 1.15 : 1);
   L.sort((a, b) => b[0] - a[0]); let sec = null; for (let i = 0; i < Math.min(3, L.length); i++) { B.copy(L[i][2]); B.y += 1.35; if (d.dunya.gorusAcikMi(G, B)) { sec = L[i][1]; break; } }
   sec ??= L[0]?.[1] ?? o; if (sec !== su) { if (su?.asker) su.asker._nisanAlan = Math.max(0, (su.asker._nisanAlan ?? 1) - 1); if (sec.asker) sec.asker._nisanAlan = (sec.asker._nisanAlan ?? 0) + 1; d._gorusSayac = 0; }
   return (d._kisi = sec);

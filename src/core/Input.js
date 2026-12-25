@@ -54,6 +54,25 @@ export class Girdi extends OlayYayici {
   }
 
   _bagla() {
+    /* --- tarayıcı kısayolları ---
+       Yakalama aşamasında, her şeyden önce: oyundayken Ctrl/Alt/Meta
+       birleşimleri, F tuşları, geri tuşu, hızlı arama ve boşlukla
+       kaydırma sayfaya hiç ulaşmaz. Yazı kutuları ve geliştirici
+       araçları (F12, Ctrl+Shift+I) dışarıda bırakılır. */
+    this._kisayol = (e) => {
+      if (!this.kisayolKapali?.()) return;
+      /* yazı kutusunda kopyala/yapıştır/geri al serbest, gerisi kapalı */
+      if (metinAlanindaMi(e)) { if ((e.ctrlKey || e.metaKey) && !e.altKey && /^Key[WTNRSPDFGHJKLOUEQ]$/.test(e.code) && !e.shiftKey || /^F[1-9]$/.test(e.code)) e.preventDefault(); return; }
+      if (e.code === 'F12' || (e.ctrlKey && e.shiftKey && ['KeyI', 'KeyJ', 'KeyC'].includes(e.code))) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Alt|Control|Meta|Tab|Space|Backspace|Slash|Quote|Arrow|Page|Home|End|ContextMenu)/.test(e.code)) e.preventDefault();
+    };
+    window.addEventListener('keydown', this._kisayol, true);
+    window.addEventListener('keyup', this._kisayol, true);
+    /* farenin geri/ileri tuşları sayfayı değiştirmesin */
+    this._yanTus = (e) => { if ((e.button === 3 || e.button === 4) && this.kisayolKapali?.()) e.preventDefault(); };
+    window.addEventListener('mousedown', this._yanTus, true);
+    window.addEventListener('mouseup', this._yanTus, true);
+
     // --- klavye ---
     this._kDown = (e) => {
       if (this.atamaBekleyen) {
@@ -109,7 +128,7 @@ export class Girdi extends OlayYayici {
         this._atamaBitir(e.deltaY < 0 ? 'WheelUp' : 'WheelDown');
         return;
       }
-      if (this.kilitli) e.preventDefault();
+      if (this.kilitli || e.ctrlKey) e.preventDefault();       // Ctrl + tekerlek sayfayı büyütmesin
       this.fare.tekerlek += e.deltaY;
       this.yay('tekerlek', Math.sign(e.deltaY));
     };

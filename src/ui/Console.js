@@ -1,3 +1,6 @@
+import { LISTE } from '../core/Hileler.js';
+import { el } from '../core/Utils.js';
+
 function hileKonsolTusu(ev) {
   return ev.code === 'Minus' || ev.code === 'NumpadSubtract' || ev.key === '-';
 }
@@ -34,7 +37,7 @@ export class OyunKonsolu {
 
     this._globalTus = (ev) => {
       if (this.acik) {
-        if (hileKonsolTusu(ev)) {
+        if (hileKonsolTusu(ev) && !this.girdi.value) {
           ev.preventDefault();
           ev.stopPropagation();
           ev.stopImmediatePropagation();
@@ -58,7 +61,7 @@ export class OyunKonsolu {
         if (deger) this.komut(deger);
         return;
       }
-      if (ev.key === 'Escape' || hileKonsolTusu(ev)) {
+      if (ev.key === 'Escape' || (hileKonsolTusu(ev) && !this.girdi.value)) {
         ev.preventDefault();
         ev.stopPropagation();
         this.kapat();
@@ -67,7 +70,7 @@ export class OyunKonsolu {
       ev.stopPropagation();
     };
     this._katmanTik = (ev) => {
-      if (!this.panel.contains(ev.target)) this.kapat();
+      if (!ev.composedPath().includes(this.panel)) this.kapat();   // tıklanan satır yeniden çizilmiş olabilir
     };
 
     window.addEventListener('keydown', this._globalTus, true);
@@ -86,6 +89,17 @@ export class OyunKonsolu {
     requestAnimationFrame(() => this.girdi.focus());
   }
 
+  /** Ana parolayla açılan tam liste. */
+  panelGoster(h) {
+    this.liste?.remove(); const k = this.liste = el('div', { class: 'hile-liste' }); this.panel.append(k); this.panel.classList.add('genis'); let s = null;
+    for (const q of LISTE) {
+      if (q.grup) { s = el('section', {}, el('h3', { metin: q.grup })); k.append(s); continue; }
+      const acik = h.acikMi(q), tek = !!q.is;
+      const d = el('button', { type: 'button', class: acik ? 'acik' : '', onClick: () => { if (q.ek && tek) { this.girdi.value = q.kod + ' '; this.girdi.focus(); return; } this.komut(q.kod); const y = this.liste?.scrollTop ?? 0; this.panelGoster(h); this.liste.scrollTop = y; } }, [el('b', { metin: q.ad }), el('i', { metin: tek ? (q.ek ? 'yaz' : 'uygula') : acik ? 'açık' : 'kapalı' }), el('code', { metin: q.kod + (q.ek ? ` ${q.ek}` : '') }), q.not ? el('small', { metin: q.not }) : null]);
+      s.append(d);
+    }
+  }
+
   bildir(metin, tur = '') {
     this.cikti.textContent = metin;
     this.cikti.className = `oyun-konsol-cikti${tur ? ` ${tur}` : ''}`;
@@ -95,6 +109,7 @@ export class OyunKonsolu {
   kapat() {
     if (!this.acik) return;
     this.acik = false;
+    this.liste?.remove(); this.liste = null; this.panel.classList.remove('genis');
     this.katman.classList.remove('aktif');
     this.katman.setAttribute('aria-hidden', 'true');
     this.girdi.blur();

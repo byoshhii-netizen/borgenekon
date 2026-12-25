@@ -21,6 +21,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { Dusman } from './Enemy.js';
@@ -417,7 +418,7 @@ export class Asker extends Dusman {
     if (!this.canli || this.durumKodu !== 'gorevde') {
       return { oldurdu: false, hasar: 0 };
     }
-    if (!Number.isFinite(miktar) || miktar <= 0) return { oldurdu: false, hasar: 0 };
+    if (HILE.birlik || !Number.isFinite(miktar) || miktar <= 0) return { oldurdu: false, hasar: 0 };
 
     const uygulanan = Math.min(this.can, miktar);
     this.can = Math.max(0, this.can - uygulanan);

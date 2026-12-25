@@ -427,7 +427,10 @@ export class Motor {
   async klavyeyiKilitle() {
     try {
       if (navigator.keyboard?.lock) {
-        await navigator.keyboard.lock(['Escape', 'F11']);
+        /* Tam ekranda harfler ve F tuşları da oyunundur: Ctrl+W, Ctrl+T,
+           Ctrl+N tarayıcıya gitmez. Alt+Tab ve Windows tuşu serbesttir. */
+        await navigator.keyboard.lock(['Escape', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'Space', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((k) => (k.length === 1 ? 'Key' + k : k))
+          .concat([...'0123456789'].map((k) => 'Digit' + k), Array.from({ length: 11 }, (_, i) => 'F' + (i + 1))));
         this._klavyeKilitli = true;
       }
     } catch (e) {

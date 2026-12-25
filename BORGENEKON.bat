@@ -3,6 +3,7 @@ setlocal enabledelayedexpansion
 chcp 65001 >nul
 title BORGENEKON
 cd /d "%~dp0"
+if "%~1"==":ac" goto :tarayiciac
 
 echo.
 echo   ==========================================
@@ -22,6 +23,21 @@ for /L %%p in (8731,1,8760) do (
 )
 if not defined PORT set PORT=8731
 set URL=http://127.0.0.1:%PORT%/index.html
+
+rem ------------------------------------------------------------
+rem  Varsayilan tarayici Chrome, Edge ya da Brave ise oyun kendi
+rem  penceresinde acilir: adres cubugu yok, Ctrl+W gibi tarayici
+rem  kisayollari da oyuna karismaz. Kayitlar ayni yerde durur.
+rem  Taninmayan tarayicida eskisi gibi normal sekme acilir.
+rem ------------------------------------------------------------
+set "TARAYICI="
+set "SECILI="
+for /f "tokens=2,*" %%a in ('reg query "HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice" /v ProgId 2^>nul ^| findstr /i "ProgId"') do set "SECILI=%%b"
+if defined SECILI (
+    if /i not "!SECILI:Chrome=!"=="!SECILI!" call :yolbul chrome.exe "Google\Chrome\Application"
+    if /i not "!SECILI:MSEdge=!"=="!SECILI!" call :yolbul msedge.exe "Microsoft\Edge\Application"
+    if /i not "!SECILI:Brave=!"=="!SECILI!" call :yolbul brave.exe "BraveSoftware\Brave-Browser\Application"
+)
 
 rem ------------------------------------------------------------
 rem  2) Guncel dosyalari onbelleksiz sunan motoru tercih et
@@ -68,10 +84,9 @@ echo   Ipucu: F11 tam ekran. Oyun icinde ESC ile duraklatirsin,
 echo          tam ekrandan cikmaz.
 echo          Yukleme bitince ana menu otomatik acilir.
 echo          Ses ilk fare/klavye etkilesiminde etkinlesir.
-echo          Hile konsolu: Shift+2 veya cift tirnak; ESC ile kapat.
 echo.
 
-start "" /min cmd /c "timeout /t 2 /nobreak >nul & start """" ""%URL%"""
+start "" /min cmd /c call "%~f0" :ac
 !KOMUT!
 goto :bitti
 
@@ -101,3 +116,28 @@ goto :eof
 echo.
 echo   Sunucu kapatildi.
 pause
+goto :eof
+
+rem ------------------------------------------------------------
+rem  Ayri, kucuk pencerede calisir: sunucuyu bekler, tarayiciyi acar
+rem ------------------------------------------------------------
+:tarayiciac
+timeout /t 2 /nobreak >nul
+if not defined TARAYICI goto :sekmeac
+start "" "%TARAYICI%" --app=%URL% --start-maximized
+exit
+:sekmeac
+start "" "%URL%"
+exit
+
+rem ------------------------------------------------------------
+rem  %1 = exe adi, %2 = Program Files altindaki olagan klasoru
+rem ------------------------------------------------------------
+:yolbul
+if defined TARAYICI goto :eof
+if exist "%ProgramFiles%\%~2\%~1" set "TARAYICI=%ProgramFiles%\%~2\%~1"
+if defined TARAYICI goto :eof
+if exist "%ProgramFiles(x86)%\%~2\%~1" set "TARAYICI=%ProgramFiles(x86)%\%~2\%~1"
+if defined TARAYICI goto :eof
+if exist "%LocalAppData%\%~2\%~1" set "TARAYICI=%LocalAppData%\%~2\%~1"
+goto :eof

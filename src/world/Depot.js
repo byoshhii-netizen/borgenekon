@@ -4,6 +4,9 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { sancakDokusu } from './Sancak.js';
+import { YAPI_UNI } from './YapiMalzeme.js';
+import { RUZGAR } from './Bitki.js';
 import { kistir } from '../core/Utils.js';
 import { cephanelikKur } from './AskeriYapilar.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
@@ -128,125 +131,27 @@ export class SilahDeposu {
     const makara = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.3, 0.1), metalKoyu);
     makara.position.set(GONDER_X + 0.16, 1.9, GONDER_Z);
     grup.add(makara);
+    /* gece bayrağı aydınlatan iki küçük projektör */
+    const camMal = new THREE.MeshStandardMaterial({ color: 0xfff2d2, emissive: 0xffe2ac, emissiveIntensity: 0.9, roughness: 0.3 });
+    this._malzemeler.push(camMal);
+    for (const yon of [-1, 1]) {
+      const px = GONDER_X + 0.55, pz = GONDER_Z + yon * 0.5;
+      const ayak = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), metalKoyu); ayak.position.set(px, 0.92, pz);
+      const govde = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.2), metalKoyu), cam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.16), camMal);
+      for (const [m, uz] of [[govde, 0], [cam, 0.088]]) { m.rotation.set(-yon * 0.12, 0, -0.18); m.position.set(px + uz * 0.18, 1.06 + uz, pz); grup.add(m); }
+      grup.add(ayak);
+    }
     this._gonder = { x: GONDER_X, z: GONDER_Z, boy: GONDER_BOY, taban: 0.85 };
 
-    /* ---- Borgenekon sancağı ----
-       Özgün tasarım: koyu kızıl zemin, gönder tarafında kum rengi
-       dikey bant, merkezde mızrak ucu biçiminde altın arma, içinde
-       sınır sıradağları ve üstünde tek yıldız; alt kenarda altın
-       şerit. (Eskiden zemin yeşildi ve üstüne yeşil ışıma
-       bindiği için bayrak tümden yeşil bir leke gibi görünüyordu.) */
-    const bayrakTuval = document.createElement('canvas');
-    bayrakTuval.width = 288; bayrakTuval.height = 192;
-    const bg = bayrakTuval.getContext('2d');
-    const G = 288, Y = 192;
+    /* ---- bayrak: çizimi Sancak.js'te ---- */
+    const bayrakDoku = sancakDokusu();
 
-    // zemin: koyu kızıl, köşelere doğru derinleşir
-    const zeminGrad = bg.createLinearGradient(0, 0, G, Y);
-    zeminGrad.addColorStop(0, '#9e2520');
-    zeminGrad.addColorStop(0.5, '#86191a');
-    zeminGrad.addColorStop(1, '#651113');
-    bg.fillStyle = zeminGrad;
-    bg.fillRect(0, 0, G, Y);
-
-    // gönder tarafı kum rengi bant + ince ayırıcı çizgiler
-    const bantG = G * 0.185;
-    const bantGrad = bg.createLinearGradient(0, 0, bantG, 0);
-    bantGrad.addColorStop(0, '#d9cfae');
-    bantGrad.addColorStop(1, '#b8aa84');
-    bg.fillStyle = bantGrad;
-    bg.fillRect(0, 0, bantG, Y);
-    bg.fillStyle = '#5d0f11';
-    bg.fillRect(bantG, 0, 3, Y);
-    bg.fillStyle = '#d8b65c';
-    bg.fillRect(bantG + 4, 0, 2, Y);
-
-    // bant içinde üç rütbe şeridi (kızıl)
-    bg.fillStyle = '#86191a';
-    for (let i = 0; i < 3; i++) {
-      const cy = Y * (0.27 + i * 0.23);
-      bg.beginPath();
-      bg.moveTo(bantG * 0.24, cy - Y * 0.075);
-      bg.lineTo(bantG * 0.76, cy);
-      bg.lineTo(bantG * 0.24, cy + Y * 0.075);
-      bg.lineTo(bantG * 0.44, cy);
-      bg.closePath();
-      bg.fill();
-    }
-
-    // merkez arma: mızrak ucu / kalkan
-    const mx = G * 0.59, my = Y * 0.5;
-    const armaGrad = bg.createLinearGradient(mx, my - 66, mx, my + 66);
-    armaGrad.addColorStop(0, '#f7e3a6');
-    armaGrad.addColorStop(0.48, '#e2b857');
-    armaGrad.addColorStop(1, '#9c7320');
-
-    bg.strokeStyle = armaGrad; bg.lineWidth = 6; bg.lineJoin = 'round';
-    bg.beginPath();
-    bg.moveTo(mx, my - 63);
-    bg.lineTo(mx + 45, my - 30);
-    bg.lineTo(mx + 45, my + 15);
-    bg.lineTo(mx, my + 66);
-    bg.lineTo(mx - 45, my + 15);
-    bg.lineTo(mx - 45, my - 30);
-    bg.closePath();
-    bg.stroke();
-    bg.fillStyle = 'rgba(247,227,166,.12)';
-    bg.fill();
-
-    // içindeki sıradağ silueti (ülkenin sınır hattı)
-    bg.fillStyle = armaGrad;
-    bg.beginPath();
-    bg.moveTo(mx - 36, my + 30);
-    bg.lineTo(mx - 13, my - 12);
-    bg.lineTo(mx - 1, my + 9);
-    bg.lineTo(mx + 15, my - 24);
-    bg.lineTo(mx + 36, my + 30);
-    bg.closePath();
-    bg.fill();
-
-    // tek yıldız
-    bg.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5;
-      const r = i % 2 === 0 ? 16 : 6.8;
-      const px = mx + Math.cos(a) * r, py = (my - 34) + Math.sin(a) * r;
-      i === 0 ? bg.moveTo(px, py) : bg.lineTo(px, py);
-    }
-    bg.closePath();
-    bg.fill();
-
-    // alt sınır şeridi
-    bg.fillStyle = '#d8b65c';
-    bg.fillRect(G * 0.235, Y * 0.9, G * 0.72, 4);
-
-    // kumaş dokusu: ince yatay dokuma + hafif dikey kıvrım gölgesi
-    bg.globalAlpha = 0.06;
-    for (let i = 0; i < Y; i += 3) {
-      bg.fillStyle = i % 6 === 0 ? '#000' : '#fff';
-      bg.fillRect(0, i, G, 1);
-    }
-    bg.globalAlpha = 1;
-    const kivrim = bg.createLinearGradient(0, 0, G, 0);
-    kivrim.addColorStop(0.00, 'rgba(0,0,0,.20)');
-    kivrim.addColorStop(0.18, 'rgba(255,255,255,.06)');
-    kivrim.addColorStop(0.42, 'rgba(0,0,0,.12)');
-    kivrim.addColorStop(0.68, 'rgba(255,255,255,.05)');
-    kivrim.addColorStop(1.00, 'rgba(0,0,0,.16)');
-    bg.fillStyle = kivrim;
-    bg.fillRect(0, 0, G, Y);
-
-    const bayrakDoku = new THREE.CanvasTexture(bayrakTuval);
-    bayrakDoku.colorSpace = THREE.SRGBColorSpace;
-
-    const BAYRAK_G = 5.2, BAYRAK_Y = 3.45;
-    this.bayrakGeo = new THREE.PlaneGeometry(BAYRAK_G, BAYRAK_Y, 26, 14);
+    const BAYRAK_G = 5.4, BAYRAK_Y = 3.6;
+    this.bayrakGeo = new THREE.PlaneGeometry(BAYRAK_G, BAYRAK_Y, 44, 20);
     this.bayrakMal = new THREE.MeshStandardMaterial({
-      map: bayrakDoku, side: THREE.DoubleSide, roughness: 0.74, metalness: 0.0,
-      /* Işıma dokunun rengini bastırmasın: nötr ve çok zayıf.
-         (Yeşil ışıma, bayrağın tüm deseninin üstüne yeşil bir
-         perde çekiyordu.) */
-      emissive: 0x241414, emissiveIntensity: 0.14
+      map: bayrakDoku, side: THREE.DoubleSide, roughness: 0.82, metalness: 0,
+      /* güneş ince kumaşın içinden de geçer: gündüz hafif ışıma */
+      emissive: 0xffffff, emissiveMap: bayrakDoku, emissiveIntensity: 0.1
     });
     this.bayrak = new THREE.Mesh(this.bayrakGeo, this.bayrakMal);
     // gönderin tepesine asılı: sol kenar gönderde
@@ -286,7 +191,7 @@ export class SilahDeposu {
   bayragiGeriCek() {
     if (this.bayrakDusman && this._ozBayrakDoku) {
       this.bayrakMal.map?.dispose?.();
-      this.bayrakMal.map = this._ozBayrakDoku;
+      this.bayrakMal.map = this.bayrakMal.emissiveMap = this._ozBayrakDoku;
       this.bayrakMal.emissive.copy(this._ozBayrakIsima);
       this.bayrakMal.needsUpdate = true;
     }
@@ -323,9 +228,9 @@ export class SilahDeposu {
       this._ozBayrakDoku = this.bayrakMal.map;
       this._ozBayrakIsima = this.bayrakMal.emissive.clone();
     }
-    this.bayrakMal.map = doku;
-    this.bayrakMal.emissive.set(0x3a120d);
-    this.bayrakMal.emissiveIntensity = 0.45;
+    this.bayrakMal.map = this.bayrakMal.emissiveMap = doku;
+    this.bayrakMal.emissive.set(0xffffff);
+    this.bayrakMal.emissiveIntensity = 0.3;
     this.bayrakMal.needsUpdate = true;
   }
 
@@ -346,21 +251,18 @@ export class SilahDeposu {
       this.bayrakAsilma.visible = this.bayrakSeviye > 0.02;
     }
 
-    // bayrak dalgalanması — daha yumuşak ve katmanlı
-    const p = this.bayrakGeo.attributes.position;
-    const t = this._bayrakTemel;
-    const G = this._bayrakOlcu.g;
-    const ruzgar = 0.75 + Math.sin(zaman * 0.23) * 0.3;
+    if (!this.bayrakDusman) this.bayrakMal.emissiveIntensity = 0.13 - 0.05 * YAPI_UNI.uGece.value; // gece kaidedeki projektörler vurur
+    /* Dalgalar gönderden uca KOŞAR: her kıvrım büyüyerek ilerler,
+       rüzgâr düşünce uç sarkar, esince gerilir. */
+    const p = this.bayrakGeo.attributes.position, t = this._bayrakTemel, G = this._bayrakOlcu.g, H = this._bayrakOlcu.y;
+    const r = 0.62 + Math.sin(zaman * 0.21) * 0.2 + Math.sin(zaman * 0.57 + 1.3) * 0.16 + (RUZGAR.uEsinti.value) * 0.16;
     for (let i = 0; i < p.count; i++) {
-      const x = t[i * 3], y = t[i * 3 + 1];
-      // gönderden uzaklaştıkça serbestlik artar
-      const k = Math.pow(kistir((x + G / 2) / G, 0, 1), 1.35);
-      const d = Math.sin(zaman * 2.45 + x * 1.55 + y * 0.62) * 0.34
-              + Math.sin(zaman * 4.1 + x * 3.2 - y * 1.4) * 0.12
-              + Math.sin(zaman * 6.7 + x * 5.6) * 0.045;
-      p.setZ(i, d * k * ruzgar);
-      // kumaş kısalması (dalga yaparken boyu biraz çekilir)
-      p.setX(i, x - k * 0.1 * Math.abs(d) * ruzgar);
+      const x = Math.max(0, t[i * 3] + G / 2), y = t[i * 3 + 1], u = x / G, v = y / H + 0.5;
+      const f = x * 2.05 - zaman * (3.1 + r) + v * 0.75, k = Math.pow(u, 0.85) * (1 - Math.exp(-x * 1.6));
+      const z = (Math.sin(f) * 0.36 + Math.sin(f * 1.83 + v * 1.9 + 0.6) * 0.115 + Math.sin(x * 6.1 - zaman * 8.3 + v * 4.0) * 0.028 * u) * k * (0.55 + r * 0.6);
+      /* kıvrıldıkça boy kısalır; üst köşe sarkar, alt kenar geriden gelir */
+      const kis = Math.abs(Math.cos(f)) * 0.10 * k * r, sark = u * u * (0.62 - r * 0.42) * (0.75 + v * 0.35);
+      p.setXYZ(i, x - G / 2 - x * kis * 0.5 - sark * 0.18, y - sark + Math.sin(f * 0.9 + 1) * 0.045 * k, z + (1 - v) * 0.10 * k);
     }
     p.needsUpdate = true;
     this.bayrakGeo.computeVertexNormals();

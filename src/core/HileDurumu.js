@@ -1,0 +1,21 @@
+/* ============================================================
+   HileDurumu.js — açık hilelerin bayrakları
+
+   Oyunun iç parçaları yalnız buraya bakar; komutlar, panel ve
+   bildirimler Hileler.js içindedir. Oturumluktur, kaydedilmez.
+   ============================================================ */
+export const HILE = {
+  dalgaYok: false,     // yeni baskın çıkmaz
+  dondur: false,       // düşman kıpırdamaz
+  kor: false,          // düşman ıskalar
+  gorunmez: false,     // düşman oyuncuyu görmez
+  mermi: false,        // şarjör ve yedek azalmaz
+  tekAtis: false,
+  tepmesiz: false,
+  hiz: 1, zipla: 1, zaman: 1,
+  hayalet: false,      // duvardan geçerek uçar
+  birlik: false,       // askerler ölmez
+  hava: false,         // hava desteği hep hazır
+  depo: false,         // sığınak kaynakları bitmez
+  rontgen: false       // düşman her yerden görünür
+};

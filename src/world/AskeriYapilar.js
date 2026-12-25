@@ -6,6 +6,7 @@
    çıkılır, her odanın bir işi vardır.
    ============================================================ */
 
+import { sancakCiz } from './Sancak.js';
 import * as THREE from 'three';
 import { Yapi, YON } from './Mimar.js';
 import * as E from './Esya.js';
@@ -27,12 +28,7 @@ function yagliBoya(b, x, z, yon, uzun, k, y = 0, ac = []) {
   koy(im, uzun / 2); K.cek();
 }
 const levha = (b, metin, x, y, z, ry = 0, g = 0.9, h = 0.2, K = b.i, o = {}) => { K.it(x, y, z, ry); b.tabela(K, 0, 0, 0, g, h, metin, { lamba: false, zemin: '#3d472f', yazi: '#efe6c0', kenar: '#c9b86a', ...o }); K.cek(); };
-const bayrakUV = () => atlasCiz('kendibayrak', 200, 134, (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#9e2520'); g.addColorStop(1, '#6d1315'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#cfc3a0'; c.fillRect(0, 0, w * 0.18, h); c.fillStyle = '#d8b65c'; c.fillRect(w * 0.19, 0, 2, h); c.fillRect(w * 0.24, h * 0.9, w * 0.72, 3);
-  c.strokeStyle = '#e2b857'; c.lineWidth = 5; c.beginPath(); const x = w * 0.59, y = h / 2; c.moveTo(x, y - 44); c.lineTo(x + 31, y - 21); c.lineTo(x + 31, y + 10); c.lineTo(x, y + 46); c.lineTo(x - 31, y + 10); c.lineTo(x - 31, y - 21); c.closePath(); c.stroke();
-  c.fillStyle = '#e2b857'; c.beginPath(); c.moveTo(x - 25, y + 20); c.lineTo(x - 9, y - 8); c.lineTo(x, y + 6); c.lineTo(x + 10, y - 16); c.lineTo(x + 25, y + 20); c.fill();
-});
+const bayrakUV = () => atlasCiz('kendibayrak', 300, 200, sancakCiz);
 /** Dalgalı kumaş: tek ağ, iki yüzlü. sark: uçtaki sarkma */
 function bayrakKumas(K, x, y, z, g, h, dalga, sark = 0.06) {
   const uv = bayrakUV();

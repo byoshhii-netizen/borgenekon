@@ -4,6 +4,7 @@
    saçılma, sallanma, çekme/kaldırma ve yakın dövüş animasyonu.
    ============================================================ */
 
+import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
@@ -612,7 +613,7 @@ export class Silah {
     }
 
     this.sonAtes = simdi;
-    this.sarjordaki--;
+    if (!HILE.mermi) this.sarjordaki--;
     if (this.atisModu === 'PATLAMALI') this.patlamaKalan--;
 
     /* ---- saçılma ---- */
@@ -623,7 +624,7 @@ export class Silah {
       + (baglam.havada ? 2.6 : 0);
     // duruş: yatarken silah yere dayanır, saçılma belirgin düşer
     const durusAzalt = 1 - (baglam.yatmaOrani ?? 0) * 0.6 - (baglam.egilmeOrani ?? 0) * 0.18;
-    const toplam = Math.min((temelSacilma + this.sacilmaBirikimi) * durusAzalt, s.enFazla);
+    const toplam = Math.min((temelSacilma + this.sacilmaBirikimi) * durusAzalt, s.enFazla) * (HILE.tepmesiz ? 0 : 1);
 
     /* ---- yön ---- */
     const yon = baglam.bakisYonu.clone();
@@ -640,7 +641,7 @@ export class Silah {
 
     /* ---- geri tepme ---- */
     const gt = this.tanim.geriTepme;
-    const nisanAzalt = karistir(1, 0.68, this.nisanOrani);
+    const nisanAzalt = HILE.tepmesiz ? 0 : karistir(1, 0.68, this.nisanOrani);
     this.geriTepmeDikey += gt.dikey * nisanAzalt * rastgele(0.85, 1.15);
     this.geriTepmeYatay += gt.yatay * nisanAzalt * isaretliRastgele(1);
     this.gorselGeri += gt.kick;

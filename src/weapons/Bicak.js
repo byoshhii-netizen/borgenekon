@@ -120,23 +120,33 @@ const EL_M = SAP_ELDE.clone().invert(), EL_KONUM = V(0, 0, 0), EL_Q = new THREE.
 EL_M.decompose(EL_KONUM, EL_Q, V(0, 0, 0));
 const EL_ACI = new THREE.Euler().setFromQuaternion(EL_Q);
 
-/* Bel duruşu: önkol ekranın sağ altından öne uzanır, namlu yumruğun
-   başparmak tarafından yukarı-sola çıkar; bilek düz kalır. */
-const NAMLU_YONU = V(-0.50, 0.70, -0.42).normalize(), ONKOL = V(-0.74, 0.20, -0.60);
-const SIRTI = ONKOL.clone().addScaledVector(NAMLU_YONU, -ONKOL.dot(NAMLU_YONU)).normalize().negate();
-export const BICAK_KONUM = V(0.112, -0.118, -0.285);
-export const BICAK_ACI = new THREE.Euler().setFromRotationMatrix(
-  new THREE.Matrix4().makeBasis(NAMLU_YONU, SIRTI, V(0, 0, 0).crossVectors(NAMLU_YONU, SIRTI)).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2)));
+/* Bel duruşu: el, önkolun DÜMDÜZ devamıdır (bilek açısı sıfır);
+   bıçak o elin içinde nasıl duruyorsa öyle çıkar. Ayarlanan yalnız
+   iki şey var: dirseğin yeri ve kolun kendi ekseninde dönüklüğü.
+   Eskiden namlu yönü elle veriliyor, bilek ona uymak için kırılıyordu. */
+export const BICAK_KONUM = V(0.118, -0.118, -0.300);
+const DIRSEK = V(0.300, -0.300, 0.060), ONKOL = BICAK_KONUM.clone().sub(DIRSEK).normalize(), DONUK = 0.46;
+const EL_DURUS = new THREE.Quaternion().setFromAxisAngle(ONKOL, DONUK).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(0, 0, 0), ONKOL.clone().negate(), V(0, 1, 0)).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2))));
+export const BICAK_ACI = new THREE.Euler().setFromQuaternion(EL_DURUS.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(SAP_ELDE)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -Math.PI / 2)));
 
 /* ------------------------------------------------------------
    Hareket kütüphanesi: [an, x, y, z, rx, ry, rz] (kamera uzayı,
    yumruğun çevresinde). Aralar yumuşak eğriyle doldurulur.
    ------------------------------------------------------------ */
+/* Savuruşta kareler açı değil YÖN olarak yazılır: önkol nereye
+   uzanıyor, namlu nereyi gösteriyor. Dönüş bundan hesaplanır. */
+const NAMLU0 = V(1, 0, 0).applyMatrix4(new THREE.Matrix4().extractRotation(SAP_ELDE)).applyQuaternion(EL_DURUS);
+const cerceve = (n, k) => { const x = n.clone().normalize(), z = V(0, 0, 0).crossVectors(x, k).normalize(); return new THREE.Matrix4().makeBasis(x, V(0, 0, 0).crossVectors(z, x), z); };
+const TABAN = cerceve(NAMLU0, ONKOL).invert();
+const kare = (t, x, y, z, onkol, namlu) => [t, x, y, z, 0, 0, 0, new THREE.Quaternion().setFromRotationMatrix(cerceve(V(...namlu), V(...onkol)).multiply(TABAN))];
+const BOS = (t) => [t, 0, 0, 0, 0, 0, 0, new THREE.Quaternion()];
 const SAVUR = [
-  [[0, 0, 0, 0, 0, 0, 0], [0.20, 0.10, 0.075, 0.05, 0.30, -0.50, -0.65], [0.36, -0.06, 0.02, -0.15, -0.55, 0.35, 0.75], [0.52, -0.20, -0.02, -0.08, -0.60, 0.60, 1.10], [0.66, -0.19, -0.04, -0.03, -0.45, 0.50, 0.95], [1, 0, 0, 0, 0, 0, 0]],
-  [[0, 0, 0, 0, 0, 0, 0], [0.22, -0.22, 0.005, -0.01, -0.35, 0.55, 1.25], [0.38, -0.03, 0.025, -0.17, -0.95, 0.05, 0.10], [0.54, 0.15, 0.005, -0.06, -0.80, -0.65, -0.75], [0.68, 0.14, -0.02, -0.02, -0.55, -0.55, -0.60], [1, 0, 0, 0, 0, 0, 0]]
+  /* sağ üstten sola */
+  [BOS(0), kare(0.20, 0.07, 0.060, 0.03, [-0.20, 0.55, -0.80], [0.20, 0.90, -0.40]), kare(0.35, -0.05, 0.020, -0.14, [-0.60, 0.20, -0.75], [-0.30, 0.30, -0.90]), kare(0.50, -0.17, -0.025, -0.07, [-0.85, -0.05, -0.55], [-0.95, -0.22, -0.10]), kare(0.64, -0.17, -0.040, -0.03, [-0.80, 0.02, -0.60], [-0.96, -0.16, 0.05]), BOS(1)],
+  /* soldan geri sağa, elin tersiyle */
+  [BOS(0), kare(0.22, -0.19, 0.005, 0.00, [-0.90, 0.15, -0.45], [-0.93, 0.30, 0.20]), kare(0.37, -0.03, 0.025, -0.16, [-0.70, 0.12, -0.72], [-0.25, 0.10, -0.96]), kare(0.52, 0.10, 0.015, -0.06, [-0.25, 0.15, -0.95], [0.60, 0.20, -0.76]), kare(0.66, 0.10, -0.005, -0.02, [-0.28, 0.22, -0.92], [0.45, 0.30, -0.80]), BOS(1)]
 ];
-const SAPLA = [[0, 0, 0, 0, 0, 0, 0], [0.26, 0.05, 0.035, 0.12, -0.75, -0.10, -0.25], [0.40, -0.07, 0.065, -0.24, -1.15, 0.10, 0.10], [0.50, -0.075, 0.060, -0.255, -1.18, 0.12, 0.35], [0.64, -0.05, 0.03, -0.12, -0.9, 0.05, 0.25], [1, 0, 0, 0, 0, 0, 0]];
+const SAPLA = [BOS(0), kare(0.26, 0.03, 0.020, 0.08, [-0.55, 0.30, -0.78], [-0.42, 0.62, -0.66]), kare(0.40, -0.085, 0.035, -0.19, [-0.55, 0.24, -0.80], [-0.40, 0.30, -0.87]), kare(0.50, -0.088, 0.030, -0.20, [-0.42, 0.50, -0.75], [-0.40, 0.28, -0.87]), kare(0.64, -0.05, 0.02, -0.08, [-0.48, 0.42, -0.77], [-0.60, 0.38, -0.70]), BOS(1)];
 /* gösteri: el kalkar, parmakta üç tur; bilek döner, iki yüz görünür;
    havaya atılır, bir buçuk tur, yakalanır */
 const GOSTERI = [[0, 0, 0, 0, 0, 0, 0], [0.09, -0.055, 0.062, -0.01, 0.10, 0.05, 0.20], [0.36, -0.060, 0.070, -0.01, 0.12, 0.08, 0.16], [0.44, -0.075, 0.055, 0.00, -0.10, 0.35, 0.25], [0.53, -0.080, 0.055, 0.00, -0.12, 0.55, 0.30],
@@ -151,8 +161,11 @@ function oku(L, t, c) {
     const m0 = i > 1 ? (b[k + 1] - once[k + 1]) / (b[0] - once[0]) * sure : 0, m1 = i < L.length - 1 ? (son[k + 1] - a[k + 1]) / (son[0] - a[0]) * sure : 0;
     c[k] = (2 * u3 - 3 * u2 + 1) * a[k + 1] + (u3 - 2 * u2 + u) * m0 * 0.8 + (-2 * u3 + 3 * u2) * b[k + 1] + (u3 - u2) * m1 * 0.8;
   }
+  /* yönle yazılmış kareler en kısa yoldan döner */
+  if (b[7]) DONUS.copy(a[7]).slerp(b[7], u2 * (3 - 2 * u)); else DONUS.setFromEuler(DONUS_E.set(c[3], c[4], c[5]));
   return c;
 }
+const DONUS = new THREE.Quaternion(), DONUS_E = new THREE.Euler();
 const yum = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /* ------------------------------------------------------------ */
@@ -162,6 +175,7 @@ export class BicakOyunu {
     this.c = [0, 0, 0, 0, 0, 0]; this.bosta = 0; this.cekis = 1; this.oyalan = 0;
     this._m = new THREE.Matrix4(); this._n = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._qa = new THREE.Quaternion(); this._qb = new THREE.Quaternion();
     this._p = V(0, 0, 0); this._pa = V(0, 0, 0); this._pb = V(0, 0, 0); this._o = V(0, 0, 0); this._e = new THREE.Euler(); this._sal = new THREE.Vector2(); this._salH = new THREE.Vector2(); this._son = V(0, 0, 0);
+    this.el.dirsek.copy(DIRSEK);
     this._halkaKur();
   }
 
@@ -201,7 +215,7 @@ export class BicakOyunu {
   birak() { this.cekis = 1; this.oyalan = 0; this.bosta = 0; }
 
   guncelle(dt) {
-    const s = this.s, c = this.c; c.fill(0); let islendi = false;
+    const s = this.s, c = this.c; c.fill(0); DONUS.identity(); let islendi = false;
     if (s.cekiliyor && s.cekmeIlerleme < dt * 4 && this.cekis >= 1) { this.cekis = 0; this.oyalan = 0; this.bosta = 0; }
     if (s.savuruyor) {
       this.birak();
@@ -217,7 +231,7 @@ export class BicakOyunu {
       /* çekiş: kından çıkar çıkmaz parmakta iki tur, avuca oturur */
       this.cekis = Math.min(1, this.cekis + dt / 0.82); const p = this.cekis; islendi = p < 0.94;
       if (islendi) { const t = 1 - (1 - p / 0.94) ** 2.1; this._halkada(1 - yum(0.76, 0.94, p), t * Math.PI * 6); }
-      const k = 1 - yum(0.70, 1, p); c[1] = 0.035 * k; c[5] = 0.18 * k;
+      const k = 1 - yum(0.70, 1, p); c[1] = 0.035 * k; DONUS.setFromEuler(DONUS_E.set(0, 0, 0.18 * k));
     } else if (this.oyalan > 0) {
       const p = 1 - this.oyalan; this.oyalan = Math.max(0, this.oyalan - dt / 1.35); oku(OYALAN, p, c); islendi = p < 0.96;
       if (islendi) { const t = yum(0.06, 0.92, p); this._halkada(yum(0, 0.12, p) * (1 - yum(0.86, 0.96, p)), t * Math.PI * 4); }
@@ -229,8 +243,12 @@ export class BicakOyunu {
     this._bozuk = islendi;
 
     /* savuruş kökte, yumruğun çevresinde döner */
-    const K = s.kok, t = s.tasiyici.position; this._q.setFromEuler(this._e.set(c[3], c[4], c[5]));
+    const K = s.kok, t = s.tasiyici.position; this._q.copy(DONUS);
     K.quaternion.copy(this._q); K.position.copy(t).applyQuaternion(this._q).negate().add(t); K.position.x += c[0]; K.position.y += c[1]; K.position.z += c[2];
+
+    /* dirsek elin ardından gelir: savururken bilek değil kol döner */
+    const w = Math.min(1, this._q.angleTo(this._qa.identity()) * 2.2) * 0.86; this._pa.copy(ONKOL).applyQuaternion(this._q).multiplyScalar(-0.46).add(this._o.copy(BICAK_KONUM).add(this._pb.set(c[0], c[1], c[2])));
+    this.el.dirsek.copy(DIRSEK).lerp(this._pa, w); { const d = this.el.dirsek; d.z = Math.max(0.045, d.z); d.x = Math.max(0.15, d.x); d.y = Math.min(-0.19, d.y); }     // dirsek hep sağ altta, kadrajın dışında
 
     /* kordon: elin ivmesiyle savrulan sarkaç */
     const y = this._p.copy(t).add(K.position); const vx = (y.x - this._son.x) / Math.max(dt, 1e-3), vy = (y.y - this._son.y) / Math.max(dt, 1e-3); this._son.copy(y);

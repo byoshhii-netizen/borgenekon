@@ -9,6 +9,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { $, el, kistir, katmanGoster } from '../core/Utils.js';
@@ -343,7 +344,7 @@ export class Harita {
   _dusmanCiz(g, o, L, k, don = 0, zorla = false) {
     /* Düşmanın yeri haritadan değil gözden ve telsizden öğrenilir;
        istenirse Ayarlar'dan açılır. */
-    if (!L || (!zorla && ayarlar.al('haritadaDusman') !== true)) return;
+    if (!L || (!zorla && !HILE.rontgen && ayarlar.al('haritadaDusman') !== true)) return;
     for (const d of L) { if (!d.canli) continue; const r = (d.tur.elit ? 9.5 : 7.5) * k; g.save(); g.translate(d.konum.x * o, d.konum.z * o); if (don) g.rotate(don); g.beginPath(); g.moveTo(0, -r); g.lineTo(r, 0); g.lineTo(0, r); g.lineTo(-r, 0); g.closePath(); g.lineWidth = 3.2 * k; g.strokeStyle = 'rgba(6,9,7,.75)'; g.stroke(); g.fillStyle = '#6b1d12'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = DUSMAN; g.stroke(); g.beginPath(); g.moveTo(-r / 2, -r / 2); g.lineTo(r / 2, r / 2); g.moveTo(r / 2, -r / 2); g.lineTo(-r / 2, r / 2); g.lineWidth = 1.1 * k; g.stroke(); g.restore(); }
   }
 

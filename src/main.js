@@ -4,6 +4,8 @@
    ana oyun döngüsü.
    ============================================================ */
 
+import { Hileler } from './core/Hileler.js';
+import { HILE } from './core/HileDurumu.js';
 import * as THREE from 'three';
 
 import { ayarlar } from './core/Settings.js';
@@ -34,6 +36,9 @@ import { elleriHazirla } from './weapons/El.js';
 import { CepheModu } from './modes/Frontline.js';
 import { HikayeModu } from './modes/Story.js';
 
+/* Oyuncunun sahada sayıldığı durumlar: tarayıcı kısayolları kapalı */
+const OYUNDA = new Set([DURUM.OYUN, DURUM.MARKET, DURUM.HARITA, DURUM.SINEMATIK]);
+
 class Oyun {
   constructor() {
     this.motor = null;
@@ -42,8 +47,6 @@ class Oyun {
     this.cephe = null;
     this.hikaye = null;
     this.konsol = null;
-    this._hileParaYedek = null;
-    this._hileYenilmez = false;
     this._konsolDevamEtsin = false;
     this.zamanToplam = 0;
   }
@@ -136,6 +139,7 @@ class Oyun {
       this.hikaye = new HikayeModu({
         diyalog: this.diyalog, hud: this.hud, cephe: this.cephe
       });
+      this.hileler = new Hileler(this);
       this.konsol = new OyunKonsolu({
         kullanilabilir: () => this.cephe?.aktif && !this.cephe.bitti
           && [DURUM.OYUN, DURUM.DURAKLATILDI].includes(oyun.durum),
@@ -486,6 +490,11 @@ class Oyun {
       this.cephe.basla({ sinematik: false, hedef, mod: 'hikaye', bolum, baslik: bolum.ad, devam });
     };
 
+    /* --- tarayıcı kısayolları oyundayken kapalı ---
+       Eğilme Ctrl, ileri W: Ctrl+W sekmeyi kapatıyordu. Sahadayken
+       Ctrl, Alt ve F tuşlu hiçbir kısayol tarayıcıya geçmez. */
+    this.girdi.kisayolKapali = () => OYUNDA.has(oyun.durum);
+
     /* --- genel tuşlar --- */
     window.addEventListener('keydown', (ev) => {
       if (ev.code === 'F11') {
@@ -516,6 +525,7 @@ class Oyun {
       /* Silah atölyesi (Y) bu listede YOKTU: atölye fare kilidini
          bilerek bırakıyor, bu dinleyici de hemen duraklatma
          menüsünü açıyordu. */
+      if (this.konsol?.acik) return;
       if (this.harita.buyukAcik || this.market.acik
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
@@ -615,53 +625,12 @@ class Oyun {
     this.cephe.devamEt();
   }
 
-  _hileBildir(komut, aktif) {
-    const durum = aktif ? 'aktif' : 'kapatıldı';
-    const mesaj = `"${komut}" hilesi ${durum}`;
-    this.konsol?.bildir(mesaj, aktif ? 'basari' : 'pasif');
-    this.cephe?.hud?.bildirim(
-      aktif ? 'HİLE AKTİF' : 'HİLE KAPATILDI',
-      mesaj,
-      aktif ? 'basari' : ''
-    );
-  }
-
   _hileKomutu(girdi) {
-    const komut = girdi.trim().toLocaleLowerCase('tr-TR');
-    if (!komut) return;
-
-    if (komut === 'hoi4bokumuyesin') {
-      const aktif = this._hileParaYedek === null;
-      if (this._hileParaYedek === null) {
-        this._hileParaYedek = oyun.kunye.para;
-        oyun.kunye.para = 99999999;
-      } else {
-        oyun.kunye.para = this._hileParaYedek;
-        this._hileParaYedek = null;
-      }
-      oyun.kaydet();
-      this._hileBildir(komut, aktif);
-      return;
-    }
-
-    if (komut === 'aciktimciddenyahu') {
-      this._hileYenilmez = !this._hileYenilmez;
-      this.cephe.oyuncu.dokunulmaz = this._hileYenilmez;
-      this._hileBildir(komut, this._hileYenilmez);
-      return;
-    }
-
-    const dalgaKomutu = /^dalgagel(?:\s+(\d+))?$/i.exec(komut);
-    if (dalgaKomutu) {
-      const dalga = Number(dalgaKomutu[1]);
-      if (!Number.isInteger(dalga) || dalga < 1 || dalga > 100) {
-        return;
-      }
-      this.cephe.dalgaAyarla(dalga);
-      this._hileBildir(komut, true);
-      return;
-    }
-
+    const s = this.hileler.calistir(girdi); if (!s) return;          // bilinmeyen komut: hiç ses etme
+    if (s.panel) { this.konsol.panelGoster(this.hileler); return; }
+    const m = s.tek ? s.metin : `${s.ad}: ${s.acik ? 'açık' : 'kapalı'}${s.metin ? ', ' + s.metin : ''}`;
+    this.konsol?.bildir(m, s.acik ? 'basari' : 'pasif');
+    this.cephe?.hud?.bildirim(s.tek ? s.ad.toLocaleUpperCase('tr-TR') : s.acik ? 'HİLE AÇIK' : 'HİLE KAPALI', s.tek ? s.metin : s.ad, s.acik ? 'basari' : '');
   }
 
   /* ============================================================
@@ -754,13 +723,14 @@ class Oyun {
     /* Silah ve dünya katmanları yalnızca sahada çizilir;
        menü ve sinematikte GPU boşa çalışmasın. */
     const sahada = oyun.oyunSahnesiAcikMi && this.cephe.aktif;
-    this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi;
+    this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi && !this.motor.silahGizle;
     const menude = !sahada && this.menuSahnesi?.acik;
     this.motor.dunyaGoster = sahada || menude;
     if (this.vitrin.acik) this.vitrin.guncelle(dt);
 
     if (sahada) {
-      this.cephe.guncelle(dt, zaman);
+      this.cephe.guncelle(Math.min(0.1, dt * HILE.zaman), zaman);
+      this.hileler.guncelle(dt);
     } else if (menude) {
       this.menuSahnesi.guncelle(dt, zaman);
     } else {
@@ -778,7 +748,7 @@ class Oyun {
    ============================================================ */
 const oyunMotoru = new Oyun();
 /* sekme kapanırken cephe harekâtını kaydet */
-window.addEventListener('beforeunload', () => {
+window.addEventListener('beforeunload', (ev) => {
   try { oyunMotoru.cephe?._oturumKaydet?.(true); oyun.kaydiBosalt?.(); } catch (e) { /* yok say */ }
 });
 window.addEventListener('pagehide', () => {

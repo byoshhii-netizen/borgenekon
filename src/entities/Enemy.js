@@ -4,6 +4,7 @@
    isabet bölgeleri ve durum tabanlı yapay zekâ.
    ============================================================ */
 
+import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
@@ -878,7 +879,7 @@ export class Dusman {
 
     const oyuncuKonum = oyuncu.konum;
     const mesafe = this.konum.distanceTo(oyuncuKonum);
-    this.oyuncuyuGoruyor = this._gorusVar(oyuncu, dt);
+    this.oyuncuyuGoruyor = this._gorusVar(oyuncu, dt) && !(HILE.gorunmez && oyuncu === baglam.oyuncu);
     if (this.nobet) {
       this._nobetGuncelle(dt, oyuncu, mesafe, this.oyuncuyuGoruyor,
         this.dunya.zaman?.karanlikMi);
@@ -1185,7 +1186,7 @@ export class Dusman {
     const sans = kistir(temel * mesafeCezasi * hareketCezasi * egilmeCezasi
       * yatmaCezasi * dalgaBonus * bastirmaCezasi * (asker ? 0.62 : 1), 0.03, 0.95);
 
-    if (Math.random() < sans) {
+    if (Math.random() < sans && !HILE.kor) {
       const hasar = this.tur.hasar * z.dusmanHasar * rastgele(0.85, 1.18)
         * (1 + Math.min(0.9, (this.dalga - 1) * 0.04));
       oyuncu.hasarAl(hasar, this.konum.clone(), 'mermi');

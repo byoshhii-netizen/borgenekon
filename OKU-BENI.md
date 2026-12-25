@@ -11,7 +11,9 @@ Three.js r180 (MIT) üzerine kurulu; tüm modeller, dokular ve sesler oyun
 **`BORGENEKON.bat` dosyasına çift tıkla.** Hepsi bu.
 
 Başlatıcı bilgisayarında Python ya da Node.js arar, küçük bir yerel sunucu
-açar ve oyunu tarayıcında başlatır.
+açar ve oyunu başlatır. Varsayılan tarayıcın Chrome, Edge ya da Brave ise
+oyun sekme yerine **kendi penceresinde** açılır; böylece Ctrl+W, Ctrl+T gibi
+tarayıcı kısayolları oyuna karışmaz. Kayıtların aynı yerde durur.
 
 > `index.html` dosyasına doğrudan çift tıklamak **çalışmaz**. Tarayıcılar
 > güvenlik gereği `file://` adresinden JavaScript modülü yüklemez. Yerel
@@ -129,6 +131,7 @@ Borgenekon/
     │   ├── Evler.js · Dukkanlar.js · Sehir.js   Kasaba
     │   ├── AskeriYapilar.js · Siginak.js   Karargâh, kışla, hastane, sığınaklar
     │   ├── Araclar.js · Cimen.js   Park hâlindeki araçlar, çimen
+    │   ├── Sancak.js       Bayrağın çizimi ve kumaşı
     │   ├── Depot.js        Silah deposu ve market noktası
     │   └── World.js        Birleştirme, çarpışma, koruma bölgesi
     ├── weapons/
@@ -235,14 +238,24 @@ açıklama paneli var.
   kendiliğinden kapatır. Oyun, Keyboard Lock API ile ESC'yi kendi üzerine alır;
   böylece ESC duraklatma menüsünü açar, tam ekran bozulmaz. Desteklemeyen
   tarayıcılarda oyuna dönerken tam ekran otomatik geri alınır.
-- **Sancak:** Oyundaki bayrak gerçek bir devlet bayrağı değildir; Borgenekon
-  için tasarlanmış özgün bir sancaktır.
+- **Bayrak:** Oyundaki bayrak gerçek bir devletin bayrağı değildir, Borgenekon
+  için tasarlandı: al zemin, gönder yanında kilim bordürü, ortada sekiz köşeli
+  yıldız içinde doğan güneş ve çift doruk. Tek yerden çizilir: `world/Sancak.js`.
+- **Baskınların zamanı:** Bir baskın bitince yenisi rastgele bir süre sonra gelir
+  (28 saniye ile 4 dakika arası). Süre hiçbir ekranda yazmaz.
+- **Tarayıcı kısayolları:** Oyun içindeyken Ctrl ve Alt birleşimleri, F tuşları
+  ve farenin yan tuşları tarayıcıya geçmez. Normal sekmede Chrome Ctrl+W, Ctrl+T
+  ve Ctrl+N'yi kendine ayırır; orada sekme kapanmadan önce onay sorulur.
 - **Performans:** Yapılar, ağaçlar, tel örgü ve depo gibi hareketsiz nesneler
   tek ağda birleştirilir; aktif ışıklar kullanılmadıklarında sahneden düşer.
   Takılma yaşarsan sırasıyla *Gölge kalitesi*, *Çözünürlük ölçeği* ve
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.4.0** — Baskınlar habersiz ve rastgele aralıklarla geliyor. Yeni bayrak.
+Bıçak tutuşu ve silahlardaki sol el düzeltildi, saat kadranı bileğin içinde.
+Oyun kendi penceresinde açılıyor, tarayıcı kısayolları oyuna karışmıyor.
 
 **s1.3.0** — Yeni ışık, gölge ve arazi; sabit kare temposu. Bütün menüler
 baştan: canlı ana menü, cephanelik, şemalı silah masası, duraklatma, ayarlar.

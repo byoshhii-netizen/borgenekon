@@ -793,3 +793,13 @@
 .hedef-isareti .hi-etiket{font:600 14px/1 var(--f-baslik);letter-spacing:.01em;} .hedef-isareti .hi-mesafe{font:600 14px/1 var(--f-baslik);}
 .telsiz-cerceve{background:rgba(9,12,10,.97);border:0;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:30px;} .telsiz-cerceve h2{font:700 38px/.9 var(--f-baslik);letter-spacing:0;color:#fff;} .telsiz-cerceve header small,.telsiz-cerceve>footer{font:400 13.5px/1.6 var(--f-govde);letter-spacing:0;color:#a4ada5;} .telsiz-asker{border:0;background:rgba(255,255,255,.06);} .ta-rozet,.ta-bilgi small,.telsiz-ozet{font:500 13.5px/1.35 var(--f-govde)!important;letter-spacing:0!important;} .ta-bilgi b{font:600 18px/1.1 var(--f-baslik);letter-spacing:0;color:#fff;} .telsiz-ozet{border-left-color:var(--vurgu);} .telsiz-asker .dugme{font-size:15px;}
 .silah-inceleme{border:0;background:rgba(8,11,9,.9);box-shadow:none;} .silah-inceleme b{font:700 25px/1 var(--f-baslik);letter-spacing:0;color:#fff;} .silah-inceleme span,.silah-inceleme #si-detay,.silah-inceleme small{font:400 14px/1.45 var(--f-govde);}
+
+
+/* ---------- gizli komut paneli ve ölçüm ---------- */
+.oyun-konsol-panel.genis{width:min(1180px,96vw);display:flex;flex-direction:column;max-height:86vh;}
+.hile-liste{margin-top:12px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;padding-right:6px;} .hile-liste section{display:grid;gap:3px;align-content:start;} .hile-liste h3{font:600 19px/1.2 var(--f-baslik);color:#fff;margin-bottom:4px;}
+.hile-liste button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 12px;border:0;text-align:left;cursor:pointer;background:rgba(255,255,255,.07);color:#e8ebe4;} .hile-liste button:hover,.hile-liste button:focus-visible{background:rgba(255,255,255,.16);outline:0;} .hile-liste .acik{background:rgba(201,214,138,.22);box-shadow:inset 3px 0 0 var(--vurgu);}
+.hile-liste b{font:600 16.5px/1.2 var(--f-baslik);} .hile-liste i{font:500 14px/1.2 var(--f-baslik);color:#98a19a;} .hile-liste .acik i{color:var(--vurgu);} .hile-liste code{grid-column:1/-1;font:500 14px/1.2 ui-monospace,Consolas,monospace;color:#b9c69a;} .hile-liste small{grid-column:1/-1;font:400 13.5px/1.35 var(--f-govde);color:#98a19a;}
+@media (max-width:820px){.hile-liste{grid-template-columns:1fr}}
+#olcum-paneli{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:900;margin:0;padding:10px 13px;pointer-events:none;background:rgba(6,9,7,.82);color:#d5dfc9;font:12.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre;}
+body.temiz-cekim #hud{visibility:hidden!important;}

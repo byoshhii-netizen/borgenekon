@@ -36,6 +36,8 @@ export class Takvim {
   constructor() {
     this.gun = 1;
     this.gunlukDalga = 0;     // bugün kaçıncı baskın verildi
+    this.duyuruldu = false;   // günün bittiği oyuncuya söylendi mi
+    this.baskinVar = false;
   }
 
   get gunAdi() { return GUNLER[(this.gun - 1) % 7]; }
@@ -90,15 +92,14 @@ export class Takvim {
 
   get kalanDalga() { return Math.max(0, this.dalgaSayisi() - this.gunlukDalga); }
 
-  /** Günün durumunu tek cümlede anlatır (HUD ve brifing için). */
+  /**
+   * Oyuncuya gösterilen durum. Kaç baskın kaldığını ve ne zaman
+   * geleceğini SÖYLEMEZ: hat sakindir, ta ki siren çalana kadar.
+   */
   get durumMetni() {
-    const toplam = this.dalgaSayisi();
-    if (toplam === 0) return 'TEMAS BEKLENMİYOR';
-    if (this.gunlukDalga === 0) {
-      return toplam > 1 ? 'GÜN İÇİNDE İKİ BASKIN BEKLENİYOR' : 'BASKIN BEKLENİYOR';
-    }
-    if (this.kalanDalga > 0) return 'BİR BASKIN DAHA BEKLENİYOR';
-    return 'GÜN TAMAMLANDI · DİNLENEBİLİRSİN';
+    if (this.baskinVar) return 'HAT TEMASTA';
+    if (!this.duyuruldu) return 'HAT SAKİN';
+    return this.dalgaSayisi() === 0 ? 'TEMAS YOK, DİNLENEBİLİRSİN' : 'GÜN TAMAMLANDI, DİNLENEBİLİRSİN';
   }
 
   /** Sessiz günlerde istihbaratın notu. */
@@ -119,18 +120,19 @@ export class Takvim {
   /** Yeni güne geç (uyuyunca). @returns {object} yeni günün özeti */
   gunuBitir() {
     this.gun++;
-    this.gunlukDalga = 0;
+    this.gunlukDalga = 0; this.duyuruldu = false;
     return {
       gun: this.gun, gunAdi: this.gunAdi, baslik: this.baslik,
       dalga: this.dalgaSayisi(), durum: this.durumMetni
     };
   }
 
-  durumuVer() { return { gun: this.gun, gunlukDalga: this.gunlukDalga }; }
+  durumuVer() { return { gun: this.gun, gunlukDalga: this.gunlukDalga, duyuruldu: this.duyuruldu }; }
 
   durumuYukle(d) {
     if (!d) return;
     this.gun = Math.max(1, d.gun ?? 1);
     this.gunlukDalga = Math.max(0, d.gunlukDalga ?? 0);
+    this.duyuruldu = d.duyuruldu ?? this.gunTamamlandi;
   }
 }

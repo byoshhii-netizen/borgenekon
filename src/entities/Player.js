@@ -4,6 +4,7 @@
    silah bağlamının kurulması.
    ============================================================ */
 
+import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
@@ -114,7 +115,16 @@ export class Oyuncu {
   /* ------------------------------------------------------------
      Hareket
      ------------------------------------------------------------ */
+  /** Hile: duvardan geçerek uçuş. */
+  _hayaletGuncelle(dt) {
+    const g = this.girdi, v = g.hareketVektoru(), hiz = (g.eylem('kos') ? 34 : 11) * Math.max(1, HILE.hiz), y = this.bakis.yaw, p = this.bakis.pitch, ileri = -v.z;
+    this.konum.x += (-Math.sin(y) * Math.cos(p) * ileri + Math.cos(y) * v.x) * hiz * dt; this.konum.z += (-Math.cos(y) * Math.cos(p) * ileri - Math.sin(y) * v.x) * hiz * dt;
+    this.konum.y += (Math.sin(p) * ileri + (g.eylem('zipla') ? 1 : 0) - (g.eylem('egil') ? 1 : 0)) * hiz * dt; const t = this.dunya.arazi.yukseklik(this.konum.x, this.konum.z) - 6; if (this.konum.y < t) this.konum.y = t; this.konum.y = Math.min(160, this.konum.y);
+    this.hiz.set(0, 0, 0); this.yerde = true; this.kosuyor = false; this.yatiyor = false; this.egilmekIstiyor = false; this.egilmeOrani = this.yatmaOrani = this.yanEgim = 0; this.gozYuksekligi = GOZ_YUKSEKLIK; this.basamakOfset = 0; this.dunya.oyuncuSiniriUygula(this.konum);
+  }
+
   hareketGuncelle(dt) {
+    if (HILE.hayalet) return this._hayaletGuncelle(dt);
     const g = this.girdi;
 
     /* --- eğilme --- */
@@ -201,7 +211,7 @@ export class Oyuncu {
     if (this.egilmekIstiyor) temelHiz = 2.05;
     if (this.yatiyor) temelHiz = 1.25;
     const nisanYavas = karistir(1, 0.58, this.aktifSilah?.nisanOrani ?? 0);
-    const hedefHiz = temelHiz * nisanYavas * silahCarpan * zirhCarpan;
+    const hedefHiz = temelHiz * nisanYavas * silahCarpan * zirhCarpan * HILE.hiz;
 
     /* --- yön dünyaya çevir ---
        Kamera yaw = 0 iken -Z yönüne bakar. Buna göre:
@@ -223,7 +233,7 @@ export class Oyuncu {
 
     /* --- zıplama --- */
     if (this.yerde && g.eylemBasildi('zipla') && !this.egilmekIstiyor) {
-      this.hiz.y = 7.3;
+      this.hiz.y = 7.3 * Math.sqrt(HILE.zipla);
       this.yerde = false;
     }
 
@@ -242,7 +252,7 @@ export class Oyuncu {
       if (!this.yerde && this.hiz.y < -11) {
         // düşme hasarı
         const hasar = Math.max(0, (-this.hiz.y - 11) * 3.4);
-        if (hasar > 1) this.hasarAl(hasar, null, 'dusme');
+        if (hasar > 1 && HILE.zipla === 1) this.hasarAl(hasar, null, 'dusme');
         this.sarsintiEkle(kistir(hasar / 30, 0.1, 1));
       }
       this.konum.y = zemin;
