@@ -1,8 +1,8 @@
 # BORGENEKON — Sınır Harekât Simülasyonu
 
 Tarayıcıda çalışan, tamamen Türkçe, çok dosyalı 3B birinci şahıs nişancı oyunu.
-Three.js r180 (MIT) üzerine kurulu; tüm modeller, dokular ve sesler oyun
-çalışırken prosedürel olarak üretilir.
+Three.js r180 (MIT) üzerine kurulu; modeller ve dokular oyun çalışırken
+prosedürel olarak üretilir, ses efektleri `assets/ses/` içindeki kayıtlardır.
 
 ---
 
@@ -139,7 +139,8 @@ Borgenekon/
     │   ├── Kurucu.js      Tek malzemede toplu model kurucusu (bina, eşya, hava aracı)
     │   ├── Hafif.js       Ucuz ışık hesabı
     │   ├── Isin.js        Mermi ışınları için sınır kutusu ağacı
-    │   ├── Audio.js        Web Audio ile sentezlenen tüm sesler
+    │   ├── Audio.js        Ses motoru: kanallar, siren, müzik, yedek sentez sesler
+    │   ├── SesBankasi.js   Silah, patlama, motor, adım, kapı kayıtları (assets/ses)
     │   ├── Assets.js       Prosedürel doku ve sprite üretimi
     │   ├── GameState.js    Durum makinesi, asker künyesi, kalıcı ilerleme
     │   └── Utils.js        Gürültü, havuz, olay yayıcı, DOM yardımcıları
@@ -289,7 +290,9 @@ panosundan hedefi haritada işaretle veya koordinatını yaz.
 - Kışlanın önündeki eğitim subayı **teknisyen** ve **koordinatör** yetiştirir.
   Teknisyen rampada durur, telsizden (`6`) istenen atışı yapar; koordinatör
   salonda oturur, baskında hedefi kendisi seçer.
-- Dostun üstüne ve mahalleye atış açılmaz.
+- Kendi sahamıza da atılır: düşman hattı geçtiyse masadaki **En yakın düşman**
+  düğmesi yerini bulup işaretler. Dost ya da sivil yakındaysa masa uyarır;
+  telsizden istenen atış onların üstüne açılmaz.
 
 ## Atom merkezi
 
@@ -389,6 +392,11 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s1.7.1** — Ses efektleri baştan: gerçek kayıtlı atışlar, her silahın kendi
+sesi, açıkta ve içeride ayrı yankı, yeni patlama, motor, pervane, adım ve kapı.
+Kışla ve araç parkı çevresindeki havada duran parçalar düzeltildi. Uçarken
+oyuncunun canı gitmiyor. Füzeler kendi sahamıza da atılabiliyor.
+
 **s1.7.0** — Sürülebilen tank, tır, kamyon, cip ve araba; asker taşıma, şoför,
 haritadan yol. Helikopter ve uçak kullanma, bombalama. Yıkılan binalar, yeni
 patlama. Düşmanın zırhlı kolları ve kasaba hücumu. Karşı ülkenin çevresi dolu.
@@ -432,6 +440,11 @@ yol işaretleri; baskını kilitleyen takılma hataları ve ilk atış donması 
 **s1.0.1** — Cephe modu, hikâye modu Bölüm 1, atış poligonu.
 Düzeltmeler: hareket yönleri, zemine oturan yapılar, kavrama animasyonu,
 içi görünen dürbünler, harekât haritası, çizim çağrısı optimizasyonu.
+
+Ses kayıtlarının tamamı CC0'dır (telifsiz, izin ve isim gerektirmez): Kenney
+(kenney.nl), OpenGameArt ve Freesound katkıcıları, `game-sound-effects` paketi
+üzerinden. Patlama, motor ve pervane sesleri bu kayıtlarla hesaplanmış
+katmanların birleşimidir.
 
 Three.js, MIT lisansı altındadır; lisans metni `vendor/three/LICENSE`
 dosyasındadır.

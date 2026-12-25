@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import { yuzeyVer } from './YapiYuzey.js';
 import { rastgele } from '../core/Utils.js';
-import { donatim, donatimBitir, zeminBul } from './Mimar.js';
+import { donatim, donatimBitir, zeminBul, zeminKaydi, yatir } from './Mimar.js';
 import { kislaKur, hastaneKur } from './AskeriYapilar.js';
 import { askeriKamyon, cip } from './Araclar.js';
 import * as E from './Esya.js';
@@ -95,8 +95,7 @@ export class AskeriTesisler {
        ince, koyu bir şerit. */
     const yolMal = new THREE.MeshStandardMaterial({ color: 0x6b5c45, roughness: 1 });
     const yolNoktalari = [
-      [KISLA_KONUM.x, KISLA_KONUM.z - 17],
-      [-10, 86], [12, 84], [HASTANE_KONUM.x - 11.5, HASTANE_KONUM.z - 2],
+      [-14.2, 86.5], [-10, 86], [12, 84], [HASTANE_KONUM.x - 11.5, HASTANE_KONUM.z - 2],
       [16, 76], [26, 57]
     ].map(([x, z]) => new THREE.Vector3(x, 0, z));
     /* Araziye giydirilen tek şerit. Eskiden ayrı ayrı düz levhalar
@@ -105,7 +104,7 @@ export class AskeriTesisler {
     const adim = 96, enler = [-2.6, -1.3, 0, 1.3, 2.6], pos = [], nor = [], uv = [], ind = [];
     const nk = new THREE.Vector3(), te = new THREE.Vector3(), nn = new THREE.Vector3();
     for (let i = 0; i <= adim; i++) {
-      egri.getPointAt(i / adim, nk); egri.getTangentAt(i / adim, te);
+      egri.getPointAt(i / adim, nk); egri.getTangentAt(i / adim, te); if (i % 2 === 0) (this.yolAlanlari ??= []).push(zeminKaydi(nk.x, nk.z, 0, 2, 2, 0, 0));
       for (const e of enler) {
         const x = nk.x - te.z * e, z = nk.z + te.x * e;
         this.arazi.normal(x, z, nn);
@@ -144,11 +143,11 @@ export class AskeriTesisler {
 
     /* Tören alanı: kilit parke, sıra çizgileri */
     const { x: kx, z: kz } = KISLA_KONUM;
-    this._parkeAlan(kx, kz + KD / 2 + 7.4, 20, 7.2); this._parkeAlan(kx, kz - KD / 2 - 6.4, 24, 9);
+    this._parkeAlan(kx, kz + KD / 2 + 7.4, 20, 7.2);
 
     /* Araç parkı */
     const park = (px, pz, r, f, w, l, h) => donatim(this, px, pz, (b, K) => {
-      f(K); b.carp(0, h / 2, 0.0, w, h, l);
+      yatir(b, K, w, l); f(K); K.cek(); b.carp(0, h / 2, 0.0, w, h, l);
       this.siperler.push({ konum: b.dunya(0, 1, 0), yukseklik: h, yuksek: h });
     }, { aci: r, ad: 'arac' });
     for (let i = 0; i < 3; i++) park(kx + 17 + i * 4.6, kz + 2 + rastgele(-0.6, 0.6), rastgele(-0.04, 0.04), (K) => askeriKamyon(K, 'ORD ' + (4471 + i * 13)), 2.4, 6.8, 2.9);
@@ -166,6 +165,7 @@ export class AskeriTesisler {
 
   /** Araziye giydirilen kilit parke alan. */
   _parkeAlan(x, z, g, d) {
+    (this.yolAlanlari ??= []).push(zeminKaydi(x, z, 0, g / 2, d / 2, 0, 0));       // parkenin arasından ot çıkmasın
     const n = 14, m = 7, P = [], N = [], I = [], v = new THREE.Vector3();
     for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) {
       const wx = x + (i / n - 0.5) * g, wz = z + (k / m - 0.5) * d, kenar = i === 0 || i === n || k === 0 || k === m;

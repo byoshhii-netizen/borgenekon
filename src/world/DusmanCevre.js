@@ -15,7 +15,7 @@
    yapılar kabuktur, ağaçlar tek çağrıda çizilir.
    ============================================================ */
 import * as THREE from 'three';
-import { donatim, zeminKaydi } from './Mimar.js';
+import { donatim, zeminKaydi, yatir } from './Mimar.js';
 import { evKur } from './Evler.js';
 import { agacEkle } from './Bitki.js';
 import { gecitX } from './Terrain.js';
@@ -101,7 +101,7 @@ export function dusmanCevreKur(S, Y0) {
   /* ---------- doğu: devlet çiftliği ---------- */
   yolSerit(S, [[90, -416], [126, -418], [168, -410], [190, -424]], 5.5, { renk: 0x8a7b5e, cizgi: false, mal: 'duz' }); ambar(S, 140, -398, 0, 0x7a3a2a); ambar(S, 158, -398, 0, 0x7a3a2a); donatim(S, 180, -397, (b, K) => { for (const [x, z] of [[-3, 0], [3, 0], [-3, -6.4], [3, -6.4]]) silo(b, K, x, z); K.cubuk([-3, 10.6, 0], [3, 10.6, 0], 0.18, 'metal', 0x6d7476); K.cubuk([3, 10.6, 0], [3, 10.6, -6.4], 0.18, 'metal', 0x6d7476); }, { ad: 'silo', yik: [11.5, 12, 700] });
   for (let i = 0; i < 3; i++) donatim(S, 134 + i * 12, -438, (b, K) => { const g = 8, u = 17; K.kutu(g + 0.3, 0.5, u + 0.3, 0, 0.05, 0, 'beton', BETK); for (let q = 0; q <= 6; q++) { const z = -u / 2 + q * u / 6, P = []; for (let k = 0; k <= 8; k++) { const a = k * PI / 8; P.push([Math.cos(a) * g / 2, 0.3 + Math.sin(a) * 3.0, z]); } K.boru(P, 0.04, 'metal', 0xc9cdc9, { s: 5 }); } const P = []; for (let k = 0; k <= 10; k++) { const a = k * PI / 10; P.push([Math.cos(a) * g / 2, 0.3 + Math.sin(a) * 2.96]); } K.profil(P, u, 0, 0, 0, 'saten', 0xc3d0cc); b.carp(0, 1.4, 0, g, 3, u); }, { ad: 'sera', yik: [8.4, 17.4, 180] });
-  donatim(S, 172, -416, (b, K) => { K.it(0, b.arazi(0, 0) + 0.02, 0); A.kamyonet(K, 0x5f6c70, 'saman', 'VK 5071'); K.cek(); b.carp(0, 1, 0, 2, 2, 4.8); }, { aci: 1.4 }); tarla(S, 188, -446, 30, 24, 0, [0x9a8648, 0x8f7c42], 0.34, 1.3); tarla(S, 140, -380, 34, 12, 0, [0x5f6a34, 0x6a7440]);
+  donatim(S, 172, -416, (b, K) => { yatir(b, K, 1.7, 4.5); A.kamyonet(K, 0x5f6c70, 'saman', 'VK 5071'); K.cek(); b.carp(0, 1, 0, 2, 2, 4.8); }, { aci: 1.4 }); tarla(S, 188, -446, 30, 24, 0, [0x9a8648, 0x8f7c42], 0.34, 1.3); tarla(S, 140, -380, 34, 12, 0, [0x5f6a34, 0x6a7440]);
 
   /* ---------- su kulesi, obüs bataryası, eğitim parkuru ---------- */
   donatim(S, 92, -640, (b, K) => { for (let i = 0; i < 6; i++) { const a = i * PI / 3; K.cubuk([Math.cos(a) * 3.0, -0.4, Math.sin(a) * 3.0], [Math.cos(a) * 2.0, 13, Math.sin(a) * 2.0], 0.15, 'metal', 0x6d7476, { s: 7 }); const c = a + PI / 3; for (const y of [4, 8.6]) { const r = 3.0 - y / 13; K.cubuk([Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(c) * r, y, Math.sin(c) * r], 0.07, 'metal', 0x6d7476, { s: 5 }); } } K.torna([[0.001, 12.4], [1.6, 12.9], [3.3, 14.2], [3.4, 18], [0.6, 19.6], [0.001, 19.7]], 0, 0, 0, 'saten', 0xb4b9b6, { s: 26 }); K.silindir(3.44, 3.44, 0.8, 0, 16.2, 0, 'saten', TUR, { s: 26, acik: true }); K.cubuk([0, 0, 0], [0, 12.6, 0], 0.22, 'metal', 0x6d7476); b.carp(0, 3, 0, 4.4, 6, 4.4); }, { y: Y0, ad: 'sukulesi', yik: [7, 7, 520] });

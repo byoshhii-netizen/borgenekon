@@ -10,8 +10,11 @@
        kalabalığa kendisi atış açar
 
    Teknisyen ve koordinatör kışlada kursla yetişir.
-   Dost toprağına, dostun üstüne ve sivil mahalleye atış açılmaz.
+   Kendi sahamıza da atılır: düşman hattı geçtiyse masadan her yer
+   vurulabilir, dost ya da sivil yakınsa masa uyarır. Telsizden ve
+   koordinatörden istenen atış ise dostun ve sivilin üstüne açılmaz.
    ============================================================ */
+import { ATOM_TESISI } from '../world/Nukleer.js';
 import * as THREE from 'three';
 import { kistir, rastgele, isaretliRastgele, rastgeleSec } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
@@ -68,10 +71,10 @@ export class Fuzeler {
   /* ---------------- kural ---------------- */
   /** Hedef uygunsa null, değilse sebebi. */
   engel(k, x, z, { dost = true } = {}) {
-    const F = FUZELER[k], r = this.rampa[k].yer.konum, d = Math.hypot(x - r.x, z - r.z); if (F.ucus === 'hava') return 'Gökbörü yer hedefine atılmaz, uçakları kendisi kovalar.'; if (Math.abs(x) > 300 || z < -900 || z > 540) return 'Harita dışı.'; if (z > 62) return 'Kendi toprağımıza atış açılmaz.';
+    const F = FUZELER[k], r = this.rampa[k].yer.konum, d = Math.hypot(x - r.x, z - r.z); if (F.ucus === 'hava') return 'Gökbörü yer hedefine atılmaz, uçakları kendisi kovalar.'; if (Math.abs(x) > 300 || z < -900 || z > 540) return 'Harita dışı.'; if (Math.abs(x - FUZE_USSU.x) < FUZE_USSU.g / 2 + 4 && Math.abs(z - FUZE_USSU.z) < FUZE_USSU.d / 2 + 4) return 'Orası füze üssü. Rampaların üstüne atılmaz.'; if (Math.abs(x - ATOM_TESISI.x) < ATOM_TESISI.g / 2 + F.R && Math.abs(z - ATOM_TESISI.z) < ATOM_TESISI.d / 2 + F.R) return 'Orası atom merkezi. Oraya atılmaz.';
     if (d > F.menzil) return `Menzil dışında: ${Math.round(d)} m, ${F.ad} en çok ${F.menzil} m gider.`;
     const tesis = this.D.ulke.tesisler.some((t) => t.can < 1e8 && Math.hypot(t.konum.x - x, t.konum.z - z) < t.r + 6); if (!tesis && Math.abs(x) < 116 && z < -392 && z > -556) return 'Orası sivil mahalle. Koordinat kabul edilmedi.'; if (Math.hypot(x - 207, z + 640) < 48) return 'Atom tesisi vurulmaz. Sızıntı bizim tarafa da gelir.';
-    const o = this.c.oyuncu.konum; if (Math.hypot(o.x - x, o.z - z) < F.R + 5) return 'Hedef senin üstünde.'; if (dost) { const n = (this.c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi && Math.hypot(a.konum.x - x, a.konum.z - z) < F.R + F.dagilim * 0.6).length; if (n) return `Hedefin yanında ${n} askerimiz var.`; } return null;
+    const o = this.c.oyuncu.konum; if (Math.hypot(o.x - x, o.z - z) < F.R + 5) return 'Hedef senin üstünde.'; if (dost) { const n = (this.c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi && Math.hypot(a.konum.x - x, a.konum.z - z) < F.R + F.dagilim * 0.6).length; if (n) return `Hedefin yanında ${n} askerimiz var.`; if (z > 62) { const s = (this.c.halk?.siviller ?? []).filter((a) => a.canli !== false && a.konum && a.kok?.visible !== false && Math.hypot(a.konum.x - x, a.konum.z - z) < F.R + F.dagilim * 0.6).length; if (s) return `Hedefin yanında ${s} sivil var.`; } } return null;
   }
 
   /* ---------------- atış ---------------- */
@@ -181,8 +184,8 @@ export class Fuzeler {
 
   /* ---------------- kendiliğinden destek ---------------- */
   _otomatik() {
-    if (!this.koordinator || !this.otoAcik || this.otoBekle > 0) return; const L = this.c.dalgalar.aktifDusmanlar.filter((d) => d.canli && !d.garnizon && d.konum.z < 40 && d.konum.z > -190); if (L.length < 3) return;
-    const sira = L.length >= 7 ? ['dolu', 'alaz', 'sahbaz'] : ['sahbaz', 'alaz', 'dolu']; for (const k of sira) { const r = this.rampa[k]; if (!r.teknisyen || r.durum !== 'hazir') continue; const F = FUZELER[k]; let en = null, n = 0; for (const d of L) { const q = L.filter((e) => Math.hypot(e.konum.x - d.konum.x, e.konum.z - d.konum.z) < F.R).length; if (q > n && !this.engel(k, d.konum.x, d.konum.z)) { n = q; en = d; } } if (!en || n < (k === 'sahbaz' ? 2 : 3)) continue;
+    if (!this.koordinator || !this.otoAcik || this.otoBekle > 0) return; const L = this.c.dalgalar.aktifDusmanlar.filter((d) => d.canli && !d.garnizon && d.konum.z < 500 && d.konum.z > -190), icerde = L.some((d) => d.konum.z > 62); if (L.length < (icerde ? 2 : 3)) return;
+    const sira = L.length >= 7 ? ['dolu', 'alaz', 'sahbaz'] : ['sahbaz', 'alaz', 'dolu']; for (const k of sira) { const r = this.rampa[k]; if (!r.teknisyen || r.durum !== 'hazir') continue; const F = FUZELER[k]; let en = null, n = 0; for (const d of L) { const q = L.filter((e) => Math.hypot(e.konum.x - d.konum.x, e.konum.z - d.konum.z) < F.R).length; if (q > n && !this.engel(k, d.konum.x, d.konum.z)) { n = q; en = d; } } if (!en || n < (k === 'sahbaz' || icerde ? 2 : 3)) continue;
       /* füze varana kadar yürüyecekleri kadar öne */ const t = 8, h = en.hiz ?? V(0, 0, 0), x = en.konum.x + kistir(h.x * t * 0.6, -9, 9), z = en.konum.z + kistir(h.z * t * 0.6, -9, 9), e2 = this.engel(k, x, z); if (this.ates(k, e2 ? en.konum.x : x, e2 ? en.konum.z : z, { kaynak: 'oto' })) continue; this.otoBekle = 24; this.c.hud.birlikSesi?.(this.koordinator.ad, rastgeleSec(KOOR_SOZ)); return; }
   }
   _havaSavunma() { const r = this.rampa.gokboru; if (!r.teknisyen || r.durum !== 'hazir') return; const p = r.yer.konum, a = [...(this.c.maresal?.jetler ?? []), this.c.maresal?.heli].find((q) => q?.canli && q.havada && q.p.z > -150 && Math.hypot(q.p.x - p.x, q.p.z - p.z) < FUZELER.gokboru.menzil && !this.ucan.some((m) => m.ucak === q)); if (!a) return; Object.assign(r, { durum: 'kalkis', t: 0, hedef: a.p.clone(), ucak: a, kaynak: 'oto' }); this.c.hud.birlikSesi?.(r.teknisyen.ad, 'Uçak gördüm, Gökbörü peşinde.'); }

@@ -41,7 +41,7 @@ export class DusmanUlke {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'volkarya';
     this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.noktalar = {}; this.tesisler = []; this.yolAlanlari = []; this.oturaklar = [];
     arazi.duzleToplu([{ x: 0, z: -500, yarimG: 205, yarimD: 132, gecis: 26, y: Y0 }, { x: 0, z: -738, yarimG: 250, yarimD: 66, gecis: 22, y: Y0 }, { x: 0, z: -650, yarimG: 60, yarimD: 40, gecis: 24, y: Y0 }, ...CEVRE_DUZLUK]);
-    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); volkAtomKur(this, Y0); dusmanCevreKur(this, Y0);
+    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); this.yolAlanlari.push(zeminKaydi(0, -704, 0, 100, 20, 0, 0), zeminKaydi(0, -768, 0, 226, 14, 0, 0), zeminKaydi(0, -730, 0, 226, 7, 0, 0)); volkAtomKur(this, Y0); dusmanCevreKur(this, Y0);
     donatimBitir(this, { ad: 'volkarya-donatim', gorus: 60 });
   }
 
@@ -178,7 +178,7 @@ export class DusmanUlke {
     /* içtima alanı */
     donatim(this, cx + 2, cz - 22, (b, K) => { K.kutu(36, 0.2, 20, 0, -0.04, 0, 'asfalt', 0x5f605e, { atla: 'alt' }); for (let i = 0; i < 7; i++) for (let q = 0; q < 4; q++) K.kutu(0.3, 0.01, 0.3, -12 + i * 4, 0.066, -6 + q * 4, 'saten', 0xece7da); K.kutu(5, 0.7, 3, 0, 0.35, -11.5, 'beton', BET); b.carp(0, 0.35, -11.5, 5, 0.7, 3); this._flama(K, 0, 3.4, -12.8, 2.4, 4.6); for (const s of [-1, 1]) K.cubuk([s * 1.5, 0.6, -12.85], [s * 1.5, 5.9, -12.85], 0.06, 'metal', 0x4a5256); }, { y: Y0, ad: 'ictima' });
     this.noktalar.kisla = new THREE.Vector3(cx + 14, Y0, cz - 6); this.noktalar.ictima = new THREE.Vector3(cx + 2, Y0, cz - 20);
-    for (const [x, z, a] of [[-140, -486, 0], [-134, -486, 0], [-128, -486, 0]]) donatim(this, x, z, (b, K) => { K.it(0, 0.05, 0); A.askeriKamyon(K, 'VK-A ' + Math.abs(x)); K.cek(); b.carp(0, 1.4, 0, 2.4, 2.8, 6.6); this.siperler.push({ konum: b.dunya(0, 0, 4.2), yuksek: 2 }); }, { aci: a, y: Y0 + 0.02 });
+    for (const [x, z, a] of [[-148, -486, 0], [-142.5, -486, 0], [-137, -486, 0]]) donatim(this, x, z, (b, K) => { K.it(0, 0.05, 0); A.askeriKamyon(K, 'VK-A ' + Math.abs(x)); K.cek(); b.carp(0, 1.4, 0, 2.4, 2.8, 6.6); this.siperler.push({ konum: b.dunya(0, 0, 4.2), yuksek: 2 }); }, { aci: a, y: Y0 + 0.02 });
     /* cephanelik: toprak örtülü iki göz */
     for (let i = 0; i < 2; i++) { siperHangar(this, { x: cx - 16 + i * 17, z: -590, aci: 0, y: Y0, g: 12, d: 14, h: 4.6, renk: BET, ortu: 0x4f5a45, no: 'C' + (i + 1) }); const X = cx - 16 + i * 17; donatim(this, X, -592, (b, K) => { for (let q = 0; q < 10; q++) for (let r = 0; r < 2 + (q % 2); r++) { K.kutu(1.2, 0.42, 0.6, -3.6 + (q % 5) * 1.6, 0.3 + r * 0.44, q < 5 ? -3.4 : 0.4, 'saten', 0x4f5a45); K.kutu(0.5, 0.12, 0.01, -3.6 + (q % 5) * 1.6, 0.32 + r * 0.44, (q < 5 ? -3.4 : 0.4) + 0.31, 'saten', TUR); } b.carp(-0.4, 0.6, -3.4, 8, 1.3, 0.8); b.carp(-0.4, 0.6, 0.4, 8, 1.3, 0.8); }, { y: Y0 }); }
     this.tesisler.push({ id: 'cephane', ad: 'CEPHANELİK', konum: new THREE.Vector3(cx - 7.5, Y0, -590), r: 16, can: 900, enCan: 900, isim: 'cephanelik' });

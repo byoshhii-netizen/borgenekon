@@ -80,7 +80,7 @@ export class Yikim {
     b.kapilar = (D.kapilar.kapilar ?? D.kapilar.liste ?? []).filter((k) => this._u(b, k.konum.x, k.konum.z) < 1); for (const k of b.kapilar) { k.kok.visible = false; k.kutu.pasif = true; k.yikik = true; } b.odalar = this._odalar(b); for (const o of b.odalar) o.pasif = true;
     this._moloz(b); D.motor?.golge?.tazele(); if (D.motor?.golge) D.motor.golge.uzakKirli = true; if (!sessiz) this._ezilenler(b);
     if (!gor) return; D.kok.add(grup); const y0 = b.moloz.position.y; b.moloz.position.y -= 0.8; this.cokenler.push({ b, grup, t: 0, sure: 1.5 + b.ust * 0.09, egX: isaretliRastgele(0.16), egZ: isaretliRastgele(0.16), yon: p ? V(b.x - p.x, 0, b.z - p.z).normalize() : V(), y0 });
-    ses.patlama(V(b.x, b.y + 2, b.z), 1.2); this._toz(b, 1); if (uzak < 90) c.oyuncu.sarsintiEkle(1.2 * (1 - uzak / 95));
+    ses.cokme(V(b.x, b.y + 2, b.z)); this._toz(b, 1); if (uzak < 90) c.oyuncu.sarsintiEkle(1.2 * (1 - uzak / 95));
   }
   _toz(b, k) { const P = this.c.patlama, n = Math.round(Math.min(26, 8 + b.g * b.d / 14) * k); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, x = Math.cos(a) * b.g * 0.55, z = Math.sin(a) * b.d * 0.55, X = b.x + x * b.c + z * b.s, Z = b.z - x * b.s + z * b.c, h = Math.random(); P.toz(X, b.y + h * b.ust * 0.6 - 0.2, Z, rastgele(4.5, 8) + b.ust * 0.25, 'beton', { sure: rastgele(3.4, 6), hx: Math.cos(a - b.aci) * rastgele(2, 6), hz: Math.sin(a - b.aci) * rastgele(2, 6), hy: rastgele(0.2, 1.4), t: 0.85 }); } }
   _odalar(b) { return [this.D.yapilar, this.D.karakollar, this.D.tesisler, this.D.kasaba, this.D.havalimani, this.D.ulke, this.D.dekor, ...(this.D.devlet ?? [])].flatMap((s) => s?.icZeminler ?? []).filter((o) => !o.acik && !o.pasif && o.y > b.y + 0.8 && this._u(b, o.x, o.z) < 0.4); }

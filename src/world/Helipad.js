@@ -16,7 +16,7 @@ import * as E from './Esya.js';
 const PI = Math.PI;
 
 export const PIST_KONUM = new THREE.Vector3(DEPO_KONUM.x + 26, 0, DEPO_KONUM.z - 6);
-const PIST_YARICAP = 9.5;
+export const PIST_YARICAP = 9.5;
 
 export class HelikopterPisti {
   constructor(dunya) {

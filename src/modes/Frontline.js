@@ -2490,6 +2490,7 @@ export class CepheModu {
     if (this.komutaMasasi?.acik) {
       this.komutaMasasi.guncelle(dt);
     }
+    if ((this._ortamT = (this._ortamT ?? 0) - dt) <= 0) { this._ortamT = 0.5; const p = this.pilot.binili, D = this.dunya; ses.ortam({ gece: D.zaman.geceOrani ?? 0, ruzgar: D.zaman.aktifHava?.ruzgar ?? 0.3, yuksek: p?.havadaMi ? 0.6 : 0 }); }
     this.zirhli.guncelle(dt); this.filo.guncelle(dt); this.pilot.guncelle(dt); this.yikim.guncelle(dt); this.dunya.esyaEtki?.guncelle(dt, this); this.ordu.guncelle(dt); this.telsiz.guncelle(dt); this.bagirCarki.isaret.guncelle(dt); this.fuzeler.guncelle(dt); this.fuzeMasasi.guncelle(dt); this.fuzeler.kameraUygula(dt);
     this.birlik?.guncelle(dt, {
       oyuncu: this.oyuncu,
@@ -2604,7 +2605,7 @@ export class CepheModu {
     // yakından geçen mermi sesi
     const yon = this._geciciVektor.copy(this.oyuncu.konum).sub(dusman.konum).normalize();
     const nokta = this._geciciVektor2.copy(this.oyuncu.konum).addScaledVector(yon, 1.6);
-    ses.isabet('toprak', nokta);
+    nokta.y += 1.6; ses.vizilti(nokta);
   }
 
   /** Patlamanın çevreye etkisi: kasabalı kaçışır. Görüntüsü Patlama.js'te. */

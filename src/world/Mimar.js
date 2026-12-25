@@ -547,6 +547,8 @@ export class Yapi {
  * lamba, ağaç, direk böylece birkaç çizim çağrısına iner.
  */
 const KARO = 40;
+/** Park etmiş aracı zeminin eğimine oturtur; ardından K.cek() ister. */
+export function yatir(b, K, g, d, pay = 0.02) { const h = (x, z) => b.arazi(x, z), x = g * 0.42, z = d * 0.32, a = h(-x, z), c = h(x, z), e = h(-x, -z), f = h(x, -z); K.it(0, (a + c + e + f) / 4 + pay, 0, 0, -Math.atan2((a + c - e - f) / 2, z * 2), Math.atan2((c + f - a - e) / 2, x * 2)); }
 export function donatim(S, x, z, f, { aci = 0, y = null, ad = 'donatim', yik = null } = {}) {
   const b = new Yapi(S, { x, z, aci, g: 1, d: 1, y: y ?? S.arazi.yukseklik(x, z), ad, cukur: 0 });
   f(b, b.d, b.i); if (yik) yapiKaydi.push({ ad, x, z, aci, g: yik[0], d: yik[1], y: b.y0, can: yik[2], merdivenler: [] });

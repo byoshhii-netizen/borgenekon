@@ -49,10 +49,13 @@ export class Arazi {
 
   /** Düzlük kaydı: 32 m'lik hücrelere yazılır, sorgu yalnız kendi hücresine bakar. */
   _duzEkle(a) {
+    /* önceden planlanmış alan ikinci kez işlenmez, ilk kotu geçerlidir */
+    const an = [a.x, a.z, a.yarimG ?? a.yaricap, a.yarimD ?? 0, a.gecis].join(); const onceki = (this._duzKayit ??= new Map()).get(an); if (onceki) { a.y = onceki.y; return false; } this._duzKayit.set(an, a);
     const rx = (a.yarimG ?? a.yaricap) + a.gecis, rz = (a.yarimD ?? a.yaricap) + a.gecis;
     for (let i = Math.floor((a.x - rx) / 32); i <= Math.floor((a.x + rx) / 32); i++) for (let k = Math.floor((a.z - rz) / 32); k <= Math.floor((a.z + rz) / 32); k++) {
       const n = i * 4096 + k; let L = this._duzHucre.get(n); if (!L) this._duzHucre.set(n, L = []); L.push(a);
     }
+    return true;
   }
 
   /* ---------------- yükseklik alanı ---------------- */
@@ -116,7 +119,7 @@ export class Arazi {
   /** Yapı ayak izleri için araziyi düzleştirir ve mevcut heightfield'ı günceller. */
   duzle(x, z, yaricap, gecis = 5) {
     const alan = { x, z, yaricap, gecis, y: this.yukseklikHam(x, z) };
-    this._duzEkle(alan);
+    if (!this._duzEkle(alan)) return alan.y;
     this._agiTazele(x - yaricap - gecis, x + yaricap + gecis, z - yaricap - gecis, z + yaricap + gecis);
     return alan.y;
   }
@@ -128,11 +131,11 @@ export class Arazi {
     for (const o of liste) {
       const n = Array.isArray(o) ? { x: o[0], z: o[1], yaricap: o[2], gecis: o[3], y: o[4] } : { ...o };
       n.y ??= this.yukseklikHam(n.x, n.z); y = n.y;
-      this._duzEkle(n);
+      if (!this._duzEkle(n)) { y = n.y; continue; }
       const rx = (n.yarimG ?? n.yaricap) + n.gecis, rz = (n.yarimD ?? n.yaricap) + n.gecis;
       a = Math.min(a, n.x - rx); b = Math.max(b, n.x + rx); c = Math.min(c, n.z - rz); d = Math.max(d, n.z + rz);
     }
-    this._agiTazele(a, b, c, d);
+    if (a < b) this._agiTazele(a, b, c, d);
     return y;
   }
 

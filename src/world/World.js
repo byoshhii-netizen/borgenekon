@@ -32,12 +32,14 @@ import { icMekanlar } from './Mimar.js';
 import { yigin } from '../core/Birlestir.js';
 import { FuzeUssu } from './FuzeUssu.js';
 import { AtomTesisi } from './Nukleer.js';
-import { Garnizon } from './Resmi.js';
+import { Garnizon, RESMI_DUZLUK } from './Resmi.js';
 import { YAPI_UNI } from './YapiMalzeme.js';
 import { SihhiyePaketleri } from './SihhiyePaketleri.js';
 import { Hayvanlar } from '../entities/Hayvanlar.js';
 import { Kumas } from './Sancak.js';
-import { AracParki } from './AracParki.js';
+import { AracParki, PARK_DUZLUK } from './AracParki.js';
+import { PIST_KONUM, PIST_YARICAP } from './Helipad.js';
+import { DEPO_KONUM } from './Depot.js';
 import { DisArazi } from './DisArazi.js';
 import { SilahDeposu } from './Depot.js';
 import { AskeriTesisler, GERI_BOLGE } from './Kisla.js';
@@ -174,6 +176,10 @@ export class Dunya {
     this.arazi.dokulariKur(motor.render);
     this.gokyuzu = new Gokyuzu(motor);
     this.zaman = new ZamanSistemi(motor, this.gokyuzu);
+    /* Bütün sahalar yapılardan ÖNCE düzlenir. Eskiden her tesis kendi
+       yerini kurulurken düzlüyordu; daha önce dikilmiş komşu yapının
+       kamyonu, direği, varili eski zemin kotunda, havada kalıyordu. */
+    this.arazi.duzle(PIST_KONUM.x, PIST_KONUM.z, PIST_YARICAP + 0.5, 6); this.arazi.duzle(DEPO_KONUM.x, DEPO_KONUM.z, 10.5, 5); this.arazi.duzleToplu([...RESMI_DUZLUK, ...PARK_DUZLUK]);
     this.sinir = new SinirHatti(this.arazi);
     this.dekor = new Dekor(this.arazi, tohum + 17);
     this.yapilar = new Yapilar(this.arazi, tohum + 41);
@@ -229,7 +235,7 @@ export class Dunya {
        oluşturulmaz. */
     /* Hayvanlar kasaba çarpışma kutularına göre yerleşir:
        bina ve duvar içine ne doğar ne de yürür. */
-    this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari));
+    this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari));
     this.kok.add(this.cimen.nesne);
     this._karsiKaya = karsiCalilar(this.ulke.nesne, this.arazi, [...this.ulke.yolAlanlari, ...this.ulke.icZeminler], this.ulke.carpisanlar, this.dekor._kayaGeo(41), this.dekor.malzemeler.kaya, ayarlar.al('bitkiYogunlugu') ?? 1);
     for (const k of this._karsiKaya) if (k.o > 1.1) { this.ulke.carpisanlar.push(new THREE.Box3(new THREE.Vector3(k.x - k.o * 0.8, k.y - 0.5, k.z - k.o * 0.8), new THREE.Vector3(k.x + k.o * 0.8, k.y + k.o * 0.6, k.z + k.o * 0.8))); this.ulke.siperler.push({ konum: new THREE.Vector3(k.x, k.y, k.z), yuksek: k.o * 0.6 }); }
@@ -399,6 +405,10 @@ export class Dunya {
     return !!(h && y < h.tavan - 0.05 && y > h.taban - 1.5);
   }
 
+  /** Ayağın bastığı yer: adım sesi buna göre seçilir. */
+  adimYuzeyi(x, y, z) {
+    if (this.siginaktaMi(x, y, z)) return 'beton'; const oda = this._icZemin(x, y, z); if (oda) return oda.acik || oda.basamak ? 'beton' : 'ahsap'; const i = Math.round(x / 0.64), k = Math.round(z / 0.64); if (this.cimen?.dolu?.has(i * 4096 + k)) return 'beton'; return this.arazi.yesillik(x, z) > 0.45 ? 'ot' : 'toprak';
+  }
   akustikKapaliMi(x, y, z) {
     if (this.siginaktaMi(x, y, z)) return true;
     const oda = this._icZemin(x, y, z);
@@ -872,7 +882,9 @@ export class Dunya {
 
   /** Uzak bölgeler çizilmez: araya sıradağ ve kasaba girer. */
   _bolgeleriSec(dt, k) {
-    this._bolgeSayac = (this._bolgeSayac ?? 0) - dt; if (this._bolgeSayac > 0 || !k) return; this._bolgeSayac = 0.3; const yuksek = k.y > 34, sis = this.motor.kamera.far;
+    if (!k) return; this._bolgeSayac = (this._bolgeSayac ?? 0) - dt;
+    /* ışınlanma, uçaktan atlama, hızlı uçuş: beklemeden seçilir ve küçük parçalar da hemen elden geçer */
+    const E = (this._bolgeYer ??= new THREE.Vector3(1e6, 0, 0)), uzak = E.distanceToSquared(k) > 900; if (this._bolgeSayac > 0 && !uzak) return; if (E.distanceToSquared(k) > 3600 && this.motor.dugumler) this.motor.dugumler.acele = 8; E.copy(k); this._bolgeSayac = 0.3; const yuksek = k.y > 34 || this.motor.sisKat < 1, sis = this.motor.kamera.far;
     this.havalimani.nesne.visible = yuksek || k.z > 60 || k.z > 268 - sis * 0.5;
     this.kasaba.nesne.visible = yuksek || k.z > -210;
     this.ulke.nesne.visible = yuksek || k.z < -196;

@@ -1161,7 +1161,7 @@ export class Dusman {
     const namluDunya = new THREE.Vector3();
     if (this.namluNoktasi) this.namluNoktasi.getWorldPosition(namluDunya);
     else namluDunya.copy(this.konum).setY(this.konum.y + 1.4);
-    ses.atis(this.tur.silah === 'nisanci' ? 'tufek' : 'tufek', namluDunya);
+    ses.atis(this.tur.silah === 'nisanci' ? 'keskin' : this.tur.silah === 'makineli' ? 'makineli' : 'agir', namluDunya);
     baglam.dusmanAtesi?.(this, namluDunya, asker ?? null);
     this._geriTepme = 1;
 

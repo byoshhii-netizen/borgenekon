@@ -33,10 +33,12 @@ function makam(b, x, z, ry = 0, y = 0, { g = 1.8, renk = 0x5a3a22, ad = null } =
 function banko(b, x, z, ry, g, renk = 0x5e6846) { E.tezgah(b, x, z, ry, g, { h: 1.08, renk, uste: (Q, y) => { evrak(Q, y, -g * 0.3); Q.kutu(0.4, 0.3, 0.05, g * 0.16, y + 0.2, 0, 'saten', 0x2a2d30); Q.kutu(0.16, 0.12, 0.08, g * 0.36, y + 0.06, 0, 'metal', 0x9a9c96); } }); const s = Math.sin(ry), c = Math.cos(ry); return { konum: b.dunya(x - s * 0.75, 0, z - c * 0.75), yaw: b.aci + ry }; }
 const pano = (ad, baslik, L) => atlasCiz('pano' + ad, 256, 176, (c, w, h) => { c.fillStyle = '#6a4a2c'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f5a3a'; c.fillRect(8, 8, w - 16, h - 16); c.fillStyle = '#f1e8c8'; c.font = '700 15px Arial'; c.fillText(baslik, 18, 30); let i = 0; for (const t of L) { const x = 18 + (i % 3) * 76, y = 42 + ((i / 3) | 0) * 60; c.fillStyle = ['#f4eeda', '#e9dfc2', '#fff'][i % 3]; c.fillRect(x, y, 68, 52); c.fillStyle = '#333'; c.font = '700 9px Arial'; c.fillText(t, x + 5, y + 12); c.fillStyle = '#999'; for (let q = 0; q < 4; q++) c.fillRect(x + 5, y + 19 + q * 7, 40 + (q * 17 + i * 7) % 20, 2); i++; } });
 
+export const RESMI_DUZLUK = RESMI_LISTESI.map((r) => ({ x: r.x, z: r.z + 2, yarimG: r.g / 2 + 3, yarimD: r.d / 2 + 5, gecis: 9 }));
+
 export class Garnizon {
   constructor(arazi) {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'garnizon'; this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.yolAlanlari = []; this.yetkiliYerleri = [];
-    arazi.duzleToplu(RESMI_LISTESI.map((r) => ({ x: r.x, z: r.z + 2, yarimG: r.g / 2 + 3, yarimD: r.d / 2 + 5, gecis: 9 })));
+    arazi.duzleToplu(RESMI_DUZLUK);
     yolSerit(this, [[-126, GARNIZON_Z], [-46, GARNIZON_Z], [0, GARNIZON_Z], [44, GARNIZON_Z], [122, 160]], 7.4); yolSerit(this, [[-46, GARNIZON_Z + 3.5], [-46, 179]], 5.6, { cizgi: false }); yolSerit(this, [[44, GARNIZON_Z + 3.5], [44, 179]], 5.6, { cizgi: false }); yolSerit(this, [[-1, GARNIZON_Z - 3.5], [-1, 118], [2, 90]], 5, { cizgi: false, renk: 0x7a7264 });
     const [i, g, a, j] = RESMI_LISTESI; this._istihbarat(i); this._garnizon(g); this._askerlik(a); this._jandarma(j);
     for (const x of [-98, -56, -12, 12, 52, 92]) projektor(this, x, GARNIZON_Z - 5.2, 7, 0);

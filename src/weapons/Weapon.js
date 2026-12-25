@@ -657,14 +657,8 @@ export class Silah {
     this.gorselDonus += gt.kick * rastgele(-1.4, 1.4);
 
     /* ---- ses ---- */
-    const sesTuru = this.tanim.ses === 'tabanca' ? 'tabanca' : 'tufek';
-    if (this.tanim.sesCarpan < 0.6) {
-      // susturuculu: daha kısık, farklı karakter
-      ses.sarjor('kurma', baglam.konum);
-      ses.isabet('metal', baglam.konum);
-    } else {
-      ses.atis(sesTuru, baglam.konum); baglam.atesDuyuldu?.(this);
-    }
+    /* her silahın kendi sesi var (bkz. SesBankasi.SILAH) */
+    const susturuculu = this.tanim.sesCarpan < 0.6; ses.atis(this.anahtar, baglam.konum, susturuculu); if (!susturuculu) baglam.atesDuyuldu?.(this);
 
     /* ---- namlu alevi ---- */
     const alevBuyukluk = (this.tanim.namluAlev ?? 1) * (this.tanim.alevCarpan ?? 1);

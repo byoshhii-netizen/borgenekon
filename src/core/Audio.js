@@ -6,6 +6,7 @@
 
 import { ayarlar } from './Settings.js';
 import { rastgele, kistir } from './Utils.js';
+import { bankayiBagla } from './SesBankasi.js';
 
 const DINAMIK = {
   gece:   { esik: -34, oran: 12, kazanc: 1.15 },
@@ -1037,7 +1038,8 @@ export class SesMotoru {
     /* Ana menüde sentezlenmiş uğultu İSTENMİYOR: menu.mp3 yoksa
        menü sessiz kalır. Diğer türlerde dosya yoksa sentez devreye
        girer. */
-    const sentezeDus = { menu: false, cephe: true, gerilim: true };
+    /* sahada da uğultu yok: ortamı rüzgâr, kuş ve böcek kurar (SesBankasi.ortam) */
+    const sentezeDus = { menu: false, cephe: false, gerilim: false };
     let yol = tur ? dosyalar[tur] : null;
     /* Sunucu hangi müzik dosyalarının VAR olduğunu bildiriyorsa
        (bkz. /surum), olmayanı hiç istemeyiz. Eskiden her açılışta
@@ -1155,4 +1157,5 @@ export class SesMotoru {
   }
 }
 
+bankayiBagla(SesMotoru);
 export const ses = new SesMotoru();
