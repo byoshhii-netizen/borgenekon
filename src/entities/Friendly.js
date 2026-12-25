@@ -521,11 +521,18 @@ export class Asker extends Dusman {
   /* ============================================================
      Güncelleme
      ============================================================ */
+  /** Aracı artık yok (kayıttan dönüldü, araç kaldırıldı): asker bulunduğu yerde ayağa alınır. */
+  aractanAl() {
+    this.arac = null; this.aracRol = null; this.durumKodu = 'gorevde'; const D = this.dunya, k = this.konum;
+    if (D) { const q = D.yolAgi?.acikYer?.(k.x, k.z, 14, true) ?? k; k.set(q.x, D.yukseklik(q.x, q.z), q.z); }
+    this.kok.visible = true; this.kok.rotation.set(0, this.yaw, 0); this.kok.position.copy(k); if (this.govde) { this.govde.position.y = 0; this.govde.rotation.set(0, 0, 0); } this._takiliSure = 0;
+  }
+
   guncelle(dt, baglam) {
     /* --- hizmet dışı durumlar --- */
     if (this.durumKodu === 'yarali') return this._yaraliGuncelle(dt, baglam);
     if (this.durumKodu === 'tasiniyor') return this._tasinmaGuncelle(dt, baglam);
-    if (this.durumKodu === 'aracta') return this.arac.f.yolcuGuncelle(this, dt);
+    if (this.durumKodu === 'aracta') { const f = this.arac?.f; if (f && !this.arac.yok) return f.yolcuGuncelle(this, dt); this.aractanAl(); }
     if (this.durumKodu === 'tedavide') return this._tedaviGuncelle(dt, baglam);
 
     if (!this.canli) {
@@ -1690,7 +1697,8 @@ export class Birlik {
   guncelle(dt, baglam) {
     this._yayiniGuncelle(dt);
     this.akil.guncelle(dt, baglam.dusmanlar ?? []);
-    for (const a of this.askerler) { a._birlik = this; a.guncelle(dt, baglam); }
+    /* bir askerin hatası bütün kareyi durdurmasın */
+    for (const a of this.askerler) { a._birlik = this; try { a.guncelle(dt, baglam); } catch (e) { if (!a._hataYazildi) { a._hataYazildi = true; console.error('Asker güncellenemedi:', a.ad, a.durumKodu, e); } if (a.durumKodu === 'aracta') a.aractanAl(); } }
     this._adaylariGuncelle(dt, baglam);
     if (ayarlar.al('sehitSistemi') !== false) {
       this._yaralilariYonet(dt, baglam);
@@ -1875,7 +1883,7 @@ export class Birlik {
       z: Math.round(a.konum.z * 100) / 100,
       r: Math.round(a.yaw * 1000) / 1000,
       c: Math.round(a.can),
-      d: a.durumKodu,
+      d: a.durumKodu === 'aracta' ? 'gorevde' : a.durumKodu,      // araçtaki asker kayıttan yaya döner
       g: a.gorev,
       e: a.emir ?? null,
       sel: a._selamAktif ? (a._selamKalici ? 2 : 1) : 0,
@@ -1944,7 +1952,7 @@ export class Birlik {
       if (v.eb !== null && v.eb !== undefined) a.emirBakisi = v.eb;
       a.manga = v.mg || undefined; if (v.e === 'ordu') { v.e = a.emir = 'konumlan'; v.g = a.gorev = 'konumlan'; }
       a.kesim = v.ks ?? null; a.yetenek = v.ye ?? 1; a.yorgunluk = v.yo ?? 0;
-      a.durumKodu = v.d ?? 'gorevde';
+      a.arac = null; a.durumKodu = v.d === 'aracta' ? 'gorevde' : v.d ?? 'gorevde';
       a.gorev = v.g ?? GOREV.NOBET;
       a.emir = v.e ?? null;
       a.can = Math.max(1, Math.min(v.c ?? a.enFazlaCan, a.enFazlaCan));

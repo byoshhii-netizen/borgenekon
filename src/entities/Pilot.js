@@ -36,7 +36,7 @@ export class Pilot {
     this.c = cephe; this.D = cephe.dunya; this.H = cephe.havaDestegi; this.binili = null; this.bomba = []; this.sira = 0; this.heliYok = 0; this.dis = this.D.disArazi; this._panelKur(); this._bombaKur();
     /* araç filosunun asker bindirme düzeni helikopterde de çalışsın */ this.heli = this._govde('heli'); this.jet = this._govde('jet'); this.dis.kur();
   }
-  _govde(tip) { const ben = this, T = TIP[tip]; return { tip, T, p: V(), yaw: 0, v: 0, donus: 0, yok: false, canli: true, can: T.can, enCan: T.can, roket: T.roket, mermi: T.mermi, koltuk: { surucu: null, yolcu: null, arka: [] }, get nesne() { return tip === 'heli' ? ben.H.helikopter : ben.H.ucus.nesne; }, dunya(x, y, z, o = V()) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return o.set(this.p.x + x * c + z * s, this.p.y + y, this.p.z - x * s + z * c); }, hasarAl(m, tur) { return ben.hasarAl(this, m, tur); }, havada: true }; }
+  _govde(tip) { const ben = this, T = TIP[tip]; return { tip, T, f: ben.c.filo, p: V(), yaw: 0, v: 0, donus: 0, yok: false, canli: true, can: T.can, enCan: T.can, roket: T.roket, mermi: T.mermi, koltuk: { surucu: null, yolcu: null, arka: [] }, get nesne() { return tip === 'heli' ? ben.H.helikopter : ben.H.ucus.nesne; }, dunya(x, y, z, o = V()) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return o.set(this.p.x + x * c + z * s, this.p.y + y, this.p.z - x * s + z * c); }, hasarAl(m, tur) { return ben.hasarAl(this, m, tur); }, havada: true }; }
   /** Karşı uçaksavarın göreceği hedef. */
   get hedef() { const a = this.binili; return a && a.havadaMi && !this.oto ? a : null; }
   yer(x, y, z) { return x > -305 && x < 305 && z > -925 && z < 553 ? this.D.zemin(x, y, z) : this.dis.yukseklik(x, z); }
@@ -168,5 +168,5 @@ export class Pilot {
   }
   /** Yere bırakılmış (pistte olmayan) helikoptere geri binmek. */
   bekleyenYakin(k) { const p = this.H.helikopter.position; return this.bekleyen && !this.binili && Math.hypot(k.x - p.x, k.z - p.z) < 5.2 && Math.abs(k.y - p.y) < 4; }
-  sifirla() { if (this.binili) this.in(true); this._parasutBit(); for (const b of this.bomba) { b.q.g.visible = false; b.q.bos = true; } this.bomba.length = 0; this.heliYok = 0; this.bekleyen = null; const H = this.H; if (['yok', 'bekle', 'oyuncu'].includes(H.helikopterDurum)) { H.helikopterDurum = 'park'; H.helikopter.visible = true; } if (H.ucus.oyuncuda || H.ucus.durum === 'oyuncu') { H.ucus.oyuncuda = false; H.ucus.yenile(); } this.heli.canli = this.jet.canli = true; }
+  sifirla() { if (this.binili) this.in(true); for (const s of this.heli.koltuk.arka.splice(0)) s.aractanAl?.(); this._parasutBit(); for (const b of this.bomba) { b.q.g.visible = false; b.q.bos = true; } this.bomba.length = 0; this.heliYok = 0; this.bekleyen = null; const H = this.H; if (['yok', 'bekle', 'oyuncu'].includes(H.helikopterDurum)) { H.helikopterDurum = 'park'; H.helikopter.visible = true; } if (H.ucus.oyuncuda || H.ucus.durum === 'oyuncu') { H.ucus.oyuncuda = false; H.ucus.yenile(); } this.heli.canli = this.jet.canli = true; }
 }

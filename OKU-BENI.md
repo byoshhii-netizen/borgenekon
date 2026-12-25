@@ -392,6 +392,9 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s1.7.2** — Araçta asker varken kaydedilen oyun geri açılınca her karede hata
+veriyor, bakış fırıldak gibi dönüyordu; düzeltildi. Eski bozuk kayıtlar da açılır.
+
 **s1.7.1** — Ses efektleri baştan: gerçek kayıtlı atışlar, her silahın kendi
 sesi, açıkta ve içeride ayrı yankı, yeni patlama, motor, pervane, adım ve kapı.
 Kışla ve araç parkı çevresindeki havada duran parçalar düzeltildi. Uçarken

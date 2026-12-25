@@ -709,7 +709,10 @@ class Oyun {
   /* ============================================================
      Ana döngü
      ============================================================ */
-  kare(dt, zaman) {
+  /* Kare yarıda kesilse bile fare ve tuş birikimi temizlenir; yoksa bakış
+     her karede biraz daha döner, oyuncu kendi çevresinde fırıldak olur. */
+  kare(dt, zaman) { try { this._kare(dt, zaman); } finally { this.girdi.kareSonu(); } }
+  _kare(dt, zaman) {
     this.zamanToplam = zaman;
 
     /* Silah ve dünya katmanları yalnızca sahada çizilir;
@@ -732,9 +735,6 @@ class Oyun {
       this.motor.vinyet(0.42);
       this.motor.kanDurumu(0);
     }
-
-    /* kare sonunda girdi tamponunu temizle */
-    this.girdi.kareSonu();
   }
 }
 
