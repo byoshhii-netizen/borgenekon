@@ -21,7 +21,7 @@ const YER = new Set(['oyuncu', 'park', 'motor', 'itme', 'taksi', 'hizalan', 'kal
 export class Ucus {
   constructor(model, { dunya, motor, meydan, hiz = 84, donus = 0.55, can = 900, sivil = false, kalin = 1, goster = null }) {
     Object.assign(this, { dunya, motor, m: meydan, hizS: hiz, donusH: donus, enCan: can, can, sivil, kalin, goster });
-    this.nesne = model.grup; this.alev = model.alev; this.takim = model.takim; this.parasut = model.parasut; this.teker = model.teker;
+    this.nesne = model.grup; this.alev = model.alev; this.takim = model.takim; this.yuzeyler = model.yuzeyler; this.parasut = model.parasut; this.teker = model.teker;
     this.nesne.rotation.order = 'YZX'; motor.sahne.add(this.nesne); motor.golge?.hareketli.add(this.nesne);
     this.p = this.nesne.position; this.olaylar = {}; this.v = 0; this.yaw = 0; this.yatis = 0; this.yunus = 0; this.vy = 0; this.guc = 0; this.parkEt();
   }

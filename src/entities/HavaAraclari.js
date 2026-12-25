@@ -212,72 +212,126 @@ export function helikopterYap() {
 /* ============================================================
    SAVAŞ UÇAĞI
    ============================================================ */
+/** F-16 boyası: üstte koyu, burunda orta, karında açık gri; panel çizgileri ve egzoz isi. */
+function f16Boya() {
+  const K = renkAl(0x59626a), O = renkAl(0x7f888e), A = renkAl(0xa3abaf), R = renkAl(0x6f787d), P = [6.35, 5.7, 4.9, 2.55, 1.5, 0.35, -0.9, -2.45, -3.7, -4.9, -5.75];
+  const ara = (a, b, t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; t *= t * (3 - 2 * t); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  return (x, y, z, nx, ny) => {
+    const g = gur(x * 0.55 + 4, y + 9, z * 0.55 + 2) - 0.5; let c = ara(K, O, (x - 2.5 + g * 1.5) / 0.7);
+    c = ara(c, A, (-ny - 0.02 + g * 0.22) / 0.34); if (x > 6.38) c = ara(c, R, 0.8);
+    let k = 0.955 + gur(x * 4.6, y * 4.6, z * 4.6) * 0.09; for (const p of P) if (Math.abs(x - p) < 0.022) k *= 0.74;
+    const az = Math.abs(z); if (x < 1.6 && x > -2.5 && az > 1.2) for (const p of [1.95, 2.9, 3.85]) if (Math.abs(az - p) < 0.02) k *= 0.78;
+    if (x < -5.2) k *= 1 - Math.min(0.30, (-5.2 - x) * 0.22); return [c[0] * k, c[1] * k, c[2] * k];
+  };
+}
+
+/* ============================================================
+   F-16
+   Burun +X, teker altı y = -1.98. Uzunluk 15 m, açıklık 10 m.
+   Gövdeyle kanat tek yüzeyde kaynaşır; hava alığı karında,
+   kabarcık kanopi çerçevesiz, kuyruk düzlemi bütün oynar.
+   ============================================================ */
+const kis = (v, m) => (v < -m ? -m : v > m ? m : v);
 export function ucakYap() {
   const M = malzemeler(), grup = new THREE.Group(); grup.name = 'ucak';
-  const k = new Kurucu();
-  const boya = kamuflaj([0x7d868c, 0x626c73, 0x8f979b], 0.34, [5.4, 4.2, 2.6, 0.9, -0.8, -2.6, -4.4, -5.9], (x) => (x < -5.6 ? 0.72 : 1));
-  const koyu = 0x34393c;
+  const k = new Kurucu(), boya = f16Boya(), koyu = 0x30363a, siyah = 0x0b0c0d;
 
+  /* gövde: radomdan egzoza */
   k.loft([
-    [8.1, -0.02, 0.02, 0.02, 0.02, 2], [7.6, -0.02, 0.15, 0.15, 0.15, 2], [6.7, 0, 0.34, 0.34, 0.36, 2.1], [5.5, 0.06, 0.52, 0.50, 0.56, 2.3], [4.2, 0.12, 0.62, 0.62, 0.70, 2.5],
-    [2.6, 0.14, 0.74, 0.72, 0.80, 2.7], [0.6, 0.12, 0.88, 0.78, 0.82, 2.8], [-1.6, 0.10, 0.92, 0.74, 0.78, 2.8], [-3.6, 0.10, 0.84, 0.68, 0.70, 2.6], [-5.4, 0.12, 0.68, 0.60, 0.60, 2.3], [-6.5, 0.12, 0.56, 0.54, 0.54, 2.1]
-  ], 'boya', boya, { halka: 36, ara: 8 });
-  k.silindir(0.012, 0.02, 0.8, 8.4, -0.02, 0, 'metal', 0x9a9d9c, { rz: -Math.PI / 2, s: 6 });
-  /* hava alığı */
-  k.loft([[3.55, -0.92, 0.46, 0.30, 0.36, 3.2], [2.9, -0.86, 0.52, 0.36, 0.40, 3.2], [1.2, -0.70, 0.58, 0.40, 0.42, 3], [-1.2, -0.52, 0.56, 0.30, 0.36, 2.8], [-3.2, -0.34, 0.36, 0.2, 0.26, 2.4]], 'boya', boya, { halka: 22, ara: 3, uc: false });
-  k.loft([[3.54, -0.92, 0.43, 0.27, 0.33, 3.2], [3.0, -0.88, 0.38, 0.24, 0.28, 3]], 'boya', 0x070808, { halka: 22, ara: 1 });
-  k.kutu(0.75, 0.10, 0.70, 3.25, -0.60, 0, 'boya', koyu);
-  /* kabarcık kanopi */
-  const kan = [[5.35, 0.42, 0.06, 0.05, 0.02, 2.1], [4.9, 0.46, 0.34, 0.36, 0.02, 2.1], [4.1, 0.54, 0.44, 0.60, 0.02, 2.1], [3.2, 0.62, 0.44, 0.58, 0.02, 2.1], [2.3, 0.70, 0.34, 0.36, 0.02, 2.1], [1.7, 0.76, 0.14, 0.14, 0.02, 2.1]];
-  k.loft(kan, 'cam', 0x6b7f86, { halka: 16, ara: 5, acik: [0, Math.PI] });
-  for (const y of [-1, 1]) k.boru(kan.map(([x, yy, w]) => [x, yy + 0.02, y * w]), 0.035, 'boya', koyu, { s: 5, n: 20 });
-  { const P = []; for (let j = 0; j <= 10; j++) { const a = (j / 10) * Math.PI; P.push([4.62, 0.48 + 0.47 * Math.sin(a), 0.385 * Math.cos(a)]); } k.boru(P, 0.030, 'boya', koyu, { s: 5, n: 16 }); }
-  k.kutu(0.30, 0.95, 0.46, 3.20, 0.62, 0, 'boya', 0x1b1d1e, { rz: 0.35 }); k.kure(0.20, 3.62, 0.60, 0, 'boya', 0x4d5440, { o: [0.8, 1.2, 1.1] }); k.kure(0.15, 3.68, 0.92, 0, 'boya', 0xb9bbb5); k.kure(0.125, 3.745, 0.90, 0, 'boya', 0x111315, { o: [0.9, 0.7, 0.95] });
+    [7.95, -0.10, 0.012, 0.012, 0.012, 2], [7.55, -0.09, 0.115, 0.11, 0.115, 2], [6.9, -0.05, 0.255, 0.25, 0.26, 2], [6.2, 0, 0.375, 0.36, 0.40, 2.05], [5.4, 0.05, 0.465, 0.44, 0.52, 2.15], [4.4, 0.08, 0.53, 0.47, 0.60, 2.3],
+    [3.2, 0.10, 0.60, 0.52, 0.62, 2.4], [1.4, 0.12, 0.72, 0.60, 0.64, 2.5], [-1.0, 0.12, 0.79, 0.60, 0.66, 2.5], [-3.4, 0.10, 0.76, 0.59, 0.65, 2.35], [-5.0, 0.06, 0.66, 0.575, 0.60, 2.15], [-6.15, 0.05, 0.575, 0.56, 0.56, 2]
+  ], 'boya', boya, { halka: 36, ara: 6 });
+  k.cubuk([7.9, -0.10, 0], [8.75, -0.12, 0], 0.022, 'metal', 0x8f9392, { s: 8, r2: 0.009 });
+  /* kanatla gövdeyi kaynaştıran yassı omuz: önde keskin kök uzantısı, arkada kuyruk rafı */
+  k.loft([
+    [5.0, 0.16, 0.46, 0.02, 0.02, 1.6], [4.2, 0.15, 0.70, 0.035, 0.035, 1.6], [3.2, 0.14, 0.93, 0.055, 0.055, 1.65], [2.1, 0.13, 1.17, 0.10, 0.10, 1.7], [0.8, 0.12, 1.34, 0.17, 0.18, 1.75],
+    [-1.2, 0.11, 1.40, 0.20, 0.22, 1.8], [-2.7, 0.10, 1.38, 0.18, 0.20, 1.8], [-4.2, 0.08, 1.27, 0.14, 0.15, 1.9], [-5.5, 0.06, 1.14, 0.09, 0.09, 2.2], [-6.05, 0.05, 1.07, 0.05, 0.05, 2.4]
+  ], 'boya', boya, { halka: 34, ara: 4 });
+  /* sırt: kanopinin ardından dikey dümene */
+  k.loft([[2.75, 0.52, 0.39, 0.56, 0.1, 2.05], [2.0, 0.52, 0.375, 0.47, 0.1, 2.05], [0.8, 0.54, 0.32, 0.36, 0.1, 2.1], [-0.9, 0.55, 0.26, 0.29, 0.1, 2.1], [-2.8, 0.54, 0.20, 0.27, 0.1, 2.1], [-4.6, 0.52, 0.17, 0.27, 0.1, 2.1]], 'boya', boya, { halka: 20, ara: 4 });
 
-  /* kanatlar, kök uzantısı, yatay ve dikey dümenler */
+  /* karındaki hava alığı: ağız dudağı, gövdeden ayıran bıçak, kararan boğaz */
+  k.loft([[3.72, -0.90, 0.575, 0.27, 0.35, 2.5], [3.3, -0.90, 0.61, 0.31, 0.38, 2.5], [2.2, -0.82, 0.64, 0.40, 0.43, 2.5], [0.4, -0.70, 0.65, 0.42, 0.45, 2.5], [-1.6, -0.56, 0.61, 0.40, 0.42, 2.4], [-3.4, -0.40, 0.50, 0.32, 0.34, 2.3], [-4.9, -0.26, 0.30, 0.18, 0.24, 2.2]], 'boya', boya, { halka: 30, ara: 4, uc: false });
+  k.loft([[3.70, -0.90, 0.545, 0.24, 0.32, 2.5], [3.2, -0.88, 0.50, 0.21, 0.29, 2.4]], 'boya', 0xc3c8c8, { halka: 26, ara: 1, uc: false }); k.loft([[3.2, -0.88, 0.50, 0.21, 0.29, 2.4], [2.9, -0.86, 0.42, 0.18, 0.24, 2.3]], 'boya', siyah, { halka: 26, ara: 1 });
+  k.profil([[3.95, 0], [2.6, 0.05], [2.6, -0.02], [3.75, -0.035]], 1.02, 0, -0.585, 0, 'boya', koyu); k.kutu(0.9, 0.13, 0.09, 3.05, -0.55, 0, 'boya', siyah);
+
+  /* kabarcık kanopi: önde tek parça, arkada sabit cam; aralarında tek kuşak */
+  const kan = [[5.86, 0.42, 0.03, 0.015, 0.02, 2], [5.55, 0.43, 0.215, 0.19, 0.02, 2], [5.05, 0.45, 0.36, 0.45, 0.02, 2.02], [4.4, 0.47, 0.435, 0.645, 0.02, 2.05], [3.7, 0.49, 0.45, 0.695, 0.02, 2.05], [2.95, 0.51, 0.42, 0.625, 0.02, 2.05], [2.3, 0.52, 0.385, 0.525, 0.02, 2.05]];
+  k.loft(kan, 'cam', 0x7d7452, { halka: 24, ara: 5, acik: [0, Math.PI] });
+  for (const y of [-1, 1]) k.boru(kan.map(([x, yy, w]) => [x, yy + 0.012, y * (w + 0.006)]), 0.026, 'boya', koyu, { s: 5, n: 26 });
+  { const P = []; for (let j = 0; j <= 14; j++) { const a = (j / 14) * Math.PI; P.push([3.02, 0.51 + 0.637 * Math.sin(a), 0.426 * Math.cos(a)]); } k.boru(P, 0.030, 'boya', koyu, { s: 5, n: 22 }); }
+  /* kokpit: tekne, gösterge başlığı, baş üstü cam, 30° yatık koltuk, pilot */
+  k.loft([[5.35, 0.43, 0.24, 0.02, 0.02, 2.2], [4.8, 0.45, 0.36, 0.02, 0.02, 2.2], [3.0, 0.50, 0.39, 0.02, 0.02, 2.2]], 'boya', 0x15181a, { halka: 14, ara: 2 });
+  k.loft([[5.42, 0.45, 0.17, 0.03, 0.02, 2.4], [5.05, 0.46, 0.27, 0.17, 0.02, 2.5], [4.72, 0.46, 0.29, 0.19, 0.02, 2.6]], 'boya', 0x1a1d1f, { halka: 14, ara: 3 }); k.kutu(0.02, 0.17, 0.44, 4.71, 0.54, 0, 'boya', 0x0d2a22, { rz: 0.2 });
+  k.yaprak(0.20, 0.24, 4.80, 0.77, 0, 'cam', 0x9fd8b4, { ry: Math.PI / 2, rx: 0 });
+  k.kutu(0.17, 0.80, 0.42, 3.42, 0.62, 0, 'boya', 0x23272a, { rz: 0.50 }); k.kutu(0.20, 0.24, 0.30, 3.17, 1.0, 0, 'boya', 0x2c3134, { rz: 0.42 }); k.kutu(0.05, 0.05, 0.32, 3.16, 1.115, 0, 'boya', 0xc9a83a, { rz: 0.42 });
+  k.kure(0.205, 3.68, 0.60, 0, 'boya', 0x4b5340, { o: [0.85, 1.25, 1.15] }); k.kutu(0.05, 0.34, 0.05, 3.82, 0.62, 0.10, 'boya', 0x2a2e25, { rz: 0.4 }); k.kutu(0.05, 0.34, 0.05, 3.82, 0.62, -0.10, 'boya', 0x2a2e25, { rz: 0.4 });
+  for (const y of [-1, 1]) k.cubuk([3.72, 0.70, y * 0.2], [4.18, 0.52, y * 0.27], 0.055, 'boya', 0x4b5340, { s: 7 });
+  k.kure(0.145, 3.62, 0.925, 0, 'boya', 0xa9ada9, { o: [1.08, 1, 1] }); k.kure(0.120, 3.70, 0.918, 0, 'boya', 0x0b0c0e, { o: [0.9, 0.72, 1.02] }); k.silindir(0.045, 0.055, 0.13, 3.775, 0.83, 0, 'boya', 0x26292b, { rz: 1.1, s: 8 });
+
+  /* kanatlar: önde 40° ok açısı, arka kenar düz */
+  const cizgi = (x, z, y, b, ry) => k.kutu(0.022, 0.012, b, x, y, z, 'boya', 0x2b3135, { ry });
+  const fuze = (x, yy, z, b, r, uc, govde = 0xd3d5d0) => {
+    k.silindir(r, r, b, x, yy, z, 'boya', govde, { rz: Math.PI / 2, s: 10 }); k.torna([[0.001, r * 4.4], [r * 0.62, r * 2.2], [r, 0]], x + b / 2, yy, z, 'boya', uc, { rz: -Math.PI / 2, s: 10 });
+    for (const [dx, h, c] of [[b * 0.27, r * 3.4, 0.20], [-b * 0.43, r * 4.0, 0.26]]) for (const e of [1, -1]) k.kutu(c, h * 2, 0.012, x + dx, yy, z, 'boya', 0x8d9391, { rx: e * Math.PI / 4 });
+    for (const [dx, c] of [[0.36, 0xc9a83a], [0.02, 0x7a4b2a]]) k.silindir(r * 1.02, r * 1.02, 0.045, x + b * dx, yy, z, 'boya', c, { rz: Math.PI / 2, s: 10 });
+  };
   for (const y of [-1, 1]) {
-    k.kanat({ o: [4.0, 0.10, y * 0.52], c: 4.0, t: 0.10 }, { o: [1.7, 0.10, y * 1.28], c: 2.2, t: 0.08 }, 'boya', boya);
-    k.kanat({ o: [1.9, 0.10, y * 0.80], c: 4.5, t: 0.26 }, { o: [-1.15, 0.06, y * 4.75], c: 1.15, t: 0.07 }, 'boya', boya);
-    k.kanat({ o: [-4.5, 0.06, y * 0.62], c: 2.3, t: 0.13 }, { o: [-6.15, -0.02, y * 2.75], c: 0.85, t: 0.05 }, 'boya', boya);
-    k.kanat({ o: [-4.7, -0.42, y * 0.34], c: 1.2, t: 0.06, n: [0, 0.3, 1] }, { o: [-5.2, -1.02, y * 0.62], c: 0.6, t: 0.03, n: [0, 0.3, 1] }, 'boya', boya);
-    /* kanatçık ayrım çizgileri */
-    k.kutu(0.03, 0.03, 2.3, -1.55, 0.155, y * 2.55, 'boya', 0x2b3033, { ry: y * 0.13 });
-    /* uç füzesi + iki pilon */
-    const fuze = (x, yy, z, b) => {
-      k.silindir(0.065, 0.065, b, x, yy, z, 'boya', 0xc9cbc6, { rz: Math.PI / 2, s: 10 }); k.torna([[0, 0.26], [0.045, 0.12], [0.065, 0]], x + b / 2, yy, z, 'metal', 0x6d7273, { rz: -Math.PI / 2, s: 10 });
-      for (const [dx, h] of [[b * 0.30, 0.17], [-b * 0.42, 0.22]]) { k.kutu(0.24, h * 2, 0.014, x + dx, yy, z, 'boya', 0x7a8082, { rx: Math.PI / 4 }); k.kutu(0.24, h * 2, 0.014, x + dx, yy, z, 'boya', 0x7a8082, { rx: -Math.PI / 4 }); }
-      k.silindir(0.067, 0.067, 0.06, x + b * 0.12, yy, z, 'boya', 0xc9a83a, { rz: Math.PI / 2, s: 10 });
-    };
-    fuze(-1.55, 0.06, y * 4.86, 2.7);
-    k.kutu(1.4, 0.30, 0.08, -0.70, -0.10, y * 3.35, 'boya', koyu); fuze(-0.60, -0.32, y * 3.35, 2.6);
-    k.kutu(1.8, 0.36, 0.10, -0.30, -0.12, y * 2.15, 'boya', koyu);
-    k.loft([[1.9, -0.55, 0.03, 0.03, 0.03, 2], [1.2, -0.55, 0.22, 0.22, 0.22, 2], [-0.6, -0.55, 0.27, 0.27, 0.27, 2], [-1.9, -0.55, 0.12, 0.12, 0.12, 2], [-2.3, -0.55, 0.02, 0.02, 0.02, 2]], 'boya', 0x6c757a, { halka: 14, ara: 3, z: y * 2.15 });
+    k.kanat({ o: [1.72, 0.12, y * 0.95], c: 4.18, t: 0.17 }, { o: [-1.42, 0.10, y * 4.62], c: 1.04, t: 0.045 }, 'boya', boya, { n: 11 });
+    cizgi(-1.55, y * 2.32, 0.205, 2.2, 0); cizgi(-1.62, y * 4.05, 0.150, 0.9, 0); k.cubuk([0.98, 0.262, y * 1.32], [-1.40, 0.142, y * 4.45], 0.007, 'boya', 0x2b3135, { s: 4 }); for (const q of [1.22, 3.45, 3.62]) k.kutu(0.9, 0.012, 0.02, -2.0, 0.185 - q * 0.012, y * q, 'boya', 0x2b3135);
+    /* uç rayı ve hava füzesi */ k.kutu(2.1, 0.075, 0.085, -1.75, 0.10, y * 4.68, 'boya', 0x646d72); fuze(-1.35, 0.10, y * 4.81, 2.75, 0.064, 0x3b4043);
+    /* dış askı: ikinci hava füzesi; orta askı: güdümlü füze; iç askı: yakıt tankı */
+    k.profil([[0.75, 0.16], [-0.95, 0.16], [-0.8, -0.13], [0.45, -0.13]], 0.07, -0.85, -0.03, y * 3.72, 'boya', 0x555e64); fuze(-0.75, -0.27, y * 3.72, 2.9, 0.075, 0x9da19b);
+    k.profil([[1.0, 0.2], [-1.1, 0.2], [-0.95, -0.22], [0.65, -0.22]], 0.09, -0.55, -0.10, y * 2.88, 'boya', 0x555e64); k.loft([[1.02, -0.52, 0.10, 0.10, 0.10, 2], [0.86, -0.52, 0.15, 0.15, 0.15, 2], [-1.35, -0.52, 0.15, 0.15, 0.15, 2], [-1.45, -0.52, 0.12, 0.12, 0.12, 2]], 'boya', 0xb9bdb6, { halka: 12, ara: 2, z: y * 2.88 }); k.kure(0.12, 1.02, -0.52, y * 2.88, 'cam', 0x5a4a2c); for (const e of [1, -1]) k.kutu(0.95, 0.66, 0.018, -0.72, -0.52, y * 2.88, 'boya', 0x8c928e, { rx: e * Math.PI / 4 });
+    k.profil([[1.45, 0.22], [-1.55, 0.22], [-1.35, -0.2], [1.0, -0.2]], 0.10, -0.25, -0.14, y * 1.92, 'boya', 0x555e64);
+    k.loft([[2.72, -0.62, 0.012, 0.012, 0.012, 2], [2.2, -0.62, 0.16, 0.16, 0.16, 2], [1.3, -0.62, 0.275, 0.275, 0.275, 2], [-0.9, -0.62, 0.285, 0.285, 0.285, 2], [-2.1, -0.62, 0.17, 0.17, 0.17, 2], [-2.75, -0.62, 0.03, 0.03, 0.03, 2]], 'boya', (x, yy, z, nx, ny) => { const g = (ny < -0.1 ? 0.40 : 0.24) * (Math.abs(x - 1.3) < 0.02 || Math.abs(x + 0.9) < 0.02 ? 0.7 : 1); return [g, g * 1.05, g * 1.09]; }, { halka: 18, ara: 4, z: y * 1.92 });
+    k.kutu(0.55, 0.42, 0.02, -2.45, -0.62, y * 1.92, 'boya', koyu); k.kutu(0.55, 0.02, 0.42, -2.45, -0.62, y * 1.92, 'boya', koyu);
+    /* karın yüzgeci, hava freni yuvası, kimlik antenleri, hücum açısı duyargası */
+    k.kanat({ o: [-3.35, -0.42, y * 0.52], c: 1.35, t: 0.045, n: [0, 0.27, 1] }, { o: [-3.95, -1.02, y * 0.74], c: 0.72, t: 0.02, n: [0, 0.27, 1] }, 'boya', boya); k.kutu(0.9, 0.02, 0.015, -5.55, 0.155, y * 0.76, 'boya', 0x2b3135);
+    k.cubuk([6.35, -0.02, y * 0.35], [6.42, -0.02, y * 0.47], 0.016, 'metal', 0x8f9392); for (const z of [0.07, 0.15]) k.kutu(0.13, 0.085, 0.008, 6.0 - z * 0.4, 0.385 - z * z * 1.6, y * z, 'boya', koyu);
+    k.kutu(0.62, 0.045, 0.012, 4.95, 0.10, y * 0.508, 'boya', 0xb7c98a); k.kutu(0.75, 0.05, 0.012, -4.4, 0.33, y * 0.665, 'boya', 0xb7c98a);
   }
-  k.kanat({ o: [-2.9, 0.72, 0], c: 3.3, t: 0.20, n: [0, 0, 1] }, { o: [-5.55, 3.15, 0], c: 1.15, t: 0.07, n: [0, 0, 1] }, 'boya', boya);
-  k.kutu(0.34, 0.16, 0.12, -6.55, 2.35, 0, 'boya', koyu); k.loft([[-4.6, 0.72, 0.13, 0.20, 0.1, 2.4], [-6.6, 0.76, 0.16, 0.18, 0.1, 2.4], [-7.0, 0.76, 0.05, 0.06, 0.05, 2.2]], 'boya', boya, { halka: 12, ara: 2 });
-  /* egzoz: yapraklar + kızgın iç */
-  for (let i = 0; i < 18; i++) { k.it(-6.45, 0.12, 0, 0, (i / 18) * Math.PI * 2, 0); k.kutu(0.95, 0.03, 0.195, -0.42, 0.50, 0, 'metal', i % 2 ? 0x4a4541 : 0x5b554f, { rz: 0.13 }); k.cek(); }
-  k.silindir(0.44, 0.48, 0.10, -6.60, 0.12, 0, 'boya', 0x120c08, { rz: Math.PI / 2, s: 20 });
-  k.bitir(grup, M, { ad: 'ucak' });
-  for (const y of [-1, 1]) yaziEkle(grup, 'TA-07', '#2b3033', 1.3, 0.24, -4.75, 1.55, y * 0.115, y > 0 ? 0 : Math.PI);
+  /* top ağzı (sol omuz), hedefleme podu, yakıt ikmal kapağı, karın antenleri */
+  k.loft([[3.75, 0.27, 0.05, 0.05, 0.05, 2], [3.0, 0.27, 0.075, 0.075, 0.05, 2], [2.1, 0.25, 0.03, 0.03, 0.03, 2]], 'boya', siyah, { halka: 10, ara: 2, z: -0.60 });
+  k.loft([[4.02, -0.93, 0.04, 0.04, 0.04, 2], [3.85, -0.93, 0.13, 0.13, 0.13, 2], [2.3, -0.93, 0.15, 0.15, 0.15, 2], [1.75, -0.93, 0.08, 0.08, 0.08, 2]], 'boya', 0x8e9494, { halka: 12, ara: 2, z: 0.80 }); k.kure(0.115, 3.93, -0.93, 0.80, 'cam', 0x2f3f5a); k.kutu(0.7, 0.18, 0.07, 2.8, -0.80, 0.70, 'boya', koyu);
+  k.kutu(0.52, 0.01, 0.26, -0.45, 0.845, 0, 'boya', 0x2e3438); k.kutu(0.22, 0.17, 0.02, 0.3, -1.21, 0, 'boya', koyu); k.kutu(0.2, 0.15, 0.02, 1.2, 0.93, 0, 'boya', koyu);
 
+  /* dikey dümen: kök kaportası, tek parça yüzgeç, dümen çizgisi, uç kaplaması */
+  k.kanat({ o: [-2.55, 0.62, 0], c: 3.55, t: 0.17, n: [0, 0, 1] }, { o: [-5.35, 3.05, 0], c: 1.18, t: 0.055, n: [0, 0, 1] }, 'boya', boya, { n: 11 });
+  k.loft([[-3.9, 0.70, 0.12, 0.16, 0.14, 2.2], [-5.4, 0.72, 0.17, 0.19, 0.18, 2.3], [-6.65, 0.74, 0.17, 0.19, 0.18, 2.3], [-6.95, 0.74, 0.12, 0.14, 0.13, 2.2]], 'boya', boya, { halka: 16, ara: 3 }); k.silindir(0.11, 0.11, 0.03, -6.955, 0.745, 0, 'boya', siyah, { rz: Math.PI / 2, s: 14 });
+  k.kutu(1.22, 0.14, 0.075, -5.93, 3.10, 0, 'boya', koyu); k.kutu(0.022, 1.95, 0.15, -5.77, 1.98, 0, 'boya', 0x2b3135, { rz: 0.115 }); k.kutu(0.5, 0.05, 0.13, -5.0, 2.45, 0, 'boya', 0xb7c98a, { rz: 0 });
+
+  /* lüle: üst üste binen yapraklar, sıcak iç */
+  k.silindir(0.575, 0.565, 0.22, -6.20, 0.05, 0, 'metal', 0x6e6a64, { rz: -Math.PI / 2, s: 32 });
+  for (let i = 0; i < 20; i++) { k.it(-6.30, 0.05, 0, 0, (i / 20) * Math.PI * 2, 0); k.kutu(0.86, 0.026, 0.176, -0.40, 0.512, 0, 'metal', i % 2 ? 0x4c4741 : 0x5f5850, { rz: 0.155 }); k.kutu(0.80, 0.02, 0.03, -0.40, 0.532, 0.088, 'metal', 0x2f2b28, { rz: 0.155 }); k.cek(); }
+  k.silindir(0.455, 0.40, 0.70, -6.68, 0.05, 0, 'boya', 0x15100d, { rz: -Math.PI / 2, s: 24 }); k.silindir(0.36, 0.36, 0.02, -7.035, 0.05, 0, 'boya', 0x2a150a, { rz: Math.PI / 2, s: 24 }); k.simit(0.23, 0.022, -7.05, 0.05, 0, 'metal', 0x6a4a32, { ry: Math.PI / 2, s: 20, k: 5 });
+  k.bitir(grup, M, { ad: 'ucak' });
+
+  /* oynayan yüzeyler: bütün hâlde dönen yatay dümenler ve arkada yelpaze gibi açılan hava freni */
+  const yuzey = (ad, x, yy, z, f) => { const g = new THREE.Group(), q = new Kurucu(); f(q); q.bitir(g, M, { ad }); g.position.set(x, yy, z); grup.add(g); return g; };
+  const dumen = [-1, 1].map((y) => yuzey('dumen', -5.35, 0.05, y * 1.02, (q) => q.kanat({ o: [1.18, 0, 0], c: 2.18, t: 0.085 }, { o: [-0.36, -0.30, y * 1.82], c: 0.78, t: 0.03 }, 'boya', (x, yy, z, nx, ny) => boya(x - 5.35 + 0.8, yy, z, nx, ny))));
+  const fren = [-1, 1].flatMap((y) => [1, -1].map((e) => { const g = yuzey('fren', -5.15, 0.06 + e * 0.07, y * 0.82, (q) => q.kutu(0.95, 0.03, 0.40, -0.47, 0, 0, 'boya', 0xb4b9b6)); g.userData.e = e; g.visible = false; return g; }));
+
+  for (const y of [-1, 1]) yaziEkle(grup, 'TA-07', '#b4bcbf', 1.5, 0.27, -5.02, 1.55, y * 0.106, y > 0 ? 0 : Math.PI);
   /* art yakıcı: iç içe iki alev */
-  const alev = new THREE.Group(); alev.position.set(-6.9, 0.12, 0);
+  const alev = new THREE.Group(); alev.position.set(-7.05, 0.05, 0);
   for (const [r, b, renk, o] of [[0.40, 3.4, 0xff8a3a, 0.40], [0.26, 2.3, 0x9fd4ff, 0.75]]) {
     const a = new THREE.Mesh(new THREE.ConeGeometry(r, b, 14, 1, true), new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     a.rotation.z = Math.PI / 2; a.position.x = -b / 2; alev.add(a);
   }
   grup.add(alev);
-  lamba(grup, 0xff3322, 0.07, -0.9, 0.08, -4.95); lamba(grup, 0x33ff55, 0.07, -0.9, 0.08, 4.95); lamba(grup, 0xffffff, 0.06, -7.05, 0.80, 0);
-  return { grup, alev, takim: inisTakimi(grup, M, { on: 3.9, ana: -1.5, yan: 1.15, kok: -0.75, yer: -1.98 }), parasut: parasutYap(grup), teker: 1.98 };
+  lamba(grup, 0xff3322, 0.05, -0.75, 0.13, -4.60); lamba(grup, 0x33ff55, 0.05, -0.75, 0.13, 4.60); lamba(grup, 0xffffff, 0.05, -6.6, 3.12, 0);
+  /** Yatay dümen ve hava freni: yunus/yat -1..1, f 0..1 */
+  const yuzeyler = (yunus, yat, f) => { dumen.forEach((g, i) => { g.rotation.z = kis(yunus * 0.30 + (i ? 1 : -1) * yat * 0.20, 0.42); }); for (const g of fren) { g.visible = f > 0.03; g.rotation.z = -g.userData.e * f * 0.95; } };
+  return { grup, alev, yuzeyler, takim: inisTakimi(grup, M, { on: 2.95, ana: -0.95, yan: 1.02, kok: -0.80, yer: -1.98, r: 0.34, tek: true }), parasut: parasutYap(grup), teker: 1.98 };
 }
 
 /** İçeri katlanan iniş takımı. yer: tekerin değdiği kot. */
-export function inisTakimi(ana, M, { on, ana: ax, yan, kok, yer, r = 0.3, cift = false }) {
+export function inisTakimi(ana, M, { on, ana: ax, yan, kok, yer, r = 0.3, cift = false, tek = false }) {
   const L = []; for (const [x, z, rr] of [[on, 0, r * 0.82], [ax, -yan, r], [ax, yan, r]]) {
     const g = new THREE.Group(), k = new Kurucu(), b = kok - yer - rr; g.position.set(x, kok, z);
     k.cubuk([0, 0.1, 0], [0, -b, 0], 0.07, 'metal', 0xc9cbc6, { s: 8 }); k.cubuk([0, -b * 0.55, 0], [z ? 0 : -0.6, 0.05, z ? -Math.sign(z) * 0.5 : 0], 0.035, 'metal', 0x9a9d9c); k.cubuk([0, -b, -0.18], [0, -b, 0.18], 0.045, 'metal', 0x8b8e8a);
-    for (const s of cift || !z ? [-1, 1] : [Math.sign(z)]) { const zz = s * (cift ? 0.24 : 0.15); k.simit(rr * 0.68, rr * 0.33, 0, -b, zz, 'lastik', 0x191a18, { s: 18, k: 8 }); k.silindir(rr * 0.5, rr * 0.5, 0.12, 0, -b, zz, 'metal', 0xb9bcb6, { rx: Math.PI / 2, s: 12 }); }
+    for (const s of cift || (!z && !tek) ? [-1, 1] : [Math.sign(z)]) { const zz = s * (cift ? 0.24 : 0.15); k.simit(rr * 0.68, rr * 0.33, 0, -b, zz, 'lastik', 0x191a18, { s: 18, k: 8 }); k.silindir(rr * 0.5, rr * 0.5, 0.12, 0, -b, zz, 'metal', 0xb9bcb6, { rx: Math.PI / 2, s: 12 }); }
     k.kutu(0.5, 0.42, 0.03, 0.05, -0.25, z ? Math.sign(z) * 0.28 : 0.24, 'boya', 0xd9dcd8); if (!z) k.silindir(0.08, 0.08, 0.06, 0.1, -b * 0.5, 0, 'metal', 0xf4f2e0, { rz: Math.PI / 2, s: 10 });
     k.bitir(g, M, { ad: 'takim' }); g.userData.yan = Math.sign(z); ana.add(g); L.push(g);
   }

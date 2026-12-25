@@ -99,13 +99,16 @@ class Harekat {
 }
 
 export class Ordu {
-  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.harekatlar = []; this.olaylar = {}; this.duzen = 'kama'; this.aralik = 3.2; this.secili = new Set([1, 2, 3, 4]); }
+  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.harekatlar = []; this.olaylar = {}; this.duzen = 'kama'; this.aralik = 3.2; this.secili = new Set([1, 2, 3, 4]); /* telsizde tek tek seçilenler ve oyuncunun kurduğu takımlar */ this.kisiler = new Set(); this.takimlar = []; this.yalniz = false; }
+  /** Kayıt: takımlar ve diziliş tercihi. */
+  durumuVer() { return { t: this.takimlar.map((t) => ({ ad: t.ad, k: [...t.kisiler] })), d: this.duzen, a: this.aralik }; }
+  durumuYukle(v) { this.kisiler.clear(); this.yalniz = false; this.takimlar = Array.isArray(v?.t) ? v.t.slice(0, 6).map((t) => ({ ad: String(t.ad ?? 'Takım').slice(0, 16), kisiler: Array.isArray(t.k) ? t.k.map(String) : [] })) : []; if (DUZENLER.some((d) => d.k === v?.d)) this.duzen = v.d; if (v?.a > 1 && v.a < 8) this.aralik = v.a; }
   get birlik() { return this.c.birlik; }
   /** Yeni gelenler en küçük mangaya; makineli ve nişancı ağır silaha. */
   mangala() { const S = { 1: 0, 2: 0, 3: 0, 4: 0 }, L = this.birlik?.askerler ?? []; for (const a of L) if (a.manga && a.durumKodu !== 'sehit') S[a.manga]++; for (const a of L) if (!a.manga && a.durumKodu !== 'sehit') { a.manga = (a.turAnahtari === 'makineli' || a.turAnahtari === 'nisanci') && S[4] < 5 ? 4 : [1, 2, 3].sort((p, q) => S[p] - S[q])[0]; S[a.manga]++; } }
   uygun(a) { return a.canli && a.durumKodu === 'gorevde' && !a._selamKalici; }
   uyeler(no) { return (this.birlik?.askerler ?? []).filter((a) => a.manga === no && a.durumKodu !== 'sehit'); }
-  yakindakiler(m = SES_MENZILI) { const o = this.c.oyuncu.konum; return (this.birlik?.askerler ?? []).filter((a) => this.uygun(a) && this.secili.has(a.manga) && a.konum.distanceTo(o) < m); }
+  yakindakiler(m = SES_MENZILI) { const o = this.c.oyuncu.konum; return (this.birlik?.askerler ?? []).filter((a) => this.uygun(a) && (this.yalniz && this.kisiler.size ? this.kisiler.has(a) : this.secili.has(a.manga)) && a.konum.distanceTo(o) < m); }
   mevcut(nolar) { return (this.birlik?.askerler ?? []).filter((a) => this.uygun(a) && nolar.includes(a.manga)); }
 
   /**

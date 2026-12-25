@@ -47,3 +47,6 @@ body.mobil .katman,body.mobil .komuta,body.mobil .atolye,body.mobil .canta{z-ind
 /* kapat düğmesi içeriğin üstüne binmesin */
 body.mobil .at-alt button{position:fixed;right:calc(24px + var(--gr,0px));top:14px;bottom:auto;left:auto;background:rgba(255,255,255,.1);} body.mobil #buyuk-harita .at-alt button{right:300px;} body.mobil .at-para,body.mobil .ck-para{right:calc(150px + var(--gr,0px));}
 body.mobil #bagir-carki{transform:scale(.78);transform-origin:50% 38%;} body.mobil .bg-duzen small{display:none;}
+body.mobil .ap-yuk span:not(.secili),body.mobil .ap-yuk kbd{display:none;} body.mobil .ap-yuk span{grid-template-columns:1fr auto;}
+/* uçakta yan düğmeler tek sıraya dizilir, art yakıcı ve silah değiştirme altta boş kalır */
+body.mobil.ucusta .dk-yan1,body.mobil.ucusta .dk-yan4,body.mobil.ucusta .dk-yan5{top:150px;width:64px;height:64px;} body.mobil.ucusta .dk-yan1{right:calc(246px + var(--gr,0px));} body.mobil.ucusta .dk-yan4{right:calc(320px + var(--gr,0px));}

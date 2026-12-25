@@ -258,14 +258,23 @@ export class CepheModu {
       if (!this.aktif || this.bitti || oyun.durum !== DURUM.OYUN) return;
       this._telsizEldeAyarla(true);
     };
-    this.telsiz.olaylar.cagir = (asker) => {
-      if (!this.birlik.yaninaCagir(asker, this.oyuncu.konum)) {
-        this.hud.bildirim('ÇAĞRILAMADI', `${asker.ad} · ${asker.durumMetni}`, 'uyari');
-        return;
-      }
-      this.hud.altyazi(`${asker.ad}: Geliyorum komutanım.`, 1800);
-      this.hud.bildirim('TELSİZ ÇAĞRISI', `${asker.ad} yola çıktı`, 'basari');
-      this.telsiz.kapat();
+    /* Yanıma çağır: birkaç kişi doğrudan gelir, kalabalık çevrende halka olur. */
+    this.telsiz.olaylar.cagir = (L) => {
+      const k = this.oyuncu.konum;
+      if (L.length > 4) this.ordu.emir(L, 'git', { nokta: new THREE.Vector3(k.x, 0, k.z), yon: this.oyuncu.bakis.yaw, duzen: 'halka', kosar: true });
+      else for (const a of L) { this.ordu.birak(a); this.birlik.yaninaCagir(a, k); }
+      this.hud.altyazi(`${L[0].ad}: Geliyorum komutanım.`, 1800);
+    };
+    /* Telsizden hava desteği: gösterilen nokta vurulur. Dönüş: engel varsa nedeni. */
+    this.telsiz.olaylar.destekDurum = (t) => {
+      const h = this.havaDestegi, kalan = t === 'heli' ? HAVA_BEKLEME - (this.havaSayaci ?? 0) : UCAK_BEKLEME - (this.ucakSayaci ?? 0);
+      if (t === 'heli' ? h.aktif || h.helikopterDurum !== 'park' : !h.ucus.hazir) return t === 'ucak' && h.ucus.dustu ? 'yedeği hazırlanıyor' : 'görevde';
+      return kalan > 0 ? `${Math.ceil(kalan)} sn` : 'hazır';
+    };
+    this.telsiz.olaylar.destek = (t, nokta) => {
+      const d = this.telsiz.olaylar.destekDurum(t); if (d !== 'hazır') return d === 'görevde' ? 'Hava unsuru şu an görevde.' : d.endsWith('sn') ? `Hazırlanıyor, ${d} sonra yeniden iste.` : 'Yedek uçak hazırlanıyor.';
+      if (t === 'heli') { this.havaSayaci = 0; this.havaDestegi.cagir('helikopter', nokta, [nokta]); } else this._ucagiCagir([nokta]);
+      return null;
     };
     /* --- komuta masası --- */
     this.komutaMasasi.olaylar.kapandi = () => {
@@ -299,6 +308,7 @@ export class CepheModu {
     this.canta.olaylar.kapandi = () => { if (this.aktif && !this.bitti) { this.hud.goster(true); if (oyun.durum === DURUM.OYUN) this.girdi.kilitle(); } };
 
     this.telsiz.olaylar.kapandi = () => {
+      this.girdi.bubasildi.delete('Mouse0');
       this.telsizModeli.konus(false);
       if (this.aktif && !this.bitti && oyun.durum === DURUM.OYUN) this.girdi.kilitle();
     };
@@ -387,7 +397,7 @@ export class CepheModu {
 
     /* Bir önceki harekâttan kalan izler temizlenir. */
     this.dunya.depo?.bayragiGeriCek?.();
-    this.pilot.sifirla(); this.yikim.hepsiniOnar(); this.filo.sifirla(); this.zirhli.sifirla(); this.maresal.sifirla(); this.fuzeler.sifirla(); this.isgal.sifirla(); this.atomGorevi.sifirla(); this.gorevler.durumuYukle(null); this.yetkili = {}; this.dalgalar.isgalde = false;
+    this.ordu?.durumuYukle(null); this.pilot.sifirla(); this.yikim.hepsiniOnar(); this.filo.sifirla(); this.zirhli.sifirla(); this.maresal.sifirla(); this.fuzeler.sifirla(); this.isgal.sifirla(); this.atomGorevi.sifirla(); this.gorevler.durumuYukle(null); this.yetkili = {}; this.dalgalar.isgalde = false;
     this._sonDusmanSure = 0;
     this.senaryo.durdur();
     this.dalgalar.takvim = this.takvim;
@@ -593,7 +603,7 @@ export class CepheModu {
          bakışı ve canı dâhil. Çıkıp girince dalga baştan
          başlamaz, tam kaldığı yerden sürer. */
       dalgaDurumu: this.dalgalar.durumuVer(),
-      birlik: this.birlik?.durumuVer?.() ?? null,
+      birlik: this.birlik?.durumuVer?.() ?? null, ordu: this.ordu?.durumuVer() ?? null,
       karargah: this.karargah?.durumuVer() ?? null,
       maresal: this.maresal.durumuVer(),
       fuzeler: this.fuzeler.durumuVer(), araclar: this.filo.kayit(), yikik: this.yikim.kayit(), zirhli: this.zirhli.kayit(),
@@ -645,7 +655,7 @@ export class CepheModu {
         this.dunya._carpisanlariTazele?.();
       }
       // dost birlik: asker konumları, emirleri ve durumları
-      if (k.birlik) this.birlik?.durumuYukle?.(k.birlik);
+      if (k.birlik) this.birlik?.durumuYukle?.(k.birlik); this.ordu?.durumuYukle(k.ordu);
       this.karargah?.durumuYukle(k.karargah);
       this.maresal.durumuYukle(k.maresal); this.fuzeler.durumuYukle(k.fuzeler); this.filo.durumuYukle(k.araclar); this.yikim.durumuYukle(k.yikik); this.zirhli.durumuYukle(k.zirhli);
       // oyuncu

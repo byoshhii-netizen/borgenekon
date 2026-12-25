@@ -91,8 +91,10 @@ void main(){
       float m = smoothstep(h + 0.0014, h - 0.0014, yon.y);
       float yan = sirt(a + 0.012, 5.0 + k * 3.2, 4.0 + k * 13.0) - sirt(a - 0.012, 5.0 + k * 3.2, 4.0 + k * 13.0);
       vec3 dag = mix(uTepeRenk * 0.30, uSisRenk * 0.42, 0.45) * (0.75 + aydin * 0.35 + yan * 1.3);
-      renk = mix(renk, mix(dag, sis, 0.80 - k * 0.15 + (1.0 - yon.y / max(h, 0.001)) * 0.12), m);
+      renk = mix(renk, mix(dag, sis, 0.80 - k * 0.15 + (1.0 - clamp(yon.y / max(h, 0.001), 0.0, 1.0)) * 0.12), m);
     }
+    /* yüksekten bakınca ufkun altı: uzak toprak pusun içinde erir */
+    renk = mix(renk, mix(sis, mix(uTepeRenk * 0.30, uSisRenk * 0.42, 0.6), 0.10 + 0.16 * smoothstep(0.0, -0.22, yon.y)), smoothstep(0.035, -0.015, yon.y));
   }
   gl_FragColor = vec4(max(renk, vec3(0.0)), 1.0);
 }`;

@@ -66,17 +66,23 @@ Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
 
 ### Araçta
 
-| Tuş | Kara aracı | Helikopter | Uçak |
+| Tuş | Kara aracı | Helikopter | F-16 |
 |---|---|---|---|
-| `W A S D` | Sür | İleri, geri, yana | `W` `S` gaz |
-| Fare | Bak, kuleyi çevir | Yön | Yön |
-| `Boşluk` / `Shift` | Fren / yok | Yüksel / alçal, kon | yok |
-| `Sol tık` / `Sağ tık` | Tank topu / makineli | Makineli / roket | Top / bomba |
+| `W A S D` | Sür | İleri, geri, yana | `W` `S` gaz, `A` `D` tono |
+| Fare | Bak, kuleyi çevir | Yön | Yön; sınırsız döner |
+| `Boşluk` / `Shift` | Fren / yok | Yüksel / alçal, kon | Fren / art yakıcı |
+| `Sol tık` / `Sağ tık` | Tank topu / makineli | Makineli / roket | Top / seçili silah |
+| `1`-`5`, tekerlek | yok | yok | Roket, bomba, ağır bomba, güdümlü füze, hava füzesi |
 | `B` | Askerleri bindir, indir | Yerdeyken aynı | yok |
-| `G`, sonra `H` | Direksiyonu askere ver, haritadan yer göster | yok | yok |
+| `G` | Direksiyonu askere ver, sonra `H` ile yer göster | yok | Tekerleri aç, kapat |
+| `X` / `Z` | yok | yok | Işıldak / takla |
 | `L` | yok | yok | Otomatik iniş |
-| `C` / `T` | Kamera / korna | yok | yok |
+| `C` / `V` / `T` | Kamera / yok / korna | yok | Etrafa bak / kamera / yok |
 | `F` | İn | Yerde in, havada atla | Yerde in, havada atla |
+
+F-16'nın tekerleri sen karışmazsan kendiliğinden açılıp kapanır. `G` ile
+kapatırsan inmeden önce açman gerekir; açmazsan gövde üstü iner ve hasar alır.
+Pistte durunca bütün mühimmat yenilenir. Işıldak uçaksavarı 4,5 saniye şaşırtır.
 
 ### Telefonda
 
@@ -197,6 +203,7 @@ Borgenekon/
     │   ├── DusmanHava.js   Kuzgun helikopteri, roketler, uçaksavar
     │   ├── Arac.js · AracModel.js · AracYolu.js · AracFilosu.js   Kara araçları
     │   ├── Pilot.js        Helikopter ve uçak kullanmak
+    │   ├── JetUcus.js      F-16: uçuş, teker, silahlar, kamera
     │   ├── Yikim.js · Patlama.js   Yıkılan binalar; patlama
     │   └── AirSupport.js   Helikopter ve topçu desteği
     ├── diyalog/
@@ -241,9 +248,16 @@ Birlik dört mangadır: 1., 2., 3. Manga ve Ağır Silah. Yeni gelen asker en k�
 mangaya yazılır, telsizden başka mangaya geçirilebilir.
 
 - **Bağırarak (`Tab`)**: 45 metre içindekiler duyar. Emir, baktığın yere gider.
-- **Telsizle (`6`, sol tık)**: mesafe sınırı yok. Haritada noktaya bas; bakılacak
-  yön için basılı tutup sürükle; `Shift` ile sıralı durak ekle. Sağ tuş haritayı
-  kaydırır, `1`-`4` manga, `Q` / `E` düzen seçer.
+- **Telsizle (`6`, sol tık)**: mesafe sınırı yok. Üç adım: kim, ne yapsın, nereye.
+  - **Kim**: haritada askere bas ya da çevresine kutu çiz; listeden tek tek, manga
+    manga (`1`-`4`, hepsi `5`, hiçbiri `0`) da seçilir. Seçimi "Takım yap" ile
+    adlandırıp sakla, sonra tek dokunuşla çağır.
+  - **Ne yapsın**: yanıma çağır, takip et, şuraya yerleştir, tek tek yerleştir,
+    savun, taarruz, ateş aç, çekil. Askeri tutup sürüklemek onu oraya yollar;
+    sağ tık seçilenleri gösterilen yere gönderir.
+  - **Nereye**: haritaya bas, yön için sürükle. "Durak ekle" sıralı yol verir.
+  - Füze, helikopter ve F-16 desteği de buradan, haritada nokta göstererek istenir.
+  - `Tab` halkasında `6`, emri yalnız telsizde seçtiklerine duyurur.
 - **Emirler**: git, taarruz, ateş aç, mevzilen, takip et, çekil, ateş kes, ateş
   serbest, sığınağa gir, serbest bırak.
 - **Düzenler**: avcı hattı, kama, kol, çift kol, yay, çember, dağınık.
@@ -391,6 +405,11 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.8.0** — Uçak F-16 oldu; takla, tono, dalış serbest, art yakıcı, hava freni,
+teker kumandası, ışıldak ve beş çeşit mühimmat geldi. Telsiz baştan: tek tek ya da
+kutuyla asker seçme, tek tek yerleştirme, kayıtlı takımlar, yanına çağırma, hava
+desteği. Yüksekten bakınca ufkun altında görünen çizgili perde giderildi.
 
 **s1.7.2** — Araçta asker varken kaydedilen oyun geri açılınca her karede hata
 veriyor, bakış fırıldak gibi dönüyordu; düzeltildi. Eski bozuk kayıtlar da açılır.

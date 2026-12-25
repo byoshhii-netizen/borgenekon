@@ -46,6 +46,11 @@ const SIMGE = {
   bomba: S('<path d="M24 44c-6-5-8-11-8-18s3-11 8-14c5 3 8 7 8 14s-2 13-8 18zM17 5l7 6 7-6M24 5v7"/>'),
   roket: S('<path d="M8 40l8-8M14 26l8 8 17-17c3-3 3-7 3-11-4 0-8 0-11 3zM14 26H7l6-7h7M22 34v7l7-6v-7"/>'),
   inis: S('<path d="M6 40h36M8 14l7 2 5 8 16 5c4 1 6 4 5 6L12 26z"/>'),
+  alev: S('<path d="M24 5c2 8 11 12 11 23a11 11 0 0 1-22 0c0-5 3-8 5-11 1 4 3 5 4 5 2-5 0-11 2-17zM24 42c-3 0-5-3-5-6s3-4 5-8c2 4 5 5 5 8s-2 6-5 6z"/>'),
+  teker: S('<path d="M24 5v17M17 5h14M24 12l9 8"/><circle cx="24" cy="32" r="10"/><circle cx="24" cy="32" r="3.5"/>'),
+  degis: S('<path d="M9 18a16 16 0 0 1 28-4M39 30a16 16 0 0 1-28 4M37 5v10H27M11 43V33h10"/>'),
+  takla: S('<path d="M5 38h20a13 13 0 1 0-13-13c0 5 3 9 7 11M25 38h18M37 32l6 6-6 6"/>'),
+  isildak: S('<path d="M24 6v10M24 32v10M6 24h10M32 24h10M11 11l7 7M30 30l7 7M37 11l-7 7M18 30l-7 7"/>'),
   onay: S('<path d="M9 25l10 10 20-23"/>'),
   vazgec: S('<path d="M12 12l24 24M36 12 12 36"/>')
 };
@@ -58,7 +63,7 @@ const TAKIM = {
   ],
   arac: [{ k: 'fren', y: 'nisan', t: 'zipla', ad: 'Fren' }, { k: 'kamera', y: 'yan1', t: 'KeyC', ad: 'Kamera' }, { k: 'in', y: 'yan2', t: 'etkilesim', ad: 'İn' }, { k: 'asker', y: 'yan3', t: 'KeyB', ad: 'Asker bindir, indir' }, { k: 'direksiyon', y: 'yan4', t: 'KeyG', ad: 'Direksiyonu askere ver' }, { k: 'korna', y: 'yan5', t: 'KeyT', ad: 'Korna' }],
   heli: [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Makineli' }, { k: 'roket', y: 'nisan', t: 'Mouse2', s: 1, ad: 'Roket' }, { k: 'yuksel', y: 'zipla', t: 'zipla', s: 1, ad: 'Yüksel' }, { k: 'alcal', y: 'sarjor', t: 'kos', s: 1, ad: 'Alçal' }, { k: 'in', y: 'yan2', t: 'etkilesim', ad: 'İn' }, { k: 'asker', y: 'yan3', t: 'KeyB', ad: 'Asker bindir, indir' }],
-  jet: [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Top' }, { k: 'bomba', y: 'nisan', t: 'Mouse2', s: 1, ad: 'Bomba' }, { k: 'inis', y: 'yan1', t: 'KeyL', ad: 'Otomatik iniş' }, { k: 'in', y: 'yan2', t: 'etkilesim', ad: 'İn, atla' }],
+  jet: [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Top' }, { k: 'bomba', y: 'nisan', t: 'Mouse2', s: 1, ad: 'Seçili yükü at' }, { k: 'alev', y: 'zipla', t: 'kos', s: 1, ad: 'Art yakıcı' }, { k: 'fren', y: 'sarjor', t: 'zipla', s: 1, ad: 'Hava freni' }, { k: 'degis', y: 'egil', t: 'KeyE', ad: 'Silah değiştir' }, { k: 'teker', y: 'bicak', t: 'KeyG', ad: 'Tekerler' }, { k: 'inis', y: 'yan1', t: 'KeyL', ad: 'Otomatik iniş' }, { k: 'in', y: 'yan2', t: 'etkilesim', ad: 'İn, atla' }, { k: 'takla', y: 'yan3', t: 'KeyZ', ad: 'Takla' }, { k: 'isildak', y: 'yan4', t: 'KeyX', ad: 'Işıldak' }, { k: 'kamera', y: 'yan5', t: 'KeyV', ad: 'Kamera' }],
   isaret: [{ k: 'onay', y: 'ates', t: 'Mouse0', ad: 'Buraya' }, { k: 'vazgec', y: 'nisan', t: 'Escape', ad: 'Vazgeç' }],
   izle: [{ k: 'vazgec', y: 'nisan', t: 'Space', ad: 'Geri dön' }]
 };

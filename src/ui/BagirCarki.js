@@ -47,13 +47,13 @@ export class BagirCarki {
   isle(dt, g) {
     const O = this.ordu; this.v.x += g.fare.dx; this.v.y += g.fare.dy; g.fare.dx = g.fare.dy = 0; const u = this.v.length(); if (u > 130) this.v.multiplyScalar(130 / u); const once = this.sec; this.sec = u < 34 ? -1 : (Math.round(Math.atan2(this.v.x, -this.v.y) / DILIM) + N) % N; if (once !== this.sec && this.sec >= 0) ses.arayuz('gez');
     if (g.fare.tekerlek) { const i = DUZENLER.findIndex((d) => d.k === O.duzen); O.duzen = DUZENLER[(i + (g.fare.tekerlek > 0 ? 1 : DUZENLER.length - 1)) % DUZENLER.length].k; ses.arayuz('gez'); this._s = 0; }
-    for (let i = 1; i <= 4; i++) if (g.bubasildi.has('Digit' + i)) { O.secili.has(i) && O.secili.size > 1 ? O.secili.delete(i) : O.secili.add(i); ses.arayuz('gez'); this._s = 0; } if (g.bubasildi.has('Digit5')) { [1, 2, 3, 4].forEach((i) => O.secili.add(i)); this._s = 0; }
+    for (let i = 1; i <= 4; i++) if (g.bubasildi.has('Digit' + i)) { O.secili.has(i) && O.secili.size > 1 ? O.secili.delete(i) : O.secili.add(i); O.yalniz = false; ses.arayuz('gez'); this._s = 0; } if (g.bubasildi.has('Digit6') && O.kisiler.size) { O.yalniz = !O.yalniz; ses.arayuz('gez'); this._s = 0; } if (g.bubasildi.has('Digit5')) { O.yalniz = false; [1, 2, 3, 4].forEach((i) => O.secili.add(i)); this._s = 0; }
     if (once !== this.sec) this._s = 0; if ((this._s -= dt) > 0) return; this._s = 0.25; this._ciz();
   }
   _ciz() {
     const O = this.ordu, L = O.yakindakiler(), e = ORDU_EMIRLERI[this.sec], d = DUZENLER.find((x) => x.k === O.duzen), o = this.c.oyuncu.konum, m = Math.round(Math.hypot(this.nokta.x - o.x, this.nokta.z - o.z)); this.ogeler.forEach((x, i) => x.classList.toggle('aktif', i === this.sec));
     this.orta.replaceChildren(el('b', { metin: e ? e.ad : 'Emrini seç' }), el('p', { metin: e ? e.not : MOBIL ? 'Parmağını emre doğru kaydır, sonra düğmeye yine bas' : 'Fareyi emre doğru it, Tab tuşunu bırak' }), el('span', { class: L.length ? '' : 'yok', metin: L.length ? `${L.length} asker duyuyor` + (e?.isaret ? `, hedef ${m} m` : '') : `${SES_MENZILI} m içinde asker yok, telsizi kullan` }));
-    this.alt.replaceChildren(el('div', { class: 'bg-duzen' }, [duzenSimgesi(d.k, 7, 40), el('b', { metin: d.ad }), el('small', { metin: 'Tekerlek: düzen' })]), el('div', { class: 'bg-manga' }, MANGALAR.map((q) => el('span', { class: O.secili.has(q.no) ? 'aktif' : '', stil: { '--mr': q.renk } }, [el('kbd', { metin: String(q.no) }), q.ad]))));
+    this.alt.replaceChildren(el('div', { class: 'bg-duzen' }, [duzenSimgesi(d.k, 7, 40), el('b', { metin: d.ad }), el('small', { metin: 'Tekerlek: düzen' })]), el('div', { class: 'bg-manga' }, [...MANGALAR.map((q) => el('span', { class: O.secili.has(q.no) && !(O.yalniz && O.kisiler.size) ? 'aktif' : '', stil: { '--mr': q.renk } }, [el('kbd', { metin: String(q.no) }), q.ad])), O.kisiler.size ? el('span', { class: O.yalniz ? 'aktif' : '', stil: { '--mr': '#fff' } }, [el('kbd', { metin: '6' }), `Seçtiklerim (${O.kisiler.size})`]) : null]));
     if (e?.isaret && L.length) this.isaret.goster(this.nokta, this.yaw, O.dagilim(L, this.yaw, L.length > 7), O.duzen, O.aralik, e.renk, e.k === 'ates'); else this.isaret.gizle();
   }
 }
