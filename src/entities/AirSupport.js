@@ -171,7 +171,7 @@ export class HavaDestegi {
     if (turAnahtari === 'ucak') return this._ucagiKaldir(hedefMerkez, isaretliHedefler, gucCarpani);
     if (this.aktif) return false;
     /* helikopter oyuncuda ya da enkazda: istek topçuya döner */
-    if (turAnahtari === 'helikopter' && ['oyuncu', 'bekle', 'yok'].includes(this.helikopterDurum)) turAnahtari = 'topcu';
+    if (turAnahtari === 'helikopter' && ['oyuncu', 'bekle', 'yok', 'tahliye'].includes(this.helikopterDurum)) turAnahtari = 'topcu';
     this.tur = HAVA_TURLERI[turAnahtari] ?? HAVA_TURLERI.helikopter;
     this.turAnahtari = turAnahtari;
     this.aktif = true;

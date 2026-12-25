@@ -246,7 +246,7 @@ export function ornekliAg(geo, malzeme, ogeler, { golgeVer = true, golgeAl = tru
  * hiç kıpırdamayan ağlar) tek çağrıya iner. İç eşyalar uzaklığa göre
  * gizlendiği, kapılar döndüğü için dokunulmaz.
  */
-export function yigin(kok, { karo = 84 } = {}) {
+export function yigin(kok, { karo = 62 } = {}) {
   kok.updateMatrixWorld(true); const K = new Map(), v = new THREE.Vector3(), ters = new THREE.Matrix4().copy(kok.matrixWorld).invert(); let once = 0;
   kok.traverse((n) => {
     if (!n.isMesh || !n.userData.sabit) return; const g = n.geometry, s = g.boundingSphere; if (!s || s.radius > karo * 0.9) return;
@@ -255,7 +255,7 @@ export function yigin(kok, { karo = 84 } = {}) {
   });
   let sonra = 0; const nm = new THREE.Matrix3(), m = new THREE.Matrix4(), p = new THREE.Vector3();
   for (const L of K.values()) {
-    sonra++; if (L.length < 2) continue;
+    sonra++; if (L.length < 2) { ayrintiSirala(L[0]); continue; }
     let nk = 0, ni = 0; for (const n of L) { nk += n.geometry.attributes.position.count; ni += n.geometry.index.count; }
     const ilk = L[0], O = {}; for (const [ad, a] of Object.entries(ilk.geometry.attributes)) O[ad] = new a.array.constructor(nk * a.itemSize); const D = nk > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     const orta = new THREE.Vector3(); for (const n of L) orta.add(v.copy(n.geometry.boundingSphere.center).applyMatrix4(n.matrixWorld)); orta.multiplyScalar(1 / L.length).applyMatrix4(ters);
@@ -270,8 +270,55 @@ export function yigin(kok, { karo = 84 } = {}) {
       const I = g.index.array; for (let i = 0; i < I.length; i++) D[ib + i] = I[i] + kb; kb += c; ib += I.length;
     }
     const g = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(ilk.geometry.attributes)) g.setAttribute(ad, new THREE.BufferAttribute(O[ad], a.itemSize, a.normalized)); g.setIndex(new THREE.BufferAttribute(D, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
-    const y = new THREE.Mesh(g, ilk.material); y.name = 'yigin-' + ilk.name.split('-').pop(); y.castShadow = ilk.castShadow; y.receiveShadow = ilk.receiveShadow; y.renderOrder = ilk.renderOrder; y.layers.mask = ilk.layers.mask; Object.assign(y.userData, ilk.userData); y.position.copy(orta); y.matrixAutoUpdate = false; y.updateMatrix(); kok.add(y);
+    const y = new THREE.Mesh(g, ilk.material); y.name = 'yigin-' + ilk.name.split('-').pop(); y.castShadow = ilk.castShadow; y.receiveShadow = ilk.receiveShadow; y.renderOrder = ilk.renderOrder; y.layers.mask = ilk.layers.mask; Object.assign(y.userData, ilk.userData); y.position.copy(orta); y.matrixAutoUpdate = false; y.updateMatrix(); kok.add(y); ayrintiSirala(y);
     for (const n of L) { n.removeFromParent(); n.geometry.dispose(); }
   }
   kok.updateMatrixWorld(true); return { once, sonra };
 }
+
+/**
+ * Üçgenleri büyükten küçüğe dizer ve uzaklığa göre kuyruğu kırpar.
+ *
+ * Kabuk üçgenlerinin yarısı yirmi santimden küçüktür (pah, menteşe,
+ * söve yivi). Seksen metre öteden bunların her biri bir pikselden
+ * ufaktır: ekran kartı görünmeyen parçaya çalışır. Model değişmez,
+ * yalnız ekranda yer tutmayan üçgenler o karede çizilmez.
+ */
+const BOYLAR = [1.2, 0.45, 0.2, 0.1], UZAKLIK = [430, 175, 78, 40];
+export function ayrintiSirala(n) {
+  const g = n.geometry, I = g.index, P = g.attributes.position; if (!I || I.count < 2400 || P.isInterleavedBufferAttribute || g.groups.length || n._ayrinti) return;
+  n.updateWorldMatrix(true, false); const s = n.matrixWorld.getMaxScaleOnAxis(), A = I.array, X = P.array, N = I.count / 3, kova = new Uint8Array(N), say = [0, 0, 0, 0, 0];
+  for (let i = 0; i < N; i++) {
+    const a = A[i * 3] * 3, b = A[i * 3 + 1] * 3, c = A[i * 3 + 2] * 3; let m = 0; for (const [u, v] of [[a, b], [b, c], [c, a]]) { const x = X[u] - X[v], y = X[u + 1] - X[v + 1], z = X[u + 2] - X[v + 2]; m = Math.max(m, x * x + y * y + z * z); }
+    m = Math.sqrt(m) * s; const k = m >= BOYLAR[0] ? 0 : m >= BOYLAR[1] ? 1 : m >= BOYLAR[2] ? 2 : m >= BOYLAR[3] ? 3 : 4; kova[i] = k; say[k]++;
+  }
+  const bas = [0, 0, 0, 0, 0]; for (let k = 1; k < 5; k++) bas[k] = bas[k - 1] + say[k - 1]; const son = bas.map((q, k) => (q + say[k]) * 3), O = new A.constructor(A.length);
+  for (let i = 0; i < N; i++) { const q = bas[kova[i]]++ * 3; O[q] = A[i * 3]; O[q + 1] = A[i * 3 + 1]; O[q + 2] = A[i * 3 + 2]; } A.set(O); I.needsUpdate = true;
+  if (!g.boundingSphere) g.computeBoundingSphere(); const mer = g.boundingSphere.center.clone().applyMatrix4(n.matrixWorld), r = g.boundingSphere.radius * s, hep = () => { g.setDrawRange(0, Infinity); };
+  n._ayrinti = true; n.onBeforeRender = (R, sahne, kam) => { const e = kam.matrixWorld.elements, u = Math.hypot(mer.x - e[12], mer.y - e[13], mer.z - e[14]) - r, f = kam.isPerspectiveCamera ? u * Math.min(1, kam.fov / 70) : 0; let k = 4; for (let i = 0; i < 4; i++) if (f > UZAKLIK[i]) { k = i; break; } if (k < 4) g.setDrawRange(0, son[k]); };
+  n.onAfterRender = hep; n.onBeforeShadow = () => { g.setDrawRange(0, son[2]); }; n.onAfterShadow = hep;
+}
+
+/**
+ * Duran bir modelin (park etmiş araç) görünen bütün parçalarını
+ * malzeme başına tek ağda toplar. Asıl parçalara dokunulmaz; araç
+ * kıpırdayınca onlara dönülür.
+ */
+export function tekAg(kok, parcalar) {
+  kok.updateMatrixWorld(true); const ters = new THREE.Matrix4().copy(kok.matrixWorld).invert(), K = new Map(), m = new THREE.Matrix4(), q = new THREE.Matrix4(), nm = new THREE.Matrix3(), p = new THREE.Vector3();
+  const gez = (n) => { if (!n.visible) return; if (n.isMesh && n.geometry.index && !Array.isArray(n.material)) { const im = n.material.uuid + Object.keys(n.geometry.attributes).sort().join(); let L = K.get(im); if (!L) K.set(im, L = []); m.multiplyMatrices(ters, n.matrixWorld); if (n.isInstancedMesh) for (let i = 0; i < n.count; i++) { n.getMatrixAt(i, q); L.push([n, m.clone().multiply(q)]); } else L.push([n, m.clone()]); } for (const c of n.children) gez(c); };
+  for (const n of parcalar) gez(n); const grup = new THREE.Group(); grup.name = 'arac-tek';
+  for (const L of K.values()) {
+    let nk = 0, ni = 0; for (const [n] of L) { nk += n.geometry.attributes.position.count; ni += n.geometry.index.count; } const ilk = L[0][0].geometry, O = {}; for (const [ad, a] of Object.entries(ilk.attributes)) O[ad] = new a.array.constructor(nk * a.itemSize); const I = nk > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let kb = 0, ib = 0;
+    for (const [n, M] of L) {
+      const a = n.geometry.attributes, c = a.position.count; nm.getNormalMatrix(M); for (const ad in O) if (ad !== 'position' && ad !== 'normal') O[ad].set(a[ad].array, kb * a[ad].itemSize);
+      const w = a.normal.itemSize, N = a.normal.array; for (let i = 0; i < c; i++) { p.fromBufferAttribute(a.position, i).applyMatrix4(M); O.position[(kb + i) * 3] = p.x; O.position[(kb + i) * 3 + 1] = p.y; O.position[(kb + i) * 3 + 2] = p.z; p.set(N[i * w], N[i * w + 1], N[i * w + 2]).applyMatrix3(nm).normalize().multiplyScalar(a.normal.normalized ? 127 : 1); const t = (kb + i) * w; O.normal[t] = p.x; O.normal[t + 1] = p.y; O.normal[t + 2] = p.z; }
+      const J = n.geometry.index.array; for (let i = 0; i < J.length; i++) I[ib + i] = J[i] + kb; kb += c; ib += J.length;
+    }
+    const g = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(ilk.attributes)) g.setAttribute(ad, new THREE.BufferAttribute(O[ad], a.itemSize, a.normalized)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
+    const y = new THREE.Mesh(g, L[0][0].material); y.castShadow = L.some(([n]) => n.castShadow); y.receiveShadow = true; y.raycast = () => {}; grup.add(y);
+    /* uzaktan ufak parça çizilmez */ aracAyrinti(y);
+  }
+  kok.add(grup); grup.updateMatrixWorld(true); return grup;
+}
+function aracAyrinti(n) { const g = n.geometry; if (g.index.count < 2400) return; ayrintiSirala(n); }

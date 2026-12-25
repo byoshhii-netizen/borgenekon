@@ -15,12 +15,14 @@ import { fuzeYap } from './HavaAraclari.js';
 
 const PI = Math.PI, sar = (a) => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 
+const BIZDE = new Set(['oyuncu', 'bizde']);      // ele geçirildi: kendi görevini yapmaz
 export class HeliUcus {
   constructor(model, { dunya, motor, park, can = 620 }) {
     Object.assign(this, { dunya, motor, parkYeri: park.clone(), enCan: can, can }); this.nesne = model.grup; this.rotor = model.rotor; this.teker = model.teker; this.nesne.rotation.order = 'YZX'; motor.sahne.add(this.nesne); motor.golge?.hareketli.add(this.nesne);
     this.p = this.nesne.position; this.hiz = new THREE.Vector3(); this.yaw = -PI / 2; this.olaylar = {}; this.rh = 0; this.parkEt();
   }
-  get hazir() { return this.durum === 'park' && !this.dustu; } get havada() { return this.durum !== 'park' && !this.dustu; } get canli() { return this.can > 0 && !this.dustu; }
+  get hazir() { return this.durum === 'park' && !this.dustu; } get havada() { return !BIZDE.has(this.durum) && this.durum !== 'park' && !this.dustu; } get canli() { return this.can > 0 && !this.dustu; }
+  cevir(dt, r) { this.rh = r; this.rotor[0].rotation.y += dt * 32 * r; this.rotor[1].rotation.y -= dt * 32 * r; for (const q of this.rotor) q.userData.disk.visible = r > 0.5; }
   parkEt() { this.durum = 'park'; this.p.copy(this.parkYeri); this.p.y += this.teker; this.hiz.set(0, 0, 0); this.nesne.rotation.set(0, this.yaw, 0); this._ses?.(); this._ses = null; this.can = this.enCan; }
   /** g: {tur:'saldiri'|'indirme', hedef:()=>V3|null, yer:V3, sure, ates(h), indir()} */
   gorevVer(g) { if (!this.hazir) return false; this.g = g; this.durum = 'kalkis'; this.t = 0; this._ses = ses.helikopter?.(this.p); return true; }
@@ -28,7 +30,7 @@ export class HeliUcus {
   _git(dt, x, z, agl, hiz) { const dx = x - this.p.x, dz = z - this.p.z, u = Math.hypot(dx, dz), v = Math.min(hiz, u * 0.6), y = this.dunya.guvenliUcusKotu(this.p.x + this.hiz.x * 1.2, this.p.z + this.hiz.z * 1.2, agl, 8, 9); this.hiz.x += ((u ? dx / u * v : 0) - this.hiz.x) * Math.min(1, dt * 0.9); this.hiz.z += ((u ? dz / u * v : 0) - this.hiz.z) * Math.min(1, dt * 0.9); this.hiz.y += (kistir((y - this.p.y) * 0.8, -7, 9) - this.hiz.y) * Math.min(1, dt * 1.6); this.p.addScaledVector(this.hiz, dt); return u; }
   guncelle(dt, b) {
     if (this.dustu) { this.yenilemeSure -= dt; if (this.yenilemeSure <= 0) { this.dustu = false; this.nesne.visible = true; this.parkEt(); } return; }
-    const don = this.durum === 'park' ? 0 : 1; this.rh += (don - this.rh) * Math.min(1, dt * 0.8); if (this.rh > 0.01) { this.rotor[0].rotation.y += dt * 32 * this.rh; this.rotor[1].rotation.y -= dt * 32 * this.rh; for (const r of this.rotor) r.userData.disk.visible = this.rh > 0.5; } if (this.durum === 'park') return;
+    if (this.durum === 'oyuncu') return; const don = this.durum === 'park' || this.durum === 'bizde' ? 0 : 1; this.rh += (don - this.rh) * Math.min(1, dt * 0.8); if (this.rh > 0.01) this.cevir(dt, this.rh); if (this.durum === 'park' || this.durum === 'bizde') return;
     this.t += dt; const g = this.g; let bak = null;
     switch (this.durum) {
       case 'kalkis': if (this.t > 2.5) { this.p.y += dt * 5; if (this.p.y > this.parkYeri.y + 16) { this.durum = 'yol'; this.t = 0; } } break;

@@ -81,6 +81,7 @@ export function halkGorunumleri() {
 /* Kimlikler, mizaçlar ve sözler: src/diyalog/Kasabali.js, Esnaf.js */
 
 /* ============================================================ */
+const EKSEN_X = new THREE.Vector3(1, 0, 0), EKSEN_Y = new THREE.Vector3(0, 1, 0);
 export class Sehirli extends Dusman {
   /**
    * @param {string} turAnahtari SIVIL_TURLERI anahtarı
@@ -120,6 +121,23 @@ export class Sehirli extends Dusman {
   esirAl(y) { this._esir ??= { yer: this.yer, oturak: this.oturak, durum: this.durumSivil, konum: this.konum.clone() }; this.siginiyor = null; this.evde = false; this.icerde = false; this.panikSure = 0; this.yer = null; this.oturak = { konum: y.konum.clone().setY(y.konum.y + 0.12), yaw: y.yaw }; this.durumSivil = 'oturuyor'; this.konum.copy(y.konum); this.kok.visible = true; }
   esirBirak() { const e = this._esir; if (!e) return; this._esir = null; this.yer = e.yer; this.oturak = e.oturak; this.durumSivil = e.durum; if (e.yer || e.oturak) this.konum.copy(e.konum); else this.konum.y = this.dunya.yukseklik(this.konum.x, this.konum.z); if (this.govde) this.govde.position.y = 0; }
   get esir() { return !!this._esir; }
+
+  /* ---------------- yaralanma: ölmezler, sedye gelir ---------------- */
+  /** Patlama yakınına düştü. */
+  yaralan(p) {
+    if (this.durumKodu) return false; this.durumKodu = 'yarali'; this._yt = 0; this.siginiyor = null; this.evde = null; this.icerde = false; this.sohbetSure = 0; this.konusmaKilidi = 0; this.oyuncuyaDonuk = false; this.hiz.set(0, 0, 0); if (this.durumSivil === 'oturuyor') this.konum.y = this.dunya.zemin?.(this.konum.x, this.konum.y + 0.6, this.konum.z) ?? this.konum.y;
+    let x = this.konum.x - p.x, z = this.konum.z - p.z; if (Math.hypot(x, z) < 0.1) { x = Math.sin(this.yaw) * -1; z = -Math.cos(this.yaw); } const u = Math.hypot(x, z); this._dev = new THREE.Vector3(z / u, 0, -x / u); if (!this.yer) { this.konum.x += x / u * 0.8; this.konum.z += z / u * 0.8; this.dunya.carpismaCoz(this.konum, 0.38, 1.7, 0.5); } this.konum.y = yurumeZemini(this, this.konum.x, this.konum.y + 0.3, this.konum.z); this.kok.visible = true; return true;
+  }
+  sedyeyeAlindi() { if (this.durumKodu !== 'yarali') return false; this.durumKodu = 'tasiniyor'; return true; }
+  hastaneyeYatir(yatak, sure = 90) { this.durumKodu = 'tedavide'; this._tedavi = sure; this._yatak = yatak; if (yatak) { yatak.dolu = true; this.konum.copy(yatak.konum); this.kok.position.copy(this.konum); } }
+  /** Taburcu: hastanenin kapısından çıkar, işine ya da yürüyüşüne döner. */
+  iyiles(kapi) { if (this._yatak) { this._yatak.dolu = false; this._yatak = null; } this.durumKodu = null; if (this.yer) this.konum.copy(this.yer.konum); else if (this.oturak) this.konum.copy(this.oturak.konum); else if (kapi) { this.konum.copy(kapi); this.konum.y = yurumeZemini(this, kapi.x, kapi.y + 0.5, kapi.z); } if (this.govde) { this.govde.rotation.z = 0; this.govde.position.y = 0; } this.kok.quaternion.identity(); this.kok.rotation.set(0, this.yaw, 0); this.kok.position.copy(this.konum); }
+  /** Yerde, sedyede ya da yatakta. */
+  _yaraliHal(dt) {
+    this._yt += dt; if (this.durumKodu === 'tasiniyor') return; const t = this.durumKodu === 'yarali' ? Math.min(1, this._yt / 0.8) : 1, q = this._yaraliQ ??= new THREE.Quaternion(); this.kok.position.copy(this.konum);
+    this.kok.quaternion.setFromAxisAngle(this.durumKodu === 'tedavide' ? EKSEN_X : this._dev, (this.durumKodu === 'tedavide' ? -1 : 1) * Math.PI / 2 * (1 - (1 - t) ** 2.4)); q.setFromAxisAngle(EKSEN_Y, this.yaw); this.kok.quaternion.premultiply(q); if (this.durumKodu === 'yarali') this.kok.position.y += 0.14 * t; if (this.govde) this.govde.rotation.z = Math.sin(this._yt * 1.9) * 0.05;
+    if (this.durumKodu === 'yarali' && this.kollar?.sag) { this.kollar.sag.omuz.rotation.set(-1.1, 0, -0.5); this.kollar.sag.dirsek.rotation.x = -1.6; this.kollar.sol.omuz.rotation.set(-0.3, 0, -0.5); if (this.bacaklar?.sag) { this.bacaklar.sag.kalca.rotation.x = -0.7 + Math.sin(this._yt * 1.3) * 0.12; this.bacaklar.sag.diz.rotation.x = 1.2; } }
+  }
 
   /** Sivillerde muharebe yok: hasar almazlar, ölmezler. */
   hasarAl() { return { oldurdu: false, hasar: 0 }; }
@@ -173,7 +191,7 @@ export class Sehirli extends Dusman {
      Güncelle — muharebe mantığı YOK
      ------------------------------------------------------------ */
   guncelle(dt, baglam) {
-    if (!this.canli) return;
+    if (!this.canli) return; if (this.durumKodu) { this._yaraliHal(dt); return; }
 
     if (this.konusmaKilidi > 0) {
       this.konusmaKilidi -= dt;
@@ -339,6 +357,7 @@ export class Halk {
     const o = baglam?.oyuncu?.konum;
     this._kare = (this._kare ?? 0) + 1; this._gunlukHayat(dt, baglam);
     this.siviller.forEach((s, i) => {
+      if (s.durumKodu) { const g = !o || s.konum.distanceToSquared(o) < 14400; if (s.kok.visible !== g) s.kok.visible = g; if (s.durumKodu === 'tedavide' && (s._tedavi -= dt) <= 0) { s.iyiles(this.dunya.tesisler?.hastaneKapisi); return; } if (g) s._yaraliHal(dt); return; }
       const m = o ? s.konum.distanceToSquared(o) : 0;
       /* Tezgâhtar içeridedir: dükkânın içi görünmeyen mesafede o da görünmez. */
       const gor = !s.icerde && m < (s.dukkan && s.dukkan !== 'pazar' && !s.esir ? 1000 : 6400);
@@ -352,10 +371,19 @@ export class Halk {
     });
   }
 
+  /** Patlama kasabaya düştü. @returns {number} kaç kişi yaralandı */
+  patladi(p, R) {
+    if (p.z < 120) return 0; const D = this.dunya, G = p.clone().setY(p.y + 1), H = new THREE.Vector3(); let n = 0;
+    for (const s of this.siviller) { if (s.durumKodu || s.icerde || s.uzakta || s.resmi === 'egitim') continue; const u = s.konum.distanceTo(p); if (u > R * 0.95 || Math.abs(s.konum.y - p.y) > R * 0.7) continue; H.copy(s.konum).setY(s.konum.y + 1); if (u > 2.5 && !D.gorusAcikMi(G, H)) continue; if (Math.random() > 1.25 - u / R) continue; if (s.yaralan(p)) n++; }
+    return n;
+  }
+  /** Sedye bekleyenler ve hastanede yatanlar. */
+  get yaralilar() { return this.siviller.filter((s) => s.durumKodu === 'yarali'); }
+
   /** Yakında silah atıldı ya da patlama oldu. */
   panik(yer, menzil = 55) {
     for (const s of this.siviller) {
-      if (s.esir || s.konum.distanceToSquared(yer) > menzil * menzil) continue; s.panikSure = rastgele(9, 17); if (s.siginiyor) continue;
+      if (s.esir || s.durumKodu || s.konum.distanceToSquared(yer) > menzil * menzil) continue; s.panikSure = rastgele(9, 17); if (s.siginiyor) continue;
       let en = null, m = 1e9; for (const y of this.kasaba.esnafYerleri ?? []) { const u = y.konum.distanceToSquared(s.konum), geri = (y.konum.x - s.konum.x) * (yer.x - s.konum.x) + (y.konum.z - s.konum.z) * (yer.z - s.konum.z) > 0 ? 1.8 : 1; if (u * geri < m) { m = u * geri; en = y.konum; } }
       s.siginiyor = s.yer || !en || m > 900 ? s.konum.clone() : en.clone(); s.sohbetSure = 0;
     }
@@ -365,7 +393,7 @@ export class Halk {
   _gunlukHayat(dt, baglam) {
     for (const s of this.siviller) if (s.siginiyor && (s.panikSure -= dt) <= 0) { s.siginiyor = null; if (s.oturak) { s.konum.copy(s.oturak.konum); } }
     this._hayat = (this._hayat ?? 0) - dt; if (this._hayat > 0) return; this._hayat = 0.5; const saat = this.dunya.zaman?.saat ?? 12, gece = saat > 22.3 || saat < 5.8, evler = this.kasaba.gezinmeYolu ?? [];
-    const Y = this.siviller.filter((s) => s.yol?.length && !s.yer && !s.oturak && !s.esir);
+    const Y = this.siviller.filter((s) => !s.durumKodu && s.yol?.length && !s.yer && !s.oturak && !s.esir);
     for (const [i, s] of Y.entries()) { if (gece && !s.evde && s.konusmaKilidi <= 0) { let e = null, m = 1e9; for (let q = i % 3; q < evler.length; q += 3) { const u = evler[q].distanceToSquared(s.konum); if (u < m) { m = u; e = evler[q]; } } s.evde = e?.clone() ?? null; } else if (!gece && s.evde) { s.evde = null; s.icerde = false; } }
     for (let i = 0; i < Y.length; i++) for (let j = i + 1; j < Y.length; j++) { const a = Y[i], b = Y[j]; if (a.evde || b.evde || a.siginiyor || b.siginiyor || a.sohbetSure > 0 || b.sohbetSure > 0) continue; const u = a.konum.distanceToSquared(b.konum); if (u < 5 && u > 0.5 && (a._sonSohbet ?? 0) < baglam.zaman && (b._sonSohbet ?? 0) < baglam.zaman && Math.random() < 0.6) { const t = rastgele(6, 16); a.sohbetSure = b.sohbetSure = t; a.sohbetEs = b; b.sohbetEs = a; a._sonSohbet = b._sonSohbet = baglam.zaman + t + rastgele(30, 80); } }
   }
@@ -374,7 +402,7 @@ export class Halk {
   yakindaki(konum, menzil = 2.8) {
     let enIyi = null, enKisa = menzil * menzil;
     for (const s of this.siviller) {
-      if (s.icerde || s.siginiyor || Math.abs(s.konum.y - konum.y) > 1.9) continue;      // üst kattaki aşağıdan duyulmaz
+      if (s.icerde || s.siginiyor || s.durumKodu || Math.abs(s.konum.y - konum.y) > 1.9) continue;      // üst kattaki aşağıdan duyulmaz
       const dx = s.konum.x - konum.x, dz = s.konum.z - konum.z;
       const m2 = dx * dx + dz * dz;
       if (m2 > enKisa) continue;

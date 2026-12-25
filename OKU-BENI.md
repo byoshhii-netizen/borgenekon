@@ -81,6 +81,10 @@ Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
 | `C` / `V` / `T` | Kamera / yok / korna | yok | Etrafa bak / kamera / yok |
 | `F` | İn | Yerde in, havada atla | Yerde in, havada atla |
 
+Düşmanın helikopteri **Kuzgun** ve uçağı **VJ-31 Karga** da aynı tuşlarla uçar. Drenova'daki
+piste ya da hangara girip yanlarına git, `F` ile kaçır. Karga'yı bizim havalimanına indirirsen
+(`L` kendisi indirir) senin olur; Kuzgun nereye konarsa orada bekler.
+
 F-16'nın tekerleri sen karışmazsan kendiliğinden açılıp kapanır. `G` ile
 kapatırsan inmeden önce açman gerekir; açmazsan gövde üstü iner ve hasar alır.
 Pistte durunca bütün mühimmat yenilenir. Işıldak uçaksavarı 4,5 saniye şaşırtır.
@@ -208,6 +212,8 @@ Borgenekon/
     │   ├── FuzeAraci.js · DusmanFuze.js   Gökperde, Yıldıran, Sağanak; düşman füzeleri
     │   ├── Garaj.js        Araç deposu: yeni aracı çıkarıp yerine park eder
     │   ├── Pilot.js        Helikopter ve uçak kullanmak
+    │   ├── Tahliye.js      Telsizle çağrılan helikopter: gelir, alır, götürür
+    │   ├── ElBombasi.js    Askerlerimizin el bombası
     │   ├── JetUcus.js      F-16: uçuş, teker, silahlar, kamera
     │   ├── Yikim.js · Patlama.js   Yıkılan binalar; patlama
     │   └── AirSupport.js   Helikopter ve topçu desteği
@@ -263,6 +269,8 @@ mangaya yazılır, telsizden başka mangaya geçirilebilir.
     sağ tık seçilenleri gösterilen yere gönderir.
   - **Nereye**: haritaya bas, yön için sürükle. "Durak ekle" sıralı yol verir.
   - Füze, helikopter ve F-16 desteği de buradan, haritada nokta göstererek istenir.
+  - **Gel bizi al:** helikopter yanındaki ilk düzlüğe iner. Bin (`F`), `1`-`4` ile durak seç ya da
+    `H` ile haritadan göster. `G` kumandayı sana verir. Seni takip eden askerler de biner.
   - `Tab` halkasında `6`, emri yalnız telsizde seçtiklerine duyurur.
 - **Emirler**: git, taarruz, ateş aç, mevzilen, takip et, çekil, ateş kes, ateş
   serbest, sığınağa gir, serbest bırak.
@@ -428,6 +436,13 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s1.10.0** — Park etmiş araçlar ve uzak binalar daha az yük bindiriyor. Düşmanın
+helikopteri ve uçağı baştan yapıldı, ikisi de kaçırılıp kullanılıyor. Telsizden helikopter
+çağırma, bombadan yaralanan vatandaşlar ve sedyeciler geldi. Askerler yaralı arkadaşını
+sarıyor, el bombası atıyor, sayıca eziliyorsa ikinci hatta çekiliyor. Vurulup düşme ve
+sarsılma hareketleri yenilendi. Öldüğünde kimin vurduğu yazıyor; uyandığında hat
+toparlanmış oluyor. Tanktan inince ekranda kalan yeşil halka giderildi.
 
 **s1.9.0** — Karakterler baştan elden geçti: yüz, sakal, kulak, kask donanımı, balistik
 gözlük, plaka taşıyıcı, telsiz, kılıf, kumaş kırışığı. Sürülüp kurulan üç füze aracı,

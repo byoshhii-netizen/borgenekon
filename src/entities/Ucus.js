@@ -16,7 +16,7 @@ import { kistir } from '../core/Utils.js';
 
 const PI = Math.PI, sar = (a) => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 const yawOf = (dx, dz) => Math.atan2(-dz, dx);
-const YER = new Set(['oyuncu', 'park', 'motor', 'itme', 'taksi', 'hizalan', 'kalkis', 'kosu', 'taksi2']);
+const YER = new Set(['oyuncu', 'bizde', 'park', 'motor', 'itme', 'taksi', 'hizalan', 'kalkis', 'kosu', 'taksi2']);
 
 export class Ucus {
   constructor(model, { dunya, motor, meydan, hiz = 84, donus = 0.55, can = 900, sivil = false, kalin = 1, goster = null }) {

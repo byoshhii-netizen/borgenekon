@@ -162,6 +162,9 @@ export class HattinAkli {
     /* orta hiç boş kalmaz; çözülen yayın asıl yönü önceden söyler */
     if (Object.values(T).some(Boolean)) T.orta = Math.max(T.orta, 1.6); if (this.oncelik !== null && this.oncelik !== undefined) T[kesimBul(this.oncelik).k] += 4;
     const L = this.b.askerler.filter((a) => a.sahadaMi && !a.emir && a.gorev !== 'hattaKos'), toplam = Object.values(T).reduce((a, b) => a + b, 0);
+    /* sayıca eziliyorsak tek tek ölmek yerine ikinci hatta (karargâhın önüne) çekilinir; yük hafifleyince geri dönülür */
+    const S0 = this.b.askerler.filter((a) => a.sahadaMi), guc = S0.reduce((x, a) => x + 0.35 + 0.65 * a.can / a.enFazlaCan, 0), kars = dusmanlar.reduce((x, d) => x + (d.canli && !d.nobet && d.konum.z > -45 ? 1 : 0), 0), g0 = this.geriHat;
+    this.geriHat = g0 ? kars > guc * 0.95 : kars >= 6 && kars > guc * 1.65; if (this.geriHat !== g0) for (const a of S0) { a._savunmaYeri = null; a._savunmaKesimi = null; if (this.geriHat && !a.emir && a.taktik.evre === 'siper') { a.taktik.evre = 'karar'; a.taktik.arama = 0; } }
     if (!toplam) { for (const a of L) a.savunma = a.kesim ? this._yer(a, a.kesim) : null; return; }
     /* son birkaç düşman saklanıyorsa beklenmez: en yakın dört asker
        üstüne gidip mevziyi temizler */
@@ -174,7 +177,7 @@ export class HattinAkli {
     for (const a of bos.filter((a) => a.hedefDusman)) say[kesimBul(a.savunma?.x ?? a.konum.x).k]++;
     for (const a of bos) { if (a.hedefDusman) continue; let en = null, p = 0; for (const k of KESIMLER) { if (!T[k.k]) continue; const q = pay(k.k) / (1 + Math.abs(k.x - a.konum.x) / 55); if (q > p) { p = q; en = k.k; } } if (en) { say[en]++; if (a._savunmaKesimi !== en || !a.savunma) { a._savunmaKesimi = en; a.savunma = this._yer(a, en); } } }
   }
-  _yer(a, k) { if (a._savunmaYeri?.k === k) return a._savunmaYeri.v; const x = KESIMLER.find((q) => q.k === k).x + rastgele(-15, 15), z = rastgele(9, 24), v = new THREE.Vector3(kistir(x, -138, 138), 0, z); v.y = this.b.dunya.yukseklik(v.x, v.z); a._savunmaYeri = { k, v }; return v; }
+  _yer(a, k) { if (a._savunmaYeri?.k === k) return a._savunmaYeri.v; const x = KESIMLER.find((q) => q.k === k).x + rastgele(-15, 15), G = this.b.dunya.depo?.bayrakKonumu, z = this.geriHat ? (G?.z ?? 40) + rastgele(-15, 4) : rastgele(9, 24), v = new THREE.Vector3(kistir(this.geriHat ? (G?.x ?? 0) + (x - (G?.x ?? 0)) * 0.3 : x, -138, 138), 0, z); v.y = this.b.dunya.yukseklik(v.x, v.z); a._savunmaYeri = { k, v }; return v; }
 }
 
 /* ============================================================

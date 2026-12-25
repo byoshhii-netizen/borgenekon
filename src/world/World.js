@@ -29,7 +29,7 @@ import { donatimBitir } from './Mimar.js';
 import { kapiKaydi, KapiYonetici } from './Kapilar.js';
 import { Cimen } from './Cimen.js';
 import { icMekanlar } from './Mimar.js';
-import { yigin } from '../core/Birlestir.js';
+import { yigin, ayrintiSirala } from '../core/Birlestir.js';
 import { FuzeUssu } from './FuzeUssu.js';
 import { AtomTesisi } from './Nukleer.js';
 import { Garnizon, RESMI_DUZLUK } from './Resmi.js';
@@ -278,6 +278,9 @@ export class Dunya {
     const uzakta = (ic, kap, r) => icMekanlar.liste.push({ ic, konum: kap.getWorldPosition(new THREE.Vector3()), r });
     for (const s of this.cephaneNoktalari.sandiklar) uzakta(s.grup, s.grup, 85); for (const p of this.sihhiyePaketleri.paketler) for (const n of p.nesne.children) uzakta(n, p.nesne, 70);
     for (const n of this.karargahAletleri.nesne.children) if (n.name === 'tel-engeli') uzakta(n, n, 170);
+    /* havalimanındaki eğitim uçakları, iç donanım: parktan ve hattan birkaç piksel */
+    for (const n of this.havalimani.nesne.children) { if (n.isMesh || !n.isGroup) continue; const B = new THREE.Box3().setFromObject(n), c = B.getCenter(new THREE.Vector3()), r = B.getSize(new THREE.Vector3()).length() / 2; if (!Number.isFinite(r) || r > 14 || n.name === 'ucak') continue; icMekanlar.liste.push({ ic: n, konum: c, r: n.name === 'havalimani-donatim' ? 120 : 90 + r * 18 }); }
+    this.dekor.nesne?.traverse?.((n) => { if (n.isMesh && !n.isInstancedMesh && !n.isSkinnedMesh && !Array.isArray(n.material)) ayrintiSirala(n); });
     console.info(`[BORGENEKON] kabuk yığını: ${yo} ağ → ${ys}`);
 
     // Işın atışı için hedef listesi (arazi + büyük nesneler)

@@ -20,8 +20,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), YUKARI = V(0, 1, 
 const GELIYOR = ['Füze kaldırdılar! Kapalı bir yere girin!', 'Havada füze var, herkes yere!', 'Drenova\'dan kalkış gördük, bize geliyor!'];
 
 export class DusmanFuze {
-  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.ucan = []; this.havuz = []; this.bekle = rastgele(150, 230); this.sira = []; }
-  sifirla() { for (const m of [...this.ucan]) this._sil(m); this.sira.length = 0; this.bekle = rastgele(150, 230); }
+  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.ucan = []; this.havuz = []; this.bekle = rastgele(330, 480); this.sira = []; }
+  sifirla() { for (const m of [...this.ucan]) this._sil(m); this.sira.length = 0; this.bekle = rastgele(330, 480); }
   get atabilir() { const m = this.c.maresal; return this.c.modAdi === 'cephe' && !HILE.dalgaYok && m && m.ateskes <= 0 && m.vekil <= 0 && m.ayakta('cephane') && m.muhimmat > 12; }
 
   /** Vurmak isteyecekleri yer. Kasabanın evleri hedef listesinde yoktur. */
@@ -34,7 +34,7 @@ export class DusmanFuze {
     const c = this.c; for (let i = 0; i < n; i++) this.sira.push(1.2 + i * rastgele(1.6, 3)); c.maresal.muhimmat = Math.max(0, c.maresal.muhimmat - n * 5); if (!ses.sirenCaliyor) ses.siren?.(c.oyuncu.konum, 8); setTimeout(() => { if (c.aktif) c.hud.altyazi(`TELSİZ: ${rastgeleSec(GELIYOR)}`, 3000); }, 500);
   }
   _kaldir() {
-    const h = this._hedef(); h.x += isaretliRastgele(13); h.z += isaretliRastgele(13); h.y = this.D.yukseklik(h.x, h.z); const P0 = V(isaretliRastgele(60), 8, -700), d = Math.hypot(h.x - P0.x, h.z - P0.z), H = 250 + d * 0.16, g = V(P0.x - h.x, 0, P0.z - h.z).normalize(), A = P0, B = V(P0.x, P0.y + H * 1.1, P0.z), C = V(h.x, h.y + H * 1.2, h.z).addScaledVector(g, d * 0.12), n = this.havuz.pop() ?? this._nesne();
+    const h = this._hedef(); h.x += isaretliRastgele(13); h.z += isaretliRastgele(13); { /* yürüyen komutanın tepesine nişan alınmaz: kaçacak yer kalır */ const o = this.c.oyuncu.konum, dx = h.x - o.x, dz = h.z - o.z, u = Math.hypot(dx, dz); if (u < 17) { const k = 17 / (u || 1); h.x = o.x + (u ? dx * k : 17); h.z = o.z + dz * k; } } h.y = this.D.yukseklik(h.x, h.z); const P0 = V(isaretliRastgele(60), 8, -700), d = Math.hypot(h.x - P0.x, h.z - P0.z), H = 250 + d * 0.16, g = V(P0.x - h.x, 0, P0.z - h.z).normalize(), A = P0, B = V(P0.x, P0.y + H * 1.1, P0.z), C = V(h.x, h.y + H * 1.2, h.z).addScaledVector(g, d * 0.12), n = this.havuz.pop() ?? this._nesne();
     n.visible = true; this.D.kok.add(n); const m = { fuze: true, nesne: n, p: P0.clone(), hizV: V(), yon: V(0, 1, 0), h, t: 0, T: 10.5 + d / 180, canli: true, havada: true, son: P0.clone(), f: (u, o) => { const q = 1 - u; return o.set(0, 0, 0).addScaledVector(A, q * q * q).addScaledVector(B, 3 * q * q * u).addScaledVector(C, 3 * q * u * u).addScaledVector(h, u * u * u); }, hasarAl: () => this._vuruldu(m) }; this.ucan.push(m);
   }
   _nesne() { const g = fuzeGrubu('zelzele'); g.scale.setScalar(0.72); g.traverse((n) => { n.castShadow = false; n.raycast = () => {}; }); return g; }
@@ -42,12 +42,12 @@ export class DusmanFuze {
   _vuruldu(m) { if (!m.canli) return; this._sil(m); const D = this.c.fuzeler.duman; for (let i = 0; i < 22; i++) D.ekle(m.p.x, m.p.y, m.p.z, isaretliRastgele(11) + m.hizV.x * 0.12, isaretliRastgele(9), isaretliRastgele(11) + m.hizV.z * 0.12, rastgele(2, 6), rastgele(1.5, 4.5), i % 4 ? 0.12 : 1); this.dusurulen = (this.dusurulen ?? 0) + 1; }
 
   guncelle(dt) {
-    const c = this.c; if (this.atabilir) { const baskin = c.dalgalar.aktifSayi > 0; this.bekle -= dt * (baskin ? 1.35 : 0.8); if (this.bekle <= 0) { this.bekle = rastgele(170, 300); const g = c.takvim?.gun ?? 1; this.salvo(1 + (g > 2 ? 1 : 0) + (g > 5 && Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0)); } }
+    const c = this.c; if (this.atabilir) { const baskin = c.dalgalar.aktifSayi > 0; this.bekle -= dt * (baskin ? 1.35 : 0.8); if (this.bekle <= 0) { this.bekle = rastgele(330, 560); const g = c.takvim?.gun ?? 1; this.salvo(1 + (g > 2 ? 1 : 0) + (g > 5 && Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0)); } }
     for (let i = this.sira.length - 1; i >= 0; i--) if ((this.sira[i] -= dt) <= 0) { this.sira.splice(i, 1); this._kaldir(); }
     for (const m of [...this.ucan]) {
       m.t += dt; const u = kistir(m.t / m.T, 0, 1) ** 1.45, p = m.f(u, this._p ??= V()); const d = V().copy(p).sub(m.p), L = d.length(); if (L > 1e-4) { m.hizV.copy(d).divideScalar(Math.max(dt, 1e-3)); m.yon.copy(d).divideScalar(L); m.nesne.quaternion.setFromUnitVectors(YUKARI, m.yon); } m.p.copy(p); m.nesne.position.copy(p);
       if (!m.islik && m.T - m.t < 1.5) { m.islik = true; ses.dusenMermi?.(m.h); } if (m.t < m.T * 0.5) { let y = m.son.distanceTo(p); while (y > 5) { m.son.lerp(p, 5 / y); y -= 5; c.fuzeler.duman.ekle(m.son.x, m.son.y, m.son.z, isaretliRastgele(0.7), -1.5, isaretliRastgele(0.7), rastgele(2.4, 4), rastgele(4, 7), 0.4); } } if (m.t < m.T * 0.5 || m.t > m.T * 0.8) c.fuzeler.duman.ekle(p.x - m.yon.x * 3, p.y - m.yon.y * 3, p.z - m.yon.z * 3, -m.yon.x * 14, -m.yon.y * 14, -m.yon.z * 14, rastgele(1.6, 2.8), rastgele(0.1, 0.2), 1);
-      if (u >= 1) { const h = m.h.clone(); this._sil(m); c.maresal.patla(h, 10.5, 115); c.yikim?.vur(h, 1100); c.fuzeler._isYap?.(h, 5); if (h.z > 160) c.halk?.panik?.(h, 90); }
+      if (u >= 1) { const h = m.h.clone(); this._sil(m); c._patlamaAdi = 'Düşman füzesi'; c.maresal.patla(h, 9.5, 72); c._patlamaAdi = null; c.yikim?.vur(h, 1100); c.fuzeler._isYap?.(h, 5); if (h.z > 160) c.halk?.panik?.(h, 90); }
     }
   }
 }

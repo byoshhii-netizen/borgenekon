@@ -442,7 +442,7 @@ export class Oyuncu {
     if (this.olu || this.dokunulmaz || miktar <= 0) return;
     /* araçtayken darbeyi önce sac yer; açık araçta biraz da içeridekine geçer */
     const ar = this.arac?.binili; if (ar) { ar.hasarAl(miktar, tur); if (tur === 'mermi' || tur === 'patlama') miktar *= ar.T.tur === 'tank' ? 0 : ar.T.tur === 'hava' ? 0 : tur === 'mermi' ? 0.35 : 0.2; if (miktar < 0.5) return; }
-    this.sonHasarZamani = performance.now() / 1000;
+    this.sonHasarZamani = performance.now() / 1000; this.sonVuran = { tur, kaynak: kaynak?.clone?.() ?? null };
 
     let kalan = miktar;
     if (this.zirh > 0) {

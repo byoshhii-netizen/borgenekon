@@ -73,7 +73,7 @@ export class Isgal {
 
   /** Halk meydana toplanır: çeşmenin çevresinde, yerde. */
   _topla() {
-    const H = this.c.halk; if (!H) return; const L = H.siviller.filter((s) => s.kisi && !s.uzman && !s.kisi.asker && (!s.yer || (s.dukkan && s.dukkan !== 'resmi')) && !s.resmi).sort((a, b) => a.konum.distanceToSquared(V(MEYDAN.x, 0, MEYDAN.z)) - b.konum.distanceToSquared(V(MEYDAN.x, 0, MEYDAN.z))).slice(0, this.tahliye ? 5 : 10); this.esirler = L; L.forEach((s, i) => { const a = i / L.length * PI * 2 + 0.3, x = MEYDAN.x + Math.sin(a) * 4.6, z = MEYDAN.z + Math.cos(a) * 4.6, y = this.D.zemin?.(x, this.D.yukseklik(x, z) + 1.4, z) ?? this.D.yukseklik(x, z); s.esirAl?.({ konum: V(x, y, z), yaw: a }); });
+    const H = this.c.halk; if (!H) return; const L = H.siviller.filter((s) => !s.durumKodu && s.kisi && !s.uzman && !s.kisi.asker && (!s.yer || (s.dukkan && s.dukkan !== 'resmi')) && !s.resmi).sort((a, b) => a.konum.distanceToSquared(V(MEYDAN.x, 0, MEYDAN.z)) - b.konum.distanceToSquared(V(MEYDAN.x, 0, MEYDAN.z))).slice(0, this.tahliye ? 5 : 10); this.esirler = L; L.forEach((s, i) => { const a = i / L.length * PI * 2 + 0.3, x = MEYDAN.x + Math.sin(a) * 4.6, z = MEYDAN.z + Math.cos(a) * 4.6, y = this.D.zemin?.(x, this.D.yukseklik(x, z) + 1.4, z) ?? this.D.yukseklik(x, z); s.esirAl?.({ konum: V(x, y, z), yaw: a }); });
   }
   /** Jandarmanın tahliye planı işliyor mu? Halkın çoğu bodrumdadır, can kaybı olmaz. */
   get tahliye() { return (this.devriye ?? 0) >= (this.c.takvim?.gun ?? 1); }

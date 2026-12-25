@@ -632,7 +632,7 @@ export class Dusman {
     this.durum = DURUM.OLU;
     this.olumZamani = 0;
     this.olumYonu = yon ? yon.clone() : new THREE.Vector3(0, 0, 1);
-    this.olumBolgesi = bolge;
+    this.olumBolgesi = bolge; this._olumKaynak = kaynakSilah; this._olumPoz = null;
     this.canBariGrup.visible = false;
     this.hiz.set(0, 0, 0);
     // devrilme yönü
@@ -1322,15 +1322,11 @@ export class Dusman {
       this.kafaGrup.rotation.x = yaklas(this.kafaGrup.rotation.x, kistir(this._bakisEgim ?? 0, -0.5, 0.5), 8, dt);
     }
 
-    // vurulma tepkisi
-    if (this.vuruldu > 0) {
-      const t = this.vuruldu / 0.18;
-      this.govde.rotation.x = -t * 0.18;
-      this.govde.position.z = -t * 0.06;
-    } else {
-      this.govde.rotation.x = yaklas(this.govde.rotation.x, 0.02 + kosu * 0.11 + durus * 0.05, 11, dt);
-      this.govde.position.z = yaklas(this.govde.position.z, 0, 11, dt);
-    }
+    /* vurulma tepkisi: omuz geriye savrulur, gövde yaylanıp toparlanır */
+    if (this.vuruldu > (this._vurOnce ?? 0)) { this._tv = 1; this._ty = (Math.random() < 0.5 ? -1 : 1) * rastgele(0.5, 1); } this._vurOnce = this.vuruldu; this._tv = Math.max(0, (this._tv ?? 0) - dt * 2.7);
+    this._ty ??= 0; const tk = this._tv > 0 ? Math.sin(this._tv * this._tv * Math.PI) : 0, don = this.yaw - (this._yawOnce ?? this.yaw), yat = kistir(Math.atan2(Math.sin(don), Math.cos(don)) / Math.max(dt, 1e-3) * 0.035 * kosu, -0.16, 0.16); this._yawOnce = this.yaw; this._yat = yaklas(this._yat ?? 0, yat, 6, dt);
+    this.govde.rotation.x = yaklas(this.govde.rotation.x, 0.02 + kosu * 0.13 + durus * 0.05 - tk * 0.26, tk ? 20 : 11, dt); this.govde.rotation.y = tk * this._ty * 0.34 + salinim * 0.05 * (0.5 + kosu) * (1 - a); this.govde.rotation.z += this._yat + tk * this._ty * 0.08; this.govde.position.x = Math.cos(f) * 0.016 * yurume; this.govde.position.z = yaklas(this.govde.position.z, -tk * 0.07, 14, dt);
+    if (tk) { this.kafaGrup.rotation.x += tk * 0.05; }
   }
 
   _animasyonLOD(dt, zaman, mesafe) {
@@ -1353,34 +1349,34 @@ export class Dusman {
     }
   }
 
+  /**
+   * Düşüş: tahta gibi devrilmek yerine dizler boşalır, gövde çöker,
+   * sonra yere serilir. Dört ayrı düşüş vardır; patlama savurur.
+   */
   _olumAnimasyonu(dt) {
-    this.olumZamani += dt;
-    const t = Math.min(1, this.olumZamani / 0.9);
-    // devrilme
-    const aci = (Math.PI / 2) * (1 - Math.pow(1 - t, 2.6));
-    /* Eskiden her karede, her ceset için iki Vector3 ve bir
-       Quaternion yaratılıyordu. Yoğun dalgada bu tek başına
-       düzenli çöp toplama (ve takılma) sebebiydi. */
-    const eksen = this._devrilmeEksen
-      ?? (this._devrilmeEksen = new THREE.Vector3(1, 0, 0));
-    const yEksen = OLUM_Y_EKSEN;
-    const yQ = this._olumQ ?? (this._olumQ = new THREE.Quaternion());
-    this.kok.quaternion.setFromAxisAngle(eksen, aci);
-    yQ.setFromAxisAngle(yEksen, this.yaw);
-    this.kok.quaternion.premultiply(yQ);
-
-    // bacak/kol gevşemesi
-    const gevse = 1 - t;
-    this.bacaklar.sol.kalca.rotation.x *= gevse;
-    this.bacaklar.sag.kalca.rotation.x *= gevse;
-    this.kollar.sol.omuz.rotation.x = karistir(this.kollar.sol.omuz.rotation.x, 0.4, dt * 4);
-    this.kollar.sag.omuz.rotation.x = karistir(this.kollar.sag.omuz.rotation.x, 0.4, dt * 4);
-
-    // yerin içine kayma (bir süre sonra)
-    if (this.olumZamani > 8) {
-      this.konum.y -= dt * 0.35;
-      this.kok.position.copy(this.konum);
+    this.olumZamani += dt; let P = this._olumPoz;
+    if (!P) {
+      const r = Math.random, pat = this._olumKaynak === 'patlama' || this._olumKaynak === 'hava', bas = this.olumBolgesi === 'kafa', kosu = kistir((this._yuruHiz ?? 0) / 3.4, 0, 1), y = this.olumYonu ?? OLUM_Y_EKSEN;
+      /* diz: önce çöküş payı; sav: savrulma; bur: düşerken dönme; sure: yere varış */
+      P = this._olumPoz = pat ? { diz: 0.15, sav: rastgele(1.6, 3.2), yuk: rastgele(0.7, 1.5), bur: isaretliRastgele(2.6), sure: 0.85 } : bas ? { diz: 0.9, sav: 0.1, yuk: 0, bur: isaretliRastgele(0.7), sure: 0.95 } : kosu > 0.5 ? { diz: 0.5, sav: 0.9 * kosu, yuk: 0, bur: isaretliRastgele(0.9), sure: 0.8 } : r() < 0.5 ? { diz: 0.8, sav: 0.15, yuk: 0, bur: isaretliRastgele(1.2), sure: 1.15 } : { diz: 0.3, sav: 0.45, yuk: 0, bur: isaretliRastgele(0.5), sure: 0.8 };
+      P.x = y.x; P.z = y.z; P.son = [rastgele(-0.5, 0.15), rastgele(-0.9, 0.1), rastgele(0.1, 1.1), rastgele(0.1, 1.3), rastgele(-2.4, 0.6), rastgele(-2.2, 0.6), rastgele(-1.3, -0.1), rastgele(-1.3, -0.1), rastgele(0.1, 0.8), rastgele(0.1, 0.8), isaretliRastgele(0.8)]; P.yaw = this.yaw; P.s0 = 0;
     }
+    const t = Math.min(1, this.olumZamani / P.sure), cok = kistir(this.olumZamani / (P.sure * 0.42), 0, 1) * P.diz * (1 - kistir((t - 0.45) / 0.5, 0, 1)), dev = kistir((t - P.diz * 0.24) / (1 - P.diz * 0.24), 0, 1), seker = t >= 1 ? Math.exp(-(this.olumZamani - P.sure) * 9) * Math.sin((this.olumZamani - P.sure) * 22) * 0.05 : 0;
+    const aci = (Math.PI / 2) * (dev * dev * (1.25 - 0.25 * dev) - seker); this.yaw = P.yaw + P.bur * (1 - (1 - t) ** 2);
+    /* savrulma: duvarın içine girmez */
+    if (P.sav && t < 1) { const s = P.sav * (1 - (1 - t) ** 2), d = s - P.s0; P.s0 = s; this.konum.x += P.x * d; this.konum.z += P.z * d; this.dunya.carpismaCoz(this.konum, 0.4, 0.9, 0.3); this.konum.y = yurumeZemini(this, this.konum.x, this.konum.y, this.konum.z); }
+    const eksen = this._devrilmeEksen ?? (this._devrilmeEksen = new THREE.Vector3(1, 0, 0)), yQ = this._olumQ ?? (this._olumQ = new THREE.Quaternion()); this.kok.quaternion.setFromAxisAngle(eksen, aci); yQ.setFromAxisAngle(OLUM_Y_EKSEN, this.yaw); this.kok.quaternion.premultiply(yQ);
+    this.kok.position.copy(this.konum); if (P.yuk) this.kok.position.y += Math.sin(Math.min(1, t * 1.15) * Math.PI) * P.yuk * (t < 0.87 ? 1 : 0); this.kok.position.y += 0.13 * dev;
+    /* eklemler gevşer, yerde rastgele bir duruşta kalır */
+    if (this.olumZamani < P.sure + 0.6) {
+      const k = Math.min(1, dt * 7), S = P.son, B = this.bacaklar, K = this.kollar, git = (n, h) => { n.rotation.x += (h - n.rotation.x) * k; };
+      git(B.sol.kalca, cok ? -0.95 * cok : S[0]); git(B.sag.kalca, cok ? -0.75 * cok : S[1]); git(B.sol.diz, cok ? 2.12 * cok : S[2]); git(B.sag.diz, cok ? 1.98 * cok : S[3]); B.sol.kalca.rotation.z += (-S[8] * 0.6 * dev - B.sol.kalca.rotation.z) * k; B.sag.kalca.rotation.z += (S[9] * 0.6 * dev - B.sag.kalca.rotation.z) * k;
+      git(K.sol.omuz, dev > 0.25 ? S[4] : -0.5); git(K.sag.omuz, dev > 0.25 ? S[5] : -0.3); git(K.sol.dirsek, S[6]); git(K.sag.dirsek, S[7]); K.sol.omuz.rotation.z += (-S[8] - K.sol.omuz.rotation.z) * k; K.sag.omuz.rotation.z += (S[9] - K.sag.omuz.rotation.z) * k; if (this.kafaGrup) { this.kafaGrup.rotation.y += (S[10] - this.kafaGrup.rotation.y) * k; git(this.kafaGrup, 0.35 - dev * 0.5); }
+      this.govde.position.y += (-0.46 * cok - this.govde.position.y) * k; this.govde.rotation.x += (0.42 * cok - this.govde.rotation.x) * k;
+      if (this.silahTasiyici) { const s = this.silahTasiyici; s.position.y += (0.55 - s.position.y) * k * 0.7; s.rotation.x += (0.9 - s.rotation.x) * k * 0.6; s.position.z += (0.5 - s.position.z) * k * 0.6; }
+    }
+    // yerin içine kayma (bir süre sonra)
+    if (this.olumZamani > 8) { this.konum.y -= dt * 0.35; this.kok.position.copy(this.konum); }
   }
 
   _canBariGuncelle(baglam, dt = 0) {

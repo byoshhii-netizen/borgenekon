@@ -250,7 +250,7 @@ export class Harita {
      ------------------------------------------------------------ */
   guncelle(dt, dusmanlar) {
     this._kucukBirikim = (this._kucukBirikim ?? 1) + dt;
-    if (ayarlar.al('minimapGoster') && !this.buyukAcik && this._kucukBirikim >= 1 / 30) { this._kucukBirikim = 0; this._kucukCiz(dusmanlar); }
+    if (ayarlar.al('minimapGoster') && !this.buyukAcik && this._kucukBirikim >= (ayarlar.sade ? 1 / 22 : 1 / 30) - 0.002) { this._kucukBirikim = 0; this._kucukCiz(dusmanlar); }
     if (this.buyukAcik) {
       this._buyukBirikim = (this._buyukBirikim ?? 1) + dt;
       if (this._buyukBirikim >= 1 / 30) { this._buyukBirikim = 0; this._boyutGuncelle(); this._buyukCiz(dusmanlar); }
@@ -266,9 +266,9 @@ export class Harita {
     g.save(); g.clearRect(0, 0, b, b); g.beginPath(); g.arc(m, m, m - 4, 0, 7); g.clip(); g.fillStyle = '#10140f'; g.fillRect(0, 0, b, b);
     /* zemin: dört büyük fotoğraf yerine, çevresi bir kez basılmış küçük bir tuval */
     const Z = (this._kz ??= { c: el('canvas', { width: 760, height: 760 }) }), pay = (760 / 2 - m * 1.02) / o;
-    if (Z.x === undefined || Z.o !== o || Math.abs(p.x - Z.x) > pay || Math.abs(p.z - Z.z) > pay) { const q = Z.c.getContext('2d', { alpha: false }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#10140f'; q.fillRect(0, 0, 760, 760); q.imageSmoothingQuality = 'high'; q.translate(380 - p.x * o, 380 - p.z * o); this._zeminBas(q, o); Object.assign(Z, { x: p.x, z: p.z, o }); }
+    if (Z.x === undefined || Z.o !== o || Math.abs(p.x - Z.x) > pay || Math.abs(p.z - Z.z) > pay) { const q = Z.c.getContext('2d', { alpha: false }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#10140f'; q.fillRect(0, 0, 760, 760); q.imageSmoothingQuality = 'high'; q.translate(380 - p.x * o, 380 - p.z * o); this._zeminBas(q, o); this._hatCiz(q, o, 1.7, false); Object.assign(Z, { x: p.x, z: p.z, o }); }
     g.translate(m, m); if (don) g.rotate(yaw); g.translate(-p.x * o, -p.z * o); g.imageSmoothingQuality = 'low'; g.drawImage(Z.c, Z.x * o - 380, Z.z * o - 380);
-    this._hatCiz(g, o, 1.7, false); for (const y of this.yerler) if (y.oncelik < 2) this._yerCiz(g, y, o, 1.45, don ? -yaw : 0, false);
+    for (const y of this.yerler) if (y.oncelik < 2) this._yerCiz(g, y, o, 1.45, don ? -yaw : 0, false);
     for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, 1.15, don ? -yaw : 0, false); this._aracCiz(g, o, 1.3, don ? -yaw : 0);
     this._dusmanCiz(g, o, dusmanlar, 1.5, don ? -yaw : 0); this._isaretCiz(g, o, 1.5, false, don ? -yaw : 0); this._gorevCiz(g, o, 1.7, this.kucukMenzil * 0.9);
     g.restore();

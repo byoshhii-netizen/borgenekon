@@ -173,7 +173,7 @@ export const ASKER_TURLERI = {
   er: {
     ad: 'ER',
     can: 135, hiz: 3.6, odul: 0,
-    atisAraligi: [0.7, 1.3], hasar: 13, menzil: 62, isabet: 1.05,
+    atisAraligi: [0.65, 1.2], hasar: 14, menzil: 74, isabet: 1.06,
     renkler: { ust: '#5c6349', alt: '#4a5040', yelek: '#39402f', bas: '#9a7a5a' },
     baslik: 'kask', yelek: true, olcek: 1.0,
     silah: 'tufek', dost: true
@@ -181,7 +181,7 @@ export const ASKER_TURLERI = {
   onbasi: {
     ad: 'ONBAŞI',
     can: 165, hiz: 3.4, odul: 0,
-    atisAraligi: [0.6, 1.1], hasar: 15, menzil: 72, isabet: 1.22,
+    atisAraligi: [0.58, 1.05], hasar: 16, menzil: 82, isabet: 1.22,
     renkler: { ust: '#565e44', alt: '#454b3b', yelek: '#333a2b', bas: '#96765a' },
     baslik: 'kask', yelek: true, olcek: 1.05,
     silah: 'tufek', dost: true
@@ -189,7 +189,7 @@ export const ASKER_TURLERI = {
   makineli: {
     ad: 'MAKİNELİ NİŞANCI',
     can: 195, hiz: 2.7, odul: 0,
-    atisAraligi: [0.42, 0.8], hasar: 12, menzil: 78, isabet: 0.96,
+    atisAraligi: [0.38, 0.72], hasar: 13, menzil: 88, isabet: 0.97,
     renkler: { ust: '#4f5741', alt: '#3f4537', yelek: '#2d3427', bas: '#8e7152' },
     baslik: 'kask', yelek: true, olcek: 1.12,
     silah: 'makineli', dost: true
@@ -440,7 +440,7 @@ export class Asker extends Dusman {
     /* Kafadan isabet ve patlama doğrudan şehadetle biter;
        diğerlerinde askerin ağır yaralı kalma ihtimali vardır. */
     const dogrudanOlum = bolge === 'kafa' || kaynakSilah === 'hava'
-      || kaynakSilah === 'patlama' || Math.random() < 0.38;
+      || Math.random() < (kaynakSilah === 'patlama' ? 0.34 : 0.2);
 
     if (dogrudanOlum) this.sehitOl(yon, bolge);
     else this.agirYaralan(yon, bolge);
@@ -536,7 +536,6 @@ export class Asker extends Dusman {
     if (this.durumKodu === 'tedavide') return this._tedaviGuncelle(dt, baglam);
 
     if (!this.canli) {
-      this.olumZamani += dt;
       this.dostIsareti.visible = false;
       this._etiketGorunurluk(baglam, true);
       this._olumAnimasyonu(dt);
@@ -609,7 +608,7 @@ export class Asker extends Dusman {
       }
     }
 
-    let hedef = this._hedefNoktaSec(dt, baglam);
+    let hedef = this._hedefNoktaSec(dt, baglam); const yard = this._yardim && this._yardimEt(dt, baglam); if (yard) hedef = yard;
     if (this.siginakIzni && this.gorev !== GOREV.SIGINAK) hedef = this._siginaktanCik(hedef);
     else if (!this.siginakIzni && this.gorev !== GOREV.SIGINAK) this._siginakNo = undefined;
     if (this.siginakIzni) this._siginakKapisiniAc();
@@ -624,7 +623,8 @@ export class Asker extends Dusman {
     if (!durmali && uzaklik > (this._yl?.r || this.siginakIzni ? 0.12 : this.gorev === GOREV.ORDU ? 0.35 : 0.6)) {
       yon.divideScalar(uzaklik);
       let hiz = this.tur.hiz;
-      if (this.gorev === GOREV.CATISMA) hiz *= this.taktik.hiz;
+      if (this._yardim) hiz *= 1.6;
+      else if (this.gorev === GOREV.CATISMA) hiz *= this.taktik.hiz;
       else if (this.savunma && this._hatta) hiz *= 1.4;
       else if (this.gorev === GOREV.DEVRIYE) hiz *= 0.62;
       else if (this.gorev === GOREV.HATTA_KOS) hiz *= 1.55;   // koşar adım
@@ -711,7 +711,8 @@ export class Asker extends Dusman {
         if (--this.sarjorKalan <= 0) {
           this.sarjorDegistiriyor = rastgele(2.2, 3.4);
           ses.sarjor?.('cikar', this.konum);
-        } else if (this._gorusVarMi()) {
+        } else if (!this._yardim && this._seriKalan === 3 && baglam.elBombasi?.(this, this.hedefDusman)) { this.atesSayaci = 1.4; }
+        else if (this._gorusVarMi()) {
           this._atesEtDusmana(this.hedefDusman, baglam);
         }
       }
@@ -729,6 +730,14 @@ export class Asker extends Dusman {
        kolları her karede silah tutuşuna göre yeniden kuruyor. */
     this._selamiIsle(dt, baglam);
     this._canBariGuncelle(baglam, dt);
+  }
+
+  /** Düşen arkadaşının yanına koşar, diz çöküp sarar. @returns yürünecek nokta ya da null */
+  _yardimEt(dt, baglam) {
+    const y = this._yardim, v = this._yardimV ??= new THREE.Vector3(); if (y.durumKodu !== 'yarali' || this.can < this.enFazlaCan * 0.3 || this._selamAktif) { this._yardim = null; y._saran = null; this.comelHedef = 0; return null; }
+    const dx = this.konum.x - y.konum.x, dz = this.konum.z - y.konum.z, u = Math.hypot(dx, dz) || 1; if (u > 1.35) { this.comelHedef = 0; this._yardimT = 0; if ((this._yardimS = (this._yardimS ?? 0) + dt) > 14) { this._yardim = null; y._saran = null; y._sarilamaz = 20; return null; } return v.set(y.konum.x + dx / u * 0.95, 0, y.konum.z + dz / u * 0.95); }
+    this.comelHedef = 1; this.hedefYaw = Math.atan2(-dx, -dz); this._yardimT = (this._yardimT ?? 0) + dt; if (this._yardimT > 4.6) { this._yardim = null; y._saran = null; y._ilkYardim = 0; y.gorevaDon(); y.can = y.enFazlaCan * 0.42; y.yaraliDonus = true; y.gorev = y.devriyeYolu ? GOREV.DEVRIYE : GOREV.NOBET; y.taktik._cekildi = false; this.comelHedef = 0; }
+    return v.copy(this.konum);
   }
 
   /* ---------------- hizmet dışı durumlar ---------------- */
@@ -1005,6 +1014,9 @@ export class Asker extends Dusman {
       if (d.tur?.intihar) puan *= 3.2;                       // bombacı önce
       if (d.can < d.enFazlaCan * 0.35) puan *= 1.6;          // bitmek üzere
       if (d.konum.z > this.konum.z) puan *= 1.8;             // hattı geçmiş
+      if (d._kisi) { if (d._kisi.asker === this) puan *= 1.7; else if (!d._kisi.asker && m < 60) puan *= 1.35; }   // bana ya da komutana nişan alan
+      if (d.tur?.roket || d.tur?.silah === 'makineli') puan *= 1.3;
+      if ((d._pesinde ?? 0) > 2 && d !== this.hedefDusman) puan *= 0.6;       // herkes aynı adama sıkmasın
       if (d === this.hedefDusman) puan *= 1.35;              // hedef değiştirme
       if (puan <= enYuksek) continue;
       const hedef = this._hedefV ?? (this._hedefV = new THREE.Vector3());
@@ -1633,7 +1645,18 @@ export class Birlik {
   /* ============================================================
      Şehitlik, sıhhiye ve hastane
      ============================================================ */
+  /** Yaralıyı en yakındaki sağlam arkadaşı sarar; sedye ancak kimse yoksa ya da ortalık durulunca gelir. */
+  _sariciSec(dt, baglam) {
+    this._sarT = (this._sarT ?? 0) - dt; if (this._sarT > 0) return; this._sarT = 0.7; const E = baglam?.dusmanlar ?? [];
+    for (const y of this.askerler) {
+      if (y.durumKodu !== 'yarali' || y._saran || (y._yaralanmaZamani ?? 0) < 1.6) continue; if (y._sarilamaz > 0) { y._sarilamaz -= 0.7; continue; } if (this.sedyeEkipleri.some((e) => e.yarali === y)) continue;
+      if (E.some((d) => d.konum.distanceToSquared(y.konum) < 150)) continue; let en = null, u = 26 * 26;
+      for (const a of this.askerler) { if (!a.canli || a.durumKodu !== 'gorevde' || a._yardim || a._selamAktif || a.siginakIzni || a.can < a.enFazlaCan * 0.45 || (a.bastirilma ?? 0) > 0.6) continue; const m = a.konum.distanceToSquared(y.konum); if (m < u) { u = m; en = a; } }
+      if (en) { en._yardim = y; en._yardimT = en._yardimS = 0; y._saran = en; }
+    }
+  }
   _yaralilariYonet(dt, baglam) {
+    this._sariciSec(dt, baglam);
     /* Sedye ekipleri */
     for (let i = this.sedyeEkipleri.length - 1; i >= 0; i--) {
       const e = this.sedyeEkipleri[i];
@@ -1654,12 +1677,12 @@ export class Birlik {
     /* Sıhhiye bekleyen yaralı var mı? Aynı anda en fazla iki
        ekip yola çıkar; aksi hâlde yoğun dalgalarda sahada
        onlarca sıhhiyeci birikirdi. */
-    if (this.sedyeEkipleri.length >= 2) return;
+    const sivil = baglam?.halk?.yaralilar?.find((s) => !this.sedyeEkipleri.some((e) => e.yarali === s)); if (this.sedyeEkipleri.length >= (sivil ? 3 : 2)) return;
     this._sihhiyeSayaci = (this._sihhiyeSayaci ?? 0) - dt;
     if (this._sihhiyeSayaci > 0) return;
 
-    const yarali = this.askerler.find((a) => a.durumKodu === 'yarali' && a.konum.z > SEDYE_SINIRI
-      && !this.sedyeEkipleri.some((e) => e.yarali === a));
+    const yarali = this.askerler.find((a) => a.durumKodu === 'yarali' && !a._saran && (a._yaralanmaZamani ?? 0) > 5 && a.konum.z > SEDYE_SINIRI
+      && !this.sedyeEkipleri.some((e) => e.yarali === a)) ?? (sivil && sivil._yt > 2 ? sivil : null);
     if (!yarali) return;
     this._sihhiyeSayaci = 6;
     const ekip = new SedyeEkibi(this, yarali);
@@ -1696,7 +1719,7 @@ export class Birlik {
      ============================================================ */
   guncelle(dt, baglam) {
     this._yayiniGuncelle(dt);
-    this.akil.guncelle(dt, baglam.dusmanlar ?? []);
+    this.akil.guncelle(dt, baglam.dusmanlar ?? []); if ((this._pes = (this._pes ?? 0) - dt) <= 0) { this._pes = 0.4; for (const d of baglam.dusmanlar ?? []) d._pesinde = 0; for (const a of this.askerler) if (a.hedefDusman) a.hedefDusman._pesinde = (a.hedefDusman._pesinde ?? 0) + 1; }
     /* bir askerin hatası bütün kareyi durdurmasın */
     for (const a of this.askerler) { a._birlik = this; try { a.guncelle(dt, baglam); } catch (e) { if (!a._hataYazildi) { a._hataYazildi = true; console.error('Asker güncellenemedi:', a.ad, a.durumKodu, e); } if (a.durumKodu === 'aracta') a.aractanAl(); } }
     this._adaylariGuncelle(dt, baglam);

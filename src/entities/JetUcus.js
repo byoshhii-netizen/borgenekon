@@ -68,7 +68,7 @@ export class JetUcus {
 
   /* ---------------- uçuş ---------------- */
   guncelle(a, g, dt, kapali) {
-    const pl = this.p, u = pl.H.ucus, v = kapali ? { x: 0, z: 0 } : g.hareketVektoru(), gz = pl._gaz !== undefined && pl._gaz !== null ? pl._gaz : -v.z; this.yakici = !kapali && !this.govde && g.eylem('kos'); this.fren = !kapali && g.eylem('zipla'); if (this.yakici) this.gaz = Math.min(1, this.gaz + dt * 2); this.gaz = kistir(this.gaz + gz * dt * 0.6, 0, 1); if (this.fren) this.gaz = Math.max(0, this.gaz - dt * 0.5); this.frenOr += ((this.fren ? 1 : 0) - this.frenOr) * Math.min(1, dt * 6); this.isikSure = Math.max(0, this.isikSure - dt); this.uyarT = Math.max(0, this.uyarT - dt);
+    const pl = this.p, u = pl.U, v = kapali ? { x: 0, z: 0 } : g.hareketVektoru(), gz = pl._gaz !== undefined && pl._gaz !== null ? pl._gaz : -v.z; this.yakici = !kapali && !this.govde && g.eylem('kos'); this.fren = !kapali && g.eylem('zipla'); if (this.yakici) this.gaz = Math.min(1, this.gaz + dt * 2); this.gaz = kistir(this.gaz + gz * dt * 0.6, 0, 1); if (this.fren) this.gaz = Math.max(0, this.gaz - dt * 0.5); this.frenOr += ((this.fren ? 1 : 0) - this.frenOr) * Math.min(1, dt * 6); this.isikSure = Math.max(0, this.isikSure - dt); this.uyarT = Math.max(0, this.uyarT - dt);
     if (a.yerde) { if (!this._yerde(a, u, gz, v, dt)) return; } else if (!this._havada(a, u, v, dt)) return;
     this.tekerOr += kistir(this.teker - this.tekerOr, -dt * 0.62, dt * 0.62); this.sag.crossVectors(this.f, this.ust).normalize(); a.havadaMi = !a.yerde; const f = this.f;
     M4.makeBasis(f, A.crossVectors(this.sag, f), this.sag); u.nesne.quaternion.setFromRotationMatrix(M4); if (a.yerde && !this.govde) u.nesne.rotateZ(kistir((a.v - 40) / 90, 0, 0.13));

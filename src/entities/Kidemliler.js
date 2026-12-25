@@ -185,6 +185,9 @@ export class Kidemliler {
     return this._suikast();
   }
 
+  /** "Kaza" canını yakar ama öldürmez: nereden geldiğini görür, tepki verirsin. */
+  _kaza(fail, tur) { const o = this.cephe.oyuncu, z = Math.max(0, o.zirh ?? 0), n = Math.min(60, o.can * 0.6); o.zirh = 0; o.hasarAl(n, fail.konum.clone(), tur); o.zirh = z * 0.5; }
+
   _suikast() {
     const c = this.cephe;
     const birlik = c.birlik;
@@ -215,7 +218,7 @@ export class Kidemliler {
       /* "Mevzide kaza": yanına bir el bombası düşer. */
       c2.hud?.bildirim('MEVZİDE PATLAMA',
         'Ayağının dibine bir şey düştü!', 'tehlike', 5000, 'suikast');
-      c2.oyuncu.hasarAl(150, null, 'patlama');
+      this._kaza(fail, 'patlama');
       this.suikastKuruldu = false;
       this.kin = 0;
       return { tur, fail };
@@ -224,7 +227,7 @@ export class Kidemliler {
     /* arkadan: yakın mesafeden isabetli atış */
     c2.hud?.bildirim('ARKADAN ATEŞ', 'Kendi hattından vuruldun!',
       'tehlike', 5000, 'suikast');
-    c2.oyuncu.hasarAl(130, null, 'mermi');
+    this._kaza(fail, 'mermi');
     this.suikastKuruldu = false;
     this.kin = 0;
     return { tur, fail };
