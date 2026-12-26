@@ -20,7 +20,7 @@ import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Yıkılabilen yapılar ve metrekare başına dayanımı. */
-const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, saray: 9 };
+const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, saray: 30 };
 const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', saray: 'Mareşallik' };
 
 export class Yikim {
@@ -36,6 +36,7 @@ export class Yikim {
   /** Yakında patlama. */
   alan(p, R) { for (const b of this.liste) { if (b.yikik) continue; const u = this._u(b, p.x, p.z); if (u < R * 0.6 && p.y > b.y - 3 && p.y < b.y + 24) this._hasar(b, Math.max(R * 26, R * R * 4.4) * (1 - u / (R * 0.75)), p); } }
   _hasar(b, h, p) {
+    /* mareşallik betonla kaplıdır: küçük patlama sıvasını döker, o kadar */ if (b.ad === 'saray' && h < 900) h *= 0.12;
     b.can -= h; const c = this.c; if (b.can <= 0) { this.yik(b, p); return; } const u = c.motor.kamera.position.distanceTo(p); if (u < 260) for (let i = 0; i < 4; i++) c.patlama.toz(p.x + isaretliRastgele(1.5), p.y + rastgele(0, 1.6), p.z + isaretliRastgele(1.5), rastgele(2, 4), 'beton', { sure: 2.2, hy: -0.2, t: 0.6 });
   }
   /** Tank gövdesiyle yüklenince. @returns {boolean} yol açıldı mı */
@@ -45,7 +46,7 @@ export class Yikim {
   }
   /** Çit, tel, bahçe duvarı: tankın önünde ezilir. */
   _ince(x, z, a) {
-    let oldu = false; for (const k of this.D._izgara?.yakindakiler(x, z, 2.4) ?? []) { if (k.pasif || k.temel || k.kapi || k.tavan || !k.min) continue; const yx = k.yx ?? (k.max.x - k.min.x) / 2, yz = k.yz ?? (k.max.z - k.min.z) / 2, h = k.max.y - k.min.y; if (Math.min(yx, yz) > 0.32 || h > 3.3 || Math.max(yx, yz) > 13 || k.max.y < a.p.y + 0.3) continue; if (this.liste.some((b) => !b.yikik && this._u(b, k.mx ?? (k.min.x + k.max.x) / 2, k.mz ?? (k.min.z + k.max.z) / 2) < 0.6)) continue; const n = (a._ince = (a._ince ?? 0) + 1); void n; this._kutuEz(k, yx, yz); oldu = true; } return oldu;
+    let oldu = false; for (const k of this.D._izgara?.yakindakiler(x, z, 2.4) ?? []) { if (k.pasif || k.temel || k.kapi || k.tavan || !k.min) continue; const yx = k.yx ?? (k.max.x - k.min.x) / 2, yz = k.yz ?? (k.max.z - k.min.z) / 2, h = k.max.y - k.min.y; if (Math.min(yx, yz) > 0.32 || h > 3.3 || Math.max(yx, yz) > 13 || k.max.y < a.p.y + 0.3) continue; if (this.liste.some((b) => !b.yikik && this._u(b, k.mx ?? (k.min.x + k.max.x) / 2, k.mz ?? (k.min.z + k.max.z) / 2) < 0.6)) continue; const n = (a._ince = (a._ince ?? 0) + 1); void n; this._kutuEz(k, yx, yz); oldu = true; break; /* karede bir tane: kalanı sonraki adımda ezilir */ } return oldu;
   }
   _kutuEz(k, yx, yz) { const mx = k.mx ?? (k.min.x + k.max.x) / 2, mz = k.mz ?? (k.min.z + k.max.z) / 2, a = k.aciY ?? 0, b = { x: mx, z: mz, y: k.min.y, g: yx * 2, d: yz * 2, c: Math.cos(a), s: Math.sin(a), aci: a }; k.pasif = true; const P = this._sok(b, 0.4, 0.02, k.max.y - k.min.y + 0.9); (this.ezik ??= []).push({ k, P }); for (let i = 0; i < 3; i++) this.c.patlama.toz(mx + isaretliRastgele(yx), k.min.y + 0.4, mz + isaretliRastgele(yz), 2, 'beton', { t: 0.5 }); ses.isabet?.('metal', V(mx, k.min.y + 1, mz)); this.D.motor?.golge?.tazele(); }
 
@@ -108,7 +109,7 @@ export class Yikim {
     if (!b.yikik) return; b.yikik = false; b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; this.D.motor?.golge?.tazele(); this.D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
   }
   /** Yeni gün: dünden beri yıkık duranlar toparlanır. */
-  yeniGun(gun) { this.gun = gun; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) { e.k.pasif = undefined; this._geriYaz(e.P); } this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
+  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) { e.k.pasif = undefined; this._geriYaz(e.P); } this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
   hepsiniOnar() { for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) { e.k.pasif = undefined; this._geriYaz(e.P); } this.ezik.length = 0; } }
   _cokBit(i) { const q = this.cokenler[i]; this.cokenler.splice(i, 1); q.grup.removeFromParent(); q.grup.traverse((n) => n.geometry?.dispose?.()); q.b.moloz && (q.b.moloz.position.y = q.y0); }
   guncelle(dt) {

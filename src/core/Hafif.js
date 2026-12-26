@@ -132,6 +132,8 @@ export function golgelendiricileriHafiflet() {
       float k = 1.0 - exp( - u * yg * incel * 1.05 );
       float g = pow( max( dot( y, uAtmos[ 0 ].xyz ), 0.0 ), 5.0 ) * uAtmos[ 0 ].w;
       vec3 sr = mix( fogColor, uAtmos[ 2 ].rgb, clamp( 0.30 - g * 0.3, 0.0, 1.0 ) );
+      /* koyu siluet pusun içinde kesik durmaz: uzaktaki koyu renk zeminden biraz çok karışır */
+      const vec3 L = vec3( 0.30, 0.59, 0.11 ); k = min( 1.0, k * ( 1.0 + 0.55 * smoothstep( 25.0, 130.0, u ) * max( 0.0, 1.0 - dot( renk, L ) / ( dot( sr, L ) + 0.001 ) ) ) );
       return mix( renk, sr + uAtmos[ 1 ].rgb * g, k );
     }
   #endif`;

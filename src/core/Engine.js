@@ -63,6 +63,9 @@ export class Motor {
     this.render.toneMappingExposure = 1.05;
     this.render.outputColorSpace = THREE.SRGBColorSpace;
     this.render.info.autoReset = false;
+    /* Hata denetimi her yeni programda ekran kartını bekletir (senkron
+       sorgu); geliştirme adresinde açık, oyuncuda kapalıdır. */
+    this.render.debug.checkShaderErrors = /[?&]denetle/.test(location.search);
     varliklar.hazirla(this.render);
 
     this.tuval.addEventListener('webglcontextlost', (e) => {
@@ -581,7 +584,7 @@ export class Motor {
       this._gpuHam = ham; this._gpuAd = (/ANGLE \([^,]*, ?([^,]*?)( Direct3D| \(0x|, |\)$)/.exec(ham)?.[1] ?? ham).replace(/\(TM\)|\(R\)/g, '').trim();
     }
     const o = this._oran ?? 1;
-    return { ad: this._gpuAd, fps: this.olcumler.fps, cozunurluk: `${Math.round(this.hedef.width * o)}×${Math.round(this.hedef.height * o)} çiziliyor`,
+    const km = this._gpuMs, is = this._islemci; return { ad: this._gpuAd, fps: this.olcumler.fps, sure: `işlemci ${is ? is.toFixed(1) : '–'} ms${km !== undefined ? `, ekran kartı ${km.toFixed(1)} ms` : ''}`, cozunurluk: `${Math.round(this.hedef.width * o)}×${Math.round(this.hedef.height * o)} çiziliyor`,
       tumlesik: /Intel.*(HD|UHD|Iris)|Radeon ?(Graphics|Vega \d+ Graphics)|Vega \d+ (Mobile )?Graphics/i.test(this._gpuHam) && !/Arc/i.test(this._gpuHam),
       yazilim: /SwiftShader|Basic Render|llvmpipe|Software/i.test(this._gpuHam) };
   }
@@ -697,8 +700,8 @@ export class Motor {
      görüntü bozulur, oyun hızlanmaz. */
   _saatBasla() {
     if (this._sa === undefined) { const gl = this.render.getContext(); this._sa = gl.getExtension('EXT_disjoint_timer_query_webgl2') ?? null; this._sq = []; }
-    if (!this._sa || this._sAcik || (this._sn = ((this._sn ?? 0) + 1) % 6)) return; const gl = this.render.getContext();
-    for (let i = this._sq.length - 1; i >= 0; i--) { const q = this._sq[i]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) continue; if (!gl.getParameter(this._sa.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; if (ms > 0 && ms < 400) this._gpuMs = (this._gpuMs ?? ms) * 0.8 + ms * 0.2; } gl.deleteQuery(q); this._sq.splice(i, 1); }
+    if (!this._sa || this._sAcik || (this._sn = ((this._sn ?? 0) + 1) % 10)) return; const gl = this.render.getContext();
+    for (let i = this._sq.length - 1; i >= 0; i--) { const q = this._sq[i]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) continue; { /* GPU_DISJOINT sorulmaz: getParameter kartın bitmesini bekletir, sapan değeri sınır eler */ const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; if (ms > 0 && ms < 400) this._gpuMs = (this._gpuMs ?? ms) * 0.8 + ms * 0.2; } gl.deleteQuery(q); this._sq.splice(i, 1); }
     if (this._sq.length > 4) return; this._sAcik = gl.createQuery(); gl.beginQuery(this._sa.TIME_ELAPSED_EXT, this._sAcik);
   }
   _saatBitir() { if (!this._sAcik) return; const gl = this.render.getContext(); gl.endQuery(this._sa.TIME_ELAPSED_EXT); this._sq.push(this._sAcik); this._sAcik = null; }

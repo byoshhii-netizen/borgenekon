@@ -23,6 +23,7 @@ export const DALLAR = [
 /** Yeni füzeler: hangi rampadan atıldığı (rampa) ve temel füzeden farkı. */
 export const YENILER = {
   bozkurt: { ad: 'BOZKURT', sinif: 'Hızlı güdümlü füze', rampa: 'sahbaz', bedel: 14000, sure: 90, fark: { hasar: 560, R: 12.5, menzil: 780, dagilim: 0.8, fiyat: 2300, hizK: 0.62 }, renk: 0x3f5f78, tanim: 'Şahbaz\'ın iki katı hızlısı. Kaçan zırhlıyı yakalar, uçaksavar yetişemez.' },
+  yem: { ad: 'YEM', sinif: 'Aldatma roketi', rampa: 'dolu', bedel: 9000, sure: 70, fark: { hasar: 8, R: 2.5, menzil: 1100, dagilim: 34, fiyat: 1100, yem: true }, renk: 0xd8d2bd, tanim: 'Patlayıcısı yok. Radarda on iki ayrı füze gibi görünür, savunma onlara döner. Asıl füzeyi hemen ardından at.' },
   firtina: { ad: 'FIRTINA', sinif: 'Yakıcı çoklu roket', rampa: 'dolu', bedel: 18000, sure: 110, fark: { hasar: 150, R: 8, dagilim: 19, yangin: 7, fiyat: 1700 }, renk: 0xa8562a, tanim: 'On iki roketin her biri düştüğü yeri yakar. Bir vadiyi baştan sona ateşe verir.' },
   karayel: { ad: 'KARAYEL', sinif: 'Susturucu seyir füzesi', rampa: 'kesisleme', bedel: 24000, sure: 130, fark: { hasar: 420, R: 16, emp: 120, fiyat: 4200 }, renk: 0x2f3338, tanim: 'Patladığı yerde elektriği keser. Radar, telsiz ve uçaklar bir süre çalışmaz.' },
   yildirim: { ad: 'YILDIRIM', sinif: 'Çok hızlı delici', rampa: 'zelzele', bedel: 32000, sure: 150, fark: { hasar: 2900, R: 13, hizK: 0.42, dagilim: 0.4, fiyat: 6200 }, renk: 0xd9d6cb, tanim: 'Sesi hedefe düştükten sonra gelir. Betonun altındakini bulur.' },

@@ -211,6 +211,8 @@ Borgenekon/
     │   ├── Ucus.js · SivilHava.js   Uçakların yolculuğu; yolcu seferleri
     │   ├── FuzeModel.js · Fuzeler.js   Yedi füze ve rampaları; atış, uçuş, uzmanlar
     │   ├── DusmanHava.js   Kuzgun helikopteri, roketler, uçaksavar
+    │   ├── HavaKalkani.js  Volkarya hava savunması, on altı hâl
+    │   ├── HavaAvi.js      Uçarken peşine takılan düşman
     │   ├── Arac.js · AracModel.js · AracYolu.js · AracFilosu.js   Kara araçları
     │   ├── Kokpit.js       Araçların içi: ön panel, göstergeler, direksiyon, eller
     │   ├── FuzeAraci.js · DusmanFuze.js   Gökperde, Yıldıran, Sağanak; düşman füzeleri
@@ -443,6 +445,18 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.1.0** — Gökyüzü ve sonrası. Volkarya'nın hava savunması katmanlı çalışır: uzun menzilli
+Kartal, orta menzilli Atmaca ve namlular. Tek füzeyi vururlar; salvo, yem füzesi, radarı ya da
+elektriği susturmak savunmayı böler. Ülkenin on altı ayrı hâli savunmanın davranışını değiştirir.
+Uçarken düşman uçağı, Kuzgun ve füze bataryaları gücü yetiyorsa peşine düşer; `X` ışıldaktır.
+Yüz senaryoluk olay havuzu geldi: telsizden biri seslenir, yer ve gidişat her seferinde değişir.
+Tank, helikopter, uçak, rampalar ve atom programı artık Makam › Kuvvet sayfasından parayla ve
+gün geçtikçe açılır. Tufan'dan sonra radyasyon dört oyun günü sürer, ortalık enkazla dolar;
+koruyucu giysili askerler toplar, `F` ile yardım edilir, yükleyici çağrılır. General ateşten
+sonra kışla sığınağına iner. Duvar diplerine torba, sandık, kablo, moloz kondu; el ve parmaklar,
+sigara dumanı, pus yenilendi. Savaş ortasındaki takılmalar (ilk tank, ilk düşman türü, yol
+arama, kayıt) yükleme ekranına ya da karelere yayıldı.
 
 **s2.0.0** — Korhartu ve Volkarya. Oyuncu Genelkurmay Başkanıdır; ordu, füzeler, hazine ve
 diplomasi ona bağlıdır. `J` ile açılan masada 95 gelen mektup ve kendi yazdığın mektuplar

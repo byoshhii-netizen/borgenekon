@@ -483,10 +483,10 @@ export const HAZIR_AYARLAR = {
   /* 2-4 GB'lık kartlar: görüntünün taşıyıcısı (gölge, parlama, doku)
      durur, piksel başına hesap yarıya iner. */
   akici: {
-    yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
-    kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.35, ortamYansimasi: true,
+    yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 48, koseGolgesi: false, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 480, bitkiYogunlugu: 0.25, ortamYansimasi: true,
     parcacikYogunlugu: 0.6, isabetIzleri: true, kovanSayisi: 40,
-    izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.8
+    izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.75
   },
   dusuk: {
     yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
@@ -542,7 +542,7 @@ export class Ayarlar extends OlayYayici {
   /** Bu bilgisayarda (ya da telefonda) ilk açılış: ekran kartının
       sınıfına göre başlangıç ayarı. Sonra oyuncunun seçimine karışılmaz. */
   _makineyeUydur() {
-    const k = 'borgenekon.makine', im = SINIF + '|' + KART.slice(0, 60);
+    const k = 'borgenekon.makine', im = 'v21|' + SINIF + '|' + KART.slice(0, 60);
     try {
       if (localStorage.getItem(k) === im) return; localStorage.setItem(k, im);
       if (SINIF === 2 || /SwiftShader|llvmpipe/i.test(KART) && !MOBIL) return;

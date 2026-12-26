@@ -304,6 +304,31 @@ export function sargiYap() {
 /* ============================================================
    ZARLEMENT — sigara paketi ve tek dal
    ============================================================ */
+const TEL_N = 24, TEL_BOY = 0.21;
+/* Durgun havada duman önce düz bir tel gibi çıkar, bir karış
+   yukarıda kıvrılıp dağılır. İki şerit, 24'er düğüm; her karede
+   yeniden yazılır. El oynayınca üst kısmı geride kalır. */
+function dumanTeli() {
+  const g = new THREE.Group(), doku_ = doku('duman-teli', 32, 4, (c) => { const q = c.createLinearGradient(0, 0, 32, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.5, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 32, 4); });
+  const mal = new THREE.MeshBasicMaterial({ map: doku_, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+  for (let s = 0; s < 2; s++) {
+    const G = new THREE.BufferGeometry(), uv = new Float32Array(TEL_N * 4), I = []; for (let i = 0; i < TEL_N; i++) { uv.set([0, i / TEL_N, 1, i / TEL_N], i * 4); if (i) I.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); }
+    G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TEL_N * 6), 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TEL_N * 8), 4)); G.setIndex(I); const m = new THREE.Mesh(G, mal); m.renderOrder = 6; g.add(m);
+  }
+  g.matrixAutoUpdate = false; const U = new THREE.Vector3(), W = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); let gec = null, t = 0;
+  /** kor: közün yeri (kamera uzayı); ust: kamera uzayında gökyüzü yönü; isik 0-1 */
+  g.guncelle = (dt, kor, ust, isik, guc = 1) => {
+    t += dt; (gec ??= kor.clone()).lerp(kor, 1 - Math.exp(-3.2 * dt)); if (gec.distanceTo(kor) > 0.25) gec.copy(kor); g.matrix.copy(g.parent.matrixWorld).invert(); g.matrixWorldNeedsUpdate = true;
+    g.children.forEach((m, s) => {
+      const p = m.geometry.attributes.position, c = m.geometry.attributes.color, f = s * 2.3; for (let i = 0; i < TEL_N; i++) {
+        const u = i / (TEL_N - 1), h = u * u * 0.35 * TEL_BOY + u * TEL_BOY * 0.65, k = u * u * (3 - 2 * u), nk = (q) => { const a = q * TEL_BOY; return [Math.sin(a * 34 - t * 1.7 + f) * 0.021 * q * q + Math.sin(a * 71 - t * 2.9 + f * 2) * 0.009 * q * q * q, Math.cos(a * 29 - t * 1.4 + f) * 0.010 * q * q]; }, [dx, dz] = nk(u);
+        W.copy(kor).addScaledVector(ust, h); W.x += dx + (gec.x - kor.x) * k * 1.6 + s * 0.0006; W.z += dz + (gec.z - kor.z) * k; W.y += (gec.y - kor.y) * k * 0.8; if (i === 0) Z.copy(ust); else { Z.subVectors(W, Y); if (Z.lengthSq() < 1e-10) Z.copy(ust); } Y.copy(W); U.crossVectors(Z, W).normalize().multiplyScalar(0.0011 + u * 0.0085 + (s ? u * 0.006 : 0));
+        p.setXYZ(i * 2, W.x - U.x, W.y - U.y, W.z - U.z); p.setXYZ(i * 2 + 1, W.x + U.x, W.y + U.y, W.z + U.z); const a = Math.min(1, u * 9) * (1 - u) ** 1.35 * (s ? 0.26 : 0.5) * guc, r = 0.34 + isik * 0.56; c.setXYZW(i * 2, r, r, r * 1.03, a); c.setXYZW(i * 2 + 1, r, r, r * 1.03, a);
+      } p.needsUpdate = c.needsUpdate = true;
+    });
+  };
+  g.visible = false; return g;
+}
 export function sigaraYap() {
   const kok = new THREE.Group(); kok.name = 'sigara';
   const kagit = M(0xf3efe5, 0.92), filtre = M(0xffffff, 0.92, 0, { map: doku('filtre', 64, 32, (c) => {
@@ -347,8 +372,8 @@ export function sigaraYap() {
   for (let i = 0; i < kp.count; i++) { const y = kp.getY(i), k = 1 + Math.sin(i * 12.9) * 0.10; kp.setXYZ(i, kp.getX(i) * k + (y + 0.0055) * 0.10, y, kp.getZ(i) * k); }
   kg.computeVertexNormals();
   const kul = koy(new THREE.Mesh(kg, M(0x8f8b86, 1)), 0, 0.0508, 0); dal.add(kul);
-  /* köz dumanı */
-  const duman = buharYap(0.052, 2, 0.13); dal.add(duman);
+  /* köz dumanı: ince, kıvrılarak yükselen iki tel (bkz. DUMAN_TELI) */
+  const duman = dumanTeli(); kok.add(duman);
   dal.visible = false; kok.add(dal);
 
   sonlandir(kok);
@@ -361,8 +386,8 @@ export function sigaraYap() {
       sag: {
         konum: V(-0.012, -0.022, 0.034),
         aci: elYonu([0.16, 0.42, -0.88], [0.80, 0.50, 0.34]),
-        parmakBukumu: [[0.26, 0.34, 0.20, 0.055], [0.30, 0.38, 0.22, -0.045], [0.95, 1.10, 0.60, 0], [1.05, 1.12, 0.60, 0]],
-        basparmakBukumu: [0.20, 0.06, 0.40, 0.30]
+        parmakBukumu: [[0.20, 0.42, 0.26, 0.050], [0.34, 0.46, 0.30, -0.050], [0.66, 0.78, 0.46, -0.03], [0.84, 0.80, 0.46, -0.08]],
+        basparmakBukumu: [0.10, 0.10, 0.26, 0.22]
       },
       paket: {
         konum: V(0.0275, -0.020, 0.014),

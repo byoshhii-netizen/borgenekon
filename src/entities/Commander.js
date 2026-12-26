@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { Asker } from './Friendly.js';
 import { gorunumDegistir } from './Enemy.js';
 import { DEPO_KONUM } from '../world/Depot.js';
+import { yolla } from './Yuruyus.js';
 
 export const KOMUTAN_KONUM = new THREE.Vector3(DEPO_KONUM.x - 13, 0, DEPO_KONUM.z + 11);
 
@@ -54,6 +55,12 @@ export class Komutan {
     this.asker.hedefYaw = this.asker.yaw;
   }
 
+  /** Yer değiştirir: null verilirse çadırına döner. */
+  tasi(p, yon = Math.PI * 0.85, kapidan = null) { this.evi ??= this.konum.clone(); this.siginakta = !!p; this.konum.copy(kapidan ?? p ?? this.evi); this.yol = kapidan && p ? { h: p.clone(), t: 0 } : null; this.yon = p ? yon : Math.PI * 0.85; this.etkilesimYaricap = p ? 2.3 : 3.6; this.asker.konum.copy(this.konum); this.asker.yaw = this.asker.hedefYaw = this.yon; }
+
+  /** Kapıdan masasına yürür. */
+  _yuru(dt, a) { const Y = this.yol, u = Math.hypot(Y.h.x - this.konum.x, Y.h.z - this.konum.z); if (u < 0.35 || (Y.t += dt) > 40) { this.konum.copy(Y.h); this.yol = null; return; } a.konum.copy(this.konum); const p = u > 2 ? yolla(a, Y.h, dt) : Y.h, dx = p.x - this.konum.x, dz = p.z - this.konum.z, m = Math.hypot(dx, dz) || 1; this.konum.x += dx / m * 1.7 * dt; this.konum.z += dz / m * 1.7 * dt; this.konum.y = this.dunya.zemin(this.konum.x, this.konum.y + 0.5, this.konum.z); a.hedefYaw = Math.atan2(dx, dz); }
+
   yakinMi(konum) {
     return konum.distanceTo(this.konum) < this.etkilesimYaricap;
   }
@@ -62,20 +69,21 @@ export class Komutan {
     // komutan yerinde durur, çevreyi kolaçan eder
     const a = this.asker;
     if (!a.canli) return;
+    if (this.yol) this._yuru(dt, a);
     a.konum.copy(this.konum);
     a.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
     a.kok.position.copy(a.konum);
     const oyuncu = baglam.oyuncu;
-    if (oyuncu && oyuncu.konum.distanceTo(this.konum) < 9) {
+    if (!this.yol && oyuncu && oyuncu.konum.distanceTo(this.konum) < 9) {
       a.hedefYaw = Math.atan2(oyuncu.konum.x - a.konum.x, oyuncu.konum.z - a.konum.z);
-    } else {
-      a.hedefYaw = Math.PI * 0.85 + Math.sin((baglam.zaman ?? 0) * 0.23) * 0.55;
+    } else if (!this.yol) {
+      a.hedefYaw = (this.yon ?? Math.PI * 0.85) + Math.sin((baglam.zaman ?? 0) * 0.23) * 0.55;
     }
     const fark = ((a.hedefYaw - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     a.yaw += fark * Math.min(1, dt * 3);
     a.kok.rotation.y = a.yaw;
     a._bakisYaw = a.hedefYaw;
-    a.hiz.set(0, 0, 0);
+    if (this.yol) a.hiz.set(Math.sin(a.hedefYaw) * 1.7, 0, Math.cos(a.hedefYaw) * 1.7); else a.hiz.set(0, 0, 0);
     a.durum = 'bekliyor';
     a._animasyon(dt, baglam.zaman ?? 0);
     a._etiketGorunurluk(baglam);

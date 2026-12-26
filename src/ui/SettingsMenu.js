@@ -196,7 +196,7 @@ export class AyarMenusu {
       zayıf (tümleşik) kartı seçer; oyuncu bunu görmeden bilemez. */
   _donanimYaz() {
     const k = $('#ayar-donanim'), b = this.olaylar.donanim?.(); if (!k || !b) return;
-    k.replaceChildren(el('b', { metin: b.ad }), el('span', { metin: `Şu an saniyede ${b.fps || '—'} kare, ${b.cozunurluk}.` }));
+    k.replaceChildren(el('b', { metin: b.ad }), el('span', { metin: `Şu an saniyede ${b.fps || '—'} kare, ${b.cozunurluk}. Bir kare: ${b.sure}.` }));
     if (b.tumlesik) k.append(el('div', { class: 'uyar', metin: 'Tarayıcı işlemcinin içindeki zayıf ekran kartını kullanıyor. Bilgisayarında ayrı bir kart varsa: Windows Ayarlar, Sistem, Ekran, Grafik bölümünden tarayıcını "Yüksek performans" yap ve oyunu yeniden aç.' }));
     if (b.yazilim) k.append(el('div', { class: 'uyar', metin: 'Donanım hızlandırma kapalı, görüntü işlemciyle çiziliyor. Tarayıcı ayarlarından "Donanım hızlandırma"yı aç.' }));
   }

@@ -272,7 +272,7 @@ export class DalgaYoneticisi {
       if (this.dusmanlar[i].canli) a.push(this.dusmanlar[i]);
     }
     /* baskın sayımına ülkesini koruyanlar girmez */
-    let g = 0; for (const d of a) if (d.garnizon) g++;
+    let g = 0; for (const d of a) if (d.garnizon || d.olay) g++;
     this._aktifSayi = a.length - g;
     return a;
   }
@@ -314,12 +314,11 @@ export class DalgaYoneticisi {
           // küçük gruplar hâlinde doğsun
           const grup = Math.min(this.dogacakKalan, 1 + (Math.random() < 0.38 ? 1 : 0)
             + (this.dalga > 8 && Math.random() < 0.25 ? 1 : 0));
-          for (let i = 0; i < grup; i++) {
-            this._dusmanDogur();
-            this.dogacakKalan--;
-          }
+          /* hepsi aynı karede kurulmaz: her biri ayrı karede doğar */
+          this._sirada = grup;
           this.dogmaSayaci = this.plan.dogmaAraligi * rastgele(0.7, 1.3);
         }
+        if (this._sirada > 0 && (this._siraKare = !this._siraKare)) { this._sirada--; if (this.dogacakKalan > 0) { this._dusmanDogur(); this.dogacakKalan--; } }
       } else if (this.aktifSayi === 0) {
         this.olaylar.dalgaBitti?.(this.dalga);
         this.takvim?.dalgaBitti();

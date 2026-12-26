@@ -70,7 +70,7 @@ const B = { ten: 0, eldiven: 1, sirt: 2, avuc: 3, ped: 4, kayis: 5, yen: 6, mans
 const RENK = {
   [B.ten]: [0xc08d68, 0.62], [B.eldiven]: [0x5a5f49, 0.9], [B.sirt]: [0x474d3a, 0.92], [B.avuc]: [0x6d5a43, 0.88],
   [B.ped]: [0x1d1f1a, 0.55], [B.kayis]: [0x24261f, 0.8], [B.yen]: [0x747a5c, 0.95], [B.manset]: [0x5d6349, 0.95],
-  [B.tirnak]: [0xd9b39a, 0.35], [B.saat]: [0x17181a, 0.45], [B.ekran]: [0x7f9a86, 0.2], [B.dikis]: [0x767c5e, 0.95], [B.kadran]: [0x0d1512, 0.25]
+  [B.tirnak]: [0xcf9f86, 0.38], [B.saat]: [0x17181a, 0.45], [B.ekran]: [0x7f9a86, 0.2], [B.dikis]: [0x767c5e, 0.95], [B.kadran]: [0x0d1512, 0.25]
 };
 
 /* ---------------- yontma ---------------- */
@@ -102,12 +102,14 @@ function parmakParcalari(i) {
   const n = (t, y = 0) => [f.k.x + c * t, f.k.y + y, f.k.z + s * t];
   const [a, b, d] = f.b, r = f.r, T = a + b + d;
   /* ten: üç boğum + eklem şişleri + uç yastığı */
-  p.push({ f: S.kapsul(...n(a * 0.5), ...n(a), r * 0.98, r * 0.97), k: 0.005, b: B.ten });
-  p.push({ f: S.kapsul(...n(a), ...n(a + b), r * 0.97, r * 0.89), k: 0.005, b: B.ten });
-  p.push({ f: S.kapsul(...n(a + b), ...n(T - r * 0.78), r * 0.89, r * 0.78), k: 0.005, b: B.ten });
-  p.push({ f: S.elips(...n(a, 0.0008), 0.0078, r * 1.04, r * 1.04), k: 0.004, b: B.ten });
-  p.push({ f: S.elips(...n(a + b, 0.0006), 0.0062, r * 0.95, r * 0.96), k: 0.004, b: B.ten });
-  p.push({ f: S.elips(...n(T - 0.0085, -0.0015), 0.0085, r * 0.74, r * 0.80), k: 0.004, b: B.ten });
+  p.push({ f: S.kapsul(...n(a * 0.5), ...n(a), r * 0.94, r * 0.93), k: 0.006, b: B.ten });
+  p.push({ f: S.kapsul(...n(a), ...n(a + b), r * 0.92, r * 0.82), k: 0.006, b: B.ten });
+  p.push({ f: S.kapsul(...n(a + b), ...n(T - r * 0.70), r * 0.82, r * 0.66), k: 0.006, b: B.ten });
+  /* eklemler yanlara hafif şişer; et yastıkları avuç tarafında, boğum aralarında */
+  p.push({ f: S.elips(...n(a, 0.0006), 0.0085, r * 0.95, r * 0.99), k: 0.006, b: B.ten });
+  p.push({ f: S.elips(...n(a + b, 0.0004), 0.0068, r * 0.84, r * 0.88), k: 0.006, b: B.ten });
+  p.push({ f: S.elips(...n(a + b * 0.52, -r * 0.30), b * 0.36, r * 0.72, r * 0.80), k: 0.005, b: B.ten });
+  p.push({ f: S.elips(...n(T - 0.0092, -r * 0.20), 0.0088, r * 0.66, r * 0.74), k: 0.005, b: B.ten });
   /* eldiven parmağı: ilk boğumu örter, ağzı dikişli */
   const g = a * 0.93;
   p.push({ f: S.kapsul(...n(-0.008, -0.001), ...n(g - r * 0.9), r * 1.36, r * 1.17), k: 0.0015, b: B.eldiven, on: 0.0004 });
@@ -199,7 +201,7 @@ const gurultu = (x, y, z) => {
     l(l(h(i, j, k + 1), h(i + 1, j, k + 1), u), l(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w);
 };
 
-function renklendir(m) {
+function renklendir(m, tenK = null) {
   const n = m.pos.length / 3, renk = new Float32Array(n * 3), yz = new Float32Array(n * 2), c = new THREE.Color();
   for (let v = 0; v < n; v++) {
     const [h, puruz] = RENK[m.bol[v]] ?? RENK[0];
@@ -215,6 +217,7 @@ function renklendir(m) {
       /* eklem kızarıklığı ve avuç tarafı solgunluğu */
       const t = gurultu(x * 160, y * 160, z * 160) - 0.5;
       c.r *= 1 + t * 0.08; c.g *= 1 + t * 0.12 - (m.nor[v * 3 + 1] > 0.5 ? 0.03 : 0); c.b *= 1 + t * 0.12;
+      tenK?.(c, x, y, z, m.nor[v * 3 + 1]);
     } else g *= 0.93 + gurultu(x * 220, y * 220, z * 220) * 0.14;
     renk[v * 3] = c.r * g; renk[v * 3 + 1] = c.g * g; renk[v * 3 + 2] = c.b * g;
     yz[v * 2 + 1] = puruz;
@@ -248,18 +251,24 @@ function topla(L, ayna) {
   return g;
 }
 
+/** Parmak sırtında eklem çizgileri ve kızarıklık, uçta canlı renk. */
+const parmakTen = (f) => (c, x, y, z, ny) => {
+  const t = (x - f.k.x) * Math.cos(f.a) - (z - f.k.z) * Math.sin(f.a), [a, b, d] = f.b, cz = (u, e) => Math.exp(-(((t - u) / e) ** 2)), ust = Math.max(0, ny);
+  const k = ust * (cz(a - 0.0021, 0.0011) + cz(a + 0.0021, 0.0011) + cz(a + b, 0.0011)) * 0.17 + Math.max(0, -ny) * (cz(a, 0.0013) + cz(a + b, 0.0012)) * 0.20, kiz = ust * (cz(a, 0.007) * 0.8 + cz(a + b, 0.006) * 0.6) + cz(a + b + d, 0.011) * 0.9;
+  c.multiplyScalar(1 - k); c.g *= 1 - 0.075 * kiz; c.b *= 1 - 0.085 * kiz;
+};
 function geometriler() {
   if (ORTAK) return ORTAK;
   const L = [];
-  const ekle = (m, tur, i) => L.push(agirlikVer(renklendir(m), tur, i));
+  const ekle = (m, tur, i, tenK) => L.push(agirlikVer(renklendir(m, tenK), tur, i));
   ekle(yont(avucParcalari(), [-0.094, -0.030, -0.062, 0.054, 0.028, 0.044], 0.0029), 'avuc');
   PARMAK.forEach((f, i) => {
     const u = f.b[0] + f.b[1] + f.b[2] + 0.004, z1 = f.k.z - Math.sin(f.a) * u, e = f.r * 1.5 + 0.002;
-    ekle(yont(parmakParcalari(i), [f.k.x - 0.022, f.k.y - e, Math.min(f.k.z, z1) - e, f.k.x + u, f.k.y + e, Math.max(f.k.z, z1) + e], 0.0024), 'parmak', i);
+    ekle(yont(parmakParcalari(i), [f.k.x - 0.022, f.k.y - e, Math.min(f.k.z, z1) - e, f.k.x + u, f.k.y + e, Math.max(f.k.z, z1) + e], 0.0020), 'parmak', i, parmakTen(f));
     /* tırnak */
     const t = f.b[0] + f.b[1] + f.b[2] - 0.0085, c = Math.cos(f.a), s = -Math.sin(f.a);
-    const mt = duzen(V(c, 0, s), V(0, 1, 0)).setPosition(f.k.x + c * t, f.k.y + f.r * 0.63, f.k.z + s * t);
-    mt.multiply(new THREE.Matrix4().makeRotationZ(-0.10)).scale(V(0.0066, 0.0017, f.r * 0.60));
+    const mt = duzen(V(c, 0, s), V(0, 1, 0)).setPosition(f.k.x + c * t, f.k.y + f.r * 0.54, f.k.z + s * t);
+    mt.multiply(new THREE.Matrix4().makeRotationZ(-0.10)).scale(V(0.0062, 0.0014, f.r * 0.55));
     ekle(parca(new THREE.SphereGeometry(1, 9, 6), B.tirnak, mt), 'parmak', i);
   });
   ekle(yont(basParcalari(), [-0.022, -0.030, -0.082, 0.064, 0.010, -0.018], 0.0025), 'bas');

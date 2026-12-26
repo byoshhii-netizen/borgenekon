@@ -119,8 +119,15 @@ export const ARACLAR = {
   ...FUZE_ARACLARI
 };
 
+/* Baskında yola çıkan tank o karede yontulmaz: birkaçı yükleme
+   ekranında ya da hat sakinken önceden kurulup burada bekler. */
+const STOK = new Map(), STOK_SAYI = { kalkan: 3, kamyon: 2, cip: 2 };
+export function aracKur(tip, o = {}) { const L = o.volk && !o.plaka && !o.yuk ? STOK.get(tip) : null; return L?.length ? L.pop() : aracYont(tip, o); }
+/** Eksik olan bir modeli kurar. @returns {boolean} iş yapıldı mı */
+export function aracStokla() { for (const [tip, n] of Object.entries(STOK_SAYI)) { const L = STOK.get(tip) ?? STOK.set(tip, []).get(tip); if (L.length < n) { L.push(aracYont(tip, { volk: true, no: String(40 + ((Math.random() * 50) | 0)) })); return true; } } return false; }
+
 /** @returns {{kok, govde, kule, namlu, dorse, tekerler, palet, kokpit, T}} */
-export function aracKur(tip, { volk = false, no = '07', renk = null, plaka = null, yuk = null } = {}) {
+function aracYont(tip, { volk = false, no = '07', renk = null, plaka = null, yuk = null } = {}) {
   const T = ARACLAR[tip], R = volk ? RENK.volk : RENK.biz, kok = new THREE.Group(), sal = new THREE.Group(); kok.name = 'arac'; kok.add(sal); const cik = { tip, T, kok, sal, tekerler: [], volk }; let L = A.TEKER.liste = [];
   try {
     if (tip === 'kalkan') {

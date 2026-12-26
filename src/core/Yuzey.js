@@ -51,7 +51,7 @@ export function bedenYuzeyi(m, sade = false) {
           float u = vYp.y / .0265, r = fract(u), k = smoothstep(.06, .16, r) * smoothstep(.70, .60, r), d = smoothstep(.40, .47, abs(fract((vYp.x + vYp.z * .6) / .036) - .5)); yzY = k * .0016 * (1. - d * .7) + (yzN(vYp * 520.) - .5) * .0003; diffuseColor.rgb *= .80 + .26 * k - .16 * d * k;
         } else if (yzT > .1) {
           /* ten: gözenek, damar altı kızarıklık */
-          float p = yzN(vYp * 850.), g = yzN(vYp * 48.); yzY = (p - .5) * .00026 * yzUzak + (g - .5) * .0008; diffuseColor.rgb *= 1. + (g - .5) * vec3(.10, .20, .20) + (p - .5) * .10 * yzUzak;
+          float p = yzN(vYp * 850.), g = yzN(vYp * 48.); yzY = (p - .5) * .00007 * yzUzak + (g - .5) * .00034; diffuseColor.rgb *= 1. + (g - .5) * vec3(.10, .20, .20) + (p - .5) * .06 * yzUzak;
         } else { yzY = (yzN(vYp * 300.) - .5) * .0004; }
         /* toz: paçada ve botta */ float tz = smoothstep(.42, .0, vYp.y) * (.30 + .5 * yzN(vYp * 14.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.21, .17, .115), tz * .45 * step(vYp.y, .5));
         #endif`)
@@ -61,7 +61,7 @@ export function bedenYuzeyi(m, sade = false) {
         { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float o = length(px) + length(py), k = clamp(1.25 - o * 70., 0., 1.) * step(fwidth(vYz.y), .0004); if (k > 0.) { vec2 dh = vec2(dFdx(yzY), dFdy(yzY)) * k; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float d = dot(px, r1); normal = normalize(abs(d) * normal + sign(d) * (dh.x * r1 + dh.y * r2)); } }
         #endif`);
   };
-  m.customProgramCacheKey = () => (sade ? 'beden2s' : 'beden2');
+  m.customProgramCacheKey = () => (sade ? 'beden3s' : 'beden3');
   return m;
 }
 

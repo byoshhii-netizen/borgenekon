@@ -83,6 +83,7 @@ export class AracFilosu {
   indir(a, hepsi = false) { const L = a.koltuk.arka.splice(0); this.binecek = this.binecek.filter((q) => q.a !== a); if (hepsi && a.koltuk.surucu && a.koltuk.surucu !== 'oyuncu') { L.push(a.koltuk.surucu); a.koltuk.surucu = null; a.gorev = null; a.kum.gaz = 0; a.kum.el = true; } L.forEach((s, i) => { if (s !== 'npc') this._kalk(s, a, i); }); if (L.length && this.binili === a) this.c.hud.altyazi(rastgeleSec(['İnin, dağılın!', 'Araçtan! Yayılın!']), 1500); return L.length; }
   /** Direksiyonu askere bırakır ya da geri alır. */
   sofor(a) {
+    { const kl = this.c.kuvvet?.aracTuru(a); if (kl && this.c.kuvvet.yok(kl)) return; }
     if (this.rol === 'yolcu') { const s = a.koltuk.surucu; if (s && s !== 'npc') { a.koltuk.surucu = null; s.arac = null; a.koltuk.yolcu = null; this._otur(s, a, 'arka'); } a.gorev = null; a.koltuk.yolcu = null; a.koltuk.surucu = 'oyuncu'; this.rol = 'surucu'; a.kum.gaz = a.kum.don = 0; ses.arayuz('sec'); this._panelYaz(true); return true; }
     let s = a.koltuk.arka.shift(); if (!s) { const y = (this.c.birlik?.askerler ?? []).filter((q) => q.canli && q.durumKodu === 'gorevde' && q.konum.distanceTo(a.p) < 55).sort((x, z) => x.konum.distanceToSquared(a.p) - z.konum.distanceToSquared(a.p))[0]; if (!y) { this.c.hud.altyazi('Yakında şoför olacak asker yok.', 1800); return false; } if (y.konum.distanceTo(a.p) > 7) { this._cagir(y, a, 0, 'surucu'); this.c.hud.altyazi(`${y.ad}, gel sen sür!`, 1600); return true; } s = y; }
     this._soforOtur(s, a); return true;

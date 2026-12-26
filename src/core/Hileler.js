@@ -12,6 +12,8 @@
 
 import { YENILER, OTO } from '../entities/FuzeArge.js';
 import { gecitX } from '../world/Terrain.js';
+import { HALLER } from '../entities/HavaKalkani.js';
+import { SENARYOLAR } from '../diyalog/Senaryolar.js';
 import * as THREE from 'three';
 import { HILE } from './HileDurumu.js';
 import { PARK_YERLERI } from '../world/AracParki.js';
@@ -108,6 +110,14 @@ export const LISTE = [
   { kod: 'muhendisbeyler', ad: 'Bütün füze araştırmaları bitsin', not: 'Kademeler, yeni füzeler, otomatik yükleyici', is: (h) => { const A = h.c.fuzeler.arge; A.is = null; for (const k in A.kademe) A.kademe[k] = { menzil: 3, guc: 3, isabet: 3, dolum: 3 }; for (const k in YENILER) A.acik[k] = true; A.oto = OTO.length; h.c.fuzeler._on = {}; return 'Hepsi hazır'; } },
   { kod: 'havatertemiz', ad: 'Radyasyonu temizle', is: (h) => { h.c.nukleer.serpinti.L.length = 0; return 'Hava temiz'; } },
   { kod: 'herkesiceri', ad: 'Halkı sığınağa al ya da çıkar', is: (h) => { const S = h.c.siginma; return (S.halk === 'iceride' ? S.halkCik() : S.halkGir()) ?? 'Emir verildi'; } },
+  { grup: 'Kuvvet, savunma, senaryo' },
+  { kod: 'hepsibenimolsun', ad: 'Bütün kuvvetler açılsın', not: 'Tank, helikopter, uçak, yedi rampa, atom programı', is: (h) => { h.c.kuvvet.hepsi(); return 'Hepsi emrinde'; } },
+  { kod: 'gokyuzukimin', ek: 'hâl', ad: 'Volkarya hava savunmasının hâli', not: `gokyuzukimin kor. Hâller: ${Object.keys(HALLER).join(', ')}`, is: (h, a) => { if (!HALLER[a[0]]) return false; h.c.kalkan.halSec(a[0], true); return HALLER[a[0]].ad; } },
+  { kod: 'pesimdekiler', ad: 'Düşman avcıları peşine takılsın', not: 'Uçakta ya da helikopterdeyken', is: (h) => { const A = h.c.havaAvi; if (!h.c.pilot.hedef) return 'Önce havalan'; h.c.maresal.yakit = 90; h.c.maresal.moral = Math.max(60, h.c.maresal.moral); A.gorulme = 999; A.bekle = 0; A.ara = 0; return 'Drenova\'ya haber gitti'; } },
+  { kod: 'supurgemnerede', ad: 'Bütün enkaz kalksın', is: (h) => { const E = h.c.enkaz; if (!E.etkin) return 'Enkaz yok'; let n = 0; while (E.L.length && n++ < 2000) E._al(E.L[0], 9); return 'Her yer tertemiz'; } },
+  { kod: 'dagilsinortalik', ad: 'Ortalık enkazla dolsun', not: 'Bomba atmadan temizlik ekibini görmek için', is: (h) => { const n = h.c.enkaz.savur({ x: 0, y: 0, z: 90 }); return n + ' yığın'; } },
+  { kod: 'kapicaliyor', ek: 'senaryo', ad: 'Hemen bir senaryo başlat', not: 'kapicaliyor ya da kapicaliyor dugun gibi adıyla', is: (h, a) => { const O = h.c.olaylar; if (O.O) O._kapat(); O.zorla = true; const S = O.baslat(a[0] ?? null); return S ? S.ad : false; } },
+  { kod: 'senaryolarneymis', ad: 'Senaryo adlarını yaz', is: () => SENARYOLAR.map((s) => s.k).join(', ') },
   { grup: 'Görev' },
   { kod: 'gorevbittiabi', ad: 'Aldığın görevi tamamla', is: (h) => h.c.gorevler.tamamla() ? 'Görev tamam' : 'Üstünde görev yok' },
   { kod: 'cantamagir', ad: 'Bütün silahlar çantaya', is: (h) => { let n = 0; for (const s of Object.keys(SILAHLAR)) if ([2, 4].includes(SILAHLAR[s].yuva)) { h.c.tecizhat.ver(s); n++; } return n + ' silah çantanda'; } },

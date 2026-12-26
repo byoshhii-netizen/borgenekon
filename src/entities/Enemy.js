@@ -535,7 +535,7 @@ export class Dusman {
     this._gorus = false; this._gorusSayac = 0;
     this._tikanma = 0; this._zorlaGecis = false; this._sonZ = konum.z; this._ilerlemeSayac = 0;
     this._cikisRota = null; this._yersiz = 0; this._denemeNo = 0; this._izX = undefined;
-    this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this._kusatmaHedefi = null;
+    this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this.olay = null; this._kusatmaHedefi = null;
     this.gecit = undefined; this.garnizon = null; this.ustHedef = null; this.isgalci = false; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
     this.kok.visible = true;
     this.kok.rotation.set(0, 0, 0);

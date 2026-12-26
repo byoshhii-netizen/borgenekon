@@ -15,6 +15,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { bataryalariKur } from './DusmanBatarya.js';
 import { Yapi, YON, donatim, donatimBitir, zeminKaydi } from './Mimar.js';
 import { pistKur, apronKur, siperHangar, buyukHangar, kuleKur, radarKur, tulumKur, ucaksavarKur } from './Meydan.js';
 import { bayrakKumas } from './AskeriYapilar.js';
@@ -41,7 +42,7 @@ export class DusmanUlke {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'volkarya';
     this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.noktalar = {}; this.tesisler = []; this.yolAlanlari = []; this.oturaklar = [];
     arazi.duzleToplu([{ x: 0, z: -500, yarimG: 205, yarimD: 132, gecis: 26, y: Y0 }, { x: 0, z: -738, yarimG: 250, yarimD: 66, gecis: 22, y: Y0 }, { x: 0, z: -650, yarimG: 60, yarimD: 40, gecis: 24, y: Y0 }, ...CEVRE_DUZLUK]);
-    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); this.yolAlanlari.push(zeminKaydi(0, -704, 0, 100, 20, 0, 0), zeminKaydi(0, -768, 0, 226, 14, 0, 0), zeminKaydi(0, -730, 0, 226, 7, 0, 0)); volkAtomKur(this, Y0); dusmanCevreKur(this, Y0);
+    this._yollar(); this._surVeKapi(); this._meydan(); this._saray(); this._bloklar(); this._mahalle(); this._kisla(); this._sanayi(); this._havaUssu(); this._telsizTepesi(); this.yolAlanlari.push(zeminKaydi(0, -704, 0, 100, 20, 0, 0), zeminKaydi(0, -768, 0, 226, 14, 0, 0), zeminKaydi(0, -730, 0, 226, 7, 0, 0)); volkAtomKur(this, Y0); dusmanCevreKur(this, Y0); bataryalariKur(this);
     donatimBitir(this, { ad: 'volkarya-donatim', gorus: 60 });
   }
 

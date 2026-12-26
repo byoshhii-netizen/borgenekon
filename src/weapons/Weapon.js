@@ -1152,6 +1152,9 @@ export class Silah {
     hedefAci.x += this.sallanma.y * 0.9 * (1 - this.nisanOrani * 0.72);
     hedefAci.z += this.sallanma.x * 1.1 * (1 - this.nisanOrani * 0.72);
 
+    /* sigara: nefes çekerken el ağza gelir */
+    if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : 0; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; hedefKonum.x -= 0.045 * k; hedefKonum.y += 0.045 * k; hedefKonum.z += 0.022 * k; hedefAci.x += 0.30 * k; hedefAci.y += 0.22 * k; }
+
     // zıplama / düşme tepkisi
     if (baglam.dikeyHiz !== undefined) {
       hedefKonum.y -= kistir(baglam.dikeyHiz * 0.012, -0.06, 0.06);
@@ -1244,7 +1247,13 @@ export class Silah {
         const P = this._sigaraPoz;
         poz.parmakBukumu.forEach((d, i) => d.forEach((v, k) => { P.p[i][k] = yaklas(P.p[i][k], v, hiz, dt); }));
         poz.basparmakBukumu.forEach((v, k) => { P.b[k] = yaklas(P.b[k], v, hiz, dt); });
-        el.parmaklariAyarla(P.p, P.b);
+        /* durgunken nefes alır: parmaklar kıpırdar, arada külünü silkeler */
+        const tt = this._sgT = (this._sgT ?? 0) + dt, dalda = !!this._sg?.dalVar, n = Math.sin(tt * 1.35);
+        if (dalda && (this._kulS = (this._kulS ?? 7) - dt) <= -0.42) this._kulS = 8 + Math.random() * 9;
+        const silk = dalda && this._kulS < 0 ? Math.sin(-this._kulS / 0.42 * Math.PI * 2) : 0;
+        el.parmaklariAyarla(P.p.map((d, i) => d.map((v, k) => (k === 3 ? v : v + (Math.sin(tt * 0.83 + i * 0.75 + k * 0.5) * 0.020 + n * 0.012) * (1 + k * 0.4) + (i < 2 && k === 0 ? silk * 0.10 : 0)))), P.b.map((v, k) => v + Math.sin(tt * 0.71 + k) * 0.018 - (k === 2 ? Math.abs(silk) * 0.16 : 0)));
+        el.grup.position.y += n * 0.00045; el.grup.rotation.z += n * 0.0011 + silk * 0.004;
+        const du = this.model.hareketli.duman; if (du) { du.visible = dalda; if (dalda) { this.model.hareketli.dal.updateWorldMatrix(true, false); const kr = (this._korY ??= new THREE.Vector3()).set(0, 0.055, 0).applyMatrix4(this.model.hareketli.dal.matrixWorld), e = baglam.bakisPitch ?? 0; du.guncelle(dt, kr, (this._ustY ??= new THREE.Vector3()).set(0, Math.cos(e), Math.sin(e)), baglam.isikOrani ?? 0.8, this._sg.nefes > 0 ? 0.45 : 1); } }
       }
     }
 

@@ -17,6 +17,7 @@
    Bizim taraf: askerler tanksavar atar, parktaki tanklardan biri
    mürettebatıyla hatta çıkar. İkincisi sana kalır.
    ============================================================ */
+import { aracStokla } from '../entities/AracModel.js';
 import * as THREE from 'three';
 import { kistir, rastgele, isaretliRastgele, rastgeleSec } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
@@ -72,7 +73,10 @@ export class ZirhliOrdu {
   }
 
   /* ---------------- her kare ---------------- */
+  /** Hat sakinken eksilen model yenilenir. */
+  _stokla(dt) { if (this.kol.length || this.sira.length || this.c.dalgalar.aktifSayi > 0) { this._st = 9; return; } if ((this._st = (this._st ?? 9) - dt) <= 0) { this._st = 9; aracStokla(); } }
   guncelle(dt) {
+    this._stokla(dt);
     const c = this.c; if (c.modAdi !== 'cephe') return; this.t += dt; this.ts = (this.ts ?? 0) + dt; for (const q of [...this.sira]) if ((q.t -= dt) <= 0) { if (this._dogur(q)) this.sira.splice(this.sira.indexOf(q), 1); else q.t = 1.5; }
     this.kol = this.kol.filter((a) => !a.yok && a.canli); if (this.kol.length || this.biz) this._karar(dt); for (const a of this.kol) { a.z.t += dt; this._akil(a, dt); this._ates(a, dt, true); } if (this.kol.length) { this._tanksavar(dt); this._bizim(dt); } else if (this.biz) this._bizim(dt); if ((this._gz = (this._gz ?? 0) - dt) <= 0) { this._gz = 0.6; const o = c.oyuncu.konum; for (const a of this.kol) a.bilinir = Math.hypot(a.p.x - o.x, a.p.z - o.z) < 190 || (c.birlik?.askerler ?? []).some((s) => s.canli && s.konum.distanceTo(a.p) < 130); }
   }
@@ -107,6 +111,7 @@ export class ZirhliOrdu {
   }
   /** Parktaki birinci tank, mürettebatıyla hatta çıkar. */
   _bizim(dt) {
+    if (!this.c.kuvvet?.acik('zirhli')) return;
     const F = this.F; let a = this.biz; if (!a) { if (!this.ayakta.some((q) => q.T.tur === 'tank' || q.tip === 'cip') || this.c.isgal.asama === 'rehine') return; a = F.liste.find((q) => !q.volk && q.canli && q.T.tur === 'tank' && q.parkNo === 0 && !q.koltuk.surucu && q !== F.binili && !F.binecek.some((w) => w.a === q)); if (!a || Math.hypot(a.p.x - PARK_YERLERI[0].x, a.p.z - PARK_YERLERI[0].z) > 9) { this.biz = null; return; } this.biz = a; a.koltuk.surucu = 'npc'; a.z = { hal: 'yol', t: 0, ates: 2, hb: 0, no: 0 }; F.git(a, 3, 34, { hiz: 0.9, bitti: () => { a.z.hal = 'mevzi'; } }); this.c.hud.birlikSesi('Kalkan 11', 'Motor çalıştı, hatta çıkıyoruz komutanım.'); }
     if (!a.canli || a === F.binili || a.koltuk.surucu !== 'npc') { this.biz = null; return; } this._ates(a, dt, false); a.z.t += dt; const H = this.ayakta; if (H.length && a.z.hal === 'mevzi' && !a.gorev && !a.z.h && a.z.t > 7) { a.z.t = 0; const h = H.reduce((x, y) => (x.p.distanceTo(a.p) < y.p.distanceTo(a.p) ? x : y)), s = h.p.z > 40; F.git(a, s ? h.p.x * 0.6 : kistir(h.p.x * 0.4, -14, 14), s ? h.p.z - 55 : -12, { hiz: 0.75 }); } if (!H.length && !this.sira.length && a.z.hal !== 'don') { a.z.hal = 'don'; a.hedefYaw = null; const y = PARK_YERLERI[0]; F.git(a, y.x, y.z - 6, { yakin: 6, bitti: () => { if (a !== F.binili) { a.koltuk.surucu = null; a.kum.el = true; if (F.uzaklik(a.p) > 45) { a.p.x = y.x; a.p.z = y.z; a.yaw = y.yaw; a._zemin(1, true); } } this.biz = null; } }); }
   }

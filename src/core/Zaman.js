@@ -54,7 +54,7 @@ export const HAVA_DURUMLARI = {
   acik:     { ad: 'AÇIK',          ikon: '☀', bulut: 0.42, bulutKoyu: 0.05, isikCarpan: 1.0,  sisCarpan: 1.0,  yagmur: 0,    ruzgar: 0.25, simsek: 0 },
   parcali:  { ad: 'PARÇALI',       ikon: '⛅', bulut: 0.72, bulutKoyu: 0.3,  isikCarpan: 0.88, sisCarpan: 1.15, yagmur: 0,    ruzgar: 0.4,  simsek: 0 },
   kapali:   { ad: 'KAPALI',        ikon: '☁', bulut: 0.95, bulutKoyu: 0.72, isikCarpan: 0.52, sisCarpan: 1.6,  yagmur: 0,    ruzgar: 0.5,  simsek: 0 },
-  sis:      { ad: 'SİSLİ',         ikon: '≋', bulut: 0.85, bulutKoyu: 0.5,  isikCarpan: 0.6,  sisCarpan: 3.6,  yagmur: 0,    ruzgar: 0.15, simsek: 0 },
+  sis:      { ad: 'SİSLİ',         ikon: '≋', bulut: 0.85, bulutKoyu: 0.5,  isikCarpan: 0.6,  sisCarpan: 4.4,  yagmur: 0,    ruzgar: 0.15, simsek: 0 },
   yagmur:   { ad: 'YAĞMURLU',      ikon: '☂', bulut: 1.0,  bulutKoyu: 0.85, isikCarpan: 0.42, sisCarpan: 2.3,  yagmur: 0.65, ruzgar: 0.7,  simsek: 0.06 },
   firtina:  { ad: 'FIRTINA',       ikon: '⚡', bulut: 1.0,  bulutKoyu: 1.0,  isikCarpan: 0.3,  sisCarpan: 3.0,  yagmur: 1.0,  ruzgar: 1.0,  simsek: 0.42 }
 };
@@ -303,7 +303,7 @@ export class ZamanSistemi extends OlayYayici {
     if (hava.bulutKoyu > 0.01) g.lerp(g2.setHex(0x6b7278), hava.bulutKoyu * 0.5);
     m.sis.color.copy(g);
     this._temelSis = karistir(a.sisCarpan, b.sisCarpan, t) * hava.sisCarpan;
-    m.sis.density = 0.0013 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1);
+    m.sis.density = 0.0015 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1);
 
     /* --- hava perspektifi ve gök: ufuk pusla aynı renge oturur --- */
     const iy = this._isikYon, sg = kistir(etkinGunes / 3, 0, 1);

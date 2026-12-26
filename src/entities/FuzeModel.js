@@ -113,7 +113,11 @@ export const atomUV = () => atlasCiz('atomisaret', 128, 128, (c, w) => { c.fillS
 
 /** Kurucu çizimini gruba çevirir. */
 export function parca(ciz, { golge = true, ad = 'fuze' } = {}) { const g = new THREE.Group(), K = new Kurucu(KATMAN); ciz(K); K.bitir(g, yapiMalzemeleri(), { ad, golge, golgesiz: ['atlas', 'isik', 'cam'] }); return g; }
-export const fuzeGrubu = (k) => parca((K) => fuzeCiz(K, k), { ad: 'fuze-' + k });
+/* Her atışta yeniden çizilmez: bir kez kurulur, ağı ortak kullanılır. */
+const FUZE_KALIP = new Map();
+export function fuzeGrubu(k) { let g = FUZE_KALIP.get(k); if (!g) { g = parca((K) => fuzeCiz(K, k), { ad: 'fuze-' + k }); g.traverse((n) => { if (n.geometry) n.geometry.userData.ortak = true; }); FUZE_KALIP.set(k, g); } return g.clone(true); }
+/** Füzeyi bırakır: ortak ağa dokunmaz, boyanmış kopyayı siler. */
+export const fuzeSil = (g) => g.traverse((n) => { if (n.geometry && !n.geometry.userData.ortak) n.geometry.dispose(); });
 
 /* ============================================================
    Rampalar. dur(K): dünyaya gömülen kısım; tabla(K), kol(K):

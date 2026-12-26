@@ -70,7 +70,7 @@ export class Siginma {
     this.halk = 'iceride'; if (H.kapi.acik && !H.kapi.kirik) { H.kapi.degistir(); ses.kapi?.('demir', false, H.onu); } this._soyle('Sığınağın kapılarını kapattık komutanım. Herkes içeride, hayvanlar da.'); if (o.distanceTo(H.onu) < 60) ses.isabet?.('metal', H.onu); this._yaz(); this.c._oturumKaydet?.();
   }
   halkCik() {
-    if (this.halk !== 'iceride' && this.halk !== 'gir') return 'Halk zaten dışarıda.'; if (this.c.nukleer?.serpinti.etkin) return 'Dışarıda radyasyon var. Şimdi çıkarırsak hastanelik olurlar.'; const H = this.H; if (!H.kapi.acik) { H.kapi.degistir(); ses.kapi?.('demir', true, H.onu); }
+    if (this.halk !== 'iceride' && this.halk !== 'gir') return 'Halk zaten dışarıda.'; const H = this.H, rs = this.c.nukleer?.serpinti; if (rs?.tehlikeli(H.onu)) return `Dışarıda radyasyon var. Temizlenmesi yaklaşık ${rs.constructor.sureYaz(rs.temizlenme(H.onu))} sürer.`; if (!H.kapi.acik) { H.kapi.degistir(); ses.kapi?.('demir', true, H.onu); }
     this.halk = 'cik'; this.cikS = 100; for (const s of this.kitle) { if (!s.tahliye) continue; const e = s.tahliyeE; if (s.durumSivil === 'oturuyor') s.konum.y = H.y; s.yer = null; s.oturak = null; s.durumSivil = 'yuruyor'; if (s.govde) s.govde.position.y = 0; s.tahliye = { asama: 'cik', h: e.konum.clone(), bek: rastgele(0, 14), hiz: rastgele(1.7, 2.6) }; } for (const h of this.D.hayvanlar?.hayvanlar ?? []) if (h.tahliye) h.tahliye = { don: true, i: 0, son: h.tahliyeE.clone(), hiz: 2.6 };
     this._soyle('Kapılar açıldı. Herkes evine dönebilir.'); this._yaz(); this.c._oturumKaydet?.(); return null;
   }
@@ -83,7 +83,7 @@ export class Siginma {
     L.forEach((a, i) => { const y = Y[i % Y.length]; y.dolu = a; a._bs = y; this.c.ordu.birak(a); b.emirVer(a, 'konumlan', y.konum.clone().setY(A.y)); }); ses.siren?.(V(0, 4, 30), 8); this._soyle('Bütün birlik ana sığınağa çekiliyor!', L[0].ad); this._yaz(); return null;
   }
   askerCik() {
-    const b = this.c.birlik, A = this.A; if (this.asker === 'yok') return 'Askerler zaten görev yerinde.'; if (this.c.nukleer?.serpinti.etkin) return 'Dışarıda radyasyon var, askerleri çıkaramayız.'; if (!A.kapi.acik) { A.kapi.degistir(); ses.kapi?.('demir', true, A.onu); } this.asker = 'yok'; for (const a of b.askerler) if (a._bs) { a._bs = null; a.gizli = false; b.emriKaldir(a); } this._soyle('Hatta dönüyoruz. Hadi, herkes yerine!', b.askerler.find((a) => a.canli)?.ad ?? 'Birlik'); this._yaz(); this.c._oturumKaydet?.(); return null;
+    const b = this.c.birlik, A = this.A; if (this.asker === 'yok') return 'Askerler zaten görev yerinde.'; if (this.c.nukleer?.serpinti.tehlikeli(A.onu)) return `Dışarıda radyasyon var, yaklaşık ${this.c.nukleer.serpinti.constructor.sureYaz(this.c.nukleer.serpinti.temizlenme(A.onu))} daha beklemeliyiz.`; if (!A.kapi.acik) { A.kapi.degistir(); ses.kapi?.('demir', true, A.onu); } this.asker = 'yok'; for (const a of b.askerler) if (a._bs) { a._bs = null; a.gizli = false; b.emriKaldir(a); } this._soyle('Hatta dönüyoruz. Hadi, herkes yerine!', b.askerler.find((a) => a.canli)?.ad ?? 'Birlik'); this._yaz(); this.c._oturumKaydet?.(); return null;
   }
   _askerAdim(dt) {
     if (this.asker === 'yok') return; const L = this.c.birlik.askerler.filter((a) => a._bs), ic = L.filter((a) => a.konum.distanceToSquared(a._bs.konum) < 9 || (Math.abs(a.konum.y - this.A.y) < 1 && this.D.siginaktaMi(a.konum.x, a.konum.y, a.konum.z)));

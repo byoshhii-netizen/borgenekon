@@ -11,3 +11,5 @@
 .ot-fuzeler{display:grid;gap:3px;} #telsiz-panel .ot-fuzeler button{display:flex;justify-content:space-between;padding:9px 12px;} .ot-fuzeler small{font:400 13.5px/1.25 var(--f-govde);color:#a4ada5;} .ot-fuzeler .aktif small{color:#3c443c;} .ot-fuzeler button:disabled{opacity:.42;cursor:not-allowed!important;}
 .fuze-izle{position:fixed;left:0;right:0;bottom:5vh;z-index:30;text-align:center;font:500 16px/1 var(--f-govde);color:#fff;text-shadow:0 1px 4px #000;pointer-events:none;display:none;} .fuze-izle.acik{display:block;}
 .fa-liste button{flex:0 0 auto;min-height:0;max-height:none;grid-template-rows:auto auto;padding:12px;} .fa-hedef{display:grid;gap:3px;} .fa-hedef button{border:0;background:rgba(255,255,255,.075);color:#e8ebe4;font:500 15px/1.15 var(--f-govde);text-align:left;padding:9px 12px;} .fa-hedef button:hover{background:#eceee4;color:#0b0e0c;}
+
+@media (max-width:1560px){.fm-koor{top:58px;}}

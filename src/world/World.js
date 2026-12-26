@@ -29,6 +29,7 @@ import { DusmanUlke } from './DusmanUlke.js';
 import { ucaksavarKur } from './Meydan.js';
 import { donatimBitir } from './Mimar.js';
 import { kapiKaydi, KapiYonetici } from './Kapilar.js';
+import { duvarDibiKur } from './DuvarDibi.js';
 import { Cimen } from './Cimen.js';
 import { icMekanlar } from './Mimar.js';
 import { yigin, ayrintiSirala } from '../core/Birlestir.js';
@@ -255,7 +256,11 @@ export class Dunya {
     this.kapilar = new KapiYonetici(kapiKaydi.liste);
     this.kapilar.durdu = () => motor.golge?.tazele();      // gölgesi yeni yerine otursun
 
+    /* duvar dipleri: her şey yerleştikten sonra, boş kalan köşelere */
+    this.duvarDibi = duvarDibiKur(this, [this.sinir, this.dekor, this.yapilar, this.depo, this.pist, this.dukkan, this.karakollar, this.tesisler, this.cephaneNoktalari, this.kasaba, this.havalimani, this.ulke, ...this.devlet, this.savunmaS, this.karargahAletleri]); this.kok.add(this.duvarDibi.nesne);
+
     this._sabitCarpisanlar = [
+      ...this.duvarDibi.carpisanlar,
       ...this.kapilar.carpisanlar,
       ...this.sinir.carpisanlar,
       ...this.dekor.carpisanlar,
@@ -370,7 +375,7 @@ export class Dunya {
     const sCizgi = new THREE.Line(sGeo, this.sizmaMalzeme);
     sCizgi.computeLineDistances();
     this.kok.add(sCizgi);
-    this.sizmaCizgi = sCizgi;
+    this.sizmaCizgi = sCizgi; cizgi.visible = sCizgi.visible = false;
   }
 
   /* ---------------- sorgular ---------------- */
@@ -929,8 +934,8 @@ export class Dunya {
   }
 
   gorunurlukAyarla(gorunur) {
-    this.bolgeCizgi.visible = gorunur;
-    this.sizmaCizgi.visible = gorunur;
+    /* sınır çizgileri artık çizilmiyor: gökten bakınca yolda parlayan kesik çizgi gibi duruyordu */
+    void gorunur; this.bolgeCizgi.visible = this.sizmaCizgi.visible = false;
   }
 
   yikim() {

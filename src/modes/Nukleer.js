@@ -7,7 +7,8 @@
    patlayışı sinema gibi izler ya da bulunduğu yerden canlı görür.
 
    Ardından serpinti gelir: rüzgârla yürür, dışarıda duranı
-   hasta eder, birkaç dakikada çözülür. Tek çare sığınaktır.
+   hasta eder, oyun günleri boyunca yavaş yavaş zayıflar. Çare
+   sığınaktır; koruyucu giysiyle kısa süre çıkılabilir.
    Hepsi oyunun kurgusudur; gerçek bir silahı anlatmaz.
    ============================================================ */
 import * as THREE from 'three';
@@ -25,29 +26,40 @@ export const NUKLEER_HEDEFLER = [
 ];
 
 /* ---------------- serpinti ---------------- */
-class Serpinti {
+/** Oyun dakikası: dört günde biter, her 1,3 günde üçte birine iner. */
+const OMUR = 5760, YARI = 1870;
+export class Serpinti {
   constructor(c) { this.c = c; this.L = []; this.kutu = el('div', { id: 'radyasyon' }, el('i'), this.y = el('b'), this.s = el('span')); $('#hud').append(this.kutu); this.perde = el('div', { id: 'radyasyon-perde' }); document.body.append(this.perde); }
   get etkin() { return this.L.length > 0; }
   ekle(x, z) { this.L.push({ x, z, R: 110, guc: 1, t: 0 }); const a = rastgele(0, 6.28); this.ruz = [Math.sin(a) * 0.5, 0.22 + Math.abs(Math.cos(a)) * 0.35]; }
-  doz(x, z) { let d = 0; for (const b of this.L) { const u = Math.hypot(x - b.x, z - b.z) / b.R; d += b.guc * Math.exp(-u * u * 0.9); } return d; }
+  _gucu(t) { return Math.exp(-t / YARI) * kistir((OMUR - t) / 1000, 0, 1); }
+  _yayilma(x, z, b) { const u = Math.hypot(x - b.x, z - b.z) / b.R; return Math.exp(-u * u * 0.9); }
+  doz(x, z) { let d = 0; for (const b of this.L) d += b.guc * this._yayilma(x, z, b); return d; }
+  tehlikeli(p, esik = 0.05) { return this.L.length > 0 && this.doz(p.x, p.z) > esik; }
   /** Bulunulan yerin koruması: 0 tam korunur. */
-  gecirgen(p, arac) { const D = this.c.dunya; if (D.siginaktaMi(p.x, p.y, p.z)) return 0; if (arac) return 0.35; const o = D._icZemin?.(p.x, p.y + 0.4, p.z); return o && !o.acik && !o.basamak ? 0.4 : 1; }
-  get kalan() { return this.L.reduce((m, b) => Math.max(m, 420 - b.t), 0); }
-  ilerlet(sn) { for (const b of this.L) b.t += sn; }
+  gecirgen(p, arac, giysi = false) { const D = this.c.dunya; if (D.siginaktaMi(p.x, p.y, p.z)) return 0; const k = giysi ? 0.06 : 1; if (arac) return 0.35 * k; const o = D._icZemin?.(p.x, p.y + 0.4, p.z); return (o && !o.acik && !o.basamak ? 0.4 : 1) * k; }
+  /** Orası kaç oyun dakikası sonra temizlenir? */
+  temizlenme(p, esik = 0.05) { if (!this.L.length) return 0; const F = this.L.map((b) => [b.t, this._yayilma(p.x, p.z, { ...b, R: Math.max(b.R, 300) })]); for (let t = 0; t < OMUR; t += 30) if (F.reduce((a, [s, k]) => a + this._gucu(s + t) * k, 0) <= esik) return t; return OMUR; }
+  static sureYaz(dk) { const g = Math.floor(dk / 1440), s = Math.max(1, Math.round((dk % 1440) / 60)); return g ? `${g} gün${s > 1 && s < 24 ? ` ${s} saat` : ''}` : `${s} saat`; }
+  ilerlet() { /* saat kendisi ilerler: uyku ve oyunlar zamanı geçirince serpinti de geçer */ }
   guncelle(dt) {
-    const c = this.c; if (!this.L.length) { if (this._acik) { this._acik = false; this.kutu.classList.remove('acik'); this.perde.style.opacity = 0; } return; }
-    for (const b of [...this.L]) { b.t += dt; b.R = 110 + 230 * (1 - Math.exp(-b.t / 70)); b.guc = b.t < 300 ? Math.exp(-b.t / 210) : Math.exp(-300 / 210) * Math.max(0, 1 - (b.t - 300) / 120); b.x += this.ruz[0] * dt; b.z += this.ruz[1] * dt; if (b.t >= 420) this.L.splice(this.L.indexOf(b), 1); }
+    const c = this.c; if (!this.L.length) { if (this._acik) { this._acik = this._otoH = this._otoA = false; this._an = null; this.kutu.classList.remove('acik'); this.perde.style.opacity = 0; } return; }
+    const Z = c.dunya.zaman, an = Z.gun * 1440 + Z.saat * 60, dk = this._an == null ? 0 : kistir(an - this._an, 0, 2880); this._an = an;
+    for (const b of [...this.L]) { const suz = Math.max(0, Math.min(dk, 126 - b.t)) / 0.3; b.t += dk; b.R = 110 + 230 * (1 - Math.exp(-b.t / 21)); b.guc = this._gucu(b.t); b.x += this.ruz[0] * suz; b.z += this.ruz[1] * suz; if (b.t >= OMUR) this.L.splice(this.L.indexOf(b), 1); }
     if (!this.L.length) { c.hud.bildirim('RADYASYON DAĞILDI', 'Dışarı çıkmak güvenli', 'basari', 7000, 'rad'); for (const [k, f] of [['halk', 'halkCik'], ['asker', 'askerCik']]) if (c.siginma?.[k] === 'iceride') c.hud.birlikSesi?.('Telsiz', k === 'halk' ? 'Halk sığınakta emrinizi bekliyor komutanım.' : 'Birlik sığınakta, çık emrini bekliyor.'), void f; return; }
-    const o = c.oyuncu, d = this.doz(o.konum.x, o.konum.z), g = this.gecirgen(o.konum, c.filo?.binili || c.pilot?.binili), e = d * g; this._acik = true; this.kutu.classList.toggle('acik', d > 0.04 || g === 0); this.kutu.classList.toggle('kotu', e > 0.08); if ((this._y = (this._y ?? 0) - dt) <= 0) { this._y = 0.5; const k = Math.ceil(this.kalan); this.y.textContent = g === 0 ? 'Korunuyorsun' : e > 0.45 ? 'Radyasyon çok yüksek' : e > 0.18 ? 'Radyasyon yüksek' : e > 0.05 ? 'Radyasyon var' : 'Radyasyon düşük'; this.s.textContent = g === 0 ? `Dışarısı ${(k / 60) | 0} dk ${k % 60} sn sonra temiz` : e > 0.05 ? 'Sığınağa gir' : ''; }
+    const o = c.oyuncu, d = this.doz(o.konum.x, o.konum.z), g = this.gecirgen(o.konum, c.filo?.binili || c.pilot?.binili), giysi = o.tulum > 0, e = d * g * (giysi && g > 0 ? 0.06 : 1); if (giysi && d * g > 0.05) { o.tulum -= dt / 900 * kistir(d * 2.5, 0.5, 1.6); if (o.tulum <= 0) { o.tulum = 0; c.tulumCikar?.('Filtre doldu, giysi artık korumuyor.'); } } this._acik = true; this.kutu.classList.toggle('acik', d > 0.04 || g === 0); this.kutu.classList.toggle('kotu', e > 0.08); if ((this._y = (this._y ?? 0) - dt) <= 0) { this._y = 0.5; const k = this.temizlenme(o.konum); this.y.textContent = g === 0 ? 'Korunuyorsun' : giysi ? `Giysi koruyor, filtre %${Math.ceil(o.tulum * 100)}` : e > 0.45 ? 'Radyasyon çok yüksek' : e > 0.18 ? 'Radyasyon yüksek' : e > 0.05 ? 'Radyasyon var' : 'Radyasyon düşük'; this.s.textContent = g === 0 ? (k ? `Dışarısı yaklaşık ${Serpinti.sureYaz(k)} sonra temiz` : 'Dışarısı temiz') : giysi || e > 0.05 ? `Buranın temizlenmesi ${Serpinti.sureYaz(k)} sürer` : ''; }
     this.perde.style.opacity = kistir(e * 0.9, 0, 0.55); if (e > 0.02 && Math.random() < dt * (4 + e * 42)) ses._kisa?.(null, 3200 + Math.random() * 900, 6, 0.012, 0.05 + e * 0.12, 1, 'bandpass');
     if (e > 0.05 && o.can > 0) { this._b = (this._b ?? 0) + e * dt * 3.4; if (this._b > 2) { o.hasarAl(this._b, null, 'radyasyon'); this._b = 0; } }
     /* kül */ if (d * g > 0.05 && g === 1) for (let i = 0; i < 2; i++) if (Math.random() < d * 1.4) c.balistik.parcacikEkle({ konum: V(o.konum.x + isaretliRastgele(14), o.konum.y + rastgele(3, 8), o.konum.z + isaretliRastgele(14)), hiz: V(0.5, -0.7, 0.2), renk: new THREE.Color(0x8d8a82), boyut: rastgele(0.03, 0.09), sure: 6, yercekimi: 0, surukleme: 0.2 });
-    if ((this._c = (this._c ?? 2) - dt) > 0) return; this._c = 2; for (const a of c.birlik?.askerler ?? []) if (a.canli && a.durumKodu === 'gorevde' && !a.gizli && !a.siginakIzni) { const q = this.doz(a.konum.x, a.konum.z) * this.gecirgen(a.konum, a.arac); if (q > 0.06) a._vuran?.(q * 5, a.konum.clone().setY(a.konum.y + 3), 'radyasyon'); }
+    if ((this._c = (this._c ?? 2) - dt) > 0) return; this._c = 2; const G = c.siginma;
+    /* bulut yaklaşınca kimse emir beklemez */ if (G && this.doz(0, 215) > 0.1 && G.halk === 'yok' && !this._otoH) { this._otoH = true; if (!c.isgal?.kapali) G.halkGir(); } if (G && this.doz(0, 45) > 0.1 && G.asker === 'yok' && !this._otoA) { this._otoA = true; G.askerGir(); }
+    /* zehirli havada kimse baskına çıkmaz */ const Dl = c.dalgalar; if (this.doz(0, -60) > 0.1 && Dl.dalgaDurumu === 'ara') Dl.araSuresi = Math.max(Dl.araSuresi, 14);
+    for (const a of c.birlik?.askerler ?? []) if (a.canli && a.durumKodu === 'gorevde' && !a.gizli && !a.siginakIzni && !a.tulum && !a._bs) { const q = this.doz(a.konum.x, a.konum.z) * this.gecirgen(a.konum, a.arac); if (q > 0.06) a._vuran?.(q * 5, a.konum.clone().setY(a.konum.y + 3), 'radyasyon'); }
     for (const q of [...c.dalgalar.aktifDusmanlar]) if (q.canli) { const w = this.doz(q.konum.x, q.konum.z) * this.gecirgen(q.konum); if (w > 0.06) { const r = q.hasarAl(w * 11, 'govde', UST); if (r?.oldurdu) c._dusmanOldu?.(q, 'tufan', false); } }
-    if (Math.random() < 0.35) { const S = (c.halk?.siviller ?? []).filter((s) => !s.durumKodu && !s.icerde && !s.uzakta && !s.volk && this.doz(s.konum.x, s.konum.z) * this.gecirgen(s.konum) > 0.14); const s = S[(Math.random() * S.length) | 0]; if (s && !s.resmi && !s.uzman && !s.gorevli) s.yaralan?.(s.konum.clone().add(V(1, 0, 0))); }
+    if (Math.random() < 0.08) { const S = (c.halk?.siviller ?? []).filter((s) => !s.durumKodu && !s.icerde && !s.uzakta && !s.volk && !s.tahliye && this.doz(s.konum.x, s.konum.z) * this.gecirgen(s.konum) > 0.14); const s = S[(Math.random() * S.length) | 0]; if (s && !s.resmi && !s.uzman && !s.gorevli) s.yaralan?.(s.konum.clone().add(V(1, 0, 0))); }
   }
   durumuVer() { return this.L.map((b) => [Math.round(b.x), Math.round(b.z), Math.round(b.t)]); }
-  durumuYukle(k) { this.L.length = 0; for (const [x, z, t] of k ?? []) { this.ekle(x, z); this.L.at(-1).t = t; } }
+  durumuYukle(k) { this.L.length = 0; this._an = null; this._otoH = this._otoA = true; for (const [x, z, t] of k ?? []) { this.ekle(x, z); this.L.at(-1).t = t; this.L.at(-1).guc = this._gucu(t); } }
 }
 
 export class Nukleer {
@@ -61,7 +73,7 @@ export class Nukleer {
   get durum() { return this.is ? 'Füze havada' : this.hazir ? 'Rampada hazır' : this.uretim > 0 ? `Başlık yapılıyor, ${Math.ceil(this.uretim)} sn` : 'Başlık yok'; }
 
   /** Generale "başlığı hazırlayın" emri. */
-  uret() { if (this.hazir) return 'Başlık zaten rampada.'; if (this.uretim > 0) return 'Zaten üzerinde çalışıyorlar.'; if (!oyun.paraHarca(URETIM_FIYAT)) return 'Kasada bu iş için yeterli para yok.'; this.uretim = URETIM_SURE; ses.arayuz('satin'); this.c.hud.bildirim('TUFAN İÇİN EMİR VERİLDİ', 'Atom merkezi başlığı hazırlıyor', 'uyari', 5200, 'atom'); return null; }
+  uret() { if (this.hazir) return 'Başlık zaten rampada.'; if (this.uretim > 0) return 'Zaten üzerinde çalışıyorlar.'; const kl = this.c.kuvvet?.engel('tufan'); if (kl) return kl; if (!oyun.paraHarca(URETIM_FIYAT)) return 'Kasada bu iş için yeterli para yok.'; this.uretim = URETIM_SURE; ses.arayuz('satin'); this.c.hud.bildirim('TUFAN İÇİN EMİR VERİLDİ', 'Atom merkezi başlığı hazırlıyor', 'uyari', 5200, 'atom'); return null; }
   /** Hedef çevresinde kim var? Onay ekranı yazar. */
   tahmin(x, z) {
     const c = this.c, ic = (k, r) => Math.hypot(k.x - x, k.z - z) < r, as = (c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi && ic(a.konum, YARICAP) && !a.gizli && !a.siginakIzni).length, sv = (c.halk?.siviller ?? []).filter((s) => !s.volk && s.konum && ic(s.konum, YARICAP) && s.tahliye?.asama !== 'icerde' && !s.gorevli).length, o = c.oyuncu, sen = ic(o.konum, YARICAP) && !this.D.siginaktaMi(o.konum.x, o.konum.y, o.konum.z);
@@ -70,7 +82,7 @@ export class Nukleer {
   ates(x, z, { canli = false } = {}) {
     if (!this.hazir) return 'Rampada başlık yok.'; if (Math.abs(x - this.A.rampaKonum.x) < 70 && Math.abs(z - this.A.rampaKonum.z) < 70) return 'Orası kendi rampamız.'; if (this.stok > 0) this.stok--; else { this.gorev.asama = 3; }
     const r = this.A.rampaKonum, h = V(x, this.D.yukseklik(x, z), z); this.is = { asama: 'sayim', t: 0, h, P: V(r.x, r.y + 0.55, r.z), canli, once: 0 }; this.atilan++; this.fuze.position.copy(this.is.P); this.fuze.quaternion.identity(); this.fuze.visible = true; this.A.tufan.visible = this.A.baslik.visible = false; ses.siren?.(r, 14);
-    if (!canli) this._kamAc(); else this.c.hud.bildirim('TUFAN KALKIYOR', 'Başını kaldır, batıya bak. Sonra sığınağa gir.', 'tehlike', 7000, 'tufan'); this.c.devlet?.nukleerAtildi?.(h); return null;
+    if (!canli) this._kamAc(); else this.c.hud.bildirim('TUFAN KALKIYOR', 'Başını kaldır, batıya bak. Sonra sığınağa gir.', 'tehlike', 7000, 'tufan'); this.c.devlet?.nukleerAtildi?.(h); this.genelS ??= 24; return null;
   }
 
   /* ---------------- görüntü ---------------- */
@@ -89,7 +101,7 @@ export class Nukleer {
 
   /* ---------------- akış ---------------- */
   guncelle(dt) {
-    const c = this.c; if (c.modAdi !== 'cephe') return; this.serpinti.guncelle(dt); this.bulut.guncelle(dt, this.D.zaman); this.sars = Math.max(0, (this.sars ?? 0) - dt * 0.3); if (!this.bulut.etkin && !this.is && this._far && !this.kam) this._uzakKapa();
+    const c = this.c; if (c.modAdi !== 'cephe') return; this.serpinti.guncelle(dt); this._general(dt); this.bulut.guncelle(dt, this.D.zaman); this.sars = Math.max(0, (this.sars ?? 0) - dt * 0.3); if (!this.bulut.etkin && !this.is && this._far && !this.kam) this._uzakKapa();
     for (const q of [...this.ani]) if ((q.s -= dt) <= 0) { this.ani.splice(this.ani.indexOf(q), 1); q.f(); }
     if (this.uretim > 0 && (this.uretim -= dt * (HILE.fuzeSinirsiz ? 20 : 1)) <= 0) { this.uretim = 0; this.stok++; this.A.tufan.visible = true; this.A.baslik.visible = true; this.A.baslik.position.copy(this.A.baslikYeri); c.hud.bildirim('TUFAN RAMPADA', 'Emrinizi bekliyor', 'uyari', 7000, 'atom'); c._oturumKaydet?.(); }
     const S = this.is; if (!S) return; S.t += dt; const D = c.fuzeler.duman, P = this.fuze.position;
@@ -111,12 +123,19 @@ export class Nukleer {
     if (!sig && uo < SARSINTI) o.hasarAl(uo < YARICAP ? 9999 : 120 * (1 - (uo - YARICAP) / (SARSINTI - YARICAP)), G, 'patlama');
     /* yapılar birkaç karede, dıştan içe değil içten dışa */ const Y = (c.yikim?.liste ?? []).filter((b) => !b.yikik && ic(b, YARICAP * 1.15)).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z)); Y.forEach((b, i) => this.ani.push({ s: 0.5 + i * 0.09, f: () => { if (!b.yikik) c.yikim.yik(b, G, { sessiz: i % 5 > 0 }); } })); for (const a of [...(c.filo?.liste ?? [])]) if (a.canli && ic(a.p, YARICAP)) a.hasarAl(1e5, 'patlama');
     const M = c.maresal; if (h.z < -300) { for (const t of M.u.tesisler) if (t.enCan && Math.hypot(t.konum.x - h.x, t.konum.z - h.z) < YARICAP) M.tesisVur(t, 1e6); M.vurus(h, YARICAP, 1e5); M.er = Math.max(8, M.er * 0.35); M.muhimmat *= 0.4; M.moral = 10; } else if (h.z < -100) { M.er = Math.max(20, M.er - 40); M.moral = Math.max(10, M.moral - 35); }
-    this.serpinti.ekle(h.x, h.z); this.ani.push({ s: 5.5, f: () => { c.hud.bildirim('TUFAN DÜŞTÜ', `${olen ? olen + ' düşman yok oldu' : 'Bölge yerle bir'}${as ? ` · ${as} askerimizi kaybettik` : ''}${sv ? ` · ${sv} vatandaşımız yaralı` : ''}`, as || sv ? 'tehlike' : 'basari', 8000, 'tufan'); if (!D.siginaktaMi(o.konum.x, o.konum.y, o.konum.z)) c.hud.altyazi('Serpinti geliyor. En yakın sığınağa gir ve kapıyı kapat.', 5200); } }); c.devlet?.nukleerPatladi?.(h, { olen, as, sv }); c._oturumKaydet?.();
+    this.serpinti.ekle(h.x, h.z); this.ani.push({ s: 3.2, f: () => c.enkaz.savur(h) }); this.ani.push({ s: 5.5, f: () => { c.hud.bildirim('TUFAN DÜŞTÜ', `${olen ? olen + ' düşman yok oldu' : 'Bölge yerle bir'}${as ? ` · ${as} askerimizi kaybettik` : ''}${sv ? ` · ${sv} vatandaşımız yaralı` : ''}`, as || sv ? 'tehlike' : 'basari', 8000, 'tufan'); if (!D.siginaktaMi(o.konum.x, o.konum.y, o.konum.z)) c.hud.altyazi('Serpinti geliyor, günlerce kalır. Sığınağa gir.', 5200); } }); c.devlet?.nukleerPatladi?.(h, { olen, as, sv }); c._oturumKaydet?.();
   }
 
-  durumuVer() { return { s: this.stok, u: Math.round(this.uretim), a: this.atilan, r: this.serpinti.durumuVer() }; }
-  durumuYukle(k) { this.sifirla(); if (!k) return; this.stok = k.s ?? 0; this.uretim = k.u ?? 0; this.atilan = k.a ?? 0; this.serpinti.durumuYukle(k.r); this._rampaYaz(); }
+  /* ---------------- general sığınağa iner ---------------- */
+  _general(dt) {
+    const K = this.c.komutan, A = this.c.siginma?.A, o = this.c.oyuncu.konum; if (!K || !A?.generalYeri) return; const uzak = (p) => this.kam || o.distanceTo(p) > 26 || (o.y < p.y - 3) || (o.y > p.y + 3);
+    if (!K.siginakta) { if (this.genelS == null) return; if ((this.genelS -= dt) > 0 || !uzak(K.konum)) return; const yak = !this.kam && o.distanceTo(A.generalYeri) < 32 && Math.abs(o.y - A.generalYeri.y) < 3; if (yak && !A.kapi.acik && !A.kapi.kirik) A.kapi.degistir(); K.tasi(A.generalYeri, A.b.aci - Math.PI / 2, yak ? A.esik.clone() : null); this.genelS = null; this._gd = 0; if (!this.kam) this.c.hud.birlikSesi?.('General', 'Kışlanın sığınağına indim Başkanım, harekât odasındayım.'); }
+    else if ((this._gd = (this._gd ?? 0) + dt) > 200 && !this.is && !this.serpinti.tehlikeli(K.evi, 0.05) && this.genelS == null && uzak(K.konum) && uzak(K.evi)) K.tasi(null);
+  }
+
+  durumuVer() { return { g: this.c.komutan?.siginakta ? 1 : this.genelS != null ? 1 : 0, s: this.stok, u: Math.round(this.uretim), a: this.atilan, r: this.serpinti.durumuVer() }; }
+  durumuYukle(k) { this.sifirla(); if (!k) return; this.stok = k.s ?? 0; this.uretim = k.u ?? 0; this.atilan = k.a ?? 0; this.serpinti.durumuYukle(k.r); this._rampaYaz(); if (k.g && this.c.siginma?.A?.generalYeri) this.c.komutan?.tasi(this.c.siginma.A.generalYeri, this.c.siginma.A.b.aci - Math.PI / 2); }
   _rampaYaz() { const v = this.stok > 0; if (this.gorev.asama === 3) { this.A.tufan.visible = this.A.baslik.visible = v; if (v) this.A.baslik.position.copy(this.A.baslikYeri); } else { this.A.tufan.visible = true; this.A.baslik.visible = true; if (v) this.A.baslik.position.copy(this.A.baslikYeri); } }
-  sifirla() { this.izlemeBitir(); this.is = null; this.ani.length = 0; this.fuze.visible = false; this.serpinti.L.length = 0; this.bulut.t = -1; this.bulut.kok.visible = false; this.stok = this.uretim = 0; this._uzakKapa(); this._rampaYaz(); }
+  sifirla() { this.izlemeBitir(); this.is = null; this.ani.length = 0; this.fuze.visible = false; this.serpinti.L.length = 0; this.serpinti._an = null; this.genelS = null; this.c.komutan?.siginakta && this.c.komutan.tasi(null); this.bulut.t = -1; this.bulut.kok.visible = false; this.stok = this.uretim = 0; this._uzakKapa(); this._rampaYaz(); }
 }
 void rastgeleSec;

@@ -56,8 +56,9 @@ export class AracYolu {
     const is = this.sira[0]; if (!is) return; if (is.a < 0 || is.b < 0) { this.sira.shift(); is.bitti(null); return; }
     const G = this._g ??= new Float32Array(N), D = this._d ??= new Int32Array(N), U = this._u ??= new Uint8Array(N);
     if (!is.H) { G.fill(1e9); U.fill(0); is.H = [[0, is.a]]; G[is.a] = 0; D[is.a] = -1; is.bx = is.b % NX; is.bj = Math.floor(is.b / NX); is.ax = is.a % NX; is.aj = Math.floor(is.a / NX); }
-    const Q = is.H, c = this.c, E = this.engel; let n = 2200;
+    const Q = is.H, c = this.c, E = this.engel; let n = 2600; const son = performance.now() + 2.2;      /* karede en çok iki milisaniye */
     while (Q.length && n-- > 0) {
+      if ((n & 63) === 0 && performance.now() > son) return;
       const [, k] = cikar(Q); if (U[k]) continue; U[k] = 1; if (k === is.b) { this.sira.shift(); is.bitti(this._yol(D, k, is.son)); return; }
       const i = k % NX, j = (k / NX) | 0; for (const [a, b, u] of KOMSU) { const q = k + a + b * NX; if (U[q] || !c[q] || E[q] || is.ek?.has(q) && q !== is.b && (Math.abs(i + a - is.ax) > 2 || Math.abs(j + b - is.aj) > 2)) continue; /* yanında park etmiş araç varken yerinden çıkabilsin */ if (a && b && (E[k + a] || E[k + b * NX] || !c[k + a] || !c[k + b * NX])) continue; /* duvar dibi biraz pahalı: ortadan gitsin */ const dip = E[q + 1] || E[q - 1] || E[q + NX] || E[q - NX] ? 1.1 : 0, g = G[k] + u * (c[q] + dip); if (g < G[q]) { G[q] = g; D[q] = k; ekle(Q, [g + Math.hypot(i + a - is.bx, j + b - is.bj), q]); } }
     }

@@ -97,14 +97,14 @@ class OyunDurumu extends OlayYayici {
     this.kunye.para += miktar;
     this.oturum.para += miktar;
     this.yay('para', { miktar, toplam: this.kunye.para, sebep });
-    this.kaydet();
+    this.kaydetPlanla();
   }
 
   paraHarca(miktar) {
     if (this.kunye.para < miktar) return false;
     this.kunye.para -= miktar;
     this.yay('para', { miktar: -miktar, toplam: this.kunye.para });
-    this.kaydet();
+    this.kaydetPlanla();
     return true;
   }
 
