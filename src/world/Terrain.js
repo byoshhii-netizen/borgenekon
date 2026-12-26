@@ -207,7 +207,7 @@ export class Arazi {
     };
 
     this.malzeme = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
-    this.uni = { uZr: { value: null }, uZk: { value: null }, uGur: { value: gurultuDokusu() } };
+    this.uni = { uZr: { value: null }, uZk: { value: null }, uGur: { value: gurultuDokusu() }, uIz: { value: new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) } }; this.uni.uIz.value.needsUpdate = true;
     const SADE = ayarlar.sade;
 
     /* Çukurların üstündeki arazi çizilmez.
@@ -223,7 +223,7 @@ export class Arazi {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAraziXZ = position.xz; vAN = normal; vAY = position.y;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */`#include <common>
-          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uGur;
+          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uGur, uIz;
           varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt;
           /* hazır gürültü dokusu: her çağrı on altı çarpım yerine tek okuma */
           float zn(vec2 p){ return textureLod(uGur, p * (1. / 64.), 0.).r; }`)
@@ -231,32 +231,38 @@ export class Arazi {
         .replace('#include <map_fragment>', /* glsl */`
           vec2 zp = vAraziXZ; float zu = length(vViewPosition);
           float l1 = zn(zp * .031), l2 = zn(zp * .11 + 9.), l3 = zn(zp * .47 + 31.);
-          float leke = l1 * .5 + l2 * .33 + l3 * .17, dik = 1. - normalize(vAN).y;
+          float leke = l1 * .5 + l2 * .33 + l3 * .17, dik = (1. - normalize(vAN).y) * step(vColor.b, 1.5);   /* b = 2: elle yığılmış toprak, dik de olsa ot tutar */
           /* ağırlıklar: toprak, kuru ot, yeşil ot, kaya, çakıl */
-          float gYes = smoothstep(.38, .72, vColor.g * .80 + (leke - .5) * 1.1);
-          float gCip = smoothstep(.50, .66, leke + (l3 - .5) * .22 - vColor.g * .16);
+          /* aşınma: yol kenarı, kapı önü, bina dibi basıla basıla çıplak kalır */
+          float iz = textureLod(uIz, (zp - vec2(${DUNYA.xMin.toFixed(1)}, ${DUNYA.zMin.toFixed(1)})) / vec2(${(DUNYA.xMax - DUNYA.xMin).toFixed(1)}, ${(DUNYA.zMax - DUNYA.zMin).toFixed(1)}), 0.).r; iz = smoothstep(.16, .74, iz + (l3 - .5) * .42 * step(.02, iz));
+          /* geçişler geniştir: keskin sınır zemini kamuflaj kumaşına çeviriyordu */
+          float gYes = smoothstep(.26, .92, vColor.g * .86 + (leke - .5) * .72) * (1. - iz * .92);
+          float gCip = max(smoothstep(.50, .82, leke + (l3 - .5) * .16 - vColor.g * .22) * .62, iz);
           float gKaya = smoothstep(.13, .30, dik + (l2 - .5) * .12 + (l3 - .5) * .07) * step(.02, dik);
           float gCak = smoothstep(.66, .74, l2 * .6 + l3 * .4 + (1. - vColor.g) * .06) * (1. - gYes * .6);
           float w[5]; w[0] = gCip; w[1] = (1. - gCip) * (1. - gYes); w[2] = (1. - gCip * .55) * gYes; w[4] = gCak * .55; w[3] = gKaya * 1.6;
           for (int i = 0; i < 3; i++) w[i] *= 1. - gKaya * .8;
-          int b1 = 0, b2 = 1; float w1 = -1., w2 = -1.;
-          for (int i = 0; i < 5; i++) { if (w[i] > w1) { w2 = w1; b2 = b1; w1 = w[i]; b1 = i; } else if (w[i] > w2) { w2 = w[i]; b2 = i; } }
+          int b1 = 0, b2 = 1; float w1 = -1., w2 = -1., w3 = -1.;
+          for (int i = 0; i < 5; i++) { if (w[i] > w1) { w3 = w2; w2 = w1; b2 = b1; w1 = w[i]; b1 = i; } else if (w[i] > w2) { w3 = w2; w2 = w[i]; b2 = i; } else if (w[i] > w3) w3 = w[i]; }
           vec2 uv1 = zp * .42, dx = dFdx(uv1), dy = dFdy(uv1);
           vec4 c1 = textureGrad(uZr, vec3(uv1, float(b1)), dx, dy), c2 = c1; float kr = 0.;
           if (w2 > .02) { c2 = textureGrad(uZr, vec3(uv1, float(b2)), dx, dy);
-            float a1 = c1.a * .55 + w1, a2 = c2.a * .55 + w2, en = max(a1, a2) - .22; a1 = max(a1 - en, 0.); a2 = max(a2 - en, 0.); kr = a2 / (a1 + a2); }
+            float a1 = c1.a * .55 + w1, a2 = c2.a * .55 + w2, en = max(a1, a2) - mix(.30, .85, smoothstep(6., 60., zu)); a1 = max(a1 - en, 0.); a2 = max(a2 - en, 0.); kr = a2 / (a1 + a2);
+            /* ikinci katman üçüncüyle yer değiştirirken payı sıfıra iner: leke kenarı bıçak gibi kesilmez */ kr *= smoothstep(0., .24, w2 - max(w3, 0.)); }
           vec3 zr = mix(c1.rgb * c1.rgb, c2.rgb * c2.rgb, kr);
           /* geniş ölçek: karo izini kırar, uzakta deseni taşır */
           float uz = smoothstep(7., 46., zu);
           vec2 uv2 = mat2(.8, .6, -.6, .8) * zp * .067;
-          vec3 g1 = textureGrad(uZr, vec3(uv2, float(b1)), dFdx(uv2), dFdy(uv2)).rgb; g1 *= g1;
+          vec2 ex = dFdx(uv2), ey = dFdy(uv2); vec3 g1 = textureGrad(uZr, vec3(uv2, float(b1)), ex, ey).rgb; g1 *= g1;
+          /* uzak desen de iki katmandan karışır; yalnız baskın katmandan alınca lekeler keskin kenarlı duruyordu */
+          if (kr > .01 && uz > .01) { vec3 g2 = textureGrad(uZr, vec3(uv2, float(b2)), ex, ey).rgb; g1 = mix(g1, g2 * g2, kr); }
           zr = mix(zr, mix(zr, g1, .5) * 1.06, uz);
-          zr *= .70 + leke * .62;
+          zr *= mix(.80 + leke * .42, .90 + leke * .22, smoothstep(20., 120., zu));
           /* uzak yamaç: çalı lekesi ve akıntı izi */
           float ys = smoothstep(70., 170., zu);
           if (ys > 0.) { float cl = smoothstep(.60, .70, zn(zp * .34 + 5.) * .62 + zn(zp * .92) * .38) * (1. - gKaya);
             float dam = zn(vec2(zp.x * .05 + zp.y * .012, zp.y * .05 - zp.x * .012) + l1 * 2.);
-            zr = mix(zr, vec3(.052, .066, .030), cl * ys * .72); zr *= 1. - ys * (dam - .5) * .45; }
+            zr = mix(zr, vec3(.070, .080, .040), cl * ys * .50); zr *= 1. - ys * (dam - .5) * .45; }
           diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24);
           zEg = vec2(0.); zOrt = 1.;
           if (zu < ${SADE ? '16.' : '48.'}) { float ya = clamp((${SADE ? '16.' : '48.'} - zu) * ${SADE ? '.12' : '.06'}, 0., 1.);

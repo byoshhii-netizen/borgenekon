@@ -382,7 +382,7 @@ export function haritaUV() {
     c.strokeStyle = '#a02018'; c.lineWidth = 4; c.setLineDash([12, 6]); c.beginPath(); c.moveTo(0, h * 0.22); c.lineTo(w, h * 0.17); c.stroke(); c.setLineDash([]);
     c.strokeStyle = 'rgba(40,40,40,.25)'; c.lineWidth = 1; for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(i * w / 8, 0); c.lineTo(i * w / 8, h); c.moveTo(0, i * h / 6); c.lineTo(w, i * h / 6); c.stroke(); }
     for (const [x, y, r] of [[0.2, 0.3, '#a02018'], [0.55, 0.26, '#a02018'], [0.72, 0.5, '#1d3f8a'], [0.4, 0.6, '#1d3f8a'], [0.85, 0.35, '#a02018']]) { c.fillStyle = r; c.fillRect(x * w - 5, y * h - 4, 11, 8); }
-    c.fillStyle = '#4a3218'; c.font = 'bold 13px Arial'; c.fillText('HUDUT HATTI · 1/25.000', 10, h - 9);
+    c.fillStyle = '#4a3218'; c.font = 'bold 13px Arial'; c.fillText('KORHARTU · 1/25.000', 10, h - 9);
   });
 }
 export function haritaPanosu(K, x, y, z, ry, g = 1.6) { const h = g * 0.69; K.it(x, y, z, ry); K.kutu(g + 0.08, h + 0.08, 0.03, 0, 0, 0.015, 'cila', ahK); K.yaprak(g, h, 0, 0, 0.032, 'atlas', 0xffffff, { uv: haritaUV() }); K.cek(); }

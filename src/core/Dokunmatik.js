@@ -30,6 +30,7 @@ const SIMGE = {
   canta: S('<path d="M13 18c0-7 4-11 11-11s11 4 11 11v22H13zM13 27h22M20 27v6h8v-6M20 7V4h8v3"/>'),
   telsiz: S('<path d="M16 18h16v24H16zM20 18V5M21 24h6M21 29h6M21 34h2M26 34h2M36 12c2 2 2 5 0 7M40 9c4 4 4 9 0 13"/>'),
   bagir: S('<path d="M8 20v8h7l14 9V11L15 20zM34 18c3 3 3 9 0 12M39 13c6 6 6 16 0 22"/>'),
+  makam: S('<rect x="7" y="12" width="34" height="24" rx="2"/><path d="M8 14l16 13 16-13"/>'),
   diger: S('<circle cx="12" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/><circle cx="36" cy="24" r="2.5"/>'),
   atolye: S('<path d="M6 20h28v7H22l-3 9h-7l3-9H6zM34 22h8M28 20v-5h-8v5"/>'),
   mod: S('<path d="M10 36V20M18 36V14M26 36V14M34 36V14"/>'),
@@ -69,7 +70,7 @@ const TAKIM = {
   izle: [{ k: 'vazgec', y: 'nisan', t: 'Space', ad: 'Geri dön' }]
 };
 const TOP = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Top' }, { k: 'mod', y: 'sarjor', t: 'Mouse2', s: 1, ad: 'Makineli' }], FUZELI = [{ k: 'yuksel', y: 'ates', t: 'KeyR', ad: 'Kur, topla' }, { k: 'roket', y: 'sarjor', t: 'harita', ad: 'Hedef göster' }], MAKINELI = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Makineli' }];
-const UST = [{ k: 'duraklat', t: 'Escape', ad: 'Duraklat' }, { k: 'canta', t: 'canta', ad: 'Çanta' }, { k: 'telsiz', t: '#telsiz', ad: 'Telsiz' }, { k: 'bagir', t: 'gorevListesi', a: 1, ad: 'Bağır' }, { k: 'diger', t: '#diger', ad: 'Diğer' }];
+const UST = [{ k: 'duraklat', t: 'Escape', ad: 'Duraklat' }, { k: 'canta', t: 'canta', ad: 'Çanta' }, { k: 'telsiz', t: '#telsiz', ad: 'Telsiz' }, { k: 'makam', t: 'makam', ad: 'Masa' }, { k: 'bagir', t: 'gorevListesi', a: 1, ad: 'Bağır' }, { k: 'diger', t: '#diger', ad: 'Diğer' }];
 const DIGER = [{ k: 'atolye', t: 'silahBirak', ad: 'Silah atölyesi' }, { k: 'mod', t: 'atesModu', ad: 'Atış modu' }, { k: 'heli', t: 'havaDestegi', ad: 'Helikopter desteği' }, { k: 'jet', t: 'ucakDestegi', ad: 'Uçak desteği' }];
 /* fareyle yazılmış, sürüklenen alanlar */
 const FARELI = '.katman canvas, .komuta canvas, .atolye canvas, .canta canvas, #at-alan, #cn-alan, #market-alan, .market-alan, #bh-canvas';

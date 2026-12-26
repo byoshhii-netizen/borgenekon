@@ -454,6 +454,7 @@ export const SEMA = {
           havaDestegi: { etiket: 'Helikopter desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
           ucakDestegi: { etiket: 'Taarruz uçağı çağır', tur: 'tus', varsayilan: 'KeyU' },
           telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' },
+          makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
           canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' }
         }
       },

@@ -566,7 +566,7 @@ export class Asker extends Dusman {
     this.taktik.sonVurulma += this.hedefDusman ? 0 : dt;
     if (this.taktik.sonVurulma > 7 && this.can < this.enFazlaCan) this.can = Math.min(this.enFazlaCan, this.can + dt * (this.hedefDusman ? 1.6 : 4.5));
     if (this.hedefDusman) this.taktik.guncelle(dt, baglam);
-    else { this.taktik.birak(); this.comelHedef = (this.emir === GOREV.KONUMLAN || (this.orduG?.vardi && this.orduG.tur !== 'takip')) && Math.hypot(this.hiz.x, this.hiz.z) < 0.2 ? 0.9 : 0; }
+    else { this.taktik.birak(); this.comelHedef = !(this._bs && this.gizli) && (this.emir === GOREV.KONUMLAN || (this.orduG?.vardi && this.orduG.tur !== 'takip')) && Math.hypot(this.hiz.x, this.hiz.z) < 0.2 ? 0.9 : 0; }
 
     if (this.hedefDusman) {
       if (this.gorev !== GOREV.CATISMA) { this.gorev = GOREV.CATISMA; this.gorevSure = 0; }

@@ -5,6 +5,8 @@
    koruma bölgesi mantığı burada yaşar.
    ============================================================ */
 
+import { SIGINAK_DUZLUK, buyukSiginakta } from './BuyukSiginak.js';
+import { KoyYolu, asinmaHaritasi } from './KoyYolu.js';
 import { ayarlar } from '../core/Settings.js';
 import { agacSifirla, agaclariKur, karsiCalilar, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
@@ -179,7 +181,7 @@ export class Dunya {
     /* Bütün sahalar yapılardan ÖNCE düzlenir. Eskiden her tesis kendi
        yerini kurulurken düzlüyordu; daha önce dikilmiş komşu yapının
        kamyonu, direği, varili eski zemin kotunda, havada kalıyordu. */
-    this.arazi.duzle(PIST_KONUM.x, PIST_KONUM.z, PIST_YARICAP + 0.5, 6); this.arazi.duzle(DEPO_KONUM.x, DEPO_KONUM.z, 10.5, 5); this.arazi.duzleToplu([...RESMI_DUZLUK, ...PARK_DUZLUK]);
+    this.arazi.duzle(PIST_KONUM.x, PIST_KONUM.z, PIST_YARICAP + 0.5, 6); this.arazi.duzle(DEPO_KONUM.x, DEPO_KONUM.z, 10.5, 5); this.arazi.duzleToplu([...RESMI_DUZLUK, ...PARK_DUZLUK, ...SIGINAK_DUZLUK]);
     this.sinir = new SinirHatti(this.arazi);
     this.dekor = new Dekor(this.arazi, tohum + 17);
     this.yapilar = new Yapilar(this.arazi, tohum + 41);
@@ -200,6 +202,8 @@ export class Dunya {
     this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.devlet = [this.fuzeUssu, this.atom, this.garnizon, this.aracParki];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
+    /* Yarım kalan bütün yolları birbirine bağlayan ağ */
+    this.koyYolu = new KoyYolu(this.arazi); this.devlet.push(this.koyYolu); this.buyukSiginaklar = this.koyYolu.buyukSiginaklar; for (const s of this.buyukSiginaklar) this.yapilar.siginakKapilari.push(s.kapi);
     this.arazi.bitir(); this.dekor.yereOturt(); this.disArazi = new DisArazi(this.arazi); this.kok.add(this.disArazi.nesne);
     /* Sığınak içlerine ve sahaya serpiştirilmiş sıhhiye paketleri. */
     this.sihhiyePaketleri = new SihhiyePaketleri(this);
@@ -237,6 +241,7 @@ export class Dunya {
        bina ve duvar içine ne doğar ne de yürür. */
     this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari));
     this.kok.add(this.cimen.nesne);
+    { const Y = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.havalimani, this.ulke, ...this.devlet]; this.arazi.uni.uIz.value = asinmaHaritasi(Y.flatMap((s) => s.yolAlanlari ?? []), Y.flatMap((s) => (s.icZeminler ?? []).filter((o) => !o.basamak && o.yarimG * o.yarimD < 200))); }
     this._karsiKaya = karsiCalilar(this.ulke.nesne, this.arazi, [...this.ulke.yolAlanlari, ...this.ulke.icZeminler], this.ulke.carpisanlar, this.dekor._kayaGeo(41), this.dekor.malzemeler.kaya, ayarlar.al('bitkiYogunlugu') ?? 1);
     for (const k of this._karsiKaya) if (k.o > 1.1) { this.ulke.carpisanlar.push(new THREE.Box3(new THREE.Vector3(k.x - k.o * 0.8, k.y - 0.5, k.z - k.o * 0.8), new THREE.Vector3(k.x + k.o * 0.8, k.y + k.o * 0.6, k.z + k.o * 0.8))); this.ulke.siperler.push({ konum: new THREE.Vector3(k.x, k.y, k.z), yuksek: k.o * 0.6 }); }
     agaclariKur(this.kok);
@@ -404,6 +409,7 @@ export class Dunya {
 
   /** Nokta bir sığınağın iç hacminde mi? */
   siginaktaMi(x, y, z) {
+    if (buyukSiginakta(this.buyukSiginaklar, x, y, z)) return true;
     const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
     return !!(h && y < h.tavan - 0.05 && y > h.taban - 1.5);
   }

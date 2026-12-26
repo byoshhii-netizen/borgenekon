@@ -100,7 +100,7 @@ export function karargahKur(S, t) {
   E.kumTorbasi(b.d, -2.2, Y + 0.9, d / 2 - 0.02, 0, 9, 2); E.kumTorbasi(b.d, -g / 2 + 0.02, Y + 0.9, 1, PI / 2, 8, 2); b.suDeposu(-g * 0.32, -d * 0.3, { renk: 0x6b7150 }); b.antenDirek(0.4, -d * 0.36, 4.2);
   const K = b.d; K.cubuk([-1, Y, -3.4], [-1, Y + 5.2, -3.4], 0.03, 'metal', 0x9a9a92); for (let i = 0; i < 3; i++) { const a = i * 2.1; K.cubuk([-1, Y + 4, -3.4], [-1 + Math.cos(a) * 1.8, Y + 0.05, -3.4 + Math.sin(a) * 1.6], 0.006, 'metal', 0x77776f, { s: 4 }); }
   E.cephaneSandigi(b, -3.4, d / 2 - 0.8, 0, { y: Y, K: b.d }); durbunSehpa(b, -4.9, Y, d / 2 - 0.9);
-  bayrakDiregi(b, -g * 0.22 - 2.3, d / 2 + 1.6, 6, b.arazi(-g * 0.22 - 2.3, d / 2 + 1.6)); K.it(0, 0, d / 2, 0); b.tabela(K, -g * 0.22, 3.02, 0.02, 3.0, 0.42, 'HUDUT BÖLÜK KOMUTANLIĞI', { zemin: '#8a1d1a', yazi: '#fff4d6', kenar: '#e0b95a' }); K.cek();
+  bayrakDiregi(b, -g * 0.22 - 2.3, d / 2 + 1.6, 6, b.arazi(-g * 0.22 - 2.3, d / 2 + 1.6)); K.it(0, 0, d / 2, 0); b.tabela(K, -g * 0.22, 3.02, 0.02, 3.0, 0.42, 'KORHARTU HUDUT BÖLÜĞÜ', { zemin: '#8a1d1a', yazi: '#fff4d6', kenar: '#e0b95a' }); K.cek();
   kumluMevzi(b, 1.2, d / 2 + 2.4, 0.1, 5, 5); kumluMevzi(b, g / 2 + 1.4, 1.5, PI / 2, 5, 5);
   b.inis(-g / 2 - 0.05, -d / 2 + 0.2, H + h, -1); b.inis(g / 2 + 0.05, d / 2 - 0.2, H + h, 1);
   K.it(g / 2, 0, 0, PI / 2); b.klima(K, -2.4, H + 1.6, 0); b.klima(K, 2.6, 2.3, 0); K.cek();
@@ -144,7 +144,7 @@ export function gozetlemeKur(S, t) {
   /* projektör ayağı */
   const pj = [2.6, Y + 1.72, d / 2 - 0.95]; K.cubuk([pj[0], Y, pj[2]], [pj[0], pj[1] - 0.3, pj[2]], 0.05, 'metal', 0x4b4f44); for (let i = 0; i < 3; i++) K.cubuk([pj[0] + Math.cos(i * 2.1) * 0.4, Y, pj[2] + Math.sin(i * 2.1) * 0.4], [pj[0], Y + 0.6, pj[2]], 0.02, 'metal', 0x4b4f44); K.simit(0.36, 0.022, pj[0], pj[1], pj[2], 'metal', 0x4b4f44, { yay: PI, rz: PI, s: 16 });
   /* çevre: bayrak, tabela, mevzi, anten */
-  bayrakDiregi(b, 3.4, d / 2 + 1.7, 5.4, b.arazi(3.4, d / 2 + 1.7)); K.it(0, 0, d / 2, 0); b.tabela(K, 0, 3.32, 0.09, 3.6, 0.46, 'HUDUT KARAKOLU', { zemin: '#8a1d1a', yazi: '#fff4d6', kenar: '#e0b95a' }); K.cek();
+  bayrakDiregi(b, 3.4, d / 2 + 1.7, 5.4, b.arazi(3.4, d / 2 + 1.7)); K.it(0, 0, d / 2, 0); b.tabela(K, 0, 3.32, 0.09, 3.6, 0.46, 'KORHARTU HUDUT KARAKOLU', { zemin: '#8a1d1a', yazi: '#fff4d6', kenar: '#e0b95a' }); K.cek();
   for (let i = 0; i < 3; i++) kumluMevzi(b, -g / 2 - 1.5, -2.4 + i * 2.5, PI / 2, 4, 6); kumluMevzi(b, -2.9, d / 2 + 2.2, 0, 4, 6); kumluMevzi(b, 1.9, -d / 2 - 1.8, 0, 5, 6);
   K.cubuk([g / 2 - 0.35, Y + 1, ar + 0.2], [g / 2 - 0.35, Y + 5.5, ar + 0.2], 0.022, 'metal', 0x9a9a92); b.inis(g / 2 + 0.05, -d / 2 + 0.2, h, 1);
   b.bitir();

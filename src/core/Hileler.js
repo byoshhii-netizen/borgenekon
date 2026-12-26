@@ -10,6 +10,7 @@
    geri alınabilir.
    ============================================================ */
 
+import { YENILER, OTO } from '../entities/FuzeArge.js';
 import { gecitX } from '../world/Terrain.js';
 import * as THREE from 'three';
 import { HILE } from './HileDurumu.js';
@@ -93,9 +94,21 @@ export const LISTE = [
   { kod: 'bacayasigmaz', ad: 'Füzeler bitmesin', not: 'Depo eksilmez, boş rampa hemen dolar', bayrak: 'fuzeSinirsiz' },
   { kod: 'hocamgeldi', ad: 'Teknisyen ve koordinatör hazır', not: 'Yedi rampaya teknisyen, salona koordinatör', is: (h) => { const f = h.c.fuzeler; let n = 0; for (const k of FUZE_SIRASI) if (!f.rampa[k].teknisyen) { const u = f.uzmanlar.find((q) => q.tur === 'teknisyen' && !q.yer) ?? f.uzmanEkle('teknisyen'); if (u) { f.gorevVer(u, k); n++; } } if (!f.koordinator) { const u = f.uzmanlar.find((q) => q.tur === 'koordinator') ?? f.uzmanEkle('koordinator'); if (u) { f.gorevVer(u, 'salon'); n++; } } return `${n} kişi görev başında`; } },
   { kod: 'profesorum', ad: 'Atom parçaları çantaya', is: (h) => { const a = h.c.atomGorevi; let n = 0; for (const k of PARCA_SIRASI) if (a.durum[k] === 'dusman') { a.durum[k] = 'canta'; h.c.tecizhat.ver('atom_' + k); n++; } a._goster(); return n ? n + ' parça çantanda' : 'Alınacak parça kalmamış'; } },
-  { kod: 'tufankoptu', ad: 'Atom başlığını rampaya tak', not: 'Generalin telsizini de duyarsın', is: (h) => { const a = h.c.atomGorevi; if (a.asama) return 'Zaten rampada'; for (const k of PARCA_SIRASI) { if (a.durum[k] === 'canta') h.c.tecizhat.esyaAl('atom_' + k); a.durum[k] = 'takili'; } a.asama = 1; a.t = 0; a._goster(); return 'Vinç kalkıyor'; } },
+  { kod: 'tufankoptu', ad: 'Atom başlığını rampaya tak', not: 'Atıldıktan sonra da yeniden kurar', is: (h) => { const a = h.c.atomGorevi, N = h.c.nukleer; if (N.hazir) return 'Zaten rampada'; if (a.asama >= 2) { N.stok = 1; N.uretim = 0; N._rampaYaz(); return 'Yeni başlık rampada'; } if (a.asama === 1) return 'Vinç çalışıyor'; for (const k of PARCA_SIRASI) { if (a.durum[k] === 'canta') h.c.tecizhat.esyaAl('atom_' + k); a.durum[k] = 'takili'; } a.asama = 1; a.t = 0; a._goster(); return 'Vinç kalkıyor'; } },
   { kod: 'kapilaracik', ad: 'Bayrak düşsün, işgal başlasın', is: (h) => { const i = h.c.isgal; if (i.bayrakYok || i.surer) return 'Zaten sürüyor'; i._dustu(); return 'Bayrak iniyor'; } },
   { kod: 'evinizedonun', ad: 'İşgali bitir, kasabayı düzelt', is: (h) => { h.c.isgal.duzelt(); return 'Kasaba eski hâline döndü, bayrak gönderde'; } },
+  { grup: 'Korhartu ve Volkarya' },
+  { kod: 'postacigeldi', ek: 'mektup', ad: 'Hemen mektup gelsin', not: 'postacigeldi ya da postacigeldi kis gibi mektup adıyla', is: (h, a) => { const d = h.c.devlet, n = d.gelen.length; if (a[0]) d.gelsin(a[0]); else d._rastgeleMektup(); return d.gelen.length > n || d.gelen[0] ? 'Masanda mektup var' : false; } },
+  { kod: 'kankaolduk', ek: 'puan', ad: 'Volkarya ile ilişki', not: 'kankaolduk 80 dost, kankaolduk -80 düşman', is: (h, a) => { h.c.devlet.iliski = kistir(Math.round(Number(a[0]) || 60), -100, 100); return 'İlişki ' + h.c.devlet.iliski; } },
+  { kod: 'halkseniseviyor', ad: 'Halkın güveni tam', is: (h) => { h.c.devlet.halk = 100; h.c.devlet.sempati = 80; return 'Kasabada herkes seni konuşuyor'; } },
+  { kod: 'kasadoldu', ek: 'tutar', ad: 'Generalin kasası dolsun', not: 'kasadoldu 50000', is: (h, a) => { h.c.devlet.kasa += kistir(Math.round(Number(a[0]) || 50000), 1, 5e6); return 'Generale kasayı sor'; } },
+  { kod: 'drenovabizim', ad: 'Drenova yönetimi bize geçsin', is: (h) => { const d = h.c.devlet; if (d.yonetimde) return 'Zaten bizde'; d._teslim(); return 'Drenova artık Korhartu\'nun'; } },
+  { kod: 'baristisak', ad: 'Barış imzalansın', is: (h) => { h.c.devlet.barisYap(); return 'Barış imzalandı'; } },
+  { kod: 'mareseltutuklu', ad: 'Mareşal hücreye', not: 'Ana kışla sığınağında, 1. hücre', is: (h) => { const d = h.c.devlet; if (d.mahkumVar) return 'Zaten hücrede'; d._mahkumEt(0); return 'Mareşal hücrede'; } },
+  { kod: 'muhendisbeyler', ad: 'Bütün füze araştırmaları bitsin', not: 'Kademeler, yeni füzeler, otomatik yükleyici', is: (h) => { const A = h.c.fuzeler.arge; A.is = null; for (const k in A.kademe) A.kademe[k] = { menzil: 3, guc: 3, isabet: 3, dolum: 3 }; for (const k in YENILER) A.acik[k] = true; A.oto = OTO.length; h.c.fuzeler._on = {}; return 'Hepsi hazır'; } },
+  { kod: 'havatertemiz', ad: 'Radyasyonu temizle', is: (h) => { h.c.nukleer.serpinti.L.length = 0; return 'Hava temiz'; } },
+  { kod: 'herkesiceri', ad: 'Halkı sığınağa al ya da çıkar', is: (h) => { const S = h.c.siginma; return (S.halk === 'iceride' ? S.halkCik() : S.halkGir()) ?? 'Emir verildi'; } },
+  { grup: 'Görev' },
   { kod: 'gorevbittiabi', ad: 'Aldığın görevi tamamla', is: (h) => h.c.gorevler.tamamla() ? 'Görev tamam' : 'Üstünde görev yok' },
   { kod: 'cantamagir', ad: 'Bütün silahlar çantaya', is: (h) => { let n = 0; for (const s of Object.keys(SILAHLAR)) if ([2, 4].includes(SILAHLAR[s].yuva)) { h.c.tecizhat.ver(s); n++; } return n + ' silah çantanda'; } },
 

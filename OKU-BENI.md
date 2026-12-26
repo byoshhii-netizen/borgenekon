@@ -57,6 +57,8 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
 | `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
+| `J` | Genelkurmay masası: mektuplar, ülke, füze geliştirme, Tufan, emirler |
+| Kışla önünde `Sağ tık` / `F` | Askeri doğrudan hatta yolla / nereye gideceğini sor |
 | `F` (evde) | Televizyon, lamba, musluk, ocak, dolap, koltuk, yatak ve öbür eşyalar |
 | `F` (aracın yanında) | Bin, in |
 | `ESC` | Duraklatma menüsü |
@@ -157,6 +159,8 @@ Borgenekon/
     │   ├── GameState.js    Durum makinesi, asker künyesi, kalıcı ilerleme
     │   └── Utils.js        Gürültü, havuz, olay yayıcı, DOM yardımcıları
     ├── world/
+    │   ├── KoyYolu.js · BuyukSiginak.js   Yol ağı; halk ve kışla sığınağı
+    │   ├── KomutaCadiri.js                Generalin çadırı
     │   ├── Terrain.js      Yükseklik alanı arazi
     │   ├── Sky.js          Gölgelendirici tabanlı gökyüzü ve güneş
     │   ├── BorderLine.js   Tel örgü, direkler, kuleler, tabelalar, projektörler
@@ -212,6 +216,7 @@ Borgenekon/
     │   ├── FuzeAraci.js · DusmanFuze.js   Gökperde, Yıldıran, Sağanak; düşman füzeleri
     │   ├── Garaj.js        Araç deposu: yeni aracı çıkarıp yerine park eder
     │   ├── Pilot.js        Helikopter ve uçak kullanmak
+    │   ├── FuzeArge.js · MantarBulut.js   Füze geliştirme; Tufan'ın bulutu
     │   ├── Tahliye.js      Telsizle çağrılan helikopter: gelir, alır, götürür
     │   ├── ElBombasi.js    Askerlerimizin el bombası
     │   ├── JetUcus.js      F-16: uçuş, teker, silahlar, kamera
@@ -223,12 +228,14 @@ Borgenekon/
     │   ├── Esnaf.js        Dükkân sahipleri, pazarcılar, ürün ve fiyatlar
     │   ├── Asker.js        Asker hayatları, hastane ve aday görüşmeleri
     │   ├── Yetkili.js      Resmî binalardaki görevliler ve yaptıkları işler
+    │   ├── Mektuplar.js · Volkarya.js · Siginak.js · Gundem.js   Diplomasi; Drenova; sığınak; sokağın dili
     │   ├── General.js · Kidemli.js   Brifing, rapor, kıdemli uyarıları
     │   └── Avatar.js       Konuşan kişinin yüz çizimi
     ├── ui/
     │   ├── HUD.js          Can, silah kutusu, envanter, bildirim, hasar sayıları
     │   ├── Minimap.js      Küçük harita, harekât haritası, ortak harita çizimi
     │   ├── BagirCarki.js · Radio.js   Tab emir halkası; ordu telsizi
+    │   ├── Makam.js · HizliSecim.js · SiginakOyunu.js   Genelkurmay masası; kısa seçim; satranç, dart
     │   ├── Canta.js        Çanta ekranı
     │   ├── FuzeMasasi.js   Atış masası: harita, koordinat, rampa, ekip
     │   ├── AracAtis.js     Füze aracının hedef ekranı
@@ -436,6 +443,16 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.0.0** — Korhartu ve Volkarya. Oyuncu Genelkurmay Başkanıdır; ordu, füzeler, hazine ve
+diplomasi ona bağlıdır. `J` ile açılan masada 95 gelen mektup ve kendi yazdığın mektuplar
+var, cevaba göre barış da olur savaş da çıkar. Drenova alınıp yönetilir, mareşal hücreye konur.
+Şehrin doğusunda halk sığınağı, köyün batısında ana kışla sığınağı; emirle geri sayım
+başlar, herkes ve hayvanlar içeri girer, kapı kapanır. Füzeler dört kademe geliştirilir, beş
+yeni füze açılır, kendi füzen tasarlanır, rampalar kendisi dolar, Gökbörü elle uçurulur.
+Tufan hedef seçilerek atılır, ardından serpinti kalır. Yollar tek ağa bağlandı, zemin,
+asfalt ve duvar dokuları yenilendi, generalin çadırı ve konuşma ekranı baştan yapıldı.
+Cip kapandı, kamyon ve tır kasasındaki askerler görünür, kameralar dayanıklı.
 
 **s1.10.0** — Park etmiş araçlar ve uzak binalar daha az yük bindiriyor. Düşmanın
 helikopteri ve uçağı baştan yapıldı, ikisi de kaçırılıp kullanılıyor. Telsizden helikopter

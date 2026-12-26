@@ -20,7 +20,7 @@
 
 import { avatarUret } from './Avatar.js';
 
-const sec = (L) => L[Math.floor(Math.random() * L.length)];
+export const sec = (L) => L[Math.floor(Math.random() * L.length)];
 const SON = new Map();
 const HAFIZA = new Map();      // kişi -> {n, konu:Set, yakin, son}
 

@@ -239,3 +239,15 @@ body.sohbette #bildirimler{z-index:170;}
 .cevap .cv-no{border:0;border-radius:0;background:#dfe3d8;color:#0c0f0d;font:600 14px/1 var(--f-baslik);} .cevap .cv-etiket{border:0;padding:0;font:500 13.5px/1 var(--f-govde);letter-spacing:0;color:var(--vurgu);} .cevap:hover .cv-etiket,.cevap.secili .cv-etiket{color:#4c5a1c;}
 .bolum-karti{left:4.2vw;transform:translateY(-50%);text-align:left;width:min(860px,88vw);} .bk-etiket{font:500 17px/1 var(--f-govde);letter-spacing:0;} .bk-ad{font:700 clamp(44px,5.6vw,96px)/.86 var(--f-baslik);letter-spacing:-.005em;} .bk-aciklama{font:400 17px/1.55 var(--f-govde);max-width:44em;color:#c4cac2;} .bk-dugmeler{justify-content:flex-start;}
 .bk-bolum{border:0;border-radius:0;background:rgba(255,255,255,.06);padding:15px 20px;} .bk-bolum:hover{transform:none;background:#eceee4;color:#0b0e0c;} .bk-bolum .bb-no{font:700 34px/1 var(--f-baslik);color:var(--vurgu);} .bk-bolum:hover .bb-no,.bk-bolum:hover .bb-ad small,.bk-bolum:hover .bb-durum{color:#4a524b;} .bk-bolum .bb-ad{font:600 21px/1.15 var(--f-baslik);letter-spacing:0;} .bk-bolum .bb-ad small{font:400 14.5px/1.4 var(--f-govde);} .bk-bolum .bb-durum{font:500 14px/1 var(--f-govde);letter-spacing:0;} .bk-bolum.kilitli:hover{background:rgba(255,255,255,.06);color:inherit;}
+
+/* ---- s2: çizim portre ve kutu yok; söz doğrudan görüntünün üstünde ---- */
+#sinematik.yuzyuze .konusan-avatar{display:none;}
+#sinematik.yuzyuze::after{background:linear-gradient(0deg,rgba(6,7,6,.9),rgba(6,7,6,.55) 20%,rgba(6,7,6,.12) 40%,transparent 52%);}
+#sinematik.yuzyuze .sinematik-bar{height:0;} #sinematik.yuzyuze.aktif .sinematik-bar{animation:none;}
+#sinematik.yuzyuze .sinematik-yer{top:34px;left:4.2vw;font:500 16px/1.4 var(--f-govde);color:rgba(255,255,255,.78);} #sinematik.yuzyuze .sinematik-yer::before{display:none;} #sinematik.yuzyuze .sinematik-atla{top:26px;right:3.6vw;}
+#sinematik.yuzyuze .konusma-kutusu{left:4.2vw;right:4.2vw;bottom:5.4vh;width:auto;transform:none;}
+#sinematik.yuzyuze .konusan-ad{font:700 22px/1 var(--f-baslik);color:var(--vurgu);padding:0 0 10px;}
+#sinematik.yuzyuze .konusma-balonu{background:none;padding:0;max-width:min(980px,62vw);} #sinematik.yuzyuze .konusma-balonu::before{display:none;}
+#sinematik.yuzyuze #konusma-metin{font:500 clamp(19px,1.72vw,30px)/1.42 var(--f-govde);color:#fff;min-height:2.84em;text-shadow:0 1px 3px rgba(0,0,0,.75);text-wrap:pretty;}
+#sinematik.yuzyuze .konusma-kutusu.eylem #konusma-metin{color:#d5d2c6;} #sinematik.yuzyuze .konusma-devam{right:auto;left:0;bottom:-26px;}
+#sinematik.yuzyuze .cevaplar{left:auto;right:0;bottom:0;width:min(430px,32vw);gap:4px;} #sinematik.yuzyuze .cevap{padding:12px 16px;border-left:0;background:rgba(10,12,10,.72);font:600 17px/1.3 var(--f-baslik);} #sinematik.yuzyuze .cevap .cv-no{background:none;color:rgba(255,255,255,.55);width:16px;} #sinematik.yuzyuze .cevap:hover .cv-no,#sinematik.yuzyuze .cevap.secili .cv-no{color:#0b0e0c;} #sinematik.yuzyuze .cevaplar:has(.cevap:nth-child(7)) .cevap{padding:9px 16px;font-size:16px;} #sinematik.yuzyuze .cevaplar{max-height:78vh;overflow-y:auto;scrollbar-width:none;}

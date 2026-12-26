@@ -3,9 +3,9 @@
 
    Karşı enstitüden dört parça alınır, bizim montaj salonundaki
    yuvalara takılır; başlık tamamlanınca vinç onu rampadaki
-   füzenin üstüne indirir. Silah hazırdır ve orada DURUR:
-   general aynı dakika telsize çıkar, ateşleme kürsüsü hiçbir
-   koşulda çalışmaz. Kazancı caydırıcılıktır.
+   füzenin üstüne indirir. Durması bile caydırır; atılıp
+   atılmayacağına Genelkurmay masasında biz karar veririz
+   (bkz. modes/Nukleer.js).
    ============================================================ */
 import * as THREE from 'three';
 import { rastgele, rastgeleSec, isaretliRastgele } from '../core/Utils.js';
@@ -15,10 +15,8 @@ import { parca } from '../entities/FuzeModel.js';
 import { PARCALAR, PARCA_SIRASI, parcaCiz } from '../world/Nukleer.js';
 
 export const IKAZ = [
-  'Ne yapıyorsun ulan sen?', 'O şeyi rampaya mı diktin? Telefonum susmuyor, "sizinki ne yapıyor" diyorlar. Ne diyeceğim ben adamlara?',
-  'Bak, kulağını aç. O füze orada duracak. Süs gibi duracak. Karşı taraf görecek, korkacak, bitti.', 'Kürsünün anahtarını söktürdüm bile. Yanına yaklaşma.', 'İşi yapmışsın, helal olsun, onu da söyleyeyim. Ama bir daha haber vermeden böyle iş yok. Tamam mı?'
+  'Başkanım, Tufan rampada. Atom merkezi teyit etti, başlık oturdu.', 'Bunu görünce karşı taraf bir adım geri çekilecektir. Belki de atmamıza hiç gerek kalmaz. Umarım kalmaz.', 'Emir sizin. Masanızdan hedefi seçersiniz, ben bir kere sorarım, gerisini mühendisler yapar.'
 ];
-const KURSU = ['Çek elini oradan. Duydun mu beni? Çek.', 'Hâlâ mı oradasın sen? Çık o sığınaktan, çay iç, kafanı topla.', 'Yok dedim. Bin kere bas, bin kere yok.', 'Kapattırdım orayı. Boşuna uğraşma, hadi işine.', 'Oğlum sen beni deli mi edeceksin? Olmaz dedik ya.'];
 
 export class AtomGorevi {
   constructor(cephe) {
@@ -44,8 +42,8 @@ export class AtomGorevi {
     c.hud.bildirim(P.ad + ' TAKILDI', n < 4 ? `${n} / 4 parça yerinde` : 'Başlık tamam. Vinç rampaya götürüyor.', 'basari', 5200, 'atom'); if (n === 4) { this.asama = 1; this.t = 0; for (const q of PARCA_SIRASI) this.yuvada[q].visible = false; } c._oturumKaydet?.();
   }
   ateslemeyeBas() {
-    const c = this.c; if (this.asama < 2) { c.hud.bildirim('KÜRSÜ ÖLÜ', this.asama === 1 ? 'Başlık henüz takılıyor' : `Başlık eksik: ${this.takili} / 4 parça`, 'uyari', 3400, 'atom'); ses.kuruTetik?.(); return; }
-    ses.arayuz('hata'); this._telsiz([KURSU[this.kursu++ % KURSU.length]]); c.hud.bildirim('ANAHTAR DÖNMÜYOR', 'Ateşleme hattı generalin emriyle kesik', 'uyari', 3600, 'atom');
+    const c = this.c; if (c.nukleer.hazir) { c.makam.ac('tufan'); return; } if (this.asama < 2) { c.hud.bildirim('KÜRSÜ ÇALIŞMIYOR', this.asama === 1 ? 'Başlık henüz takılıyor' : `Başlık eksik: ${this.takili} / 4 parça`, 'uyari', 3400, 'atom'); ses.kuruTetik?.(); return; }
+    c.hud.bildirim('RAMPA BOŞ', 'Yeni başlık için generale emir ver', 'uyari', 3600, 'atom');
   }
   _telsiz(L, i = 0) { const c = this.c; if (i >= L.length || !c.aktif) { ses.telsiz(false); return; } ses.telsiz(true); const s = 2200 + L[i].length * 58; c.hud.generalMesaji(L[i], { sure: s, alt: 'TELSİZ' }); setTimeout(() => this._telsiz(L, i + 1), s + 250); }
 

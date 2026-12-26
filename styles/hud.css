@@ -812,3 +812,4 @@ body.temiz-cekim #hud{visibility:hidden!important;}
 /* ---- gün ve sayaçlar: saatin ve paranın altında, küçük ---- */
 .gorev-mini{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-top:5px;font:400 13px/1.2 var(--f-govde);color:#c4cac2;text-align:right;} .gorev-mini b,.gorev-mini u,.gorev-mini i,.gorev-mini em{font-style:normal;text-decoration:none;}
 .gorev-mini b{display:none;font:600 16px/1.15 var(--f-baslik);color:#fff;max-width:290px;} .hikayede .gorev-mini b{display:block;} .gorev-mini i{color:var(--vurgu);} .gorev-mini i:empty{display:none;} .gorev-mini u{color:#fff;font-weight:600;margin-right:7px;} .gorev-mini u:last-child{margin-right:0;} .kill-akisi{top:152px;}
+.general-kart .gk-avatar{display:none;}

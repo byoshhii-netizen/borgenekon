@@ -43,7 +43,7 @@ export class AracParki {
     /* tamir takımı: lastik yığını, varil, kasa, kriko */
     donatim(this, -24.4, 90.2, (b, K) => { for (let i = 0; i < 5; i++) K.simit(0.42, 0.16, -1.6, 0.24 + i * 0.3, 0, 'duz', 0x1b1d1c, { rx: PI / 2, s: 18 }); for (let i = 0; i < 3; i++) { K.silindir(0.3, 0.3, 0.88, 0.1 + i * 0.68, 0.5, 0, 'boyaSac', [0x3f5a4a, 0x7a3a2a, 0x3f5a4a][i], { s: 16 }); for (const y of [0.3, 0.7]) K.simit(0.305, 0.012, 0.1 + i * 0.68, y, 0, 'metal', 0x4b504a, { rx: PI / 2, s: 16, k: 4 }); } b.carp(0, 0.6, 0, 4.2, 1.3, 1); }, { y: Y, ad: 'takim' });
     donatim(this, -16.2, 86.5, (b, K) => { for (const s of [-1, 1]) K.cubuk([s * 1.7, -0.2, 0], [s * 1.7, 3.0, 0], 0.07, 'metal', 0x4b504a); for (const r of [0, PI]) { K.it(0, 2.55, 0, r); b.tabela(K, 0, 0, 0.05, 3.8, 0.8, 'ARAÇ PARKI', { zemin: '#2f3a28', yazi: '#f1e8c8', kenar: '#c9b86a', lamba: false }); K.cek(); } b.carp(0, 1.2, 0, 3.5, 2.6, 0.16, { mermiGecer: true }); }, { aci: -PI / 2, y: Y, ad: 'levha' });
-    projektor(this, -61.4, 68.2, 8, 0.7); this._ekSaha(Y); this._depo(Y); yolSerit(this, [[-16, 77.5], [-9, 78], [-3.5, 79.5]], 5.4, { renk: 0x7c7a72, cizgi: false });
+    projektor(this, -61.4, 68.2, 8, 0.7); this._ekSaha(Y); this._depo(Y);
     donatimBitir(this, { ad: 'park-donatim', gorus: 60 });
   }
   /** Füze araçlarının beton sahası. */

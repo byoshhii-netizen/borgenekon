@@ -23,7 +23,7 @@ const ortam = (K) => (c) => {
   return L.length ? sec(L) : null;
 };
 const HALK = ortam({
-  kayip: (S) => [`${S.at(-1)} gitti be komutan. Daha geçen gün konuşmuştuk.`, `${S.at(-1)}... Evinin önünden geçemiyorum. Işığı açık kalmış.`, 'Meydana taş koydular, adlarını yazdılar. Gördün mü?', 'Bizi yere oturttular saatlerce. Kimse bir şey diyemedi. Hâlâ aklımda.'],
+  kayip: (S) => [`${S.at(-1)} gitti be Başkanım. Daha geçen gün konuşmuştuk.`, `${S.at(-1)}... Evinin önünden geçemiyorum. Işığı açık kalmış.`, 'Meydana taş koydular, adlarını yazdılar. Gördün mü?', 'Bizi yere oturttular saatlerce. Kimse bir şey diyemedi. Hâlâ aklımda.'],
   talan: ['Evi altüst etmişler. Televizyonu almışlar, ne yapacaksa.', 'Camı takmaya uğraşıyorum. Usta da bulunmuyor ki.', 'Kapıyı kırmışlar, içeri girip buzdolabını boşaltmışlar. Aç mıydılar nedir.', 'Çözdün ya bizi o gün... Allah razı olsun. Daha ne diyeyim.'],
   bayrak: ['Direğe baktın mı? Onların bayrağı duruyor orada. Ne zaman indireceksiniz?', 'Sabah kalktım, direkte başka bir şey sallanıyor. İçim çok kötü oldu.', 'Bayrağı bir çekin geri ya. Çocuklar soruyor.'],
   yarali: ['Dur, kolun kanıyor senin. Eczaneye uğrasana.', 'Yüzün bembeyaz olmuş. Otur bir, su getireyim.', 'Sen vurulmuşsun, farkında mısın? Hastane şurada.'],
@@ -42,8 +42,8 @@ export const KASABALILAR = [
   {
     k: 'hikmet', ad: 'HİKMET AMCA', tur: 'emekli', perde: 0.78, ortam: HALK,
     gor: { yasli: true, biyik: true, baslik: 'kasket', renk: '#4a4438', ust: '#5c564a' },
-    tanis: ['Sen yeni komutansın galiba. Gel otur, gel.', 'Hikmet ben. Ben de askerdim, burada, sizin hatta. Emekli olunca da gitmedim, kaldım.', { s: [['Burada mı görev yaptın?', ['He ya, yedi sene. O zaman ne beton vardı ne kamera. Bir tel çekmiştik, o kadar.']], ['Memnun oldum amca.', ['Ben de. Bir ihtiyacın olursa sor, buraları iyi bilirim.'], { yakin: 1 }]] }],
-    selam: { sabah: ['Günaydın. Kahvaltı yaptın mı?', 'Erkencisin bugün.'], gun: ['Hoş geldin, otur şöyle.', 'Ooo komutan. Nasıl gidiyor?'], aksam: ['Hava serinledi. İçeri girecektim ben de.', 'İyi akşamlar. Sakin mi hat?'], gece: ['Uyku tutmadı. Seni de mi tutmadı?'] },
+    tanis: ['Sen yeni Başkansın galiba. Gel otur, gel.', 'Hikmet ben. Ben de askerdim, burada, sizin hatta. Emekli olunca da gitmedim, kaldım.', { s: [['Burada mı görev yaptın?', ['He ya, yedi sene. O zaman ne beton vardı ne kamera. Bir tel çekmiştik, o kadar.']], ['Memnun oldum amca.', ['Ben de. Bir ihtiyacın olursa sor, buraları iyi bilirim.'], { yakin: 1 }]] }],
+    selam: { sabah: ['Günaydın. Kahvaltı yaptın mı?', 'Erkencisin bugün.'], gun: ['Hoş geldin, otur şöyle.', 'Ooo Başkanım. Nasıl gidiyor?'], aksam: ['Hava serinledi. İçeri girecektim ben de.', 'İyi akşamlar. Sakin mi hat?'], gece: ['Uyku tutmadı. Seni de mi tutmadı?'] },
     konular: [
       { k: 'hat', s: 'Eskiden baskınlar nereden gelirdi?', a: ['Herkes kapıya bakar, onlar kenardan gelir. O zaman da öyleydi, şimdi de öyledir.', 'Sen kapıya beş adam koyduysan kenarlara da iki üç tane koy. Boş bırakma.', { s: [['Kenarlar açık kalıyor, haklısın.', ['Bir de dere var, kuru dere. Oradan çok geldiler zamanında.'], { yakin: 1 }], ['Adam yetmiyor ki amca.', ['Bize de yetmezdi. Kışlaya git, bekleyen çocuklar vardır, al getir.']]] }], y: ['Kenarlara adam koydun mu?', 'Kuru dereyi unutma, dediydim ya.'] },
       { k: 'kopek', ac: 'hat', s: 'O zaman köpeğiniz var mıydı?', a: ['Vardı, Boran. Bir gece havladı, sus dedik. Meğer telin dibinde üç adam varmış.', 'O gece vuruldu hayvan. Karakolun arkasına gömdük. Hâlâ üzülürüm, dinlemedik çünkü.', { s: [['Çok üzüldüm amca.', ['Eh. Kaç sene oldu. Yine de aklına geliyor insanın.'], { yakin: 2 }], ['Biz de köpek alsak mı?', ['Alın. Kamera dediğin bozuluyor, köpek bozulmuyor.'], { yakin: 1 }]] }], y: ['Köpek işini düşündün mü?'] },
@@ -74,9 +74,9 @@ export const KASABALILAR = [
       { k: 'kesinti', s: 'Elektrik niye bu kadar kesiliyor?', a: ['Hat eski. Bir de geçen hafta top düştü ovaya, iki direk gitti.', 'Yenisi gelene kadar idare ediyoruz. Aynı anda herkes ısıtıcı açınca atıyor.', { s: [['Bizden jeneratör istesene.', ['Verirler mi ki? Verirlerse çok iyi olur valla.'], { yakin: 1 }], ['Baskında ışıkları kapatabilir misin?', ['Kaparım. Trafodan tek şalter. Haber verin yeter.'], { yakin: 1 }]] }], y: ['Bugün kesinti yok, ellemeyin yeter.', 'Direkleri diktim. Kolum koptu.'] },
       { k: 'saat', s: 'Saat kulesine de sen mi bakıyorsun?', a: ['Ben bakıyorum. Haftada bir çıkıp kuruyorum. Yüz yirmi iki basamak.', 'İki dakika ileri. Düzeltmiyorum, millet minibüse yetişiyor.'], y: ['Dün çıktım, kurdum. Güvercinler pislemiş hep.'] },
       { k: 'fikret', s: 'Radyocu Fikret nasıl biri?', a: ['İyi çocuktur. Elektriği benim hattan kaçak çekiyor, biliyorum da ses etmiyorum.', 'Geçen baskını o duydu telsizden, herkesi uyandırdı. O yüzden ses etmiyorum zaten.'], y: ['Fikret yine bir şeyler duymuş, sorsana.'] },
-      { k: 'maas', s: 'Maaşlar düzenli mi?', a: ['Yok ya. İki aydır yarım alıyorum. Muhtar "gelecek" diyor.', { s: [['Çayını ben ısmarlayayım. (5 ₺)', ['Eyvallah komutan.'], { para: -5, yakin: 1 }], ['Olur mu öyle şey.', ['Oluyor işte.']]] }], y: ['Maaş yattı sonunda. Tamamı değil ama yattı.'] }
+      { k: 'maas', s: 'Maaşlar düzenli mi?', a: ['Yok ya. İki aydır yarım alıyorum. Muhtar "gelecek" diyor.', { s: [['Çayını ben ısmarlayayım. (5 ₺)', ['Eyvallah Başkanım.'], { para: -5, yakin: 1 }], ['Olur mu öyle şey.', ['Oluyor işte.']]] }], y: ['Maaş yattı sonunda. Tamamı değil ama yattı.'] }
     ],
-    veda: ['Hadi, işe döneyim ben.', 'Görüşürüz komutan.', 'Kolay gelsin.']
+    veda: ['Hadi, işe döneyim ben.', 'Görüşürüz Başkanım.', 'Kolay gelsin.']
   },
   {
     k: 'nazli', ad: 'NAZLI ÖĞRETMEN', tur: 'kadin', perde: 1.18, ortam: HALK,
@@ -120,14 +120,14 @@ export const KASABALILAR = [
     k: 'turgut', ad: 'ŞOFÖR TURGUT', tur: 'isci', perde: 0.88, ortam: HALK,
     gor: { biyik: true, baslik: 'kasket', renk: '#3a3a3a', ust: '#6a4a3a' },
     tanis: ['Yolcu musun? ...Yok, asker. Pardon.', 'Turgut ben. İl\'e minibüs çalıştırıyorum, günde iki sefer. Yol açık olursa tabii.', { s: [['Yol nasıl bu aralar?', ['Bozuk. Geçen hafta bir top düşmüş, çukuru dolandık geçtik.'], { yakin: 1 }], ['İşler nasıl?', ['Yolcu yok pek. Gidecek olan gitti zaten.']]] }],
-    selam: { sabah: ['Günaydın. İlk sefer yarım saate kalkıyor.'], gun: ['Hoş geldin. Yolcu bekliyorum.', 'Selam komutan. Sıcak ha bugün.'], aksam: ['Son seferden döndüm. Yoruldum.'], gece: ['Lastiğe bakıyordum. Yarına kalmasın dedim.'] },
+    selam: { sabah: ['Günaydın. İlk sefer yarım saate kalkıyor.'], gun: ['Hoş geldin. Yolcu bekliyorum.', 'Selam Başkanım. Sıcak ha bugün.'], aksam: ['Son seferden döndüm. Yoruldum.'], gece: ['Lastiğe bakıyordum. Yarına kalmasın dedim.'] },
     konular: [
       { k: 'yol', s: 'Yolda garip bir şey gördün mü?', a: ['İkinci virajda taş dizmişler, üst üste. Bizimkiler yapmaz öyle şey.', 'İnmedim, elleme dedim kendi kendime. Devam ettim.', { s: [['İyi yapmışsın. Baktıracağım.', ['Baktır. Ama benden duyduğunu söyleme.'], { yakin: 2 }], ['Yine görürsen haber ver.', ['Veririm.']]] }], y: ['Taşları kaldırmışlar. Siz mi kaldırdınız?', 'Bugün yol boştu, bir şey yoktu.'] },
       { k: 'yolcu', s: 'Kimler gidip geliyor?', a: ['Hastaneye giden, okula giden. Bir de pazara mal getirenler.', 'Geçen biri keçi bindirdi. Olmaz dedim, çift bilet verdi, bindirdim mecbur.'], y: ['Bugün dolu gittim, şaşırdım.'] },
       { k: 'elifbaba', s: 'Elif\'in babasını tanır mıydın?', a: ['Halil\'i mi? Tanırdım tabii. O gün ben arkasındaydım, on dakika falan vardı aramızda.', 'Eski değirmeni geçtim, yol boş. Kamyon da yok, Halil de. Karısına ne diyeceğimi bilemedim.', { s: [['Değirmene ekip göndereceğim.', ['Gündüz gitsinler. Orası tekin değil.'], { yakin: 3 }], ['Konuşsan iyi olur Şerife Abla\'yla.', ['Biliyorum. Her gün yarın diyorum.'], { yakin: 2 }]] }], y: ['Hâlâ söyleyemedim Şerife\'ye.'] },
       { k: 'araba', s: 'Minibüs kaç yaşında?', a: ['Yirmi iki. Motoru iki kere indirdim. Yenisi nerede, parası nerede.'], y: ['Fren sesi yapıyor. Bakacağım bir ara.'] }
     ],
-    veda: ['Hadi, kalkıyorum ben.', 'Yolun düşerse bin, para almam.', 'Görüşürüz komutan.']
+    veda: ['Hadi, kalkıyorum ben.', 'Yolun düşerse bin, para almam.', 'Görüşürüz Başkanım.']
   },
   {
     k: 'yasar', ad: 'ÇOBAN YAŞAR', tur: 'isci', perde: 0.82, ortam: HALK,
@@ -157,26 +157,26 @@ export const KASABALILAR = [
   {
     k: 'orhan', ad: 'ORHAN', tur: 'genc', perde: 1.02, ortam: HALK,
     gor: { ust: '#3f5a6b', sacTip: 0 },
-    tanis: ['Selam komutanım. Siz yeni gelensiniz, değil mi?', 'Orhan ben. Havalimanında çalışıyorum, bagaj taşıyorum. Uçuş varsa tabii.', { s: [['Askere yazılmayı düşündün mü?', ['Düşündüm. Annem duymasın.'], { yakin: 1 }], ['İş nasıl?', ['Haftada üç gün. İdare eder.']]] }],
-    selam: { sabah: ['Günaydın komutanım.'], gun: ['Selam. Bugün uçuş yok, boşum.', 'Naber komutanım?'], aksam: ['Eve gidiyordum ben de.'], gece: ['Uyku yok, dolaşıyorum.'] },
+    tanis: ['Selam Başkanım. Siz yeni gelensiniz, değil mi?', 'Orhan ben. Havalimanında çalışıyorum, bagaj taşıyorum. Uçuş varsa tabii.', { s: [['Askere yazılmayı düşündün mü?', ['Düşündüm. Annem duymasın.'], { yakin: 1 }], ['İş nasıl?', ['Haftada üç gün. İdare eder.']]] }],
+    selam: { sabah: ['Günaydın Başkanım.'], gun: ['Selam. Bugün uçuş yok, boşum.', 'Naber Başkanım?'], aksam: ['Eve gidiyordum ben de.'], gece: ['Uyku yok, dolaşıyorum.'] },
     konular: [
       { k: 'asker', s: 'Neden asker olmak istiyorsun?', a: ['Arkadaşlarımın yarısı sizde. Burada oturunca kendimi kötü hissediyorum.', { s: [['Kışlaya git, konuş.', ['Gideceğim. Anneme ne diyeceğimi bulayım önce.'], { yakin: 2 }], ['Acele etme, burada da lazımsın.', ['Herkes öyle diyor.'], { yakin: 1 }]] }], y: ['Anneme söyledim. Tabak fırlattı. Ama ıskaladı.'] },
-      { k: 'melek', s: 'Eczaneye çok gidiyormuşsun.', a: ['Kim dedi? ...Tamam ya. Melek var orada, çalışan kız.', { s: [['Konuştun mu hiç?', ['Aspirin istedim. Dört kere.'], { yakin: 2 }], ['Bir çay ısmarla kıza.', ['Reddederse her gün önünden geçiyorum, nasıl geçeceğim?'], { yakin: 2 }]] }], y: ['Bugün o bana selam verdi. İlk o verdi yani.', 'Çaya çağırdım. "Olur" dedi. Olur dedi komutanım!'] },
+      { k: 'melek', s: 'Eczaneye çok gidiyormuşsun.', a: ['Kim dedi? ...Tamam ya. Melek var orada, çalışan kız.', { s: [['Konuştun mu hiç?', ['Aspirin istedim. Dört kere.'], { yakin: 2 }], ['Bir çay ısmarla kıza.', ['Reddederse her gün önünden geçiyorum, nasıl geçeceğim?'], { yakin: 2 }]] }], y: ['Bugün o bana selam verdi. İlk o verdi yani.', 'Çaya çağırdım. "Olur" dedi. Olur dedi Başkanım!'] },
       { k: 'havaalani', s: 'Havalimanında neler oluyor?', a: ['Taarruz uçağı kalkınca bizi içeri alıyorlar. Bir kalkıyor, kulaklarım gidiyor.', 'Pilot Şahin 07 iyi adam. Kantinde görüyorum, tost söylüyor hep.'], y: ['Dün pisti temizledik, iki saat sürdü.'] }
     ],
-    veda: ['Görüşürüz komutanım.', 'Kolay gelsin.', 'Selam söyleyin çocuklara.']
+    veda: ['Görüşürüz Başkanım.', 'Kolay gelsin.', 'Selam söyleyin çocuklara.']
   },
   {
     k: 'muhtar', ad: 'MUHTAR MUHARREM', tur: 'emekli', perde: 0.85, ortam: HALK,
     gor: { yasli: true, biyik: true, gozluk: true, ust: '#3a3f4a', sacTip: 2 },
-    tanis: ['Hoş geldiniz komutanım. Muharrem ben, muhtarım.', 'Bir derdiniz olursa bana gelin. Benim de size bir sürü derdim var, onu da söyleyeyim.', { s: [['Buyur, dinliyorum.', ['Su, yol, elektrik. Hangisinden başlayayım?'], { yakin: 1 }], ['Sonra konuşuruz muhtar.', ['Tamam, not aldım. Unutmam.']]] }],
-    selam: { sabah: ['Günaydın komutanım.'], gun: ['Buyurun komutanım.', 'Hoş geldiniz. Ben de belediyeye geçiyordum.'], aksam: ['İyi akşamlar. Günün evrakı bitmedi daha.'], gece: ['Hayırdır komutanım, bu saatte?'] },
+    tanis: ['Hoş geldiniz Başkanım. Muharrem ben, muhtarım.', 'Bir derdiniz olursa bana gelin. Benim de size bir sürü derdim var, onu da söyleyeyim.', { s: [['Buyur, dinliyorum.', ['Su, yol, elektrik. Hangisinden başlayayım?'], { yakin: 1 }], ['Sonra konuşuruz muhtar.', ['Tamam, not aldım. Unutmam.']]] }],
+    selam: { sabah: ['Günaydın Başkanım.'], gun: ['Buyurun Başkanım.', 'Hoş geldiniz. Ben de belediyeye geçiyordum.'], aksam: ['İyi akşamlar. Günün evrakı bitmedi daha.'], gece: ['Hayırdır Başkanım, bu saatte?'] },
     konular: [
       { k: 'su', s: 'Su meselesi ne oldu?', a: ['Depo çatladı. Tamir için adam istedik, gelmedi. Yukarı mahalleye tankerle taşıyoruz.', { s: [['Tamire katkım olsun. (60 ₺)', ['Allah razı olsun. Makbuz keseyim.'], { para: -60, yakin: 3 }], ['Garnizona yazı yazdın mı?', ['Yazdım. Üç kere. İkmal şubesi bakacakmış.']]] }], y: ['Depoyu yamadık. Şimdilik tutuyor.'] },
       { k: 'siginak', s: 'Baskında halk nereye gidecek?', a: ['Okulun bodrumu var, seksen kişi alır. Biz üç yüz kişiyiz.', { s: [['Kasabaya nöbetçi koyarım.', ['Koyun. Meydana iki kişi bile yeter, millet rahat eder.'], { yakin: 2 }], ['Evlerinde kalsınlar, camdan uzak.', ['Söylerim. Dinlerlerse.']]] }], y: ['Bodruma su koyduk, battaniye koyduk.'] },
       { k: 'giden', s: 'Kasabadan giden çok mu?', a: ['Otuz hane gitti. Geri gelen iki. Ama kalan da çok kaldı, onu da söyleyeyim.'], y: ['Bir aile daha döndü geçen gün.'] }
     ],
-    veda: ['Kolay gelsin komutanım.', 'Yazıyı unutmayın.', 'Allah yardımcınız olsun.']
+    veda: ['Kolay gelsin Başkanım.', 'Yazıyı unutmayın.', 'Allah yardımcınız olsun.']
   },
   {
     k: 'perihan', ad: 'HEMŞİRE PERİHAN', tur: 'kadin', perde: 1.15, ortam: HALK,
@@ -194,14 +194,14 @@ export const KASABALILAR = [
   {
     k: 'fikret', ad: 'RADYOCU FİKRET', tur: 'genc', perde: 1.0, ortam: HALK,
     gor: { gozluk: true, sac: '#2a1c12', ust: '#5a4a6a', sacTip: 1 },
-    tanis: ['Selam. Siz telsizden konuşan komutansınız, sesinizden tanıdım.', 'Fikret ben. Amatör telsizciyim. Dinliyorum sadece, karışmıyorum yani.', { s: [['Askerî hattı dinlemek yasak, biliyorsun.', ['Biliyorum da... karşı tarafı da dinliyorum, işinize yarar diye.'], { yakin: 1 }], ['Karşıdan ne duyuyorsun?', ['Çoğu şifreli. Ama konuşma artınca ertesi gün bir şey oluyor.'], { yakin: 2 }]] }],
-    selam: { sabah: ['Günaydın. Bütün gece dinledim, yatacağım şimdi.'], gun: ['Selam komutanım. Anteni düzeltiyordum.', 'Hoş geldiniz.'], aksam: ['Akşam oldu, sinyal güzelleşti.'], gece: ['Tam zamanında geldiniz, dinliyorum şu an.'] },
+    tanis: ['Selam. Siz telsizden konuşan Başkansınız, sesinizden tanıdım.', 'Fikret ben. Amatör telsizciyim. Dinliyorum sadece, karışmıyorum yani.', { s: [['Askerî hattı dinlemek yasak, biliyorsun.', ['Biliyorum da... karşı tarafı da dinliyorum, işinize yarar diye.'], { yakin: 1 }], ['Karşıdan ne duyuyorsun?', ['Çoğu şifreli. Ama konuşma artınca ertesi gün bir şey oluyor.'], { yakin: 2 }]] }],
+    selam: { sabah: ['Günaydın. Bütün gece dinledim, yatacağım şimdi.'], gun: ['Selam Başkanım. Anteni düzeltiyordum.', 'Hoş geldiniz.'], aksam: ['Akşam oldu, sinyal güzelleşti.'], gece: ['Tam zamanında geldiniz, dinliyorum şu an.'] },
     konular: [
-      { k: 'sinyal', s: 'Yeni bir şey duydun mu?', a: (c) => [c.baskin ? 'Şu an çok konuşuyorlar. Bağırıyorlar yani.' : 'Dün gece sayı okudular. Hep aynı saatte okuyorlar, on birde.', 'Kaydettim. İstihbarattakiler istedi, verdim.', { etki: { para: 40, yakin: 2 } }, 'Size de biraz para verdiler, "komutana ver" dediler.'], y: ['Bugün sessizler. Bu iyi mi kötü mü bilmiyorum.', 'Bir kadın sesi var yeni. Kodları o okuyor artık.'] },
+      { k: 'sinyal', s: 'Yeni bir şey duydun mu?', a: (c) => [c.baskin ? 'Şu an çok konuşuyorlar. Bağırıyorlar yani.' : 'Dün gece sayı okudular. Hep aynı saatte okuyorlar, on birde.', 'Kaydettim. İstihbarattakiler istedi, verdim.', { etki: { para: 40, yakin: 2 } }, 'Size de biraz para verdiler, "Başkana ver" dediler.'], y: ['Bugün sessizler. Bu iyi mi kötü mü bilmiyorum.', 'Bir kadın sesi var yeni. Kodları o okuyor artık.'] },
       { k: 'muzik', s: 'Sadece bunları mı dinliyorsun?', a: ['Yok ya, müzik de var. Uzaktan bir istasyon çekiyor, gece on ikiden sonra.', 'Bir de kasaba radyosu yapsam diyorum. Kim ne arıyor, hangi yol kapalı falan.'], y: ['Radyoyu kurdum! Üç kişi dinliyor. Biri annem.'] },
       { k: 'yardim', s: 'Baskını önceden duyuyormuşsun.', a: ['Geçen sefer duydum, evet. Kapı kapı dolaştım. Kimse inanmadı ilk başta.', { s: [['Bir daha duyarsan bana da haber ver.', ['Tamam. Hangi frekanstan?'], { yakin: 2 }], ['İyi iş çıkarmışsın.', ['Sağ olun.'], { yakin: 1 }]] }], y: ['Bu ara bir şey yok, olursa ararım.'] }
     ],
-    veda: ['Görüşürüz komutanım.', 'Ben dinlemeye döneyim.', 'Kanalınız açık kalsın.']
+    veda: ['Görüşürüz Başkanım.', 'Ben dinlemeye döneyim.', 'Kanalınız açık kalsın.']
   },
   {
     k: 'hayriye', ad: 'HAYRİYE NİNE', tur: 'kadin', perde: 1.05, ortam: HALK,

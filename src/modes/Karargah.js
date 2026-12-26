@@ -89,12 +89,13 @@ export class Karargah {
     for (const m of [...this.ucan]) { m.kalan -= dt; if (m.kalan > 0) continue; this.ucan.splice(this.ucan.indexOf(m), 1); const n = m.hedef, R = 9.5, c = this.c;
       c.havaDestegi._patlamaEfekti(n, R); c._patlama(n, R); const v = c.dalgalar.alanHasari(n, R, 210, {}), oldu = v.filter((q) => q.sonuc?.oldurdu); for (const q of oldu) c._dusmanOldu?.(q.dusman, 'havan', false);
       let dost = 0; for (const a of c.birlik.askerler) if (a.canli && a.durumKodu === 'gorevde') { const u = a.konum.distanceTo(n); if (u < R * 0.8) { dost++; a._vuran(130 * (1 - u / R), n, 'patlama'); } }
-      for (const k of this.alet.kameralar) if (k.konum.distanceTo(n) < 8) this._kameraBoz(k); const om = c.oyuncu.konum.distanceTo(n); if (om < 60) c.oyuncu.sarsintiEkle(kistir(1.3 - om / 60, 0.1, 1)); if (om < R) c.oyuncu.hasarAl(120 * (1 - om / R), n.clone(), 'patlama');
+      for (const k of this.alet.kameralar) if (k.konum.distanceTo(n) < 5) this._kameraBoz(k, 7); const om = c.oyuncu.konum.distanceTo(n); if (om < 60) c.oyuncu.sarsintiEkle(kistir(1.3 - om / 60, 0.1, 1)); if (om < R) c.oyuncu.hasarAl(120 * (1 - om / R), n.clone(), 'patlama');
       this.atislar.unshift({ x: n.x, z: n.z, vuran: v.length, olen: oldu.length }); this.atislar.length = Math.min(6, this.atislar.length); this.not(`Düştü: ${c.harita?._izgaraReferansi(n.x, n.z) ?? ''}. ${oldu.length ? oldu.length + ' düşman etkisiz.' : v.length ? v.length + ' düşman yaralı.' : 'İsabet yok, düzelt.'}${dost ? ' DİKKAT: Kendi askerimizin yanına düştü!' : ''}`, dost ? 'kotu' : oldu.length ? 'iyi' : ''); }
   }
 
   /* ---------------- kamera arızası ---------------- */
-  _kameraBoz(k) { if (k.saglam <= 0) return; k.saglam = 0; this.not(`${k.ad} kamerasından görüntü kesildi.`, 'kotu'); this.c.hud?.bildirim('KAMERA SUSTU', k.ad, 'uyari', 3000, 'kamera'); }
+  /** Çelik muhafazalı: tek mermiyle susmaz, darbe biriktirir. */
+  _kameraBoz(k, guc = 1) { if (k.saglam <= 0) return; k.darbe = (k.darbe ?? 0) + guc; if (k.darbe < 14) return; k.darbe = 0; k.saglam = 0; this.not(`${k.ad} kamerasından görüntü kesildi.`, 'kotu'); this.c.hud?.bildirim('KAMERA SUSTU', k.ad, 'uyari', 3000, 'kamera'); }
   kameraOnar(k) { if (k.saglam > 0 || k.onarim) return; if (this.malzeme < 1) return this.not('Onarım için malzeme yok.', 'kotu'); this.malzeme--; k.onarim = 18; this.not(`${k.ad} kamerasına bakılıyor.`); }
 
   /* ---------------- telsiz dinleme ---------------- */
@@ -126,7 +127,7 @@ export class Karargah {
     for (const k of this.alet.kameralar) if (k.onarim) { k.onarim -= dt; if (k.onarim <= 0) { k.onarim = 0; k.saglam = 1; this.not(`${k.ad} kamerası yeniden çalışıyor.`, 'iyi'); } }
     this._yavasSayac = (this._yavasSayac ?? 0) - dt; if (this._yavasSayac > 0) return; const D = 1 - this._yavasSayac; this._yavasSayac = 1;
     /* düşman kamerayı görürse sıkar */
-    for (const d of c.dalgalar.aktifDusmanlar) for (const k of this.alet.kameralar) if (k.saglam > 0 && !d.nobet && Math.hypot(k.konum.x - d.konum.x, k.konum.z - d.konum.z) < 16 && Math.random() < 0.012) this._kameraBoz(k);
+    for (const d of c.dalgalar.aktifDusmanlar) for (const k of this.alet.kameralar) if (k.saglam > 0 && !d.nobet && Math.hypot(k.konum.x - d.konum.x, k.konum.z - d.konum.z) < 12 && Math.random() < 0.005) this._kameraBoz(k);
     const hiz = [0.5, 1, 2][this.duzey('hastane')] ?? 1, gece = z?.karanlikMi ? 1.7 : 1;
     for (const a of c.birlik.askerler) { if (a.durumKodu === 'tedavide') a.tedaviKalan -= (hiz - 1) * D; if (a.durumKodu !== 'gorevde') continue; a.yorgunluk = kistir((a.yorgunluk ?? 0) + (a.dinleniyor ? -0.011 * (this.duzey('siginak') ? 1 : 0.5) : a.hedefDusman ? 0.0016 : 0.00055 * gece) * D, 0, 1); if (a.dinleniyor && a.yorgunluk <= 0.01) { this.dinlendir(a, false); this.not(`${a.ad} dinlendi, hatta dönüyor.`); } }
     /* her baskının kendi yayını vardır */

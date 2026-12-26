@@ -475,6 +475,7 @@ export class Hayvanlar {
   guncelle(dt, oyuncuKonumu) {
     /* Oyuncu çok uzaktaysa hiç güncellenmez: bedava. */
     for (const h of this.hayvanlar) {
+      if (h.tahliye) continue;                    // sığınağa götürülüyor ya da içeride
       const uzak = oyuncuKonumu ? h.konum.distanceToSquared(oyuncuKonumu) : 0;
       if (uzak > 90 * 90) { h.kok.visible = false; continue; }
       h.kok.visible = true;

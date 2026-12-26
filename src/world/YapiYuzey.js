@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 
 /* Döşenebilir değer gürültüsü */
-const N = 64, K = new Float32Array(N * N);
+const N = 128, K = new Float32Array(N * N);
 { let s = 90211; for (let i = 0; i < K.length; i++) { s = (s * 16807) % 2147483647; K[i] = s / 2147483647; } }
 const gur = (x, y, p) => {
   const xi = Math.floor(x), yi = Math.floor(y);
@@ -33,13 +33,13 @@ const kes = (i, j) => K[(((j * 7 + i * 13) % N) + N) % N * N + (((i * 5 + j * 11
 /* f(u,v) -> [r,g,b (0-1 çarpan), yükseklik]; olcek: dokunun kaç metre kapladığı */
 const TARIFLER = {
   siva: { olcek: 3.2, guc: 1.6, f: (u, v) => {
-    const a = fbm(u, v, 4, 5), b = fbm(u + 0.3, v, 32, 2), leke = yum(0.56, 0.74, fbm(u, v + 0.4, 3, 4));
+    const a = fbm(u, v, 4, 5), b = fbm(u + 0.3, v, 64, 2), leke = yum(0.56, 0.74, fbm(u, v + 0.4, 3, 4));
     const c = yum(0.006, 0.001, Math.abs(fbm(u + 0.7, v + 0.2, 3, 5) - 0.44)) * yum(0.62, 0.7, fbm(u, v, 2, 2));
     const s = 0.86 + a * 0.2 - b * 0.06;
-    return [...kar(kar([s, s, s], [0.78, 0.73, 0.66], leke * 0.45), [0.5, 0.46, 0.42], c * 0.4), b * 0.5 + a * 0.35 - c * 0.25 - leke * 0.1];
+    return [...kar(kar([s, s, s], [0.78, 0.73, 0.66], leke * 0.45), [0.5, 0.46, 0.42], c * 0.3), b * 0.3 + a * 0.3 - c * 0.05 - leke * 0.1];
   } },
   beton: { olcek: 2.6, guc: 1.7, f: (u, v) => {
-    const a = fbm(u, v, 4, 5), b = fbm(u, v, 32, 2), cukur = yum(0.82, 0.9, fbm(u + 0.2, v + 0.6, 24, 2)) * 0.6;
+    const a = fbm(u, v, 4, 5), b = fbm(u, v, 64, 2), cukur = yum(0.82, 0.9, fbm(u + 0.2, v + 0.6, 24, 2)) * 0.6;
     const kalip = Math.min((v * 4) % 1, 1 - (v * 4) % 1), k = yum(0.03, 0.0, kalip);
     const s = 0.78 + a * 0.3 - b * 0.08 - cukur * 0.25 - k * 0.16;
     return [s, s * 0.99, s * 0.965, b * 0.35 + a * 0.3 - cukur * 0.9 - k * 0.5];
@@ -73,9 +73,9 @@ const TARIFLER = {
     return [...kar([s, s * 0.98, s * 0.94], [0.72, 0.7, 0.46], l * 0.35), a * 1.2 + d * 0.9];
   } },
   asfalt: { olcek: 3.4, guc: 1.3, f: (u, v) => {
-    const b = fbm(u, v, 64, 1), a = fbm(u, v, 4, 4), c = yum(0.005, 0.001, Math.abs(fbm(u + 0.1, v + 0.5, 4, 5) - 0.5)) * yum(0.58, 0.68, fbm(u + 0.6, v + 0.2, 3, 3));
+    const b = fbm(u, v, 128, 1) * 0.7 + fbm(u + 0.5, v, 64, 1) * 0.3, a = fbm(u, v, 4, 4), c = yum(0.005, 0.001, Math.abs(fbm(u + 0.1, v + 0.5, 4, 5) - 0.5)) * yum(0.58, 0.68, fbm(u + 0.6, v + 0.2, 3, 3));
     const s = 0.76 + a * 0.22 + (b - 0.5) * 0.3 - c * 0.35;
-    return [s, s, s * 1.01, b * 0.6 - c];
+    return [s, s, s * 1.01, b * 0.42 - c * 0.5];
   } },
   karo: { olcek: 1.6, guc: 1.1, f: (u, v) => {
     const x = u * 4, y = v * 4, e = Math.min(x % 1, 1 - x % 1, y % 1, 1 - y % 1), d = yum(0.0, 0.035, e);

@@ -36,6 +36,8 @@ const EMIRLER = [
 ];
 const DIGER = [{ k: 'ateskes', ad: 'Ateş kes' }, { k: 'serbestates', ad: 'Ateş serbest' }, { k: 'siginak', ad: 'Sığınağa gir' }];
 const DESTEK = [{ k: 'fuze', ad: 'Füze', yer: true, renk: '#ff8b5a' }, { k: 'heli', ad: 'Helikopter', yer: true, renk: '#ff8b5a' }, { k: 'ucak', ad: 'F-16', yer: true, renk: '#ff8b5a' }, { k: 'al', ad: 'Gel bizi al', renk: '#9fd0f5' }];
+/** Yer istemeyen devlet emirleri: general, sığınaklar (bkz. modes/Siginma.js, ui/Makam.js). */
+const DEVLET = [{ k: 'halkgir', ad: 'Halk sığınağa', f: (c) => c.siginma.halkGir(), var: (c) => ['yok', 'cik'].includes(c.siginma.halk), ok: 'Görevliler halkı sığınağa topluyor.' }, { k: 'halkcik', ad: 'Halk çıkabilir', f: (c) => c.siginma.halkCik(), var: (c) => c.siginma.halk === 'iceride', ok: 'Sığınağın kapısı açılıyor.' }, { k: 'askergir', ad: 'Ordu sığınağa', f: (c) => c.siginma.askerGir(), var: (c) => c.siginma.asker === 'yok', ok: 'Bütün birlik ana sığınağa çekiliyor.' }, { k: 'askercik', ad: 'Ordu göreve', f: (c) => c.siginma.askerCik(), var: (c) => c.siginma.asker !== 'yok', ok: 'Askerler hatta dönüyor.' }];
 const EMIR = Object.fromEntries([...EMIRLER, ...DIGER, ...DESTEK].map((e) => [e.k, e])), DESTEKMI = (k) => k === 'fuze' || k === 'heli' || k === 'ucak' || k === 'al';
 const ARALIK = [['Sıkı', 2.2], ['Normal', 3.2], ['Açık', 5.4]], TAKIM_SINIRI = 6;
 const d2 = (s) => el('div', { class: s }), buyuk = (t) => t.replace(/^./, (h) => h.toLocaleUpperCase('tr-TR')), kucuk = (t) => t.toLocaleLowerCase('tr-TR');
@@ -75,16 +77,27 @@ export class TelsizMenusu {
 
   /* ---------------- kurulum ---------------- */
   _kur() {
-    const D = this._dugme; this.kisaY = d2('ot-kisa'); this.takimY = d2('ot-takim'); this.kisiY = d2('ot-kisiler'); this.mangayaY = d2('ot-mangaya'); this.emirY = d2('ot-emirler'); this.digerY = d2('ot-diger'); this.destekY = d2('ot-destek'); this.fuzeY = d2('ot-fuzeler'); this.duzenY = d2('ot-duzenler'); this.araY = d2('ot-secim'); this.kayitY = d2('ot-kayit'); this.durumY = d2('ot-durum'); this.altY = d2('ot-alt'); this.aracY = d2('ot-arac');
+    const D = this._dugme; this.kisaY = d2('ot-kisa'); this.takimY = d2('ot-takim'); this.kisiY = d2('ot-kisiler'); this.mangayaY = d2('ot-mangaya'); this.emirY = d2('ot-emirler'); this.digerY = d2('ot-diger'); this.destekY = d2('ot-destek'); this.fuzeY = d2('ot-fuzeler'); this.duzenY = d2('ot-duzenler'); this.araY = d2('ot-secim'); this.kayitY = d2('ot-kayit'); this.durumY = d2('ot-durum'); this.altY = d2('ot-alt'); this.cagirY = d2('ot-cagir'); this.devletY = d2('ot-devlet'); this.aracY = d2('ot-arac');
     this.tuval = el('canvas'); this.tuval.addEventListener('mousedown', (e) => this._bas(e)); this.tuval.addEventListener('contextmenu', (e) => e.preventDefault()); this.tuval.addEventListener('mouseleave', () => { this.imlec = null; });
     this.tuval.addEventListener('wheel', (e) => { e.preventDefault(); const a = this._yer(e); this._yaklas(e.deltaY < 0 ? 1.17 : 0.855); const b = this._yer(e); this.gor.x += a.x - b.x; this.gor.z += a.z - b.z; this._sinirla(); }, { passive: false });
     const git = (x, z, o) => () => { this.gor = { x, z, o }; ses.arayuz('gez'); }, p = this.c.oyuncu.konum;
     this.panel.replaceChildren(
       el('header', { class: 'ot-ust' }, el('h2', { metin: 'Telsiz' }), this.durumY, D('Kapat', () => this.kapat(), 'ot-kapat')),
-      el('section', { class: 'ot-sol' }, el('h3', { metin: 'Kim' }), this.kisaY, this.takimY, this.kisiY, this.mangayaY),
+      el('section', { class: 'ot-sol' }, el('h3', { metin: 'Yanıma asker gönderin' }), this.cagirY, el('h3', { metin: 'Kim' }), this.kisaY, this.takimY, this.kisiY, this.mangayaY),
       el('section', { class: 'ot-orta' }, this.tuval, el('nav', { class: 'ot-yerler' }, D('Buradayım', git(p.x, p.z, 4)), D('Cephe', git(0, 4, 2.6)), D('Kasaba', git(0, 215, 2)), D('Havalimanı', git(0, 390, 1.8)), D('Geçit', git(0, -230, 1.8)), D('Volkarya', git(0, -590, 1.15))), this.aracY, this.kayitY, this.altY),
-      el('section', { class: 'ot-sag' }, el('h3', { metin: 'Ne yapsın' }), this.emirY, this.digerY, el('h3', { metin: 'Destek iste' }), this.destekY, this.fuzeY, el('h3', { metin: 'Diziliş' }), this.duzenY, this.araY));
-    this._kisaYaz(); this._aracYaz(); this._emirYaz(); this._destekYaz(); this._duzenYaz(); this._kisiYaz(true); this._altYaz(); this._kayitYaz();
+      el('section', { class: 'ot-sag' }, el('h3', { metin: 'General' }), this.devletY, el('h3', { metin: 'Ne yapsın' }), this.emirY, this.digerY, el('h3', { metin: 'Destek iste' }), this.destekY, this.fuzeY, el('h3', { metin: 'Diziliş' }), this.duzenY, this.araY));
+    this._cagirYaz(); this._devletYaz(); this._kisaYaz(); this._aracYaz(); this._emirYaz(); this._destekYaz(); this._duzenYaz(); this._kisiYaz(true); this._altYaz(); this._kayitYaz();
+  }
+  /** Seçim gerekmez: en yakındaki boş askerler koşup gelir. */
+  _cagirYaz() { const D = this._dugme; this.cagirY.replaceChildren(...[2, 4, 8].map((n) => D(`${n} asker`, () => this._yanima(n))), D('Hepsi', () => this._yanima(99))); }
+  _yanima(n) {
+    const o = this.c.oyuncu.konum, L = this.herkes.filter((a) => this.ordu.uygun(a) && !a._bs && !(a.orduG?.tur === 'takip')).sort((a, b) => !!a.hedefDusman - !!b.hedefDusman || a.konum.distanceToSquared(o) - b.konum.distanceToSquared(o)).slice(0, n); if (!L.length) { ses.arayuz('hata'); this.yaz('Şu an gelebilecek asker yok.'); return; }
+    this.ordu.emir(L, 'takip', { kosar: true }); this.ordu.cevap(L, 'takip'); ses.arayuz('sec'); this._mandal(); this.yaz(L.length === 1 ? `${isim(L[0])} yanına geliyor.` : `${L.length} asker yanına geliyor, en yakını ${Math.round(L[0].konum.distanceTo(o))} metre uzakta.`); this._kisiYaz(true);
+  }
+  /** Generale emir. Tufan masadan verilir: hedefi orada seçilir, orada bir kez daha sorulur. */
+  _devletYaz() {
+    const c = this.c, D = (ad, not, f, s = '') => el('button', { type: 'button', class: s, onClick: f }, [el('b', { metin: ad }), ...(not ? [el('small', { metin: not })] : [])]), n = c.devlet.okunmamis, im = [c.siginma.halk, c.siginma.asker, c.nukleer.durum, n].join(); if (im === this._vim && this.devletY.children.length) return; this._vim = im;
+    this.devletY.replaceChildren(...DEVLET.filter((e) => e.var(c)).map((e) => D(e.ad, '', () => { const h = e.f(c); if (h) { ses.arayuz('hata'); this.yaz(h); return; } ses.arayuz('sec'); this._mandal(); this.yaz(e.ok); this._devletYaz(); })), D('Nükleer emri', c.nukleer.durum, () => { this.kapat(); c.makam.ac('tufan'); }, 'tehlike'), D('Masam', n ? `${n} yeni mektup` : 'Mektuplar, füzeler, ülke', () => { this.kapat(); c.makam.ac(); }));
   }
   _dugme(ad, f, s = '', ek) { return el('button', { type: 'button', class: s, onClick: f }, ek ? [el('b', { metin: ad }), el('small', { metin: ek })] : ad); }
   _kisaYaz() {
@@ -204,7 +217,7 @@ export class TelsizMenusu {
 
   guncelle(dt) {
     if (!this.acik) return; if (this.uyar > 0 && (this.uyar -= dt) <= 0) this._altYaz();
-    if ((this._yazSay -= dt) <= 0) { this._yazSay = 0.5; this._kisiYaz(); this._destekYaz(); const d = this.c.dalgalar.aktifDusmanlar.some((x) => x.canli && !x.garnizon), M = this.ordu.mevcut([1, 2, 3, 4]); this.durumY.textContent = `${this.c.dunya.zaman?.saatMetni ?? ''}   ${M.length} asker emirde   ${d ? 'Sınırda temas var' : 'Hat sakin'}`; if (this.emir === 'tek') { const n = this.sira.length; this.sira = this.sira.filter((a) => this.ordu.uygun(a)); if (!this.sira.length) this.emir = null; if (this.sira.length !== n) { this._emirYaz(); this._altYaz(); } } }
+    if ((this._yazSay -= dt) <= 0) { this._yazSay = 0.5; this._kisiYaz(); this._destekYaz(); this._devletYaz(); const d = this.c.dalgalar.aktifDusmanlar.some((x) => x.canli && !x.garnizon), M = this.ordu.mevcut([1, 2, 3, 4]); this.durumY.textContent = `${this.c.dunya.zaman?.saatMetni ?? ''}   ${M.length} asker emirde   ${d ? 'Sınırda temas var' : 'Hat sakin'}`; if (this.emir === 'tek') { const n = this.sira.length; this.sira = this.sira.filter((a) => this.ordu.uygun(a)); if (!this.sira.length) this.emir = null; if (this.sira.length !== n) { this._emirYaz(); this._altYaz(); } } }
     if ((this._cs = (this._cs ?? 0) - dt) > 0) return; this._cs = 1 / 30; this._ciz();
   }
 

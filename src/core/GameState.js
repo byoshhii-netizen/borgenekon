@@ -51,6 +51,7 @@ const VARSAYILAN_KUNYE = {
   egitimGorulduMu: false,
   ilkGirisYapildi: false,
   cepheBrifingiGoruldu: false,
+  korhartuBrifingi: false,         // yeni başkan brifingi
   cepheOturumu: null          // yarıda kalan cephe harekâtı
 };
 

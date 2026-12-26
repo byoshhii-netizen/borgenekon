@@ -39,7 +39,7 @@ export class Garnizon {
   constructor(arazi) {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'garnizon'; this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.yolAlanlari = []; this.yetkiliYerleri = [];
     arazi.duzleToplu(RESMI_DUZLUK);
-    yolSerit(this, [[-126, GARNIZON_Z], [-46, GARNIZON_Z], [0, GARNIZON_Z], [44, GARNIZON_Z], [122, 160]], 7.4); yolSerit(this, [[-46, GARNIZON_Z + 3.5], [-46, 179]], 5.6, { cizgi: false }); yolSerit(this, [[44, GARNIZON_Z + 3.5], [44, 179]], 5.6, { cizgi: false }); yolSerit(this, [[-1, GARNIZON_Z - 3.5], [-1, 118], [2, 90]], 5, { cizgi: false, renk: 0x7a7264 });
+    yolSerit(this, [[-126, GARNIZON_Z], [-46, GARNIZON_Z], [0, GARNIZON_Z], [44, GARNIZON_Z], [122, 160]], 7.4); yolSerit(this, [[-46, GARNIZON_Z + 3.5], [-46, 179]], 5.6, { cizgi: false }); yolSerit(this, [[44, GARNIZON_Z + 3.5], [44, 179]], 5.6, { cizgi: false }); yolSerit(this, [[-1, GARNIZON_Z - 3.5], [-1, 119]], 6);
     const [i, g, a, j] = RESMI_LISTESI; this._istihbarat(i); this._garnizon(g); this._askerlik(a); this._jandarma(j);
     for (const x of [-98, -56, -12, 12, 52, 92]) projektor(this, x, GARNIZON_Z - 5.2, 7, 0);
     for (const [x, z] of [[-50, 153], [-8, 152], [9, 153], [45, 152], [56, 150], [90, 152], [-86, 152]]) agacEkle(x, arazi.yukseklik(x, z) - 0.1, z, 0.9 + (Math.abs(x) % 4) * 0.08, x % 3 ? 1 : 0, x);

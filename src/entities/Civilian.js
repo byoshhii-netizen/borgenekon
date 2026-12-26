@@ -8,6 +8,7 @@
    devre dışıdır.
    ============================================================ */
 
+import { Siginma } from '../modes/Siginma.js';
 import { yolla, yurumeZemini } from './Yuruyus.js';
 import * as THREE from 'three';
 import { Dusman, gorunumSec } from './Enemy.js';
@@ -202,7 +203,10 @@ export class Sehirli extends Dusman {
     let hedefHiz = 0;
     this.comelHedef = 0; if (this.sohbetSure > 0) this.sohbetSure -= dt;
 
-    if (this.oyuncuyaDonuk && this._oyuncuKonum) {
+    const th = this.tahliye ? Siginma.adim(this, dt) : null;      // sığınağa koşuyor (bkz. modes/Siginma.js)
+    if (th) {
+      if (!th.dur) { hedefHiz = th.hiz; this.hedefYaw = Math.atan2(th.x, th.z); this._kacis(dt, th.x, th.z, th.hiz); }
+    } else if (this.oyuncuyaDonuk && this._oyuncuKonum) {
       /* Konuşurken durur ve oyuncuya döner. */
       this.hedefYaw = Math.atan2(
         this._oyuncuKonum.x - this.konum.x, this._oyuncuKonum.z - this.konum.z);
@@ -383,7 +387,7 @@ export class Halk {
   /** Yakında silah atıldı ya da patlama oldu. */
   panik(yer, menzil = 55) {
     for (const s of this.siviller) {
-      if (s.esir || s.durumKodu || s.konum.distanceToSquared(yer) > menzil * menzil) continue; s.panikSure = rastgele(9, 17); if (s.siginiyor) continue;
+      if (s.esir || s.tahliye || s.durumKodu || s.konum.distanceToSquared(yer) > menzil * menzil) continue; s.panikSure = rastgele(9, 17); if (s.siginiyor) continue;
       let en = null, m = 1e9; for (const y of this.kasaba.esnafYerleri ?? []) { const u = y.konum.distanceToSquared(s.konum), geri = (y.konum.x - s.konum.x) * (yer.x - s.konum.x) + (y.konum.z - s.konum.z) * (yer.z - s.konum.z) > 0 ? 1.8 : 1; if (u * geri < m) { m = u * geri; en = y.konum; } }
       s.siginiyor = s.yer || !en || m > 900 ? s.konum.clone() : en.clone(); s.sohbetSure = 0;
     }
@@ -393,7 +397,7 @@ export class Halk {
   _gunlukHayat(dt, baglam) {
     for (const s of this.siviller) if (s.siginiyor && (s.panikSure -= dt) <= 0) { s.siginiyor = null; if (s.oturak) { s.konum.copy(s.oturak.konum); } }
     this._hayat = (this._hayat ?? 0) - dt; if (this._hayat > 0) return; this._hayat = 0.5; const saat = this.dunya.zaman?.saat ?? 12, gece = saat > 22.3 || saat < 5.8, evler = this.kasaba.gezinmeYolu ?? [];
-    const Y = this.siviller.filter((s) => !s.durumKodu && s.yol?.length && !s.yer && !s.oturak && !s.esir);
+    const Y = this.siviller.filter((s) => !s.durumKodu && s.yol?.length && !s.yer && !s.oturak && !s.esir && !s.tahliye);
     for (const [i, s] of Y.entries()) { if (gece && !s.evde && s.konusmaKilidi <= 0) { let e = null, m = 1e9; for (let q = i % 3; q < evler.length; q += 3) { const u = evler[q].distanceToSquared(s.konum); if (u < m) { m = u; e = evler[q]; } } s.evde = e?.clone() ?? null; } else if (!gece && s.evde) { s.evde = null; s.icerde = false; } }
     for (let i = 0; i < Y.length; i++) for (let j = i + 1; j < Y.length; j++) { const a = Y[i], b = Y[j]; if (a.evde || b.evde || a.siginiyor || b.siginiyor || a.sohbetSure > 0 || b.sohbetSure > 0) continue; const u = a.konum.distanceToSquared(b.konum); if (u < 5 && u > 0.5 && (a._sonSohbet ?? 0) < baglam.zaman && (b._sonSohbet ?? 0) < baglam.zaman && Math.random() < 0.6) { const t = rastgele(6, 16); a.sohbetSure = b.sohbetSure = t; a.sohbetEs = b; b.sohbetEs = a; a._sonSohbet = b._sonSohbet = baglam.zaman + t + rastgele(30, 80); } }
   }

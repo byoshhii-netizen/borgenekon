@@ -91,42 +91,6 @@ export class AskeriTesisler {
   _cevreKur() {
     const g = new THREE.Group();
 
-    /* Kışla ile hastaneyi birbirine ve üsse bağlayan toprak yol:
-       ince, koyu bir şerit. */
-    const yolMal = new THREE.MeshStandardMaterial({ color: 0x6b5c45, roughness: 1 });
-    const yolNoktalari = [
-      [-14.2, 86.5], [-10, 86], [12, 84], [HASTANE_KONUM.x - 11.5, HASTANE_KONUM.z - 2],
-      [16, 76], [26, 57]
-    ].map(([x, z]) => new THREE.Vector3(x, 0, z));
-    /* Araziye giydirilen tek şerit. Eskiden ayrı ayrı düz levhalar
-       diziliyordu; eğimde levhaların ucu havada kalıyordu. */
-    const egri = new THREE.CatmullRomCurve3(yolNoktalari, false, 'centripetal');
-    const adim = 96, enler = [-2.6, -1.3, 0, 1.3, 2.6], pos = [], nor = [], uv = [], ind = [];
-    const nk = new THREE.Vector3(), te = new THREE.Vector3(), nn = new THREE.Vector3();
-    for (let i = 0; i <= adim; i++) {
-      egri.getPointAt(i / adim, nk); egri.getTangentAt(i / adim, te); if (i % 2 === 0) (this.yolAlanlari ??= []).push(zeminKaydi(nk.x, nk.z, 0, 2, 2, 0, 0));
-      for (const e of enler) {
-        const x = nk.x - te.z * e, z = nk.z + te.x * e;
-        this.arazi.normal(x, z, nn);
-        pos.push(x, this.arazi.yukseklik(x, z) + (Math.abs(e) > 2 ? -0.03 : 0.07), z);
-        nor.push(nn.x, nn.y, nn.z); uv.push(0, 0);
-      }
-      if (i < adim) for (let k = 0; k < 4; k++) {
-        const a = i * 5 + k;
-        ind.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
-      }
-    }
-    const yolGeo = new THREE.BufferGeometry();
-    yolGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    yolGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    yolGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    yolGeo.setIndex(ind);
-    yolMal.side = THREE.DoubleSide;
-    const yol = new THREE.Mesh(yolGeo, yuzeyVer(yolMal, 'asfalt'));
-    yol.receiveShadow = true;
-    yol.userData.birlestirme = false;
-    g.add(yol);
-
     this.nesne.add(g);
 
     /* Aydınlatma direkleri */

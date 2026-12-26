@@ -1,55 +1,52 @@
 /* ============================================================
-   General.js — GENERALİN SÖZÜ
+   General.js — KARA KUVVETLERİ KOMUTANI
 
-   Kısa konuşur, soru sorar, bazen terslenir. Her adım
-   atlanabilir.
+   Artık bize bağlı. Rapor verir, emir alır, itirazı varsa söyler
+   ama son söz bizdedir. Kısa konuşur, gözünden bir şey kaçmaz.
+   Emirleri işleten: modes/Frontline.js (_generalEmirleri).
    ============================================================ */
 const sec = (L) => L[Math.floor(Math.random() * L.length)];
 
 export const SELAMLAMA = {
-  sabah: ['Günaydın. Gel, otur.', 'Erkencisin. Çay var orada, al.'],
-  gun: ['Gel. Ne oldu?', 'Hah, ben de seni soracaktım.'],
-  aksam: ['İyi akşamlar. Bir durum mu var?', 'Gel gel, bitirdim zaten evrakı.'],
-  gece: ['Uyumadın mı sen? Gel.', 'Bu saatte hayır olsun?']
+  sabah: ['Günaydın Başkanım. Gece sakin geçti, raporlar masada.', 'Başkanım, erkencisiniz. Çay taze.', 'Günaydın. Dört nöbetçi değiştirdim, ikisi ayakta uyuyordu.'],
+  gun: ['Buyurun Başkanım.', 'Başkanım, tam da size haber yollayacaktım.', 'Hoş geldiniz. Haritayı açayım mı?'],
+  aksam: ['İyi akşamlar Başkanım. Oturun, ayakta kaldınız bütün gün.', 'Hoş geldiniz. Akşam raporu hazır.'],
+  gece: ['Başkanım, siz de mi uyumadınız?', 'Bu saatte geldiyseniz ya iyi bir fikir var ya kötü bir haber.']
 };
-
-export function hesapSozleri(kill, sizan, can) {
-  const soru = sec(['Anlat bakalım.', 'Durum nedir?', 'Kaç tane?']);
-  const cevap = sec([`${kill} tane komutanım.`, `Toplam ${kill}. Hat yerinde.`, `${kill} komutanım. Bizimkiler iyi.`]);
-  const L = kill < 5 ? ['Tamam, güzel.', 'Az ama olsun. Sakin geçmiş demek ki.'] : kill < 15 ? ['İyi iş.', 'Güzel, güzel. Aferin.'] : kill < 40 ? [`${kill} mi? Ciddi misin?`, 'Oo. Çocuklara söyle, hepsine aferin.'] : [`${kill}... Bir daha söyle. ${kill} mi?`, 'Ne diyeyim sana ben. Helal olsun.'];
-  const ek = can < 45 ? 'Kolun kanıyor. Buradan çıkınca doğru hastaneye, anlaşıldı mı?' : sizan > 0 ? `${sizan} tanesi geçmiş ama. Nereden geçtiler, bir bak oraya.` : sec(['Geçen de olmamış. Güzel.', 'Böyle devam edin.']);
-  return { soru, cevap, tepki: kill < 40 ? [L[Math.random() < 0.5 ? 0 : 1]] : L, ek };
-}
-export const HESAPSIZ = ['Yeni bir şey yok sende. Ne soracaktın?', 'Buyur, dinliyorum.', 'Hesap kapalı zaten. Başka?'];
-export const ODEME = ['Al, bu senin.', 'Paran bu. İkmale de uğra, eksiğini al.', 'İmzaladım. Hadi.'];
+export const GENERAL_RAPOR = {
+  bos: ['Hatta yeni bir şey yok. Bu cümleyi söylemeyi seviyorum.', 'Sakin. Fazla sakin derdim ama batıl inancım var, demiyorum.'],
+  az: (n) => [`Son rapordan bu yana ${n} düşman durduruldu. Yokluyorlar sadece.`, `${n} kişi denedi, ${n} kişi durdu.`],
+  cok: (n) => [`${n} düşman durduruldu Başkanım. Çocuklar iyi iş çıkardı, bilmenizi isterim.`, `Hatta ${n} düşman bıraktılar. Bizimkiler yorgun ama başları dik.`],
+  sizan: (n) => `${n} tanesi hattı geçmiş. Nereden geçtiklerini buldum, orayı kapatıyorum.`,
+  yarali: 'Başkanım, kolunuz kanıyor. İzninizle önce sıhhiyeyi çağırayım. ...Peki, inat edin.'
+};
+export const KASA = { var: (n) => [`Kasada ${n} lira birikti Başkanım. Emrederseniz ödeneğinize geçsin.`, `Hattın kazandırdığı ${n} lira. Sizin imzanızı bekliyor.`], yok: ['Kasa boş Başkanım. Asker maaşı dün çıktı.', 'Şu an aktaracak bir şey yok. Hat kazanınca kasa da kazanır.'], aktar: ['İmza burada, mühür burada. Aktarıldı.', 'Emredersiniz. Tamamdır.', 'Aktardım. Makbuzu yaverinize veririm.'] };
 
 export const GENERAL = {
   k: 'general', ad: 'GENERAL', perde: 0.62,
   konular: [
-    { k: 'durum', s: 'Genel durum nasıl komutanım?', a: (c) => [
-      c.bayrakYok ? 'Bayrak onlarda, durum bu. Önce onu hallet, sonra konuşuruz.' : c.dalga > 8 ? 'Zorluyorlar. Asker yığıyorlar geçidin arkasına. Dikkatli olalım.' : 'Yokluyorlar bizi. Asıl yüklenmeyi daha yapmadılar.',
-      'Garnizondaki istihbarata uğra, onlar daha iyi anlatır.',
-      { s: [['Takviye gelecek mi?', ['İstedim, bekle dediler. Sen kışladan adam al şimdilik.'], { yakin: 1 }], ['Biz de onlara gitsek?', ['Gidebilirsin. Ama hattı boş bırakma. Birini başına koy, öyle git.'], { yakin: 1 }]] }],
-      y: (c) => [c.fuzeAtilan > 0 ? 'Füzeleri iyi kullandın. Sivil yere atma da.' : 'Füze üssü boş duruyor, haberin olsun.', 'Dinleme ekibi bir şey bulursa ararım.', 'Bugün yeni bir şey yok.'] },
-    { k: 'taktik', s: 'Bir önerin var mı komutanım?', a: ['Kapıya yığılma. Kenarları da tut, oradan geliyorlar.', 'Bir de yorulan askeri değiştir. Adam on saat ayakta kalınca göremiyor önünü.'],
-      y: ['Sığınak kapılarını kapattır.', 'Makineliyi iyi yere koy, tepe olsun.', 'Havan boş durmasın, kullan.', 'Yaralıyı bekletme, hemen geri al.'] },
-    { k: 'kasaba', s: 'Kasabada garip şeyler konuşuluyor.', a: ['Ne gibi?', { s: [['Geceleri dağda ışık görmüşler.', ['Kim görmüş? Çoban mı? ...Tamam, bunu yazıyorum.', { etki: { para: 60, yakin: 3 } }, 'Al, adama bir şeyler al benden.']], ['Bir yabancı asker sayısını soruyormuş.', ['Hangi gün? Eşkâli var mı? İstihbarata söyle bunu, hemen.', { etki: { para: 40, yakin: 2 } }]]] }], y: ['Kulağın çarşıda olsun, iyi oluyor.'] },
-    { k: 'kendi', s: 'Siz ne zamandır buradasınız?', a: ['Teğmenken geldim ilk. Sonra gittim, döndüm. Toplasan on iki sene.', { s: [['Emekliliği düşünmüyor musunuz?', ['Düşünüyorum. Hanım her gün soruyor zaten.'], { yakin: 2 }], ['Hikmet Amca\'yı tanıyor musunuz?', ['Tanımam mı? Çavuşumdu. İlk hafta beni azarladı, ben teğmendim yahu.'], { yakin: 3 }]] }], y: ['Hanım yine aradı. "Bu yaz geliyor musun" diyor.'] },
-    { k: 'kayip', s: 'Kayıplar canımı sıkıyor.', ac: 'kendi', a: ['Benim de sıkıyor. Alışılmıyor ona.', 'Ailelerine ben yazıyorum mektupları. Yaz desen yazamıyorum bazen, saatlerce oturuyorum.', { s: [['Birini ben yazayım komutanım.', ['...Olur. Sağ ol.'], { yakin: 4 }], ['Kolay gelsin.', ['Sağ ol asker.'], { yakin: 2 }]] }], y: ['Mektupları yolladım dün.'] }
+    { k: 'durum', s: 'Durumu özetle.', a: (c) => [
+      c.bayrakYok ? 'Bayrağımız inik Başkanım. Önce onu çekelim, sonra konuşalım. Bu hâlde konuşamıyorum.' : c.yonetimde ? 'Drenova bizde. Garip bir his, on iki yıldır karşıdan baktığım saat kulesine dün içeriden baktım. Küçükmüş.' : c.baris ? 'Barış var. Askerler ne yapacağını bilemedi, siperlere domates dikmişler. Dokunmadım.' : c.dalga > 8 ? 'Yükleniyorlar. Her seferinde biraz daha akıllı geliyorlar, karşıdaki adam öğreniyor.' : 'Hat sağlam. Volkarya yokluyor, asıl hamlesini saklıyor.',
+      (c) => (c.korku > 60 ? 'Karşı taraf sizden çekiniyor. Mektuplarınız işe yarıyor, topçumdan çok korkutmuş olabilirsiniz.' : c.iliski > 20 ? 'Mektuplaşmalarınız sınırda konuşuluyor. Asker "savaş biter mi" diye soruyor. Ne diyeyim?' : 'Karşıyla aranız gergin. Hazırlıklı olalım.'),
+      { s: [['Askerin morali?', ['İyi. Mektup gelince daha iyi. Posta kamyonunu tanktan önce onartıyorum artık.'], { yakin: 1 }], ['Sen ne yapardın?', ['Ben asker adamım, vururdum. O yüzden o koltukta siz oturuyorsunuz, ben değil.'], { yakin: 2 }], ['Hazır olun, yeter.', ['Hazırız Başkanım.'], { yakin: 1 }]] }],
+      y: (c) => [c.fuzeAtilan > 0 ? 'Füzeler yerini buldu. Mühendislere çikolata yolladım, sizden diye.' : 'Füze üssü emrinizde. Teknisyen isterseniz Yüzbaşı İlker hemen yolluyor.', 'Hatta değişen bir şey yok Başkanım.', 'İstihbarat bir kamyon hareketi gördü, bakıyoruz.'] },
+    { k: 'karsi', s: 'Karşıdaki mareşali tanıyor musun?', a: ['Bir kere karşılaştık. Yıkımdan hemen sonra, ateşkes görüşmesinde. Masanın altından ayağını sallıyordu, benim gibi.', 'Kötü bir adam değil Başkanım. İşi zorlaştıran da o.', { s: [['Kötü olsaydı kolaydı.', ['Çok kolaydı.'], { yakin: 3 }], ['Bana göre düşman.', ['Haklısınız. Ben yaşlanıyorum galiba.'], { yakin: 1 }]] }], y: ['Mektuplarını okuyorum, izninizle. Adam güzel yazıyor, sinir bozucu.'] },
+    { k: 'kendi', s: 'Yıkımda neredeydin?', a: ['Teğmendim. Kuzey istasyonunda tren bekliyorduk. Tren gelmedi. Sonra istasyon da kalmadı.', 'On dokuz kişiydik, üçümüz yürüdük. Öbür ikisi Levent\'le Cevdet. O yüzden onlara az bağırıyorum.', { s: [['Bunu bilmiyordum.', ['Sormamıştınız. Kızmıyorum, kimse sormuyor.'], { yakin: 5 }], ['Hanımın nasıl?', ['İyi. "Artık yetkin de kalmamış, eve gel bari" diyor. Haklı.'], { yakin: 3 }]] }], y: ['Hanım yine aradı. "Başkanına selam" dedi.'] },
+    { k: 'kayip', s: 'Kayıplar canımı sıkıyor.', ac: 'kendi', a: ['Sıksın Başkanım. Sıkmadığı gün o koltuktan kalkın.', 'Ailelere mektupları ben yazıyordum. İsterseniz artık siz yazın. Sizin elinizden gelmesi başka olur.', { s: [['Bundan sonra ben yazacağım.', ['...Sağ olun.'], { yakin: 5 }], ['Birlikte yazalım.', ['Olur. Çayı ben demlerim.'], { yakin: 4 }]] }], y: ['Mektuplar gitti. Bir anne cevap yazmış, size okuyamadım, boğazım düğümlendi.'] },
+    { k: 'nuk', s: 'Tufan hakkında ne düşünüyorsun?', a: ['Emrederseniz uygularım. Ama sorduğunuz için söylüyorum: O düğmeye basan adam bir daha kendisi olmuyor.', 'Benim yerime siz basacaksınız. Bunu sizden almak isterdim, alamam.', { s: [['Umarım gerekmez.', ['Umarım.'], { yakin: 3 }], ['Gerekirse basarım.', ['Biliyorum. O yüzden koltukta siz varsınız.'], { yakin: 1 }]] }], y: ['Aynı şeyi düşünüyorum.'] }
   ],
-  veda: ['Hadi, işine bak.', 'Tamam. Bir şey olursa ara.', 'Dikkat et kendine.', 'Çıkarken kapıyı çek.']
+  veda: ['Emredersiniz Başkanım.', 'Dikkat edin kendinize. Yedeğiniz yok.', 'Kapım açık, telsizim de.', 'Sağ olun Başkanım.']
 };
 
-/** Oyunun açılış brifingi. */
+/** Oyunun açılışı. */
 export const GIRIS = [
-  'Gel asker, gel. Yeni komutan sensin, değil mi?',
-  { s: [['Evet komutanım.', ['İyi. Yol nasıldı? Neyse, haritaya bak.']], ['(Selam dur)', ['Rahat, rahat. Gel şuraya.']], ['Durum nedir komutanım?', ['Anlatacağım. Bak şimdi.']]] },
-  'Şu bizim hat. Karşısı Volkarya. Arkamızda da Közlüpınar var, kasaba. Üç yüz kişi falan yaşıyor.',
-  'Baskın yapıyorlar. Ne zaman geleceklerini bilmiyoruz, bazen gece, bazen öğlen. Geçerlerse kasabaya inerler.',
-  { s: [['Kaç kişiyiz?', ['Hatta on sekiz. Kışlada bekleyenler var, istediğini al.']],
-    ['Elimde ne var?', ['M416\'n, tabancan, bıçağın. Gerisini ikmalden alırsın. Yaralanırsan hastane kışlanın yanında.']],
-    ['Ne yapmamı istiyorsunuz?', ['Hattı sana bırakıyorum. Nasıl biliyorsan öyle yap. İş istersen Garnizon\'daki harekât subayına git, onda hep iş vardır.']]] },
-  'Füze üssü var, havalimanı var, hepsi emrinde. Yalnız atom merkezine bulaşma, orası başka.',
-  { s: [['Emredersiniz.', ['Hadi bakalım.']], ['Neden, ne var orada?', ['Dedim ya, bulaşma. Merak eden herkes başıma iş açtı bugüne kadar.']]] },
-  'Bir şey olursa telsizden ararım. Sen de ara. Hadi git, çocuklarla tanış.'
+  'Başkanım, hoş geldiniz. Sizi önce haritanın başına aldım, ikisi de burada görünüyor diye.',
+  'Şu taraf biziz. Korhartu. Karşıdaki sıradağın arkası Volkarya. Haritada başka ülke kalmadı. Büyük savaş hepsini sildi, ikimizi unuttu.',
+  { s: [['Ne kadar insan kaldı?', ['Bizde kırk bin. Onlarda da o kadar. İki büyük stadyum, Başkanım. İnsanlıktan kalan bu.']], ['Neden hâlâ savaşıyoruz?', ['Bunu size sormaya gelmiştim aslında. Dere bizde, demir onlarda. Biri "paylaşalım" demedikçe böyle gidiyor.']], ['(Uzun uzun bak)', ['Ben de ilk gün öyle bakmıştım.']]] },
+  'Dün itibarıyla Genelkurmay Başkanı sizsiniz. Ordu, füzeler, kasaba, hazine, hepsi sizin imzanızla yürüyor. Ben dâhil.',
+  { s: [['Senden ne bekleyebilirim?', ['Doğruyu söylerim. Hoşunuza gitmese de. Sonra ne derseniz onu yaparım.']], ['Karşı taraf ne istiyor?', ['Mareşal bugün size mektup yazacaktır. Yeni gelene hep yazar. Cevabınıza dikkat edin, her kelimeyi tartıyor. Yanlış bir cümleyle savaş da çıkar, doğru bir cümleyle barış da.']], ['Önce hattı görelim.', ['Beklediğim cevap buydu.']]] },
+  'Masanız her yerde yanınızda. Mektupları, şehirleri, füzeleri oradan yönetirsiniz. Halk için kasabanın doğusunda, asker için köyün batısında sığınak var. Bir emrinize bakar.',
+  { s: [['Halk bana güveniyor mu?', ['Bekliyorlar Başkanım. Güven sonradan geliyor. Dün muhtar "gelen gideni aratmasın da" dedi, bu iyi sayılır.']], ['Barış mümkün mü?', ['On iki yıldır soruyorum. Bu soruyu soran ilk başkan sizsiniz.']], ['Başlayalım.', ['Emredersiniz.']]] },
+  'Hadi çıkalım. Çocuklar tüfekleri iki kere parlattı, görmezseniz üzülürler.'
 ];
+void sec;

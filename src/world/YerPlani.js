@@ -19,6 +19,8 @@ import { ATOM_TESISI } from './Nukleer.js';
 import { ARAC_PARKI } from './AracParki.js';
 import { RESMI_LISTESI, GARNIZON_Z } from './Resmi.js';
 
+/** Kasabanın doğusundaki halk sığınağı (bkz. BuyukSiginak.js). */
+export const HALK_SIGINAGI = { x: 150, z: 244 };
 let ALANLAR = null;
 function alanlar() {
   if (ALANLAR) return ALANLAR;
@@ -31,7 +33,7 @@ function alanlar() {
     kutu(KISLA_KONUM.x + 8, KISLA_KONUM.z - 4, 44, 32), kutu(HASTANE_KONUM.x, HASTANE_KONUM.z, 22, 20),
     kutu(DEPO_KONUM.x - 3, DEPO_KONUM.z - 14, 7, 10, 'dekor'),          // başlangıç noktasının önü
     { x0: SEHIR_ALAN.xMin, x1: SEHIR_ALAN.xMax, z0: SEHIR_ALAN.zMin + 4, z1: SEHIR_ALAN.zMax - 4, tur: 'sehir' },
-    kutu(ARAC_PARKI.x, ARAC_PARKI.z, ARAC_PARKI.g + 4, ARAC_PARKI.d + 4, 'dekor'), kutu(-82, 82.5, 46, 36, 'dekor'), kutu(-9, 78, 16, 8, 'dekor'), ...[FUZE_USSU, ATOM_TESISI].map((t) => kutu(t.x, t.z, t.g + 6, t.d + 6, 'dekor')), ...RESMI_LISTESI.map((r) => kutu(r.x, r.z + 2, r.g + 4, r.d + 9)), kutu(0, GARNIZON_Z, 256, 11), kutu(-1, 128, 8, 78)
+    kutu(ARAC_PARKI.x, ARAC_PARKI.z, ARAC_PARKI.g + 4, ARAC_PARKI.d + 4, 'dekor'), kutu(-82, 82.5, 46, 36, 'dekor'), kutu(-9, 78, 16, 8, 'dekor'), ...[FUZE_USSU, ATOM_TESISI].map((t) => kutu(t.x, t.z, t.g + 6, t.d + 6, 'dekor')), ...RESMI_LISTESI.map((r) => kutu(r.x, r.z + 2, r.g + 4, r.d + 9)), kutu(0, GARNIZON_Z, 256, 11), kutu(-1, 128, 8, 78), /* köy yolları (KoyYolu.js) */ kutu(3.4, 24, 9, 84), kutu(1.5, 72, 11, 18), kutu(-40, 64.3, 92, 6.5), kutu(33, 77, 68, 7), kutu(69, 62, 8, 32), kutu(-101, 191, 18, 58), kutu(101, 191, 18, 58), kutu(120, 231, 36, 34), kutu(150, 244, 50, 62), kutu(-138, 65, 50, 62), kutu(-104, 64.5, 34, 8)
   ];
   /* sığınak: çukur + merdiven (oda yer altında, üstü serbest) */
   for (const s of SIGINAK_LISTESI) {

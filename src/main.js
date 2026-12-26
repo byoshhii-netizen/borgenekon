@@ -323,7 +323,7 @@ class Oyun {
     rozet.classList.toggle('cevrimdisi', !hesap.hesapVarMi);
 
     if (!hesap.hesapVarMi) {
-      ad && (ad.textContent = 'ASKER');
+      ad && (ad.textContent = "GENELKURMAY BAŞKANI");
       alt && (alt.textContent = 'İlerleme bu bilgisayarda saklanıyor');
       menuAlt && (menuAlt.textContent = 'Oyun sunucuya bağlı değil. İlerlemen bu bilgisayarda saklanıyor.');
       return;
@@ -537,7 +537,7 @@ class Oyun {
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
           || this.cephe.atolye?.acik || this.cephe.canta?.acik || this.cephe.fuzeMasasi?.acik || this.cephe.aracAtis?.acik || this.cephe._fuzeIzle
-          || this.cephe.komutaMasasi?.acik
+          || this.cephe.komutaMasasi?.acik || this.cephe.makam?.acik || this.cephe.hizliSecim?.acik || this.cephe.siginakOyunu?.acik
           || this.cephe.diyalog?.aktif
           || this.cephe._isaretKipi
           || this.cephe._raporda) return;
@@ -553,7 +553,7 @@ class Oyun {
           && !this.girdi.kilitli && !this.harita.buyukAcik
           && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
           && !this.cephe.atolye?.acik && !this.cephe.canta?.acik && !this.cephe.fuzeMasasi?.acik && !this.cephe.aracAtis?.acik
-          && !this.cephe.komutaMasasi?.acik
+          && !this.cephe.komutaMasasi?.acik && !this.cephe.makam?.acik && !this.cephe.hizliSecim?.acik && !this.cephe.siginakOyunu?.acik
           && !this.market.acik) {
         this._tamEkranSagla();
         this.girdi.kilitle();
@@ -720,7 +720,7 @@ class Oyun {
 
     /* Silah ve dünya katmanları yalnızca sahada çizilir;
        menü ve sinematikte GPU boşa çalışmasın. */
-    const sahada = oyun.oyunSahnesiAcikMi && this.cephe.aktif;
+    const sahada = !!((oyun.oyunSahnesiAcikMi || this.cephe._brifing) && this.cephe.aktif);
     this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi && !this.motor.silahGizle;
     const menude = !sahada && this.menuSahnesi?.acik;
     /* harekât haritası ekranı tümüyle kaplar: arkasındaki dünya boşuna çizilmesin */
