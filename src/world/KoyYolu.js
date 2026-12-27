@@ -35,10 +35,10 @@ function kivir(P, r = 7) {
     hesap kotundan yukarı çıkar ve yolu deler. Yol ikisinin üstünde durur. */
 function agKot(A, x, z) { const s = A.boyut / ARAZI_BOLME, i = Math.floor((x + A.boyut / 2) / s), k = Math.floor((z + A.boyut / 2) / s), x0 = i * s - A.boyut / 2, z0 = k * s - A.boyut / 2, u = (x - x0) / s, v = (z - z0) / s, h = (a, b) => A.yukseklikHam(x0 + a * s, z0 + b * s), a = h(0, 0), b = h(1, 0), c = h(0, 1), d = h(1, 1), t1 = u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v), t2 = u > v ? a + (b - a) * u + (d - b) * v : a + (c - a) * v + (d - c) * u; return Math.max(A.yukseklik(x, z), t1, t2); }
 /** Kesintisiz şerit: köşede kenarlar birleşir, dilim dilim açılmaz. */
-function serit(S, P, gen, { renk = 0x66655f, dy = 0.07, cizgi = true } = {}) {
+function serit(S, P, gen, { renk = 0x66655f, dy = 0.07, cizgi = true, camur = false } = {}) {
   const A = S.arazi, Q = [[...P[0], 0]]; for (let i = 0; i + 1 < P.length; i++) { const u = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), n = Math.max(1, Math.ceil(u / 1.4)); for (let k = 1; k <= n; k++) Q.push([P[i][0] + (P[i + 1][0] - P[i][0]) * k / n, P[i][1] + (P[i + 1][1] - P[i][1]) * k / n]); }
   let L = 0; const N = Q.map((q, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], u = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (i) L += Math.hypot(q[0] - Q[i - 1][0], q[1] - Q[i - 1][1]); return [-(b[1] - a[1]) / u, (b[0] - a[0]) / u, L]; }), m = Math.max(4, Math.ceil(gen / 1.2)), par = 14;
-  for (let s = 0; s + 1 < Q.length; s += par) {
+  if (camur) S.camurYollari.push({ P, gen, su: 0.55 }); else for (let s = 0; s + 1 < Q.length; s += par) {
     const e = Math.min(Q.length - 1, s + par), o = Q[(s + e) >> 1]; donatim(S, o[0], o[1], (b, K) => {
       const V = [], Nn = [], I = []; for (let i = s; i <= e; i++) for (let k = 0; k <= m; k++) { const w = (k / m - 0.5) * gen, x = Q[i][0] + N[i][0] * w, z = Q[i][1] + N[i][1] * w; V.push(x - b.x, agKot(A, x, z) + dy - b.y0, z - b.z); Nn.push(0, 1, 0); if (i < e && k < m) { const t = (i - s) * (m + 1) + k; I.push(t, t + 1, t + m + 1, t + 1, t + m + 2, t + m + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setIndex(I); K.ekle(g, 'asfalt', renk);
@@ -50,15 +50,15 @@ function serit(S, P, gen, { renk = 0x66655f, dy = 0.07, cizgi = true } = {}) {
 
 export class KoyYolu {
   constructor(arazi) {
-    this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'koyyolu'; this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.yetkiliYerleri = []; this.yolAlanlari = [];
+    this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'koyyolu'; this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.yetkiliYerleri = []; this.yolAlanlari = []; this.camurYollari = [];
     const as = 0x66655f, ko = 0x76705f, Y = (P, g, o) => serit(this, kivir(P), g, o);
     /* omurga */ Y([[0, -16], [4.6, 2], [4.6, 58], [-1, 78], [-1, 119]], 6, { renk: as, dy: 0.1 });
-    /* köy yolu, batı */ Y([[4.6, 64.5], [-20, 64], [-86, 64.5]], 4.6, { renk: ko, cizgi: false });
-    /* parka iniş */ Y([[-1, 78.6], [-15.5, 77.6]], 5.4, { renk: ko, cizgi: false });
-    /* doğu: hastane, depo, pist */ Y([[-1, 80], [18, 77.5], [62, 76], [70, 62], [68, 48]], 4.8, { renk: ko, cizgi: false }); Y([[30, 76.8], [30, 87]], 4.6, { renk: ko, cizgi: false });
+    /* köy yolu, batı */ Y([[4.6, 64.5], [-20, 64], [-86, 64.5]], 4.6, { renk: ko, cizgi: false, camur: true });
+    /* parka iniş */ Y([[-1, 78.6], [-15.5, 77.6]], 5.4, { renk: ko, cizgi: false, camur: true });
+    /* doğu: hastane, depo, pist */ Y([[-1, 80], [18, 77.5], [62, 76], [70, 62], [68, 48]], 4.8, { renk: ko, cizgi: false, camur: true }); Y([[30, 76.8], [30, 87]], 4.6, { renk: ko, cizgi: false, camur: true });
     /* kasaba halkası */ Y([[-88, 215], [-106, 215], [-108, 190], [-108, 166.6]], 6.4, { renk: as }); Y([[88, 215], [104, 215], [108, 190], [108, 165]], 6.4, { renk: as });
     /* halk sığınağı yolu */ Y([[104, 216], [118, 232], [HALK_SIGINAGI.x - 26, HALK_SIGINAGI.z], [HALK_SIGINAGI.x - 18, HALK_SIGINAGI.z]], 6, { renk: as, cizgi: false, dy: 0.085 });
-    /* köyün batısındaki ana kışla sığınağı */ Y([[-86, 64.5], [-108, 64.6], [-119.5, 65]], 4.8, { renk: ko, cizgi: false });
+    /* köyün batısındaki ana kışla sığınağı */ Y([[-86, 64.5], [-108, 64.6], [-119.5, 65]], 4.8, { renk: ko, cizgi: false, camur: true });
     this.buyukSiginaklar = BUYUK_SIGINAKLAR.map((t) => new BuyukSiginak(this, t)); cevreDonat(this, this.buyukSiginaklar);
     this._bahceler(); this._agaclar();
     komutaCadiri(this, 21, 57, Math.PI);

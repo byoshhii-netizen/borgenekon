@@ -47,10 +47,10 @@ export class DusmanUlke {
   }
 
   /* ---------------- yol: sınırdan saraya ---------------- */
-  _serit(P, gen, renk = 0x5b5c5b, dy = 0.07, cizgi = true) {
+  _serit(P, gen, renk = 0x5b5c5b, dy = 0.07, cizgi = true, camur = false) {
     for (let i = 0; i + 1 < P.length; i++) {
       const [ax, az] = P[i], [bx, bz] = P[i + 1], u = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(u / 5)), mx = (ax + bx) / 2, mz = (az + bz) / 2;
-      donatim(this, mx, mz, (b, K) => {
+      /* çamur yolun ağını CamurYol kurar; burada yalnız yeri yazılır */ if (!camur) donatim(this, mx, mz, (b, K) => {
         const px = -(bz - az) / u, pz = (bx - ax) / u, V = [], N = [], I = [];
         for (let q = 0; q <= n; q++) for (let s = 0; s <= 3; s++) { const t = q / n, w = (s / 3 - 0.5) * gen, x = ax + (bx - ax) * t + px * w, z = az + (bz - az) * t + pz * w; V.push(x - b.x, this.arazi.yukseklik(x, z) + dy - b.y0, z - b.z); N.push(0, 1, 0); if (q < n && s < 3) { const a = q * 4 + s; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
@@ -64,7 +64,7 @@ export class DusmanUlke {
   }
   _yollar() {
     const P = []; for (let z = -14; z >= -372; z -= 12) P.push([gecitX(z), z]); P.push([0, -384]);
-    this.anaYol = P.map(([x, z]) => new THREE.Vector3(x, this.arazi.yukseklik(x, z), z)); this._serit(P, 7.5, 0x66655f);
+    this.anaYol = P.map(([x, z]) => new THREE.Vector3(x, this.arazi.yukseklik(x, z), z)); this.gecitYolu = P; this._serit(P, 7.5, 0x66655f, 0.07, false, true);
     this._serit([[0, -384], [0, -452]], 13); this._serit([[-190, MEYDAN_Z], [-24, MEYDAN_Z]], 9); this._serit([[24, MEYDAN_Z], [190, MEYDAN_Z]], 9); this._serit([[-24, -488], [-24, -545]], 8); this._serit([[24, -488], [24, -545]], 8); this._serit([[-90, -416], [-7, -416]], 7); this._serit([[7, -416], [90, -416]], 7); this._serit([[-120, -474], [-120, -590]], 8); this._serit([[120, -474], [120, -700]], 8); this._serit([[-116, -590], [-40, -616], [40, -616], [116, -590]], 8);
     /* sokak lambaları: tek kollu, eğik beton */
     for (let z = -396; z > -452; z -= 18) for (const s of [-1, 1]) this._lamba(s * 8.4, z, -s); for (let x = 42; x < 186; x += 24) for (const s of [-1, 1]) this._lamba(s * x, MEYDAN_Z + 6, 0, PI); for (let z = -500; z > -590; z -= 24) for (const s of [-1, 1]) this._lamba(s * 125, z, -s);

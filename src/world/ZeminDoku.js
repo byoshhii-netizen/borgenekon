@@ -1,7 +1,7 @@
 /* ============================================================
    ZeminDoku.js — ARAZİNİN GERÇEK DOKULARI
 
-   Beş zemin (toprak, kuru ot, yeşil ot, kaya, çakıl) yükleme
+   Altı zemin (toprak, kuru ot, yeşil ot, kaya, çakıl, çamur) yükleme
    ekranında ekran kartının kendisine çizdirilir: her biri
    1024x1024, döşenebilir, yükseklik ve kabartmasıyla birlikte.
    İşlemcide üretmek saniyeler sürerdi, burada birkaç
@@ -11,8 +11,8 @@
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 
-export const ZEMIN = { TOPRAK: 0, KURU: 1, YESIL: 2, KAYA: 3, CAKIL: 4 };
-const KAT = 5;
+export const ZEMIN = { TOPRAK: 0, KURU: 1, YESIL: 2, KAYA: 3, CAKIL: 4, CAMUR: 5 };
+const KAT = 6;
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const ORTAK = /* glsl */`
@@ -43,12 +43,17 @@ vec4 ot(vec4 z, vec2 u, float f, float no, vec3 r0, vec3 r1, float en, float yat
     if (e < w){ float yk = .25 + t * .5 + (1. - q) * .12 - e / w * .10; if (yk > z.a - .06){ vec3 cc = mix(r0, r1, fract(t * 5.3)) * (.55 + yk * .75) * (1. - .30 * e / w); z = vec4(cc, max(z.a, yk)); } }
     else if (e < w * 2.4 && z.a < .3) z.rgb *= .955;
   } return z; }`;
-const RENK = ORTAK + /* glsl */`
+const FASET = /* glsl */`
+/* kırık kaya: her hücre kendi yönüne yatmış düz bir yüzdür; x yükseklik, y kenara uzaklık, z kimlik */
+vec3 faset(vec2 u, float f){ vec2 p = u * f, i = floor(p), k = fract(p), en = vec2(0.); float a = 9., b = 9., c = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y)), r = h2(mod(i + g, f)), d = g + r * .9 + .05 - k; float m = dot(d, d); if (m < a){ b = a; a = m; en = d; c = h1(mod(i + g, f) + 5.1); } else if (m < b) b = m; }
+  float o = c * 6.2832; return vec3(.5 + dot(en, vec2(cos(o), sin(o))) * .62 + (fract(c * 9.7) - .5) * .5, sqrt(b) - sqrt(a), c); }`;
+const RENK = ORTAK + FASET + /* glsl */`
 void main(){ vec2 u = vUv; float a = fb(u, 5.), b = fb(u + .31, 24.), c = gn(u, 200.); vec4 z;
   int k = int(uKat + .5);
   if (k == 0){ /* kuru, ezilmiş toprak */
     z = vec4(mix(vec3(.205, .150, .098), vec3(.300, .232, .158), a * .75 + b * .25) * (.80 + c * .30), .20 + a * .20 + b * .16);
-    vec3 v = vor(u + (b - .5) * .035, 9.); float cat = smoothstep(.055, .0, v.y - v.x) * smoothstep(.50, .66, fb(u + .7, 3.)); z.rgb *= 1. - cat * .5; z.a -= cat * .22;
+    vec3 v = vor(u + (b - .5) * .035, 9.); float cat = smoothstep(.055, .0, v.y - v.x) * smoothstep(.50, .66, fb(u + .7, 3.)); z.rgb *= 1. - cat * .24; z.a -= cat * .12;
     z = tas(z, u, 46., .20, vec3(.26, .235, .20), vec3(.42, .385, .33), .40); z = tas(z, u + .37, 21., .10, vec3(.24, .215, .185), vec3(.37, .34, .29), .30);
     z = ot(z, u, 26., 1., vec3(.36, .285, .15), vec3(.27, .21, .12), .016, .85); }
   else if (k == 1){ /* bozkır otu */
@@ -57,12 +62,18 @@ void main(){ vec2 u = vUv; float a = fb(u, 5.), b = fb(u + .31, 24.), c = gn(u, 
   else if (k == 2){ /* yeşil ot */
     z = vec4(mix(vec3(.060, .062, .028), vec3(.105, .098, .045), a) * (.7 + c * .4), .06 + b * .10);
     for (int n = 0; n < 8; n++){ float f = float(n); z = ot(z, u + f * .131, 26. + f * 5., f + 11., n == 3 ? vec3(.30, .27, .11) : vec3(.135, .190, .060), n == 5 ? vec3(.33, .28, .13) : vec3(.075, .125, .036), .040, .90); } z.rgb *= .78 + a * .46; }
-  else if (k == 3){ /* katmanlı kaya */
-    vec2 w = u + vec2(fb(u + .2, 4.) - .5, fb(u + .6, 4.) - .5) * .09; vec3 v = vor(w, 5.), v2 = vor(w + .3, 15.);
-    float ct = smoothstep(.05, .0, v.y - v.x), c2 = smoothstep(.055, .0, v2.y - v2.x), kt = sin((w.y + a * .08) * 6.2832 * 7.) * .5 + .5;
-    float yk = .42 + fract(v.z * 5.) * .22 + fract(v2.z * 3.) * .13 + b * .16 + kt * .06 - ct * .40 - c2 * .20;
-    z = vec4(mix(vec3(.190, .165, .128), vec3(.375, .330, .262), clamp(yk * 1.1 + (fract(v.z * 9.) - .5) * .25, 0., 1.)) * (.80 + c * .28) * (1. - ct * .45 - c2 * .22), yk);
-    float ls = smoothstep(.60, .72, fb(u + .9, 9.)); z.rgb = mix(z.rgb, vec3(.265, .255, .125) * (.8 + c * .4), ls * .45); }
+  else if (k == 3){ /* kırılmış, tabakalı kaya */
+    vec2 w = u + vec2(fb(u + .2, 4.) - .5, fb(u + .6, 4.) - .5) * .19 + vec2(b - .5, fb(u + .4, 20.) - .5) * .03; vec3 f1 = faset(w, 4.), f2 = faset(w + .37, 11.), f3 = faset(w + .71, 29.);
+    float kt = fb(vec2(u.x + a * .10, u.y) * vec2(1., 4.), 4.), sirt = 1. - abs(fb(w + .5, 6.) * 2. - 1.);
+    float s2 = 1. - abs(fb(w + .15, 13.) * 2. - 1.), yk = clamp(-.10 + f1.x * .26 + f2.x * .20 + f3.x * .12 + kt * .28 + (sirt - .3) * .34 + (s2 - .4) * .20 + (b - .5) * .12, 0., 1.);
+    float yar = smoothstep(.045, .0, f1.y) * .55 * smoothstep(.52, .70, fb(u + .8, 5.)) + smoothstep(.04, .0, f2.y) * .30 * smoothstep(.45, .6, b); yk = max(0., yk - yar * .22);
+    vec3 c0 = mix(vec3(.082, .076, .068), vec3(.232, .216, .190), clamp(yk * 1.25 + (f1.z - .5) * .22, 0., 1.)); c0 = mix(c0, vec3(.205, .162, .116), smoothstep(.50, .74, fb(u + .13, 3.)) * .60);
+    z = vec4(c0 * (.82 + c * .26) * (1. - yar * .55), yk); float ls = smoothstep(.58, .74, fb(u + .9, 9.)) * smoothstep(.35, .6, yk); z.rgb = mix(z.rgb, vec3(.200, .205, .105) * (.8 + c * .4), ls * .42); }
+  else if (k == 5){ /* ezilmiş, yoğrulmuş çamur */
+    vec2 w = u + vec2(b - .5, fb(u + .7, 20.) - .5) * .05; vec3 v = vor(w, 13.), v2 = vor(w + .21, 34.); float t1 = 1. - smoothstep(.0, .62, v.x), t2 = 1. - smoothstep(.0, .6, v2.x), sr = fb(vec2(u.x * 1., u.y) + a * .06, 40.);
+    float yk = .14 + a * .26 + t1 * t1 * .30 * step(.35, fract(v.z * 5.)) + t2 * t2 * .16 + sr * .14 + c * .03;
+    z = vec4(mix(vec3(.082, .056, .034), vec3(.182, .130, .083), clamp(yk * 1.15 + (a - .5) * .5, 0., 1.)) * (.86 + c * .2), yk);
+    z = tas(z, u, 38., .13, vec3(.150, .125, .098), vec3(.265, .230, .185), .34); z = tas(z, u + .45, 17., .07, vec3(.140, .118, .094), vec3(.245, .212, .172), .27); z = ot(z, u, 21., 31., vec3(.23, .185, .10), vec3(.16, .125, .07), .012, .8); }
   else { /* çakıl */
     z = vec4(mix(vec3(.185, .150, .108), vec3(.265, .222, .165), a) * (.75 + c * .35), .12 + b * .08);
     z = tas(z, u, 58., .85, vec3(.235, .20, .150), vec3(.40, .35, .275), .52); z = tas(z, u + .41, 30., .55, vec3(.215, .182, .138), vec3(.385, .335, .262), .46); z = tas(z, u + .73, 15., .20, vec3(.205, .176, .136), vec3(.345, .305, .245), .38); }

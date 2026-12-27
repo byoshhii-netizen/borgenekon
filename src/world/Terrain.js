@@ -103,6 +103,8 @@ export class Arazi {
     if (sd > -1 && sd < 1) {
       const s1 = (1 - sd * sd) ** 2, p = yumusat((Math.abs(x - gecitX(z)) - 15) / 52);
       y = karistir(y, y * 0.18 + 0.6, s1 * (1 - p)) + s1 * p * (33 + orta * 22 + ince * 5);
+      /* sırtlar ve oyuklar: iki ölçekte keskin gürültü, yalnız yamaçta */
+      const k = s1 * p * yumusat(p * 1.6); if (k > 0.01) { const r1 = 1 - Math.abs(fbm(g, x * 0.021 + 7, z * 0.021 + 31, 2, 0.5, 2) * 2 - 1), r2 = 1 - Math.abs(fbm(g, x * 0.061 + 80, z * 0.061 + 5, 2, 0.5, 2) * 2 - 1); y += k * ((r1 * r1 - 0.62) * 17 + (r2 * r2 - 0.6) * 5.5); }
     }
     const L = this._duzHucre?.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
     if (L) for (let i = 0; i < L.length; i++) {
@@ -159,11 +161,13 @@ export class Arazi {
   /** Bütün düzlükler bitince: bekleyen normaller bir kez hesaplanır. */
   bitir() { this.kuruldu = true; for (const m of this.parcalar) if (m.userData.eski) this._normalle(m); }
 
+  /** 0 ova … 1 dağ: sıradağ ve kenar sırtları; düzü çimen, diki kayadır. */
+  dagEtkisi(x, z) { const s = 1 - Math.abs(z + 268) / 168, k = (Math.abs(x) / (this.boyut * 0.5) - 0.70) / 0.12, a = (z - 440) / 30, b = (-820 - z) / 30; return yumusat(Math.max(s * 2.4, k, a, b)); }
   /** 0 kuru bozkır … 1 yeşil: dere yatağı, kasaba çevresi, lekeler. */
   yesillik(x, z) {
     const n = fbm(this.gurultu, x * 0.018 + 300, z * 0.018, 3, 0.5, 2), kasaba = kistir(1 - Math.hypot(x / 130, (z - 215) / 70), 0, 1);
     const kuzey = yumusat((-318 - z) / 60);          // düşman ülkesi sulak ve yeşildir
-    return kistir((n - 0.34) * 2.1 + kasaba * 0.5 + kuzey * 0.42, 0, 1);
+    return kistir((n - 0.34) * 2.1 + kasaba * 0.5 + kuzey * 0.42 + this.dagEtkisi(x, z) * 0.62, 0, 1);
   }
 
   /** Yüzey normali (sonlu farklar). */
@@ -224,7 +228,7 @@ export class Arazi {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */`#include <common>
           precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uGur, uIz;
-          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt;
+          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt; vec3 zT, zB;
           /* hazır gürültü dokusu: her çağrı on altı çarpım yerine tek okuma */
           float zn(vec2 p){ return textureLod(uGur, p * (1. / 64.), 0.).r; }`)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cukurKesimi())
@@ -238,25 +242,29 @@ export class Arazi {
           /* geçişler geniştir: keskin sınır zemini kamuflaj kumaşına çeviriyordu */
           float gYes = smoothstep(.26, .92, vColor.g * .86 + (leke - .5) * .72) * (1. - iz * .92);
           float gCip = max(smoothstep(.50, .82, leke + (l3 - .5) * .16 - vColor.g * .22) * .62, iz);
-          float gKaya = smoothstep(.13, .30, dik + (l2 - .5) * .12 + (l3 - .5) * .07) * step(.02, dik);
+          float gKaya = smoothstep(.15, .27, dik + (l2 - .5) * .15 + (l3 - .5) * .10) * step(.02, dik);
           float gCak = smoothstep(.66, .74, l2 * .6 + l3 * .4 + (1. - vColor.g) * .06) * (1. - gYes * .6);
           float w[5]; w[0] = gCip; w[1] = (1. - gCip) * (1. - gYes); w[2] = (1. - gCip * .55) * gYes; w[4] = gCak * .55; w[3] = gKaya * 1.6;
           for (int i = 0; i < 3; i++) w[i] *= 1. - gKaya * .8;
           int b1 = 0, b2 = 1; float w1 = -1., w2 = -1., w3 = -1.;
           for (int i = 0; i < 5; i++) { if (w[i] > w1) { w3 = w2; w2 = w1; b2 = b1; w1 = w[i]; b1 = i; } else if (w[i] > w2) { w3 = w2; w2 = w[i]; b2 = i; } else if (w[i] > w3) w3 = w[i]; }
-          vec2 uv1 = zp * .42, dx = dFdx(uv1), dy = dFdy(uv1);
+          /* kaya yandan giydirilir: dik yamaçta doku aşağı doğru uzamaz */
+          vec3 yN = normalize(vAN), yA = abs(yN); bool yan = yA.y < .86 + (l3 - .5) * .10, xe = yA.x + (l2 - .5) * .18 > yA.z;
+          vec2 uvK = yan ? (xe ? vec2(zp.y, vAY) : vec2(zp.x, vAY)) : zp, uv0 = zp * .42, uk = uvK * .23;
+          vec2 d0x = dFdx(uv0), d0y = dFdy(uv0); vec3 yer3 = vec3(zp.x, vAY, zp.y), d3x = dFdx(yer3), d3y = dFdy(yer3); vec2 dkx = (yan ? (xe ? d3x.zy : d3x.xy) : d3x.xz) * .23, dky = (yan ? (xe ? d3y.zy : d3y.xy) : d3y.xz) * .23;
+          bool k1 = b1 == 3, k2 = b2 == 3; vec2 uv1 = k1 ? uk : uv0, dx = k1 ? dkx : d0x, dy = k1 ? dky : d0y, uvb = k2 ? uk : uv0, bx = k2 ? dkx : d0x, by = k2 ? dky : d0y;
+          zT = (k1 && yan && xe) ? vec3(0., 0., 1.) : vec3(1., 0., 0.); zB = (k1 && yan) ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
           vec4 c1 = textureGrad(uZr, vec3(uv1, float(b1)), dx, dy), c2 = c1; float kr = 0.;
-          if (w2 > .02) { c2 = textureGrad(uZr, vec3(uv1, float(b2)), dx, dy);
+          if (w2 > .02) { c2 = textureGrad(uZr, vec3(uvb, float(b2)), bx, by);
             float a1 = c1.a * .55 + w1, a2 = c2.a * .55 + w2, en = max(a1, a2) - mix(.30, .85, smoothstep(6., 60., zu)); a1 = max(a1 - en, 0.); a2 = max(a2 - en, 0.); kr = a2 / (a1 + a2);
             /* ikinci katman üçüncüyle yer değiştirirken payı sıfıra iner: leke kenarı bıçak gibi kesilmez */ kr *= smoothstep(0., .24, w2 - max(w3, 0.)); }
           vec3 zr = mix(c1.rgb * c1.rgb, c2.rgb * c2.rgb, kr);
           /* geniş ölçek: karo izini kırar, uzakta deseni taşır */
           float uz = smoothstep(7., 46., zu);
-          vec2 uv2 = mat2(.8, .6, -.6, .8) * zp * .067;
-          vec2 ex = dFdx(uv2), ey = dFdy(uv2); vec3 g1 = textureGrad(uZr, vec3(uv2, float(b1)), ex, ey).rgb; g1 *= g1;
+          vec2 uv2 = mat2(.8, .6, -.6, .8) * (k1 ? uvK * .8 : zp) * .067, ex = mat2(.8, .6, -.6, .8) * (k1 ? dkx * 3.48 : d3x.xz) * .067, ey = mat2(.8, .6, -.6, .8) * (k1 ? dky * 3.48 : d3y.xz) * .067; vec4 g0 = textureGrad(uZr, vec3(uv2, float(b1)), ex, ey); vec3 g1 = g0.rgb * g0.rgb; float kYk = k1 ? 1. - kr : 0.;
           /* uzak desen de iki katmandan karışır; yalnız baskın katmandan alınca lekeler keskin kenarlı duruyordu */
           if (kr > .01 && uz > .01) { vec3 g2 = textureGrad(uZr, vec3(uv2, float(b2)), ex, ey).rgb; g1 = mix(g1, g2 * g2, kr); }
-          zr = mix(zr, mix(zr, g1, .5) * 1.06, uz);
+          zr = mix(zr, mix(zr, g1, .5) * 1.06, uz); zr *= mix(1., .44 + g0.a * 1.05, kYk);       /* kayanın büyük kırıkları her uzaklıkta gölgelenir */
           zr *= mix(.80 + leke * .42, .90 + leke * .22, smoothstep(20., 120., zu));
           /* uzak yamaç: çalı lekesi ve akıntı izi */
           float ys = smoothstep(70., 170., zu);
@@ -265,12 +273,13 @@ export class Arazi {
             zr = mix(zr, vec3(.070, .080, .040), cl * ys * .50); zr *= 1. - ys * (dam - .5) * .45; }
           diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24);
           zEg = vec2(0.); zOrt = 1.;
+          if (kYk > .02 && zu < 420.) { vec4 n3 = textureGrad(uZk, vec3(uv2, 3.), ex, ey); vec2 e3 = n3.xy * 2. - 1.; zEg = mat2(.8, -.6, .6, .8) * e3 * 1.35 * kYk; zOrt = mix(1., n3.z, kYk * .8); }
           if (zu < ${SADE ? '16.' : '48.'}) { float ya = clamp((${SADE ? '16.' : '48.'} - zu) * ${SADE ? '.12' : '.06'}, 0., 1.);
-            vec4 n1 = textureGrad(uZk, vec3(uv1, float(b1)), dx, dy); if (${SADE ? 'false' : 'kr > .02'}) n1 = mix(n1, textureGrad(uZk, vec3(uv1, float(b2)), dx, dy), kr);
-            zEg = (n1.xy * 2. - 1.) * ya; zOrt = mix(1., n1.z, ya); }`)
+            vec4 n1 = textureGrad(uZk, vec3(uv1, float(b1)), dx, dy); if (${SADE ? 'false' : 'kr > .02'}) n1 = mix(n1, textureGrad(uZk, vec3(uvb, float(b2)), bx, by), kr);
+            zEg += (n1.xy * 2. - 1.) * ya; zOrt *= mix(1., n1.z, ya); }`)
         .replace('#include <color_fragment>', '')
         .replace('#include <normal_fragment_maps>', /* glsl */`
-          { vec3 nx = (viewMatrix * vec4(1., 0., 0., 0.)).xyz, nz = (viewMatrix * vec4(0., 0., 1., 0.)).xyz;
+          { vec3 nx = (viewMatrix * vec4(zT, 0.)).xyz, nz = (viewMatrix * vec4(zB, 0.)).xyz;
             normal = normalize(normal + (nx * zEg.x + nz * zEg.y) * 1.05); }`)
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= zOrt; reflectedLight.directDiffuse *= mix(1., zOrt, .45);');
     };

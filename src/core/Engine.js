@@ -567,6 +567,8 @@ export class Motor {
     kam.top = this._golgeMesafesi * 0.5; kam.bottom = -this._golgeMesafesi * 0.5;
     kam.near = 1; kam.far = this._golgeMesafesi * 2.6;
     kam.updateProjectionMatrix();
+    /* en dar yumuşaklık yerde altı santim; harita sıklaştıkça piksel sayısı artar */
+    this.gunes.shadow.radius = Math.max(1.6, 0.06 * this.gunes.shadow.mapSize.x / this._golgeMesafesi);
     this.golge?.tazele();
   }
 

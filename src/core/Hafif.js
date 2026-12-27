@@ -11,7 +11,8 @@
      1. Noktaya ulaşmayan ışık atlanır.
      2. Toprak, sıva, kumaş gibi mat yüzeyde parlama hesaplanmaz.
      3. Ortam haritası olmayan malzemede dolaylı parlama atlanır.
-     4. Gölge kenarı 20 yerine 9 (düşük ayarda 4) örnekle yumuşar.
+     4. Gölge kenarı yumuşaktır ve gölgeyi verenden uzaklaştıkça açılır
+        (ağacın dibinde keskin, tepesinde dağınık); telefonda 4 örnek.
    Görüntü aynı kalır; iş azalır.
    ============================================================ */
 
@@ -61,13 +62,23 @@ export function golgelendiricileriHafiflet() {
   const i = g.indexOf('#if defined( SHADOWMAP_TYPE_PCF )', g.indexOf('float getShadow('));
   const j = g.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', i);
   if (i > 0 && j > 0) {
-    C.shadowmap_pars_fragment = g.slice(0, i) + /* glsl */`#if defined( SHADOWMAP_TYPE_PCF )
+    C.shadowmap_pars_fragment = `#define BORG_GOLGE ${ayarlar.sade ? 6 : 12}\n` + g.slice(0, i) + /* glsl */`#if defined( SHADOWMAP_TYPE_PCF )
 			vec2 gb = shadowCoord.xy * shadowMapSize - 0.5, gf = fract( gb ), gt = 1.0 / shadowMapSize;
 			vec2 gu = ( floor( gb ) + 0.5 ) * gt;
 			shadow = mix(
 				mix( texture2DCompare( shadowMap, gu, shadowCoord.z ), texture2DCompare( shadowMap, gu + vec2( gt.x, 0.0 ), shadowCoord.z ), gf.x ),
 				mix( texture2DCompare( shadowMap, gu + vec2( 0.0, gt.y ), shadowCoord.z ), texture2DCompare( shadowMap, gu + gt, shadowCoord.z ), gf.x ), gf.y );
 		#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+			if ( shadowRadius > 1.5 ) {
+				/* sarmal örnekler piksel başına döner; engele uzaklık yarıçapı büyütür */
+				vec2 gt = 1.0 / shadowMapSize; float gd = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.28318, gs = sin( gd ), gc = cos( gd );
+				mat2 gm = mat2( gc, gs, - gs, gc ); float ge = 0.0, gn = 0.0; { float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy ) ); if ( z < shadowCoord.z - 0.0004 ) { ge += shadowCoord.z - z; gn += 1.0; } }
+				for ( int gi = 0; gi < 4; gi ++ ) { float a = float( gi ) * 2.39996, r = sqrt( ( float( gi ) + 0.5 ) * 0.25 ) * 11.0; float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + gm * vec2( cos( a ), sin( a ) ) * r * gt ) ); if ( z < shadowCoord.z - 0.0006 ) { ge += shadowCoord.z - z; gn += 1.0; } }
+				/* tam güneş ya da tam gölge: yumuşatacak kenar yok */ if ( gn < 0.5 ) shadow = 1.0; else if ( gn > 4.5 ) shadow = 0.0; else {
+				float gr = clamp( ( gn > 0.0 ? ge / gn : 0.0 ) * 420.0, shadowRadius, 17.0 ); shadow = 0.0;
+				for ( int gi = 0; gi < BORG_GOLGE; gi ++ ) { float a = float( gi ) * 2.39996, r = sqrt( ( float( gi ) + 0.5 ) / float( BORG_GOLGE ) ) * gr; vec2 u = shadowCoord.xy + gm * vec2( cos( a ), sin( a ) ) * r * gt; shadow += texture2DCompare( shadowMap, u, shadowCoord.z - gr * 0.000012 ); }
+				shadow /= float( BORG_GOLGE ); }
+			} else {
 			vec2 gb = shadowCoord.xy * shadowMapSize, gc = floor( gb ), gf = gb - gc, gt = 1.0 / shadowMapSize;
 			vec2 gu = ( gc + 0.5 ) * gt;
 			vec3 gx = vec3( 0.5 * ( 1.0 - gf.x ), 0.5, 0.5 * gf.x ), gy = vec3( 0.5 * ( 1.0 - gf.y ), 0.5, 0.5 * gf.y );
@@ -75,6 +86,7 @@ export function golgelendiricileriHafiflet() {
 			shadow = gy.x * dot( gx, vec3( GO( -1., -1. ), GO( 0., -1. ), GO( 1., -1. ) ) )
 				+ gy.y * dot( gx, vec3( GO( -1., 0. ), GO( 0., 0. ), GO( 1., 0. ) ) )
 				+ gy.z * dot( gx, vec3( GO( -1., 1. ), GO( 0., 1. ), GO( 1., 1. ) ) );
+			}
 		` + g.slice(j);
   } else console.warn('[hafif] gölge parçası bulunamadı');
 
@@ -94,10 +106,10 @@ export function golgelendiricileriHafiflet() {
           vec2 gk = abs( vDirectionalShadowCoord[ 0 ].xy - 0.5 ) * 2.0;
           float gy = smoothstep( 0.86, 0.97, max( gk.x, gk.y ) ), gs = 1.0;
           #ifdef BORG_SADE
-          gs = gy < 0.5 ? getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, 1.0, vDirectionalShadowCoord[ 0 ] ) : uzakGolge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] );
+          gs = gy < 0.5 ? getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] ) : uzakGolge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] );
           gy = 0.0;
           #else
-          if ( gy < 1.0 ) gs = getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, 1.0, vDirectionalShadowCoord[ 0 ] );
+          if ( gy < 1.0 ) gs = getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, 1.0, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
           if ( gy > 0.0 ) gs = mix( gs, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, 1.0, directionalLightShadows[ 1 ].shadowBias, 1.0, vDirectionalShadowCoord[ 1 ] ), gy );
           #endif
           directLight.color *= gs;

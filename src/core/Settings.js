@@ -86,7 +86,7 @@ export const SEMA = {
             etiket: 'Gölge kalitesi', tur: 'secim',
             secenekler: [['kapali', 'KAPALI'], ['dusuk', 'DÜŞÜK'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA']],
             varsayilan: 'orta', perf: 'yuksek',
-            aciklama: 'Gölge haritasının çözünürlüğü ve yumuşatması. Gölgeler sahnedeki en pahalı hesaplamalardan biridir; performans sıkıntısında ilk burayı düşür.'
+            aciklama: 'Orta ve üstünde güneşin gölge haritası 4096 pikseldir ve gölge, nesneden uzaklaştıkça yumuşar. Düşük, 1024 piksel ve sert kenarlıdır; performans sıkıntısında ilk burayı düşür.'
           },
           golgeMesafesi: {
             etiket: 'Gölge mesafesi', tur: 'kaydirici',
@@ -103,7 +103,7 @@ export const SEMA = {
           },
           koseGolgesi: {
             etiket: 'Köşe gölgesi', tur: 'anahtar', varsayilan: true, perf: 'orta',
-            aciklama: 'Duvar diplerini, eşya altlarını ve saçak içlerini karartır; nesneler yere basar. Görüntüye en çok derinlik katan ayarlardan biridir.'
+            aciklama: 'GTAO: duvar ve kaya diplerini, tekerlek aralarını, ot içlerini, saçak altlarını karartır; nesneler yere basar. Görüntüye en çok derinlik katan ayarlardan biridir.'
           }
         }
       },
@@ -483,7 +483,7 @@ export const HAZIR_AYARLAR = {
   /* 2-4 GB'lık kartlar: görüntünün taşıyıcısı (gölge, parlama, doku)
      durur, piksel başına hesap yarıya iner. */
   akici: {
-    yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 48, koseGolgesi: false, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
+    yuzeyAyrintisi: 'sade', golgeKalitesi: 'orta', golgeMesafesi: 64, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
     kenarYumusatma: 'fxaa', gorusMesafesi: 480, bitkiYogunlugu: 0.25, ortamYansimasi: true,
     parcacikYogunlugu: 0.6, isabetIzleri: true, kovanSayisi: 40,
     izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.75
@@ -523,7 +523,7 @@ export const ZORLUK_TABLOSU = {
 };
 
 /* Gölge haritası çözünürlükleri */
-export const GOLGE_COZUNURLUK = { kapali: 0, dusuk: 1024, orta: 2048, yuksek: 3072, ultra: 4096 };
+export const GOLGE_COZUNURLUK = { kapali: 0, dusuk: 1024, orta: 4096, yuksek: 4096, ultra: 4096 };
 export const DOKU_COZUNURLUK = { dusuk: 256, orta: 512, yuksek: 1024 };
 
 /* ------------------------------------------------------------ */
@@ -633,6 +633,7 @@ export class Ayarlar extends OlayYayici {
     for (const [k, v] of Object.entries(veri)) {
       if (this._duzBakis.has(k)) this.deger[k] = v;
     }
+    if (HAZIR_AYARLAR[this.deger.hazirAyar]) Object.assign(this.deger, HAZIR_AYARLAR[this.deger.hazirAyar]);   // buluttaki eski içerik yenisini ezmesin
     try { localStorage.setItem(KAYIT_ANAHTARI, JSON.stringify(this.deger)); }
     catch (e) { console.warn('Ayarlar kaydedilemedi:', e); }
     this.yay('toplu', { kaynak: 'bulut' });
@@ -650,11 +651,11 @@ export class Ayarlar extends OlayYayici {
       for (const [k, v] of Object.entries(kayit)) {
         if (this._duzBakis.has(k)) this.deger[k] = v;
       }
-      /* 1.3: hazır ayarların içeriği değişti; hazır ayar kullanan
+      /* 1.4 (s2.4.0): hazır ayarların içeriği değişti; hazır ayar kullanan
          oyuncu yeni içeriğini alır, elle ayarlayana dokunulmaz. */
-      if (localStorage.getItem('borgenekon.ayar.surum') !== '13') {
+      if (localStorage.getItem('borgenekon.ayar.surum') !== '14') {
         if (HAZIR_AYARLAR[this.deger.hazirAyar]) Object.assign(this.deger, HAZIR_AYARLAR[this.deger.hazirAyar]);
-        localStorage.setItem('borgenekon.ayar.surum', '13');
+        localStorage.setItem('borgenekon.ayar.surum', '14');
       }
       if (localStorage.getItem(KARE_SINIRI_GECIS_ANAHTARI) !== '1') {
         if (kayit.kareSiniri === 0) {

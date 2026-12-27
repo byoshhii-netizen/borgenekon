@@ -457,6 +457,14 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s2.4.0** — Çamur ve ışık. Dağ prosedürel gürültüyle örtülür: dik yer kaya, düz yer çimen. Geçit ve köy
+yolları çamurdur (`CamurYol.js`): derin tekerlek olukları, diş izleri, gökyüzünü yansıtan birikintiler;
+yağmurda ıslanır. Kenarlara kaya, taş, ot serpilir (`YolKenari.js`). Araçlar dört tekerinin bastığı yere
+göre yatar, gazda burnu kalkar, dönüşte dışa yaslanır; tekerlerden topak fışkırır, geçtiği yerde iz kalır,
+altı ve lastikleri çamurlanır, yağmur yıkar (`Camur.js`). Güneş gölgesi 4096 ve yumuşaktır; her karede
+yalnız kıpırdayanların değdiği dikdörtgenler yenilenir. Köşe gölgesi GTAO, renk eğrisi ACES; hafif
+parlama, sıcak ışık, soğuk gölge, köşelerde kararma. Geceye ayrı pozlama verilir.
+
 **s2.3.0** — Dışarıda kalanlar. Sigara artık çakmakla yakılır: kapak açılır, çark çakılır, uç tutuşur,
 çakmak sallanıp söndürülür, kapağı kapanır; uç yanmadan içilmez (`Cakmak.js`). Ölüm ekranı neden
 öldüğünü yazar: radyasyon, düşme, patlama, alev, göçük, araç, mermi ayrı ayrı. Serpinti altında

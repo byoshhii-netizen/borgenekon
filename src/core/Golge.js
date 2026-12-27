@@ -14,6 +14,9 @@
        bir kapı oynadığında yenisi hazırlanır.
      · HAREKET eden (asker, düşman, araç) her karede, duran
        haritanın kopyası üstüne çizilir: gölge akıcıdır.
+     · Duran harita 4096 pikseldir; her karede baştan kopyalamak
+       ekran kartını yorardı. Yalnız kıpırdayanların değdiği
+       dikdörtgenler geri alınır (bkz. _kirliler).
      · Yakın haritanın ötesi için bütün köyü ve kasabayı örten
        ikinci, geniş bir harita vardır: 60 metre ötedeki bina da
        gölge düşürür.
@@ -89,14 +92,24 @@ export class GolgeOnbellek {
     R.clear = temizle; this.S.needsUpdate = true; const kat = kamera.layers.mask; kamera.layers.mask = 3;
     try { this.asil.call(this.S, [isik], kok, kamera); } finally { kamera.layers.mask = kat; R.clear = eski; this.S.needsUpdate = false; }
   }
-  _kopyala(nereden) {
-    const gl = this.R.getContext(), st = this.R.state, P = this.R.properties, b = this.boy;
+  /** alanlar: geri alınacak dikdörtgenler [x0, y0, x1, y1]; null ise bütün harita. */
+  _kopyala(nereden, alanlar = null) {
+    const gl = this.R.getContext(), st = this.R.state, P = this.R.properties, b = this.boy, M = gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT;
     st.setScissorTest(false);
     st.bindFramebuffer(gl.READ_FRAMEBUFFER, P.get(nereden).__webglFramebuffer);
     st.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.get(this.son).__webglFramebuffer);
-    gl.blitFramebuffer(0, 0, b, b, 0, 0, b, b, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    if (!alanlar) gl.blitFramebuffer(0, 0, b, b, 0, 0, b, b, M, gl.NEAREST); else for (const [c, d, e, f] of alanlar) gl.blitFramebuffer(c, d, e, f, c, d, e, f, M, gl.NEAREST);
     st.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     st.bindFramebuffer(gl.FRAMEBUFFER, P.get(this.son).__webglFramebuffer);
+  }
+  /** Kıpırdayan köklerin haritada kapladığı dikdörtgenler. */
+  _kirliler(C) {
+    const A = [], b = this.boy, E = this.L.shadow.matrix, v = this._v; let top = 0;
+    for (const k of C) {
+      let r = k.userData.golgeR; if (r === undefined) { const K = new THREE.Box3(); k.updateWorldMatrix(true, true); k.traverse((n) => { if (n.isMesh && n.castShadow && n.geometry) { if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); const q = n.geometry.boundingBox.clone().applyMatrix4(n.matrixWorld); if (Number.isFinite(q.min.x)) K.union(q); } }); const e = k.matrixWorld.elements; r = K.isEmpty() ? 1.6 : Math.max(1.5, Math.hypot(Math.max(K.max.x - e[12], e[12] - K.min.x), Math.max(K.max.y - e[13], e[13] - K.min.y), Math.max(K.max.z - e[14], e[14] - K.min.z)) + 0.8); k.userData.golgeR = r; }
+      const e = k.matrixWorld.elements; v.set(e[12], e[13], e[14]).applyMatrix4(E); const w = r / (this.on.yari * 2) * b + 6, x = v.x * b, y = v.y * b, x0 = Math.max(0, Math.floor(x - w)), y0 = Math.max(0, Math.floor(y - w)), x1 = Math.min(b, Math.ceil(x + w)), y1 = Math.min(b, Math.ceil(y + w)); if (x1 <= x0 || y1 <= y0) continue; A.push([x0, y0, x1, y1]); top += (x1 - x0) * (y1 - y0);
+    }
+    A.genis = top > b * b * 0.55; return A;
   }
 
   _parca(is, isik, hedef, kapi, kamera, bittiMi) {
@@ -143,11 +156,13 @@ export class GolgeOnbellek {
     /* --- hareketliler: her karede --- */
     /* sade görüntüde kıpırdayanların gölgesi iki karede bir, yalnız yakında */
     this._uygula(this.L, this.on.poz); this.say = (this.say ?? 0) + 1;
-    if (ayarlar.sade && (this.say & 1) && this.sonNo === this.on) { this.L.shadow.map = this.son; this.L.shadow.updateMatrices(this.L); return; }
+    if (ayarlar.sade && (this.say & 1) && this.sonNo === this.on && !this.akici) { this.L.shadow.map = this.son; this.L.shadow.updateMatrices(this.L); return; }
     this.sonNo = this.on;
     const C = this.hareketKap.children; C.length = 0;
     const r2 = (ayarlar.sade ? Math.min(yari, 24) : yari + 6) ** 2;
     for (const k of this.hareketli) { if (!k.visible || !k.parent) continue; const e = k.matrixWorld.elements, dx = e[12] - mer.x, dzz = e[14] - mer.z; if (dx * dx + dzz * dzz < r2) C.push(k); }
-    this._ciz(this.L, this.son, this.hareketKap, kamera, () => this._kopyala(this.on.h));
+    this.L.shadow.updateMatrices(this.L); const yeni = this._kirliler(C), eski = this._eskiAlan;
+    this._ciz(this.L, this.son, this.hareketKap, kamera, () => this._kopyala(this.on.h, this._eskiOn === this.on && eski && !eski.genis ? eski : null));
+    this._eskiOn = this.on; this._eskiAlan = yeni;
   }
 }

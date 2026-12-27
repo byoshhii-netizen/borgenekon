@@ -3,12 +3,13 @@
 
    Sıra:
      1. Dünya, derinliğiyle birlikte ara hedefe çizilir.
-     2. Yarım çözünürlükte KÖŞE GÖLGESİ (ortam kapanması): duvar
-        dibi, sandık altı, saçak içi kararır; nesneler yere basar.
+     2. Yarım çözünürlükte KÖŞE GÖLGESİ (GTAO: ufuk açısından
+        hesaplanan ortam kapanması): kaya dibi, tekerlek arası,
+        ot içi, saçak altı kararır; nesneler yere basar.
      3. Silah katmanı üste çizilir (köşe gölgesinden etkilenmez).
      4. Çeyrek çözünürlükten başlayan PARLAMA zinciri: güneş vuran
         metal, lamba, namlu alevi yumuşakça taşar.
-     5. Birleştirme: pozlama, filmik eğri, renk tonlama.
+     5. Birleştirme: pozlama, ACES film eğrisi, sıcak ışık / soğuk gölge.
      6. Ekran: kenar yumuşatma, KESKİNLEŞTİRME, tanecik, vinyet.
 
    Dinamik çözünürlük hedefin yalnız bir dilimini kullanır
@@ -17,6 +18,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { ayarlar } from './Settings.js';
 
 const VS = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -36,26 +38,36 @@ void main(){
      piksellik kayma, yandan bakılan duvarda dikey çizgiler yapıyordu */
   vec2 u = (floor(vUv * uOran / uPik) + 0.5) * uPik;
   float z = uz(u);
-  if (z > 90.0){ gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
+  if (z > 88.0){ gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
   vec3 p = yer(u, z);
   vec2 ex = vec2(uPik.x * 2.0, 0.0), ey = vec2(0.0, uPik.y * 2.0);
   vec3 sag = yer(u + ex, uz(u + ex)) - p, sol = p - yer(u - ex, uz(u - ex));
   vec3 ust = yer(u + ey, uz(u + ey)) - p, alt = p - yer(u - ey, uz(u - ey));
   vec3 n = normalize(cross(abs(sag.z) < abs(sol.z) ? sag : sol, abs(ust.z) < abs(alt.z) ? ust : alt));
-  /* 4x4 tekrarlı dönüş; aynı boydaki yumuşatma izini siler */
+  /* GTAO (Jimenez 2016): her dilimde iki yöne yürünür, en yüksek ufuk
+     bulunur; açıklık, normale göre kosinüs ağırlıklı kapalı biçimle
+     toplanır. 4x4 tekrarlı dönüşün izini aynı boydaki yumuşatma siler. */
   vec2 g = floor(mod(gl_FragCoord.xy, 4.0));
-  float si = mod(g.x * 5.0 + g.y * 11.0 + g.x * g.y * 3.0, 16.0), faz = si * 0.39270, js = fract(si * 0.4375);
-  float yc = clamp(0.55 / z / uPro.y * 0.5, 0.006, 0.16);
-  float k = 0.0;
-  for (int i = 0; i < 9; i++){
-    float a = faz + float(i) * 2.399, r = (float(i) + 0.25 + js * 0.75) / 9.0;
-    vec2 su = u + vec2(cos(a) * uPik.x / uPik.y, sin(a)) * r * yc * uOran;
-    su = clamp(su, vec2(0.0), vec2(uOran) - uPik);
-    su = (floor(su / uPik) + 0.5) * uPik; vec3 v = yer(su, uz(su)) - p;
-    float m2 = dot(v, v);
-    k += max(0.0, dot(v, n) - 0.02 - z * 0.0032) / (m2 + 0.05) * step(m2, 1.7);
+  float si = mod(g.x * 5.0 + g.y * 11.0 + g.x * g.y * 3.0, 16.0), faz = si / 16.0, js = fract(si * 0.4375 + 0.13);
+  vec3 v = normalize(-p); n = dot(n, v) < 0.0 ? -n : n;
+  /* yarıçap: yakında 1,1 m; ekranda en çok altıda bir */
+  float yc = clamp(1.1 / z / uPro.y * 0.5, 0.008, 0.17), ao = 0.0, top = 0.0;
+  for (int i = 0; i < DILIM; i++){
+    float a = (float(i) + faz) * 3.14159265 / float(DILIM); vec2 yn = vec2(cos(a), sin(a)), ek = yn * vec2(uPik.x / uPik.y, 1.0);
+    vec3 dy = vec3(yn, 0.0), oy = dy - v * dot(dy, v), ax = normalize(cross(oy, v)), pn = n - ax * dot(n, ax); float pl = length(pn), cn = clamp(dot(pn, v) / max(pl, 1e-4), -1.0, 1.0), N = sign(dot(oy, pn)) * acos(cn);
+    float h0 = cos(N + 1.5707963), h1 = cos(N - 1.5707963); h0 = -1.0; h1 = -1.0;
+    for (int k = 0; k < ADIM; k++){
+      float r = (float(k) + js) / float(ADIM); r = r * r * yc + 0.0022; vec2 d = ek * r * uOran;
+      for (int q = 0; q < 2; q++){
+        vec2 su = u + (q == 0 ? -d : d); su = clamp(su, vec2(0.0), vec2(uOran) - uPik); su = (floor(su / uPik) + 0.5) * uPik;
+        vec3 w = yer(su, uz(su)) - p; float m = length(w), c = dot(w / max(m, 1e-4), v) - 0.012 - z * 0.0006; float dus = clamp(1.0 - (m - 0.55) / 0.9, 0.0, 1.0); c = mix(-1.0, c, dus);
+        /* ince nesne (ot, tel) arkasını bütünüyle kapatmaz */ if (q == 0) h0 = c > h0 ? c : mix(h0, c, 0.12); else h1 = c > h1 ? c : mix(h1, c, 0.12);
+      }
+    }
+    float t0 = N + max(-acos(clamp(h0, -1.0, 1.0)) - N, -1.5707963), t1 = N + min(acos(clamp(h1, -1.0, 1.0)) - N, 1.5707963);
+    float sn = sin(N); ao += pl * 0.25 * ((cn + 2.0 * t0 * sn - cos(2.0 * t0 - N)) + (cn + 2.0 * t1 * sn - cos(2.0 * t1 - N))); top += pl;
   }
-  float ao = clamp(1.0 - k * uGuc * 0.17, 0.0, 1.0);
+  ao = clamp(ao / max(top, 1e-3), 0.0, 1.0); ao = pow(ao, 1.35 * uGuc);
   ao = mix(ao, 1.0, smoothstep(45.0, 88.0, z));
   gl_FragColor = vec4(ao, z / 90.0, 0.0, 1.0);
 }`;
@@ -74,7 +86,7 @@ void main(){
 const AO_CARP = /* glsl */`
 precision mediump float;
 varying vec2 vUv; uniform sampler2D tAo; uniform float uOran;
-void main(){ float a = texture2D(tAo, vUv * uOran).r; gl_FragColor = vec4(vec3(a * a * 0.4 + a * 0.6), 1.0); }`;
+void main(){ float a = texture2D(tAo, vUv * uOran).r; gl_FragColor = vec4(mix(vec3(0.030, 0.034, 0.046), vec3(1.0), a * a * 0.35 + a * 0.65), 1.0); }`;
 
 /* ---------- 4: parlama ---------- */
 const PAR_IN = /* glsl */`
@@ -84,7 +96,7 @@ vec3 al(vec2 o){ return min(texture2D(tK, clamp(vUv * uOran + o * uP, vec2(0.0),
 void main(){
   vec3 c = al(vec2(0.0)) * 0.25 + (al(vec2(-1.0, -1.0)) + al(vec2(1.0, -1.0)) + al(vec2(-1.0, 1.0)) + al(vec2(1.0, 1.0))) * 0.125
          + (al(vec2(-2.0, 0.0)) + al(vec2(2.0, 0.0)) + al(vec2(0.0, -2.0)) + al(vec2(0.0, 2.0))) * 0.0625;
-  if (uIlk > 0.5){ float L = max(c.r, max(c.g, c.b)) * uPozlama; c *= smoothstep(0.85, 2.6, L); }
+  if (uIlk > 0.5){ float L = max(c.r, max(c.g, c.b)) * uPozlama; c *= smoothstep(0.95, 3.0, L); }
   gl_FragColor = vec4(c, 1.0);
 }`;
 const PAR_CIK = /* glsl */`
@@ -102,25 +114,25 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D tKaynak, tParlama;
 uniform float uOran, uParlama, uParlaklik, uKontrast, uPozlama, uGece;
-/* Hable eğrisi: gölgeler okunur kalır, parlaklar beyaza patlamaz. */
-vec3 egri(vec3 x){ return ((x * (0.24 * x + 0.030) + 0.0022) / (x * (0.24 * x + 0.32) + 0.060)) - 0.0367; }
+/* ACES (Hill'in RRT+ODT yaklaşıklığı): parlak, beyaza yumuşakça varır; gölge derin kalır. */
+vec3 aces(vec3 c){
+  c = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * c;
+  c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081);
+  return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
+}
 vec3 sRGB(vec3 d){ return mix(d * 12.92, 1.055 * pow(max(d, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), d)); }
 void main(){
   vec2 u = vUv * uOran;
   vec3 c = texture2D(tKaynak, u).rgb;
   c += texture2D(tParlama, u).rgb * uParlama;
-  c *= uPozlama * uParlaklik * 2.45;
-  /* eğri yarı parlaklığa, yarı kanala: renk ne solar ne yanar */
-  float L = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
-  vec3 bz = egri(vec3(7.2));
-  vec3 a = c * (egri(vec3(L)).g / L), b = egri(c);
-  c = clamp(mix(a, b, 0.55) / bz, 0.0, 1.0);
-  /* tonlama: gölge soğuk çelik, ışık sıcak toz */
+  c *= uPozlama * uParlaklik;
+  /* ışık sıcak, gölge soğuk: film eğrisinden ÖNCE, sahne ışığında ayrılır */
+  float L = dot(c, vec3(0.2126, 0.7152, 0.0722)), is = smoothstep(0.10, 0.95, L), gl = 1.0 - smoothstep(0.0, 0.26, L), gd = 1.0 - uGece * 0.7;
+  c *= mix(vec3(1.0), vec3(0.865, 0.985, 1.215), gl * 0.80 * gd);
+  c *= mix(vec3(1.0), vec3(1.085, 1.005, 0.865), is * 0.85 * gd);
+  c = aces(c * (1.46 + uGece * 1.5));
   L = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  float gl = 1.0 - smoothstep(0.0, 0.42, L), is = smoothstep(0.28, 0.95, L);
-  c *= mix(vec3(1.0), vec3(0.97, 1.0, 1.035), gl * 0.85);
-  c *= mix(vec3(1.0), vec3(1.035, 1.0, 0.945), is);
-  c = mix(vec3(L), c, mix(0.90, 0.72, uGece));
+  c = mix(vec3(L), c, mix(1.0, 0.74, uGece));
   c = sRGB(c);
   c = (c - 0.47) * (uKontrast * 1.07) + 0.47;
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -194,7 +206,7 @@ export class SonIslem {
 
     const M = (fs, u, ek = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, ...ek });
     this.oran = F(1); this.poz = F(1);
-    this.mAo = M(AO_FS, { tDerin: F(this.hedef.depthTexture), uPro: { value: new THREE.Vector4() }, uPik: V(1, 1), uOran: this.oran, uGuc: F(1) });
+    this.mAo = M(`#define DILIM ${ayarlar.sade ? 2 : 3}\n#define ADIM ${ayarlar.sade ? 3 : 4}\n` + AO_FS, { tDerin: F(this.hedef.depthTexture), uPro: { value: new THREE.Vector4() }, uPik: V(1, 1), uOran: this.oran, uGuc: F(1) });
     this.mAoY = M(AO_YUM, { tAo: F(this.ao.texture), uAp: V(1, 1), uOran: this.oran });
     this.mAoC = M(AO_CARP, { tAo: F(this.ao2.texture), uOran: this.oran }, { blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
     this.mPi = M(PAR_IN, { tK: F(null), uP: V(1, 1), uOran: this.oran, uIlk: F(0), uPozlama: this.poz });
@@ -236,7 +248,7 @@ export class SonIslem {
   bitir(kopya = null) {
     const P = this.par, i = this.mPi.uniforms, c = this.mPc.uniforms;
     const parla = this.parlamaAcik && this.kis < 4;
-    this.mBir.uniforms.uParlama.value = parla ? 0.42 : 0;
+    this.mBir.uniforms.uParlama.value = parla ? 0.36 : 0;
     if (parla) {
       let kay = this.hedef;
       P.forEach((p, n) => {

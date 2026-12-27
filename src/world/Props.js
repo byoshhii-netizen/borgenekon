@@ -15,6 +15,8 @@ import { ayarlar } from '../core/Settings.js';
 import { rastgele, rastgeleTam, tohumluRastgele, kistir } from '../core/Utils.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { yerBosMu } from './YerPlani.js';
+import { kayaMalzemesi } from './YolKenari.js';
+import { gecitX } from './Terrain.js';
 import { agacEkle, calilariKur } from './Bitki.js';
 import { yuzeyleriVer } from './YapiYuzey.js';
 import { HAT_UZUNLUK, SINIR_Z, GECIT_GENISLIK } from './BorderLine.js';
@@ -71,6 +73,7 @@ export class Dekor {
       const x = rastgele(-this.arazi.sinirYaricap, this.arazi.sinirYaricap) * this.rnd() ** 0.4;
       const z = rastgele(-this.arazi.sinirYaricap, this.arazi.sinirYaricap);
       if (Math.abs(z) < 7 && Math.abs(x) < HAT_UZUNLUK / 2) continue;   // hat üstü boş kalsın
+      if (z < -10 && Math.abs(x - gecitX(z)) < 6.5) continue;           // geçit yolunun ortasında kaya durmaz
       if (Math.hypot(x - 6, z - 83) < 11) continue;                     // ana menünün sahnesi
       const olcek = rastgele(0.35, 2.6);
       if (!yerBosMu(x, z, olcek * 1.3)) continue;
@@ -85,13 +88,13 @@ export class Dekor {
     geolar.forEach((geo, k) => {
       const liste = sayaclar[k];
       if (!liste.length) return;
-      const ornek = new THREE.InstancedMesh(geo, this.malzemeler.kaya, liste.length);
+      const ornek = new THREE.InstancedMesh(geo, kayaMalzemesi(this.arazi.uni), liste.length);
       ornek.castShadow = true; ornek.receiveShadow = true;
       liste.forEach((kaya, i) => {
         q.setFromEuler(new THREE.Euler(rastgele(0, 6.28), rastgele(0, 6.28), rastgele(0, 6.28)));
         ol.set(kaya.olcek * rastgele(0.7, 1.3), kaya.olcek * rastgele(0.5, 0.95), kaya.olcek * rastgele(0.7, 1.3));
         m.compose(new THREE.Vector3(kaya.x, kaya.y + kaya.olcek * 0.06, kaya.z), q, ol);
-        ornek.setMatrixAt(i, m);
+        ornek.setMatrixAt(i, m); ornek.setColorAt(i, new THREE.Color().setScalar((i * 0.377) % 1));
         if (kaya.olcek > 1.5) {
           this.carpisanlar.push(this._aabb(kaya.x, kaya.y, kaya.z, kaya.olcek * 1.7, kaya.olcek * 0.9, kaya.olcek * 1.7));
           this.siperler.push({ konum: new THREE.Vector3(kaya.x, kaya.y, kaya.z), yuksek: kaya.olcek * 0.8 });
