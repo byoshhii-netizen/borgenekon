@@ -11,10 +11,6 @@ const path = require('path');
 const PORT = Number(process.argv[2]) || 8731;
 const KOK = __dirname;
 
-/* Gerçek şehir haritası ilk açılışta bir kez, arka planda iner. */
-let harita = null;
-try { harita = require('./server/sehirIndir.js'); } catch (e) { console.log('  [harita] ' + e.message); }
-
 const TURLER = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -60,12 +56,6 @@ function enYeniKaynak(kok) {
 const sunucu = http.createServer((istek, cevap) => {
   let yol = decodeURIComponent(istek.url.split('?')[0]);
   if (yol === '/' || yol === '') yol = '/index.html';
-
-  /* Samsun ve Murmansk'ın gerçek haritası iniyor mu? */
-  if (yol === '/harita-durum') {
-    cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-    cevap.end(JSON.stringify(harita ? harita.durum : { calisiyor: false, yok: true })); return;
-  }
 
   /* Yapı damgası: üretim sunucusunda da aynı uç var. Oyuncunun
      hangi sürümü çalıştırdığı ana menüde yazsın diye. */
@@ -119,5 +109,4 @@ sunucu.listen(PORT, '127.0.0.1', () => {
   console.log('  http://localhost:' + PORT + '/index.html');
   console.log('');
   console.log('  Kapatmak icin Ctrl+C');
-  if (!process.env.HARITA_INDIRME) harita?.indir().catch((e) => console.log('  [harita] ' + e.message));
 });

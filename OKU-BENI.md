@@ -24,7 +24,7 @@ tarayıcı kısayolları oyuna karışmaz. Kayıtların aynı yerde durur.
 - veya Node.js kur → https://nodejs.org
 - veya VS Code + **Live Server** eklentisiyle `index.html`'i aç
 
-Oyun **internet gerektirmez** (yalnız ilk açılışta Samsun ve Murmansk'ın gerçek haritasını indirmek ister); Three.js `vendor/three/` klasöründe
+Oyun **internet gerektirmez**; Three.js `vendor/three/` klasöründe
 değiştirilmeden, orijinal hâliyle duruyor.
 
 ---
@@ -454,28 +454,13 @@ açıklama paneli var.
 
 ## Sürüm
 
-**s2.6.0** — Samsun, Murmansk ve deniz.
-· **Büyük şehirler**: güneydeki sırtın ardında Samsun (OMÜ – Atakum – İlkadım – Canik), Drenova'nın
-kuzeyinde Murmansk. Sokaklar, yapıların izi ve kat sayısı, kıyı, parklar, mahalle ve sokak adları
-OpenStreetMap'ten; haritada çizilmemiş evler uydu izlerinden (Microsoft Building Footprints), yokuşlar
-Terrain Tiles kot verisinden gelir. Oyun ilk açılışta haritayı **bir kez, arka planda** indirir
-(`server/sehirIndir.js`, `src/sehir/HaritaCekirdek.cjs`) ve `assets/sehir/samsun.json`,
-`assets/sehir/murmansk.json` dosyalarına yazar. İnene kadar yerinde taslak şehir durur
-(`*-taslak.json`): kıyı yayı ve mahalle yerleri yaklaşık, sokak dokusu üretilmedir. Python ile
-açılırsa haritayı tarayıcı indirir. Yeniden indirmek için dosyayı silmek yeter;
-`HARITA_INDIRME=1` ortam değişkeni indirmeyi kapatır.
-· **Şehir motoru** (`src/sehir/`): 256 metrelik karolar yaklaşınca kare kare kurulur, uzaklaşınca
-bırakılır. Pencereler duvara gömülü, camın ardında oda var, gece ışık yanar. Kapısı açık yapılara
-girilir; U merdivenle bütün katlara çıkılır, daireler döşelidir. Yapılar hasar alır (cam, sıva, is),
-canı bitince çöker, molozu kalır; yıkılanlar kayda yazılır.
-· **Deniz** (`src/sehir/Deniz.js`): dört dalga, kırılma, kıyı köpüğü, ekran uzayı yansıması (SSR).
-Suya giren radyasyondan ölür, kendi boğulma ekranı vardır (`src/modes/DenizOlumu.js`).
+**s2.6.1** — Samsun, Murmansk ve deniz kaldırıldı; dünya eski sınırlarına döndü, oyun yine hiç internet istemez.
+· **Çakmak**: kapağında Korhartu bayrağının kazınmış silüeti, gövdesinde bayrağın arması; iki yüzünde de (`src/weapons/Cakmak.js`).
+
+**s2.6.0** — Eller, çanta ve F tuşu.
 · **Eller**: örme sırtlı, deri avuçlu taktik eldiven; kamuflaj, dokuma ve dikiş piksel piksel çizilir.
 · **Çanta**: "El" diye eşya yok; boş yuva seçilince eller gelir.
 · **F tuşu**: duvarın, tavanın ya da kapalı kapının ardındakine erişilmez.
-
-> Harita verisi © OpenStreetMap katkıcıları, [ODbL](https://www.openstreetmap.org/copyright).
-> Yapı izleri: Microsoft Global ML Building Footprints (ODbL). Kot: Terrain Tiles (Mapzen, AWS Open Data).
 
 **s2.5.0** — Hava, su ve ağırlık. Gökyüzü hacimli bulutlarıyla HDR haritaya dilim dilim pişirilir
 (`GokHarita.js`), yansımalar da oradan gelir. Yağmurdan sonra asfaltta ve çamurda kalan su çevresini

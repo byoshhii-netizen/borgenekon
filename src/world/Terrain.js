@@ -18,8 +18,6 @@ export const ARAZI_BOLME = 200;     // ızgara bölmesi
 /* Dünyanın gerçek sınırları. Cephe çevresi (620 m kare) eskisi gibi
    ortadadır; güneye havalimanı ovası, kuzeye sıradağın ardındaki
    düşman ülkesi eklenir. Ek parçalar ayrı ağdır: görünmeyen çizilmez. */
-/** Samsun ve Murmansk yollarının haritadan çıktığı yer. */
-export const SEHIR_GECIDI = { samsun: { x: -80, z: 558 }, murmansk: { x: 60, z: -930 } };
 export const DUNYA = { xMin: -310, xMax: 310, zMin: -930, zMax: 558 };
 /** Sıradağın geçidi: sınırdan düşman ülkesine giden yolun ekseni. */
 /** Geçit yolunun ortası. Volkarya kapısına (z = -342'den sonra) dosdoğru girer. */
@@ -72,7 +70,6 @@ export class Arazi {
    * alanı okunur ve adil olsun.
    */
   yukseklik(x, z) {
-    if ((z > DUNYA.zMax || z < DUNYA.zMin) && this.sehir) { const h = this.sehir.yukseklik(x, z); if (h !== null) return h; }
     return this.yukseklikHam(x, z) + siginakCukuru(x, z);
   }
 
@@ -103,9 +100,8 @@ export class Arazi {
       /* pistin iki ucunda vadi: uçak dağın içinden kalkmaz */
       y += t * t * 42 * (1 - 0.94 * yumusat(1.6 - Math.abs(z - 400) / 46));
     }
-    /* büyük şehirlere inen iki yolun yarması: sırt orada açıktır */
-    if (z > 462) { const t = (z - 462) / 96; y += t * t * 46 * yumusat((Math.abs(x - SEHIR_GECIDI.samsun.x - (558 - z) * -0.55) - 13) / 34); }
-    if (z < -846) { const t = (-846 - z) / 84; y += t * t * 46 * yumusat((Math.abs(x - SEHIR_GECIDI.murmansk.x - (z + 930) * 0.75) - 13) / 34); }
+    if (z > 462) { const t = (z - 462) / 96; y += t * t * 46; }
+    if (z < -846) { const t = (-846 - z) / 84; y += t * t * 46; }
     /* Sıradağ: cephe ile düşman ülkesi arasında. Tek geçidi vardır. */
     const sd = (z + 288) / 62;
     if (sd > -1 && sd < 1) {
@@ -332,8 +328,8 @@ export class Arazi {
           sonuc.push({ distance: b, point, object: this, face: { normal: arazi.normal(point.x, point.z) } });
           return;
         }
-        const px = o.x + y.x * t, pz = o.z + y.z * t; if ((px < DUNYA.xMin || px > DUNYA.xMax || pz < DUNYA.zMin || pz > DUNYA.zMax) && !arazi.sehir?.icindeMi(px, pz)) { if (!arazi.sehir?.S.length || (o.x - px) * y.x + (o.z - pz) * y.z < -900) return; }
-        if (h > 60 && y.y >= 0 && (h > 260 || !arazi.sehir?.icindeMi(px, pz))) return;
+        const px = o.x + y.x * t, pz = o.z + y.z * t; if (px < DUNYA.xMin || px > DUNYA.xMax || pz < DUNYA.zMin || pz > DUNYA.zMax) return;
+        if (h > 60 && y.y >= 0) return;
         once = t;
         t += Math.min(12, Math.max(0.6, h * 0.5));
       }

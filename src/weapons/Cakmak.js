@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { elYap, elYonu } from './El.js';
 import { kistir, yaklas } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
+import { sancakCiz } from '../world/Sancak.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const M = (renk, puruz, metal = 0, ek = {}) => new THREE.MeshStandardMaterial({ color: renk, roughness: puruz, metalness: metal, ...ek });
@@ -25,17 +26,30 @@ function kasa(en, boy, kalin, r = 0.0032, pah = 0.0009) {
   s.moveTo(-x + q, -z); s.lineTo(x - q, -z); s.quadraticCurveTo(x, -z, x, -z + q); s.lineTo(x, z - q); s.quadraticCurveTo(x, z, x - q, z); s.lineTo(-x + q, z); s.quadraticCurveTo(-x, z, -x, z - q); s.lineTo(-x, -z + q); s.quadraticCurveTo(-x, -z, -x + q, -z);
   return new THREE.ExtrudeGeometry(s, { depth: boy - pah * 2, bevelEnabled: true, bevelSize: pah, bevelThickness: pah, bevelSegments: 3, curveSegments: 8 }).rotateX(-PI / 2).translate(0, pah, 0);
 }
-let DOKU = null;
-/** Ön yüzdeki kazıma: bozkurt başı değil, ay ışığında dağ ve tek yıldız; kenarı ince çerçeve. */
-function kazima() {
-  if (DOKU) return DOKU; const G = 256, Y = 230, renk = document.createElement('canvas'), pur = document.createElement('canvas'); renk.width = pur.width = G; renk.height = pur.height = Y; const c = renk.getContext('2d'), p = pur.getContext('2d');
-  /* fırçalanmış pirinç: dikey ince çizikler */ c.fillStyle = '#dcbf82'; c.fillRect(0, 0, G, Y); p.fillStyle = '#5a5a5a'; p.fillRect(0, 0, G, Y); for (let i = 0; i < 900; i++) { const x = Math.random() * G, y = Math.random() * Y, u = 12 + Math.random() * 60, a = Math.random() * 0.09; c.fillStyle = Math.random() < 0.5 ? `rgba(255,236,190,${a})` : `rgba(70,46,16,${a})`; c.fillRect(x, y, 1, u); p.fillStyle = `rgba(${Math.random() < 0.5 ? '150,150,150' : '30,30,30'},${a * 2})`; p.fillRect(x, y, 1, u); }
-  const oy = (f) => { for (const [q, r, dx] of [[c, 'rgba(255,238,200,.55)', 1.4], [c, '#3a250c', 0], [p, '#c8c8c8', 0]]) { q.save(); q.translate(dx, dx); q.strokeStyle = q.fillStyle = r; q.lineJoin = 'round'; f(q); q.restore(); } };
-  oy((q) => { q.lineWidth = 2.6; q.strokeRect(16, 14, G - 32, Y - 28); q.lineWidth = 1.2; q.strokeRect(22, 20, G - 44, Y - 40); });
-  oy((q) => { q.lineWidth = 3; q.beginPath(); q.moveTo(34, 178); q.lineTo(84, 104); q.lineTo(104, 128); q.lineTo(140, 72); q.lineTo(186, 142); q.lineTo(200, 124); q.lineTo(224, 178); q.closePath(); q.stroke(); q.lineWidth = 1.5; for (const [a, b, d] of [[140, 78, 9], [84, 110, 6]]) for (let i = 1; i < d; i++) { q.beginPath(); q.moveTo(a + i * 5, b + i * 8.2); q.lineTo(a + i * 5 - 9, b + i * 8.2 + 26 - i); q.stroke(); } });
-  oy((q) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, r = i % 2 ? 6 : 15; q.lineTo(66 + Math.cos(a) * r, 58 + Math.sin(a) * r); } q.closePath(); q.fill(); });
-  /* cepte taşınmış: köşelerde aşınma */ for (const [x, y] of [[0, 0], [G, 0], [0, Y], [G, Y]]) { const g = c.createRadialGradient(x, y, 2, x, y, 62); g.addColorStop(0, 'rgba(240,226,196,.75)'); g.addColorStop(1, 'rgba(240,226,196,0)'); c.fillStyle = g; c.fillRect(0, 0, G, Y); }
-  const t = new THREE.CanvasTexture(renk), r = new THREE.CanvasTexture(pur); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = r.anisotropy = 4; return (DOKU = { t, r });
+const DOKU = {};
+/** Bayrağın tek renk silüeti: al zemin kazınır, altın ve ak motifler pirinç kalır. Çizim Sancak.js'ten gelir, bayrak değişirse çakmak da değişir. */
+function siluet(w, h, renk) {
+  const t = document.createElement('canvas'); t.width = w; t.height = h; const c = t.getContext('2d', { willReadFrequently: true }); sancakCiz(c, w, h);
+  const im = c.getImageData(0, 0, w, h), d = im.data, [r, g, b] = renk; for (let i = 0; i < d.length; i += 4) { d[i + 3] = 255 * kistir((150 - d[i + 1]) / 100, 0, 1); d[i] = r; d[i + 1] = g; d[i + 2] = b; } c.putImageData(im, 0, 0); return t;
+}
+/** Kazıma levhası. Kapakta dalgalanan Korhartu bayrağının silüeti, gövdede bayrağın arması. */
+function kazima(yuz) {
+  if (DOKU[yuz]) return DOKU[yuz]; const G = 512, Y = yuz === 'kapak' ? 318 : 529, renk = document.createElement('canvas'), pur = document.createElement('canvas'); renk.width = pur.width = G; renk.height = pur.height = Y; const c = renk.getContext('2d'), p = pur.getContext('2d');
+  /* fırçalanmış pirinç: dikey ince çizikler */ c.fillStyle = '#dcbf82'; c.fillRect(0, 0, G, Y); p.fillStyle = '#5a5a5a'; p.fillRect(0, 0, G, Y); for (let i = 0; i < 1800; i++) { const x = Math.random() * G, y = Math.random() * Y, u = 24 + Math.random() * 120, a = Math.random() * 0.09; c.fillStyle = Math.random() < 0.5 ? `rgba(255,236,190,${a})` : `rgba(70,46,16,${a})`; c.fillRect(x, y, 1.6, u); p.fillStyle = `rgba(${Math.random() < 0.5 ? '150,150,150' : '30,30,30'},${a * 2})`; p.fillRect(x, y, 1.6, u); }
+  /* her kazıma üç kat basılır: alt kenarda ışık alan dudak, koyu oyuk, mat pürüz */
+  const oy = (f) => { for (const [q, r, dx] of [[c, [255, 240, 206], 2.4], [c, [52, 32, 11], 0], [p, [200, 200, 200], 0]]) { q.save(); q.translate(dx, dx); q.strokeStyle = q.fillStyle = `rgb(${r})`; q.lineJoin = 'round'; f(q, r); q.restore(); } };
+  oy((q) => { q.lineWidth = 4.4; q.strokeRect(22, 20, G - 44, Y - 40); q.lineWidth = 2; q.strokeRect(32, 30, G - 64, Y - 60); });
+  if (yuz === 'kapak') {
+    /* bayrak kapaktadır: avuçta parmakların örtmediği yer orası. Kumaş sütun sütun kaydırılarak dalgalanır. */
+    const w = 330, h = 220, x0 = 97, y0 = 47, dal = (u) => Math.sin(u * PI * 2.1 + 0.3) * 11 * Math.min(1, u * 3.2) + u * 4;
+    oy((q, r) => { const t = siluet(w, h, r); q.lineWidth = 8; q.lineCap = 'round'; q.beginPath(); q.moveTo(x0 - 9, 46); q.lineTo(x0 - 9, 282); q.stroke(); for (let i = 0; i < w; i++) q.drawImage(t, i, 0, 1, h, x0 + i, y0 + dal(i / w), 1.02, h); });
+    /* kıvrımların gölgesi: silüet düz bir leke gibi durmasın */ for (let i = 0; i < w; i++) { const u = i / w, e = Math.cos(u * PI * 2.1 + 0.3) * Math.min(1, u * 3.2); c.fillStyle = e > 0 ? `rgba(255,226,170,${e * 0.13})` : `rgba(20,10,0,${-e * 0.22})`; c.fillRect(x0 + i, y0 + dal(u), 1, h); }
+  } else {
+    /* arma ve defne: bayraktan aynen kesilir (merkezi 172, 94), burada zemin değil motif kazınır */
+    const k = 2.45, w = Math.round(300 * k), h = Math.round(200 * k), R = 86 * k; oy((q, r) => { const m = document.createElement('canvas'); m.width = m.height = Math.ceil(R * 2); const n = m.getContext('2d'); n.fillStyle = `rgb(${r})`; n.beginPath(); n.arc(R, R, R, 0, 7); n.fill(); n.globalCompositeOperation = 'destination-out'; n.drawImage(siluet(w, h, r), R - 172 * k, R - 94 * k); q.drawImage(m, G / 2 - R, Y / 2 - R - 14 * k); });
+  }
+  /* cepte taşınmış: köşelerde aşınma */ for (const [x, y] of [[0, 0], [G, 0], [0, Y], [G, Y]]) { const g = c.createRadialGradient(x, y, 4, x, y, 110); g.addColorStop(0, 'rgba(240,226,196,.75)'); g.addColorStop(1, 'rgba(240,226,196,0)'); c.fillStyle = g; c.fillRect(0, 0, G, Y); }
+  const t = new THREE.CanvasTexture(renk), r = new THREE.CanvasTexture(pur); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = r.anisotropy = 8; return (DOKU[yuz] = { t, r });
 }
 
 const ALEV_V = 'varying vec2 v; uniform vec2 uEg; void main(){ v = uv; vec3 p = position; float k = uv.y * uv.y; p.x += uEg.x * k; p.y += uEg.y * k; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }';
@@ -56,7 +70,7 @@ void main(){
 
 /** @returns çakmağın gövdesi ve oynayan parçaları */
 export function cakmakYap() {
-  const g = new THREE.Group(), K = kazima(), pirinc = M(0xffffff, 1, 0.62, { map: K.t, roughnessMap: K.r }), yan = M(0xd2b071, 0.36, 0.62), ic = M(0xc9ccd0, 0.30, 0.95), koyu = M(0x2b2c2e, 0.62, 0.8), pamuk = M(0x3a3128, 1), carkM = M(0x54575b, 0.42, 0.95);
+  const g = new THREE.Group(), levha = (yuz) => { const K = kazima(yuz); return M(0xffffff, 1, 0.62, { map: K.t, roughnessMap: K.r }); }, pirinc = levha('govde'), pirincK = levha('kapak'), yan = M(0xd2b071, 0.36, 0.62), ic = M(0xc9ccd0, 0.30, 0.95), koyu = M(0x2b2c2e, 0.62, 0.8), pamuk = M(0x3a3128, 1), carkM = M(0x54575b, 0.42, 0.95);
   const ek = (ana, geo, mal, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const a = new THREE.Mesh(geo, mal); a.position.set(x, y, z); a.rotation.set(rx, ry, rz); ana.add(a); return a; };
   /* dış kılıf; ön ve arkada kazımalı levha */ ek(g, kasa(EN, GOVDE, KALIN), yan);
   for (const q of [1, -1]) ek(g, new THREE.PlaneGeometry(EN - 0.0075, GOVDE - 0.0028), pirinc, 0, GOVDE / 2, q * (KALIN / 2 + 0.00006), 0, q > 0 ? 0 : PI);
@@ -73,14 +87,14 @@ export function cakmakYap() {
   /* kam: kapağı açık ya da kapalı tutan dil */ ek(g, new THREE.BoxGeometry(0.0050, 0.0020, 0.0030), ic, EN / 2 - 0.0042, by + 0.0016, 0, 0, 0, 0.35);
   /* kapak: +X kenarındaki menteşeden döner */
   const kapak = new THREE.Group(); kapak.position.set(EN / 2 + 0.0004, GOVDE, 0); g.add(kapak); const kp = new THREE.Group(); kp.position.set(-EN / 2 - 0.0004, 0, 0); kapak.add(kp);
-  const sk = kasa(EN, KAPAK, KALIN); ek(kp, sk, yan); for (const q of [1, -1]) ek(kp, new THREE.PlaneGeometry(EN - 0.0075, KAPAK - 0.0030), pirinc, 0, KAPAK / 2, q * (KALIN / 2 + 0.00006), 0, q > 0 ? 0 : PI);
+  const sk = kasa(EN, KAPAK, KALIN); ek(kp, sk, yan); for (const q of [1, -1]) ek(kp, new THREE.PlaneGeometry(EN - 0.0075, KAPAK - 0.0030), pirincK, 0, KAPAK / 2, q * (KALIN / 2 + 0.00006), 0, q > 0 ? 0 : PI);
   /* içi boş görünsün: ağzında koyu çukur, çevresinde ince dudak */ ek(kp, new THREE.PlaneGeometry(EN - 0.0030, KALIN - 0.0030), M(0x17130d, 0.9, 0.3), 0, -0.0002, 0, PI / 2);
   for (const z of [-0.0036, 0, 0.0036]) ek(g, new THREE.CylinderGeometry(0.0011, 0.0011, 0.0033, 10), ic, EN / 2 + 0.0006, GOVDE, z, PI / 2);
   /* alev: her karede kameraya döner, hep yukarı yanar */
   const alev = new THREE.Mesh(new THREE.PlaneGeometry(0.050, 0.044, 8, 12).translate(0, 0.0195, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, uniforms: { uZ: { value: 0 }, uG: { value: 0 }, uEg: { value: new THREE.Vector2() } }, vertexShader: ALEV_V, fragmentShader: ALEV_F })); alev.position.set(bx + 0.0015, FITIL - 0.0015, 0); alev.renderOrder = 7; alev.visible = false; g.add(alev);
   /* kıvılcım */ const kv = new THREE.BufferGeometry(); kv.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 3), 3)); const kiv = new THREE.Points(kv, new THREE.PointsMaterial({ color: 0xffd28a, size: 0.0016, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); kiv.visible = false; kiv.renderOrder = 8; g.add(kiv);
   g.traverse((n) => { if (n.isMesh || n.isPoints) { n.castShadow = n.receiveShadow = false; n.frustumCulled = false; } });
-  return { g, kapak, cark, alev, kiv, pirinc, carkYeri: cark.position.clone(), fitil: V(bx + 0.0015, FITIL, 0) };
+  return { g, kapak, cark, alev, kiv, pirinc, pirincK, carkYeri: cark.position.clone(), fitil: V(bx + 0.0015, FITIL, 0) };
 }
 
 /* ---------------- el duruşları ---------------- */
@@ -125,7 +139,7 @@ export class CakmakOyunu {
       const e = baglam?.bakisPitch ?? 0, ust = this.pe.set(0, Math.cos(e), Math.sin(e)); E.updateMatrixWorld(true); const wp = V().setFromMatrixPosition(A.matrixWorld), ileri = wp.clone().normalize().negate(), sag = V().crossVectors(ust, ileri).normalize(); ileri.crossVectors(sag, ust); this.d.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sag, ust, ileri)); c.g.getWorldQuaternion(A.quaternion).invert().multiply(this.d);
       U.uZ.value += dt; U.uG.value = this.alevG * (0.90 + Math.sin(U.uZ.value * 23) * 0.05 + Math.sin(U.uZ.value * 41) * 0.05); /* köze değince alev içeri çekilir */ const cek = this.koz * (1 - yum(Y.tut, Y.cek, t)) * Math.sin(t * 9) * 0.18; const b2 = 0.62 + 0.38 * this.alevG; A.scale.set(b2, b2 * (1 - cek), 1); U.uEg.value.set(this.eg, -Math.abs(this.eg) * 0.55);
     }
-    /* pirinç, alevin ışığını alır */ c.pirinc.emissive.setRGB(0.10, 0.045, 0.010).multiplyScalar(this.alevG);
+    /* pirinç, alevin ışığını alır */ c.pirinc.emissive.setRGB(0.10, 0.045, 0.010).multiplyScalar(this.alevG); c.pirincK.emissive.copy(c.pirinc.emissive);
     /* sönünce fitilden ince duman */ if (!this.dumanV && t > Y.son + 0.05) { this.dumanV = true; this.dumanAn = t; }
     this._kivGuncelle(dt); this.el.kolBagla();
   }

@@ -68,8 +68,7 @@ export class Cimen {
       let h = (gx * 374761393 + gz * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
       const r0 = (h & 255) / 255, r1 = ((h >>> 8) & 255) / 255, r2 = ((h >>> 16) & 255) / 255, x = (gx + (r1 - 0.5) * 0.9) * ADIM, z = (gz + (r2 - 0.5) * 0.9) * ADIM;
       const yes = this.arazi.yesillik(x, z);
-      const sehir = (z > 558 || z < -930) && this.arazi.sehir;
-      if (sehir ? r0 > this.seyrek * 1.2 * sehir.otlu(x, z) : r0 > this.seyrek * (0.35 + yes) || this.dolu.has(gx * 4096 + gz) || !yerBosMu(x, z, -0.4)) { this.nesne.setMatrixAt(i, this._m.makeScale(0, 0, 0)); continue; }
+      if (r0 > this.seyrek * (0.35 + yes) || this.dolu.has(gx * 4096 + gz) || !yerBosMu(x, z, -0.4)) { this.nesne.setMatrixAt(i, this._m.makeScale(0, 0, 0)); continue; }
       const o = (0.62 + r2 * 0.62) * olcek; this.tur.array[i] = r1 < yes * 1.5 - 0.15 ? 1 : 0;
       this._m.compose(new THREE.Vector3(x, this.arazi.yukseklik(x, z), z), this._q.setFromEuler(this._e.set(0, r1 * 6.28, 0)), new THREE.Vector3(o, o * (0.55 + yes * 0.75) * (olcek > 1 ? 0.72 : 1), o));
       this.nesne.setMatrixAt(i, this._m);

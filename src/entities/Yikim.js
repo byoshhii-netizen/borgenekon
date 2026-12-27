@@ -33,16 +33,16 @@ export class Yikim {
   _yer(x, z, pay) { let en = null, u = pay; for (const b of this.liste) { if (b.yikik) continue; const m = this._u(b, x, z); if (m < u) { u = m; en = b; } } return en; }
 
   /** Doğrudan isabet. */
-  vur(p, hasar) { if (this.D.sehir.bul(p.x, p.z)) { this.D.sehir.vur(p, hasar); return; } const b = this._yer(p.x, p.z, 1.4); if (b && p.y > b.y - 1.5) this._hasar(b, hasar, p); }
+  vur(p, hasar) { const b = this._yer(p.x, p.z, 1.4); if (b && p.y > b.y - 1.5) this._hasar(b, hasar, p); }
   /** Yakında patlama. */
-  alan(p, R) { if (this.D.sehir.bul(p.x, p.z)) { this.D.sehir.alan(p, R); return; } for (const b of this.liste) { if (b.yikik) continue; const u = this._u(b, p.x, p.z); if (u < R * 0.6 && p.y > b.y - 3 && p.y < b.y + 24) this._hasar(b, Math.max(R * 26, R * R * 4.4) * (1 - u / (R * 0.75)), p); } }
+  alan(p, R) { for (const b of this.liste) { if (b.yikik) continue; const u = this._u(b, p.x, p.z); if (u < R * 0.6 && p.y > b.y - 3 && p.y < b.y + 24) this._hasar(b, Math.max(R * 26, R * R * 4.4) * (1 - u / (R * 0.75)), p); } }
   _hasar(b, h, p) {
     /* mareşallik betonla kaplıdır: küçük patlama sıvasını döker, o kadar */ if (b.ad === 'saray' && h < 900) h *= 0.12;
     b.can -= h; const c = this.c; if (b.can <= 0) { this.yik(b, p); return; } const u = c.motor.kamera.position.distanceTo(p); if (u < 260) for (let i = 0; i < 4; i++) c.patlama.toz(p.x + isaretliRastgele(1.5), p.y + rastgele(0, 1.6), p.z + isaretliRastgele(1.5), rastgele(2, 4), 'beton', { sure: 2.2, hy: -0.2, t: 0.6 });
   }
   /** Tank gövdesiyle yüklenince. @returns {boolean} yol açıldı mı */
   tankCarpti(a, nx, nz) {
-    const t = performance.now(); if (t - (a._yz ?? 0) < 350) return true; a._yz = t; const x = a.p.x - nx * (a.T.d * 0.5 + 0.8), z = a.p.z - nz * (a.T.d * 0.5 + 0.8), i = a.ileri, s = Math.sign(a.v), ox = a.p.x + i.x * s * 4.2, oz = a.p.z + i.z * s * 4.2; if (this.D.sehir.bul(ox, oz)) { this.D.sehir.vur(V(ox, a.p.y + 1, oz), 230); this.D.sehir.vur(V(x, a.p.y + 1, z), 120); ses.isabet?.('beton', a.p); return false; } if (this._ince(ox, oz, a)) return true;
+    const t = performance.now(); if (t - (a._yz ?? 0) < 350) return true; a._yz = t; const x = a.p.x - nx * (a.T.d * 0.5 + 0.8), z = a.p.z - nz * (a.T.d * 0.5 + 0.8), i = a.ileri, s = Math.sign(a.v), ox = a.p.x + i.x * s * 4.2, oz = a.p.z + i.z * s * 4.2; if (this._ince(ox, oz, a)) return true;
     const b = this._yer(ox, oz, 1.6) ?? this._yer(x, z, 1.2); if (!b) return false; ses.isabet?.('beton', a.p); this._hasar(b, 170, V(ox, a.p.y + 1, oz)); return true;
   }
   /** Çit, tel, bahçe duvarı: tankın önünde ezilir. */

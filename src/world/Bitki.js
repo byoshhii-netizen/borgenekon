@@ -140,7 +140,7 @@ class Yig {
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** Birim ağaç (yaklaşık 6 m). tur: 0 çınar, 1 kavak, 2 iğde, 3 çam */
-export function agacGeo(tur, tohum) {
+function agacGeo(tur, tohum) {
   const r = rasgele(tohum), G = new Yig(), Y = new Yig(), kb = [[0.150, 0.118, 0.082], [0.235, 0.215, 0.170], [0.165, 0.138, 0.105], [0.185, 0.110, 0.070]][tur];
   const kabuk = (t, i) => { const k = (0.62 + t * 0.5) * (0.82 + 0.3 * Math.sin(i * 2.7 + t * 9) ** 2); return kb.map((v) => v * k); };
   const ust = [], H = [6.2, 9.2, 4.6, 8.0][tur], egik = (r() - 0.5) * [0.8, 0.2, 1.2, 0.5][tur], q = new THREE.Quaternion(), M = new THREE.Matrix4(), e = new THREE.Euler();
@@ -183,11 +183,9 @@ function ornekle(kok, geo, mal, L, ad, golge) {
 }
 const BEYAZ = new THREE.Color(1, 1, 1);
 
-export function agacMalzemeleri() { gMal ??= new THREE.MeshLambertMaterial({ vertexColors: true }); yMal ??= bitkiMalzemesi({ esnek: 0.045 }); return [gMal, yMal]; }
-
 /** Kayıtlı bütün ağaçları köy ve kasaba diye iki öbekte kurar. */
 export function agaclariKur(kok) {
-  agacMalzemeleri();
+  gMal ??= new THREE.MeshLambertMaterial({ vertexColors: true }); yMal ??= bitkiMalzemesi({ esnek: 0.045 });
   for (let t = 0; t < 4; t++) for (let v = 0; v < 2; v++) {
     const L = agacKaydi.filter((a, i) => a.tur === t && i % 2 === v); if (!L.length) continue;
     const G = agacGeo(t, 11 + t * 7 + v * 31);

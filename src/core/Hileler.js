@@ -75,7 +75,7 @@ export const LISTE = [
   { kod: 'saatkac', ek: 'saat', ad: 'Saati ayarla', not: 'saatkac 21:30', is: (h, a) => { const [s, d] = (a[0] ?? '').split(/[:.]/).map(Number); if (!Number.isFinite(s) || s < 0 || s > 24) return false; h.z.saatiAyarla(s + (Number.isFinite(d) ? d : 0) / 60); return 'Saat ' + h.z.saatMetni; } },
   { kod: 'havadanbahset', ek: 'hava', ad: 'Havayı değiştir', not: 'acik, parcali, kapali, sis, yagmur, firtina', is: (h, a) => { const v = HAVA[a[0]]; if (!v) return false; h.z.havaAyarla(v, true); return 'Hava: ' + a[0]; } },
   { kod: 'agircekim', ek: 'hız', ad: 'Oyun hızı', not: 'agircekim 0,3 yavaşlatır, agircekim 3 hızlandırır', deger: 'zaman', v: 0.35, a: 0.1, u: 4 },
-  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, gonder, siginak, depo, kisla, hastane, pist, bakkal, kasaba, meydan, havalimani, garnizon, fuze, atom, garaj, zirhli, gecit, drenova, enstitu, saray, isaret, ya da ucurbeni 20 40. Büyük şehirler: samsun, murmansk ya da mahallenin, sokağın adı (ucurbeni atakum)`, is: (h, a) => h.isinla(a) },
+  { kod: 'ucurbeni', ek: 'yer', ad: 'Işınlan', not: `hat, gonder, siginak, depo, kisla, hastane, pist, bakkal, kasaba, meydan, havalimani, garnizon, fuze, atom, garaj, zirhli, gecit, drenova, enstitu, saray, isaret, ya da ucurbeni 20 40`, is: (h, a) => h.isinla(a) },
   { kod: 'sabaholdu', ad: 'Ertesi güne geç', is: (h) => { const o = h.c.takvim.gunuBitir(); h.hepsiniVur(); h.d.yeniGun(); h.z.saatiAyarla(6.2); return o.baslik; } },
 
   { grup: 'Ordular' },
@@ -94,7 +94,7 @@ export const LISTE = [
   { kod: 'demirgelsin', ek: 'şehir', ad: 'Düşmanın zırhlı kolu gelsin', not: 'demirgelsin sehir: kasabayı almaya gelirler', is: (h, a) => { const s = a[0] === 'sehir'; h.c.zirhli.kolKur({ tank: s ? 3 : 2, kamyon: s ? 3 : 1, cip: 2, sehir: s }); return s ? 'Hedefleri kasaba' : 'Zırhlı kol yola çıktı'; } },
   { kod: 'hurdayacikti', ad: 'Düşman araçlarını yok et', is: (h) => { let n = 0; for (const a of [...h.c.filo.liste]) if (a.volk && a.canli) { a.hasarAl(1e6, 'top'); n++; } return n + ' araç hurda'; } },
   { kod: 'devrilsin', ad: 'Baktığın binayı yık', is: (h) => h.binaYik() },
-  { kod: 'ustalargeldi', ad: 'Yıkılan her şeyi onar', is: (h) => { const S = h.c.dunya.sehir, n = h.c.yikim.kayit().length + Object.values(S.kayit()).reduce((t, q) => t + q.L.length, 0); h.c.yikim.hepsiniOnar(); S.onar(); return n + ' yapı ayakta'; } },
+  { kod: 'ustalargeldi', ad: 'Yıkılan her şeyi onar', is: (h) => { const n = h.c.yikim.kayit().length; h.c.yikim.hepsiniOnar(); return n + ' yapı ayakta'; } },
 
   { grup: 'Füze, atom, işgal' },
   { kod: 'bacayasigmaz', ad: 'Füzeler bitmesin', not: 'Depo eksilmez, boş rampa hemen dolar', bayrak: 'fuzeSinirsiz' },
@@ -178,15 +178,12 @@ export class Hileler {
   }
   aracGetir(t) { const tip = { tank: 'kalkan', tir: 'tir', kamyon: 'kamyon', cip: 'cip', araba: 'araba' }[t]; if (!tip) return false; const o = this.c.oyuncu, y = o.bakis.yaw, x = o.konum.x - Math.sin(y) * 9, z = o.konum.z - Math.cos(y) * 9; this.c.filo.ekle(tip, { x, z, yaw: y + Math.PI / 2, no: '99' }); return 'Anahtarı üstünde'; }
   pilotYap(t = 'helikopter') { const P = this.c.pilot, u = this.c.havaDestegi.ucus; if (this.c.filo.binili) this.c.filo.in(true); if (P.binili) return false; if (/^uc|^jet/.test(t)) { if (u.dustu || !u.hazir) u.yenile(); P.bin('jet'); } else { const H = this.c.havaDestegi; P.heliYok = 0; H.helikopter.visible = true; if (H.helikopterDurum === 'yok' || !H.aktif) { H.helikopter.position.copy(H.parkNoktasi); H.helikopterDurum = 'park'; } if (H.helikopterDurum !== 'park') return 'Helikopter görevde'; P.bin('heli'); } return 'İyi uçuşlar'; }
-  binaYik() { const o = this.c.oyuncu, Y = this.c.yikim, p = new THREE.Vector3(); for (let u = 2; u < 160; u += 1) { p.copy(o.goz ?? o.konum).addScaledVector(o.ileriVektor, u); const b = Y._yer(p.x, p.z, 0.5); if (b && p.y < b.y + 30) { Y.yik(b, p); return 'Yıkıldı'; } const S = this.c.dunya.sehir, s = S.bul(p.x, p.z), n = s ? s.yapiBul(p.x, p.z) : -1; if (n >= 0 && s.hasar[n] < 255 && p.y < s.taban(n) + s.boy(n) + 1) { S.yik(s, n, o.konum); return 'Yıkıldı'; } } return 'Bakış yönünde bina yok'; }
+  binaYik() { const o = this.c.oyuncu, Y = this.c.yikim, p = new THREE.Vector3(); for (let u = 2; u < 160; u += 1) { p.copy(o.goz ?? o.konum).addScaledVector(o.ileriVektor, u); const b = Y._yer(p.x, p.z, 0.5); if (b && p.y < b.y + 30) { Y.yik(b, p); return 'Yıkıldı'; } } return 'Bakış yönünde bina yok'; }
   isinla(a) {
     const D = this.ana.dunya, o = this.c.oyuncu, T = D.tesisler, sg = D.yapilar.siginakKapilari?.find((k) => k.merkez)?.dunyaKonum, is = this.ana.harita.isaretler.at(-1);
     const Y = { hat: { x: 0, z: 14 }, garaj: { x: -38, z: 72 }, zirhli: { x: -34, z: -640 }, havalimani: { x: 44, z: 274 }, gonder: { x: D.depo.bayrakKonumu.x + 4, z: D.depo.bayrakKonumu.z + 5 }, meydan: { x: 5, z: 226 }, garnizon: { x: -30, z: 160 }, fuze: { x: 160, z: 178 }, atom: { x: -160, z: 176 }, enstitu: { x: 190, z: -612 }, gecit: { x: gecitX(-230), z: -230 }, drenova: { x: 0, z: -430 }, saray: { x: 0, z: -520 }, siginak: sg && { x: sg.x + 3, z: sg.z + 5 }, depo: D.depo.etkilesimKonumu, kisla: T?.kislaKapisi && { x: T.kislaKapisi.x, z: T.kislaKapisi.z - 5 }, hastane: T?.hastaneKapisi && { x: T.hastaneKapisi.x, z: T.hastaneKapisi.z - 13 }, pist: D.pist?.konum, bakkal: D.dukkan?.etkilesimKonumu, kasaba: { x: 0, z: 214 }, isaret: is };
-    const x = Number(a[0]), z = Number(a[1]), S = D.sehir; let p = Number.isFinite(x) && Number.isFinite(z) && a.length > 1 ? S.bul(x, z) ? S.acikYer(x, z) : { x: kistir(x, -290, 290), z: kistir(z, -900, 530) } : Y[a[0]], ad = '';
-    /* büyük şehirlerde her mahalle, sokak, okul adıyla: ucurbeni atakum, ucurbeni samsun lise caddesi */
-    if (!p) { const s0 = S.S.find((q) => q.k === a[0]), kal = (s0 ? a.slice(1) : a).join(' ') || (s0 ? { samsun: 'atakum', murmansk: 'октябрьский' }[s0.k] : ''), y = s0 ? s0.ara(kal) ?? { ...s0.giris, ad: s0.ad } : S.ara(kal); if (y && Number.isFinite(y.x)) { p = S.acikYer(y.x, y.z); ad = y.ad; } }
-    if (!p) return false;
-    o.konum.set(p.x, D.zemin(p.x, D.yukseklik(p.x, p.z) + 0.6, p.z), p.z); D.carpismaCoz(o.konum, 0.4, 1.7, 0.3); o.konum.y = D.zemin(o.konum.x, o.konum.y + 0.4, o.konum.z); o.hiz.set(0, 0, 0); return ad || `${Math.round(o.konum.x)}, ${Math.round(o.konum.z)}`;
+    const x = Number(a[0]), z = Number(a[1]), p = Number.isFinite(x) && Number.isFinite(z) && a.length > 1 ? { x: kistir(x, -290, 290), z: kistir(z, -900, 530) } : Y[a[0]]; if (!p) return false;
+    o.konum.set(p.x, D.zemin(p.x, D.yukseklik(p.x, p.z) + 0.6, p.z), p.z); D.carpismaCoz(o.konum, 0.4, 1.7, 0.3); o.konum.y = D.zemin(o.konum.x, o.konum.y + 0.4, o.konum.z); o.hiz.set(0, 0, 0); return `${Math.round(o.konum.x)}, ${Math.round(o.konum.z)}`;
   }
 
   /* ---------------- geliştirici görünümleri ---------------- */

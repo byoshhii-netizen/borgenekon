@@ -58,8 +58,6 @@ export class KoyYolu {
     /* doğu: hastane, depo, pist */ Y([[-1, 80], [18, 77.5], [62, 76], [70, 62], [68, 48]], 4.8, { renk: ko, cizgi: false, camur: true }); Y([[30, 76.8], [30, 87]], 4.6, { renk: ko, cizgi: false, camur: true });
     /* kasaba halkası */ Y([[-88, 215], [-106, 215], [-108, 190], [-108, 166.6]], 6.4, { renk: as }); Y([[88, 215], [104, 215], [108, 190], [108, 165]], 6.4, { renk: as });
     /* halk sığınağı yolu */ Y([[104, 216], [118, 232], [HALK_SIGINAGI.x - 26, HALK_SIGINAGI.z], [HALK_SIGINAGI.x - 18, HALK_SIGINAGI.z]], 6, { renk: as, cizgi: false, dy: 0.085 });
-    /* Samsun yolu: kasabadan çıkar, pistin batısından dolanır, sırttaki yarmadan geçer */ Y([[-46, 256], [-60, 262.5], [-120, 262], [-206, 268], [-247, 300], [-248, 420], [-238, 452], [-175, 492], [-112, 528], [-80, 560]], 7, { renk: as, dy: 0.085 });
-    /* Murmansk yolu: Drenova'nın deposundan doğuya, pistin ucundan kuzeye */ Y([[120, -668], [160, -680], [222, -694], [246, -716], [247, -800], [225, -842], [140, -880], [82, -908], [60, -932]], 7, { renk: as, dy: 0.085 });
     /* köyün batısındaki ana kışla sığınağı */ Y([[-86, 64.5], [-108, 64.6], [-119.5, 65]], 4.8, { renk: ko, cizgi: false, camur: true });
     this.buyukSiginaklar = BUYUK_SIGINAKLAR.map((t) => new BuyukSiginak(this, t)); cevreDonat(this, this.buyukSiginaklar);
     this._bahceler(); this._agaclar();

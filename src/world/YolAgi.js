@@ -102,7 +102,6 @@ export class YolAgi {
 
   /** En yakın durulabilir hücre (en çok r metre). ana: yalnız dış dünyaya bağlı olan. */
   acikYer(x, z, r = 6, ana = true, cikti = new THREE.Vector3()) {
-    const sh = this.dunya.sehir; if (sh?.bul(x, z)) { const q = sh.acikYer(x, z); return cikti.set(q.x, sh.yukseklik(q.x, q.z), q.z); }
     if (this.eski) this.kur();
     const i0 = hx(x), k0 = hz(z), R = Math.ceil(r / H); let en = -1, d = Infinity;
     for (let h = 0; h <= R && (en < 0 || h * h <= d); h++) for (let k = -h; k <= h; k++) for (let i = -h; i <= h; i++) {

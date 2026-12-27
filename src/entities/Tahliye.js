@@ -28,7 +28,7 @@ export class Tahliye {
   /** @returns {string|null} olmadıysa nedeni */
   cagir() {
     const d = this.durum, o = this.c.oyuncu, H = this.H; if (d === 'yedeği hazırlanıyor') return 'Helikopter düştü, yedeği hazırlanıyor.'; if (d !== 'hazır') return d === 'görevde' ? 'Helikopter şu an görevde.' : 'Helikopter zaten geliyor.';
-    if (!this.D.sehir.bul(o.konum.x, o.konum.z) && (o.konum.z < -905 || Math.abs(o.konum.x) > 296)) return 'Oraya helikopter inemez.'; const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); if (!y) return 'Yakında inecek düzlük yok, biraz açığa çık.';
+    if (o.konum.z < -905 || Math.abs(o.konum.x) > 296) return 'Oraya helikopter inemez.'; const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); if (!y) return 'Yakında inecek düzlük yok, biraz açığa çık.';
     if (!this.aktif) { const b = this.b; b.p.copy(H.helikopter.position); this.P.bekleyen = null; H.helikopterDurum = 'tahliye'; H.helikopter.rotation.order = 'YZX'; Object.assign(this, { hz: V(), by: H.helikopter.rotation.y, w: 0, yunus: 0, yatis: 0, rotor: 0.1, yerde: true, t: 0 }); this._ses = ses.helikopter?.(b.p); this.aktif = true; }
     this.T = { is: 'gel', t: 0 }; this._git(y); return null;
   }
@@ -37,7 +37,7 @@ export class Tahliye {
   inisYeri(x0, z0, rEn = 46, rAz = 0) {
     const D = this.D, k = V(), r5 = 5.4;
     for (let r = rAz; r <= rEn; r += 3.5) for (let i = 0, n = Math.max(1, Math.round(r * 0.9)); i < n; i++) {
-      const a = i / n * PI * 2 + r, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (D.sehir.bul(x, z) ? D.sehir.bul(x, z).kiyiUzak(x, z) < 12 : Math.abs(x) > 292 || z < -880 || z > 500) continue; const y = D.yukseklik(x, z); if (Math.abs(D.zemin(x, y + 0.6, z) - y) > 0.35) continue;
+      const a = i / n * PI * 2 + r, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (Math.abs(x) > 292 || z < -880 || z > 500) continue; const y = D.yukseklik(x, z); if (Math.abs(D.zemin(x, y + 0.6, z) - y) > 0.35) continue;
       let ok = true; for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (Math.abs(D.yukseklik(x + dx, z + dz) - y) > 0.75) { ok = false; break; } if (!ok) continue; const e = D.enYuksekEngel?.(x, z, r5); if (Number.isFinite(e) && e > y + 0.7) continue; k.set(x, y + 0.7, z); D.carpismaCoz(k, r5, 5, 0); if (Math.hypot(k.x - x, k.z - z) > 0.05) continue; return V(x, y, z);
     }
     return null;
