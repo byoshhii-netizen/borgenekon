@@ -9,9 +9,10 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { donatim, donatimBitir } from './Mimar.js';
+import { donatim, donatimBitir, zeminKaydi } from './Mimar.js';
 import * as E from './Esya.js';
 import { SINIR_ACIKLIKLARI } from './BorderLine.js';
+import { agirMevzileriKur } from './AgirMevziler.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
@@ -35,7 +36,7 @@ export class KarargahAletleri {
 
   /** Öbür yapılar bitince kurulur: direkler boş yere dikilsin. */
   kur(kutular) {
-    const bos = (x, z, r) => { for (const k of kutular) if (k.max.x > x - r && k.min.x < x + r && k.max.z > z - r && k.min.z < z + r && k.max.y > this.arazi.yukseklik(x, z) - 0.2) return false; return true; };
+    const bos = (x, z, r) => { for (const k of [...kutular, ...this.carpisanlar]) if (k.max.x > x - r && k.min.x < x + r && k.max.z > z - r && k.min.z < z + r && k.max.y > this.arazi.yukseklik(x, z) - 0.2) return false; return true; };
     const yer = (x, z, r) => { for (let q = 0; q < 60; q++) { const a = q * 2.4, m = q * 0.32, X = x + Math.cos(a) * m, Z = z + Math.sin(a) * m; if (bos(X, Z, r)) return [X, Z]; } return [x, z]; };
 
     /* --- kameralar --- */
@@ -55,11 +56,10 @@ export class KarargahAletleri {
       donatim(this, x, z, (b, K) => {
         for (let i = 0; i < 9; i++) { const a = -PI * 0.12 + i * PI * 0.155, X = Math.cos(a) * 2.1, Z = Math.sin(a) * 2.1; for (let q = 0; q < 3; q++) E.kumTorbasi(K, X + (q % 2) * 0.06, q * 0.19, Z, -a + PI / 2 + (q % 2) * 0.1, i, q); }
         b.carp(0, 0.35, 2.1, 3.0, 0.7, 0.5); for (const s of [-1, 1]) b.carp(s * 2.0, 0.35, 0.5, 0.5, 0.7, 2.2);
-        K.silindir(0.34, 0.38, 0.05, 0, 0.03, 0.1, 'metal', 0x3a4032, { s: 24 }); for (let i = 0; i < 4; i++) K.kutu(0.5, 0.035, 0.05, 0, 0.07, 0.1, 'metal', 0x31372a, { ry: i * PI / 4 });
         E.cephaneSandigi(b, 1.25, 0.9, 0.3, { K, y: 0 }); E.cephaneSandigi(b, -1.2, 1.1, -0.2, { K, y: 0 });
         for (let i = 0; i < 5; i++) { K.it(-0.95 + i * 0.13, 0.05, 0.42, 0); K.torna([[0.001, 0], [0.03, 0.01], [0.038, 0.09], [0.04, 0.2], [0.026, 0.3], [0.012, 0.34], [0.001, 0.345]], 0, 0.02, 0, 'saten', 0x58603f, { s: 14 }); K.cek(); }
       }, { ad: 'havan-mevzisi' });
-      const n = new THREE.Group(); n.position.set(x, y + 0.08, z + 0.1); const boru = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.055, 1.28, 22, 1, true), new THREE.MeshStandardMaterial({ color: 0x3b4232, roughness: 0.42, metalness: 0.65, side: THREE.DoubleSide })); boru.position.y = 0.64; boru.userData.birlestirme = false; const t = new THREE.Group(); t.add(boru); for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.92, 8), boru.material); a.position.set(s * 0.15, 0.36, 0.36); a.rotation.set(0.62, 0, s * 0.28); a.userData.birlestirme = false; n.add(a); } n.add(t); this.nesne.add(n); this.havan.namlu = t; this.havan.govde = n; this.namluYon(0, 60); }
+      /* doçkalar ve havanlar: buradaki de dahil hepsinin başına geçilir */ this.agir = agirMevzileriKur(this, yer, V(x, y + 0.02, z + 0.1)); this.dunya.agirSilahlar = this.agir; this.yolAlanlari = this.agir.map((a) => zeminKaydi(a.konum.x, a.konum.z, 0, 1.75, 1.75, 0, 0)); this.havan.model = this.agir.find((a) => a.komuta).m; this.namluYon(0, 60); }
     donatimBitir(this, { ad: 'karargah', gorus: 60 });
 
     /* --- tel engelleri --- */
@@ -76,7 +76,7 @@ export class KarargahAletleri {
     });
   }
 
-  namluYon(sapma, yukselis) { const h = this.havan; h.govde.rotation.y = PI - sapma; h.namlu.rotation.x = PI / 2 - yukselis * PI / 180; }
+  namluYon(sapma, yukselis) { const m = this.havan.model; m.kok.rotation.y = PI - sapma; m.egim(yukselis); const a = this.agir.find((q) => q.komuta); a.yon = a.gYon = sapma; a.gEg = yukselis; }
   telAyarla(x, kat) { const t = this.telHatlari.find((q) => q.x === x); t?.katlar.forEach((k, i) => { k.visible = i < Math.ceil(kat - 0.01); }); }
 
   /** Kamera başını döndürür; bakış noktasını verir. */

@@ -103,3 +103,16 @@
 .cn-sag{position:absolute;right:4.2vw;bottom:9vh;width:26vw;max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:13px;pointer-events:none;} .cn-sag>*{pointer-events:auto;} .cn-sag h3{margin-top:-5px;font-size:clamp(30px,2.7vw,48px);line-height:.92;color:#fff;} .cn-sag p{font:400 15px/1.5 var(--f-govde);color:#c4cac2;} .cn-dugmeler{display:flex;gap:8px;margin-top:4px;}
 @media (max-height:640px){.cn-goz img{inset:3px 6px 20px;height:calc(100% - 23px)}.cg-ad{font-size:13px;bottom:5px}.cg-sayi{bottom:5px}#cn-izgara{grid-auto-rows:70px}#cn-yuvalar{grid-auto-rows:74px}.cn-ara{margin:10px 0 6px}}
 .cg-el{position:absolute;inset:14px 28px 30px;} .cg-el svg{width:100%;height:100%;}
+
+/* bıçak kasası */
+.bk{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;background:rgba(5,7,6,.93);cursor:default;}
+.bk-pencere{position:relative;width:100%;overflow:hidden;padding:18px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);}
+.bk-pencere::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;}
+.bk-serit{display:flex;gap:10px;width:max-content;will-change:transform;}
+.bk-kart{flex:none;width:clamp(150px,15vw,250px);padding:14px 14px 12px;background:rgba(255,255,255,.06);border-bottom:3px solid var(--n);transition:background 260ms,transform 260ms;}
+.bk-kart img{display:block;width:100%;aspect-ratio:2/1;object-fit:contain;} .bk-kart span{font:600 16px/1 var(--f-baslik);color:#d5dbd2;}
+.bk.bitti .bk-kart{opacity:.28;} .bk.bitti .bk-kart.cikan{opacity:1;background:rgba(255,255,255,.17);transform:scale(1.06);} .bk.bitti .bk-pencere::after{opacity:0;}
+.bk-son{min-height:210px;display:grid;justify-items:center;align-content:start;gap:12px;text-align:center;opacity:0;transition:opacity 320ms;} .bk.bitti .bk-son{opacity:1;}
+.bk-nadir{font:600 18px/1 var(--f-baslik);color:var(--n);} .bk-son h3{font-size:clamp(34px,4vw,64px);line-height:.95;color:#fff;} .bk-son p{max-width:46ch;font:400 15px/1.5 var(--f-govde);color:#c4cac2;}
+.bk-dugmeler{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px;} .bk-dugmeler .dugme{padding:14px 22px;font-size:17px;}
+@media (max-height:640px){.bk{gap:1.5vh}.bk-son{min-height:150px;gap:7px}.bk-kart{width:140px;padding:8px}}

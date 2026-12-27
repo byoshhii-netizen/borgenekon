@@ -44,6 +44,7 @@ const VARSAYILAN_KUNYE = {
   toplamSure: 0,
   sahipSilahlar: ['m416', 'glock19'],
   sahipEsyalar: [],
+  bicak: 'sungu', bicaklar: ['sungu'],   // elindeki ve sahip olunan bıçaklar
   takviyeler: {},           // silahAdi -> SAHİP OLUNAN eklenti anahtarları
   takili: {},               // silahAdi -> O AN TAKILI olanlar (yuva başına tek)
   tamamlananBolumler: [],
@@ -127,6 +128,8 @@ class OyunDurumu extends OlayYayici {
       this.kaydet();
     }
   }
+  bicakSahip(k) { return k === 'sungu' || (this.kunye.bicaklar ?? []).includes(k); }
+  bicakAl(k) { (this.kunye.bicaklar ??= ['sungu']); if (!this.kunye.bicaklar.includes(k)) this.kunye.bicaklar.push(k); this.kaydet(); }
   esyaSahip(ad) { return this.kunye.sahipEsyalar.includes(ad); }
   esyaAl(ad) {
     if (!this.esyaSahip(ad)) {

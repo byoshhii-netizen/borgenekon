@@ -275,7 +275,7 @@ export class Oyuncu {
     const oncekiY = this.konum.y;
     // küçük engelleri (kum torbası, sandık, duvar dibi) aşma
     const basamak = this.yerde && !this.egilmekIstiyor ? 0.68 : 0.22;
-    this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
+    this.dunya.makineCoz?.(this.konum, YARICAP); this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
     if (this.konum.y < oncekiY - 0.001 && this.hiz.y > 0) this.hiz.y = 0;   // tavana çarptı
     if (this.konum.y > oncekiY + 0.02) {
       // ani sıçramayı görsel olarak yumuşat

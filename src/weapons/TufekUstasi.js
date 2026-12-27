@@ -15,6 +15,7 @@ import { pahliKutu, yanProfil, torna, ray } from './Shapes.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { elYonu } from './El.js';
+import { Serit } from './Serit.js';
 
 const EKSEN = 0.005;
 
@@ -386,8 +387,7 @@ const TARIFLER = {
   m249(u, M, o) {
     u.p([[-0.15, 0.014], [-0.15, -0.03], [-0.13, -0.044], [0.1, -0.044], [0.135, -0.03], [0.15, 0.014]], 0.05, M.celik, 0, 0, 0, 0.004);
     /* besleme kapağı ve tepsi */
-    u.p([[-0.148, 0.014], [-0.142, 0.044], [-0.11, 0.058], [0.06, 0.06], [0.1, 0.044], [0.108, 0.014]], 0.052, M.koyu, 0, 0, 0, 0.007);
-    u.k(0.1, 0.007, 0.075, M.celik, 0.02, 0.018, -0.012, 0.002); u.ray(-0.11, 0.055, 0.062, M.koyu);
+    u.k(0.24, 0.006, 0.05, M.celik, -0.02, 0.0135, 0, 0.001); u.k(0.1, 0.007, 0.075, M.celik, 0.02, 0.018, -0.012, 0.002);
     for (const [x, y] of [[-0.13, 0.0], [-0.13, -0.025], [0.12, -0.012], [0.03, -0.034], [0.085, 0.03]]) u.civata(x, y, 0.054, M.celik, 0.005);
     u.k(0.085, 0.022, 0.0016, M.bosluk, 0.03, -0.01, 0.0254, 0.0005);
     u.p([[0.15, 0.01], [0.145, -0.032], [0.165, -0.04], [0.31, -0.036], [0.32, -0.024], [0.32, 0.01]], 0.05, M.polimer, 0, 0, 0, 0.009);
@@ -397,7 +397,9 @@ const TARIFLER = {
     /* taşıma kolu */
     u.k(0.012, 0.074, 0.012, M.celik, 0.13, 0.046, 0.016, 0.002); u.k(0.1, 0.02, 0.02, M.polimer, 0.16, 0.088, 0.016, 0.006);
     kabza(u, -0.075, M.polimer, M); tetikTakimi(u, -0.03, M, M.celik);
-    return { arka: o.dipcik ? 0 : sabitDipcik(u, -0.15, M.polimer, M, { boy: 0.24, dus: 0.03, yukseklik: 0.125, boyun: 0.055, delik: true }), dipX: -0.15, dipMal: M.polimer, kabzaX: -0.075, kundakX: 0.235, kundakAlt: -0.038, namluUcu: 0.52, rayY: 0.064, gez: [-0.085, 0.067], arp: [0.35, 0.018], nisanY: 0.098, pencere: [0.03, -0.01], kurma: [0.05, -0.002, 1],
+    return { arka: o.dipcik ? 0 : sabitDipcik(u, -0.15, M.polimer, M, { boy: 0.24, dus: 0.03, yukseklik: 0.125, boyun: 0.055, delik: true }), dipX: -0.15, dipMal: M.polimer, kabzaX: -0.075, kundakX: 0.235, kundakAlt: -0.038, namluUcu: 0.52, rayY: 0.064, gez: [0.125, 0.044], arp: [0.35, 0.018], nisanY: 0.098, pencere: [0.03, -0.01], kurma: [0.05, -0.002, 1],
+      kapak: { x: 0.106, y: 0.02, kur: (v) => { v.p([[-0.254, -0.004], [-0.248, 0.024], [-0.216, 0.038], [-0.046, 0.04], [-0.006, 0.024], [0.002, -0.004]], 0.052, M.koyu, 0, 0, 0, 0.007); v.ray(-0.216, -0.051, 0.042, M.koyu); v.k(0.09, 0.004, 0.03, M.parlak, -0.08, -0.006, 0, 0.001); v.k(0.02, 0.012, 0.03, M.celik, -0.252, 0.004, 0, 0.003); } },
+      serit: { yol: [[-0.062, -0.030], [-0.030, -0.044], [0.004, -0.046], [0.0225, -0.030], [0.0245, 0], [0.022, 0.030], [0.004, 0.040], [-0.03, 0.044]], besle: 0.62, x: -0.005, boy: 0.057, r: 0.0048, adim: 0.0118, bos: 5 },
       sarjor: { kutu: true, x: 0.035, y: -0.05 }, bipod: 0.33 };
   },
   pompali(u, M, o) {
@@ -490,7 +492,7 @@ const YAZILAR = {
   m416: [-0.074, 0.027, 0.0188, 0.062, ['BGN-416  CAL 5,56x45', 'SN 416-02871']], mpt76: [-0.078, 0.027, 0.0188, 0.066, ['MPT-76  CAL 7,62x51', 'SN T0624-04417']], knt76: [-0.078, 0.027, 0.0188, 0.066, ['KNT-76  CAL 7,62x51', 'SN T0624-01190']],
   sar109t: [-0.066, 0.027, 0.0188, 0.056, ['SAR 109T  CAL 9x19', 'SN 109-33052']], scarH: [-0.07, 0.022, 0.0213, 0.07, ['AĞIR PİYADE  7,62x51', 'SN SC-70418']], akm: [-0.088, 0.006, 0.0168, 0.05, ['7,62x39  1974', 'KB 3908 İZ']],
   mp5: [-0.078, -0.001, 0.0168, 0.05, ['KAL. 9 mm x 19', 'SN 62-C338104']], g3a7: [-0.085, -0.004, 0.0184, 0.06, ['G3A7  KAL. 7,62x51', 'MKE  SN 554120']], vektor: [-0.07, 0.012, 0.0209, 0.06, ['VEKTÖR PDW  .45', 'SN VK-20417']],
-  m249: [-0.085, -0.008, 0.0254, 0.066, ['PARA  5,56 MM  M249', 'SN 249-10882']], pompali: [-0.045, 0.012, 0.0194, 0.06, ['12 KAL.  76 MM', 'SN P-88210']], barrett: [-0.13, 0.006, 0.0243, 0.075, ['BARRETT  .50 BMG', 'SN M82-4471']], aug: [0.03, 0.006, 0.0224, 0.055, ['AUG A3  5,56 MM', 'SN 903SA417']]
+  pkm: [-0.105, -0.012, 0.0234, 0.062, ['7,62x54R  PKM', 'SN 79-44170']], m249: [-0.085, -0.008, 0.0254, 0.066, ['PARA  5,56 MM  M249', 'SN 249-10882']], pompali: [-0.045, 0.012, 0.0194, 0.06, ['12 KAL.  76 MM', 'SN P-88210']], barrett: [-0.13, 0.006, 0.0243, 0.075, ['BARRETT  .50 BMG', 'SN M82-4471']], aug: [0.03, 0.006, 0.0224, 0.055, ['AUG A3  5,56 MM', 'SN 903SA417']]
 };
 const YAZI_MAL = new Map();
 function yaziMal(ad, L) {
@@ -569,7 +571,7 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
   kok.add(tetik);
 
   const surgu = new THREE.Group();                 // kovan atma penceresindeki sürgü
-  new Usta(surgu).k(0.03, 0.009, 0.004, M.parlak, T.pencere[0] + 0.004, T.pencere[1], T.bullpup ? 0.0225 : 0.0186, 0.001);
+  new Usta(surgu).k(0.03, 0.009, 0.004, M.parlak, T.pencere[0] + 0.004, T.pencere[1], (T.bullpup ? 0.0225 : 0.0186) * (T.solAtis ? -1 : 1), 0.001);
   kok.add(surgu);
 
   const kurmaKolu = new THREE.Group(), kk = new Usta(kurmaKolu);
@@ -584,13 +586,9 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
     for (let i = 0; i < 9; i++) v.t([[0, 0.0222], [0.0025, 0.0238], [0.005, 0.0222]], M.koyu, x - 0.052 + i * 0.0125, y, 0, 22);
   } else if (sj.kutu) {
     const v = new Usta(sarjor);
-    v.k(0.13, 0.105, 0.078, M.haki, sj.x, sj.y - 0.055, -0.004, 0.006); v.k(0.136, 0.012, 0.084, M.haki, sj.x, sj.y - 0.008, -0.004, 0.003);
-    for (const x of [-0.035, 0, 0.035]) v.k(0.006, 0.08, 0.081, M.haki, sj.x + x, sj.y - 0.056, -0.004, 0.002);
-    /* tepsiye tırmanan fişek şeridi */
-    for (let i = 0; i < 9; i++) {
-      const a = i / 8, yy = sj.y + 0.004 + a * 0.066, zz = -0.046 + a * a * 0.034;
-      v.t([[0, 0.0048], [0.032, 0.0048], [0.036, 0.0034], [0.05, 0.0005]], M.pirinc, sj.x - 0.022, yy, zz, 9); v.k(0.01, 0.0065, 0.0115, M.koyu, sj.x - 0.008, yy, zz, 0.001);
-    }
+    v.k(0.13, 0.105, 0.078, M.haki, sj.x, sj.y - 0.055, sj.z ?? -0.004, 0.006); v.k(0.136, 0.012, 0.084, M.haki, sj.x, sj.y - 0.008, sj.z ?? -0.004, 0.003); v.k(0.03, 0.02, 0.006, M.celik, sj.x, sj.y - 0.02, (sj.z ?? -0.004) + 0.043, 0.001);
+    for (const x of [-0.035, 0, 0.035]) v.k(0.006, 0.08, 0.081, M.haki, sj.x + x, sj.y - 0.056, sj.z ?? -0.004, 0.002);
+    if (sj.renk) v.k(0.05, 0.02, 0.0795, M.kum, sj.x + 0.02, sj.y - 0.075, -0.004, 0.001);
   } else if (t.has('davulSarjor')) {
     const v = new Usta(sarjor), y = sj.y - 0.09;
     v.k(sj.en, 0.075, sj.kal, sj.mal, sj.x, sj.y - 0.028, 0, 0.003);
@@ -632,19 +630,24 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
   } else demirNisan(new Usta(nisanGrup), T.gez[0], T.gez[1], T.arp[0], T.arp[1], nisanY, M);
   kok.add(nisanGrup);
 
+  /* ---- şeritli silah: arkadan açılan besleme kapağı ve yürüyen şerit ---- */
+  let kapak = null, serit = null;
+  if (T.kapak) { kapak = new THREE.Group(); T.kapak.kur(new Usta(kapak)); kapak.position.set(T.kapak.x, T.kapak.y, 0); kok.add(kapak); if (durbunVar) { nisanGrup.position.set(-T.kapak.x, -T.kapak.y, 0); kapak.add(nisanGrup); } }
+  if (T.serit) { serit = new Serit({ ...T.serit, mal: { kovan: M.pirinc, cekirdek: M.bakir ??= silahYuzeyi(new THREE.MeshStandardMaterial({ color: 0xa5603a, roughness: 0.36, metalness: 0.85 }), { tane: 0.05 }), bakla: M.bakla ??= new THREE.MeshStandardMaterial({ color: 0x3a3f42, roughness: 0.44, metalness: 0.8 }) } }); kok.add(serit.grup); }
+
   /* ---- gövdeye kazınmış yazılar: marka, çap, seri, emniyet ---- */
   const YZ = YAZILAR[ad]; if (YZ) { const mal = yaziMal(ad, YZ[4]); for (const s of [1, -1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(YZ[3], YZ[3] / 4), mal); q.position.set(YZ[0], YZ[1], s * YZ[2]); if (s < 0) q.rotation.y = Math.PI; q.renderOrder = 2; sabit.add(q); } }
 
   /* ---- birleştirme: onlarca parça, grup başına birkaç ağ ---- */
-  for (const g of [sabit, tetik, surgu, kurmaKolu, sarjor, nisanGrup]) grubuBirlestir(g, { geometrileriAt: false, golge: { castShadow: false, receiveShadow: false } });
+  for (const g of [sabit, tetik, surgu, kurmaKolu, sarjor, nisanGrup, ...(kapak && !durbunVar ? [kapak] : [])]) grubuBirlestir(g, { geometrileriAt: false, golge: { castShadow: false, receiveShadow: false } });
 
   const namluNoktasi = new THREE.Object3D(); namluNoktasi.position.set(namluUc + 0.01, by, 0); kok.add(namluNoktasi);
-  const kovanNoktasi = new THREE.Object3D(); kovanNoktasi.position.set(T.pencere[0], T.pencere[1] + 0.006, 0.03); kok.add(kovanNoktasi);
+  const kovanNoktasi = new THREE.Object3D(); kovanNoktasi.position.set(T.pencere[0], T.pencere[1] + 0.006, T.solAtis ? -0.03 : 0.03); kok.add(kovanNoktasi);
   kok.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; } });
 
   return {
     grup: kok, namluNoktasi, kovanNoktasi,
-    hareketli: { tetik, surgu, sarjor, kurmaKolu, nisanGrup, durbunLensleri },
+    hareketli: { tetik, surgu, sarjor, kurmaKolu, nisanGrup, durbunLensleri, kapak, serit, kurmaYeri: T.kurma, seritYan: T.serit ? Math.sign(T.serit.yol[1][1]) : 0 },
     elTutuslari: {
       sag: { ...KABZA, konum: new THREE.Vector3(T.kabzaX - 0.012, -0.052, 0.030) },
       sol: kundakTut(kx, T.solY !== undefined ? T.solY - 0.044 : ka, 0.024)
@@ -659,6 +662,29 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
     olcu: { arka: T.arka ?? -0.3, uc: namluUc, namluBas: T.pencere[0], namluY: by, ust: T.rayY }
   };
 }
+
+/** Bixi (PKM): şerit sağdan girer, kovan soldan çıkar; gaz borusu namlunun altında, dipçik oymalı ceviz. */
+TARIFLER.pkm = (u, M, o) => {
+  u.p([[-0.172, 0.012], [-0.172, -0.030], [-0.156, -0.041], [0.092, -0.041], [0.128, -0.034], [0.150, -0.020], [0.150, 0.012]], 0.046, M.celik, 0, 0, 0, 0.003);
+  for (const [a, b, y] of [[-0.150, -0.045, -0.004], [0.062, 0.135, -0.004]]) u.plaka([[a, y - 0.013], [a + 0.006, y + 0.007], [b - 0.006, y + 0.007], [b, y - 0.013], [b - 0.006, y - 0.019], [a + 0.006, y - 0.019]], 0.0232, M.celik, 0.0022);
+  u.dikis(-0.17, 0.148, 0.0118, 0.0462); for (const [x, y] of [[-0.162, 0.0], [-0.120, -0.034], [-0.03, -0.035], [0.045, -0.035], [0.118, -0.028], [0.140, 0.004], [-0.162, -0.028]]) u.civata(x, y, 0.047, M.koyu, 0.0038);
+  /* kovan penceresi solda, kapağı yaylı */ u.k(0.062, 0.017, 0.0016, M.bosluk, 0.022, -0.012, -0.0232, 0.0004); u.k(0.066, 0.005, 0.004, M.koyu, 0.022, -0.0015, -0.0245, 0.001);
+  /* besleme tepsisi ve ağızları */ u.k(0.27, 0.006, 0.046, M.koyu, -0.018, 0.0135, 0, 0.001); u.k(0.078, 0.008, 0.094, M.celik, 0.030, 0.0125, 0, 0.002); for (const x of [-0.012, 0.072]) u.k(0.006, 0.018, 0.024, M.celik, x, 0.020, 0.036, 0.0015);
+  /* namlu, oluklar, değiştirme kolu */ u.t([[0, 0.0175], [0.05, 0.0175], [0.054, 0.0135], [0.34, 0.0118], [0.40, 0.0108], [0.44, 0.0108]], M.celik, 0.146, EKSEN); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, m = u.k(0.15, 0.0022, 0.0034, M.bosluk, 0.285, EKSEN + Math.cos(a) * 0.0128, Math.sin(a) * 0.0128, 0.0004); m.rotation.x = -a; }
+  u.k(0.022, 0.026, 0.026, M.koyu, 0.162, 0.018, 0, 0.003); u.k(0.010, 0.048, 0.010, M.celik, 0.168, 0.048, -0.017, 0.002, -0.2); u.k(0.098, 0.017, 0.018, M.ahsap, 0.192, 0.074, -0.019, 0.006); u.k(0.104, 0.006, 0.008, M.celik, 0.190, 0.072, -0.019, 0.001);
+  /* gaz borusu, regülatör, bilezikler */ u.boru(0.146, 0.440, 0.0118, M.celik, -0.024, 0, 20); u.t([[0, 0.0145], [0.012, 0.0145], [0.012, 0.0118]], M.koyu, 0.226, -0.024); u.t([[0, 0.0135], [0.004, 0.016], [0.018, 0.016], [0.022, 0.012], [0.03, 0.012], [0.032, 0.007]], M.koyu, 0.428, -0.024, 0, 12); u.p([[-0.014, -0.034], [-0.014, 0.012], [-0.006, 0.020], [0.010, 0.020], [0.016, 0.010], [0.016, -0.034]], 0.026, M.celik, 0.420, 0, 0, 0.003); u.k(0.016, 0.034, 0.018, M.celik, 0.232, -0.008, 0, 0.002);
+  /* alt siper: el burayı tutar, gaz borusunun sıcağını keser */ u.p([[0.156, -0.014], [0.156, -0.040], [0.170, -0.048], [0.292, -0.045], [0.302, -0.036], [0.302, -0.014]], 0.040, M.polimer, 0, 0, 0, 0.007); for (let i = 0; i < 7; i++) u.k(0.005, 0.0024, 0.036, M.koyu, 0.174 + i * 0.0185, -0.0472 + i * 0.0003, 0, 0.0006); u.yarik([0.176, 0.196, 0.216, 0.236, 0.256, 0.276], -0.026, 0.010, 0.006, 0.0402, M.bosluk);
+  /* temizleme harbisi, askı halkaları */ u.boru(0.306, 0.545, 0.0026, M.celik, -0.040, 0.010, 8); u.k(0.02, 0.004, 0.016, M.celik, 0.40, -0.046, 0, 0.001);
+  kabza(u, -0.075, M.bakalit, M); tetikTakimi(u, -0.03, M, M.celik); u.k(0.022, 0.007, 0.006, M.koyu, -0.066, -0.028, -0.025, 0.002, 0.4);
+  if (!o.dipcik) {
+    /* oymalı ceviz dipçik: üst kol, alt kol, taban */ u.p([[0, 0.016], [0, -0.016], [-0.05, -0.018], [-0.225, -0.030], [-0.225, 0.010], [-0.08, 0.019]], 0.036, M.ahsap, -0.172, 0, 0, 0.0085); u.p([[-0.004, -0.014], [-0.004, -0.036], [-0.040, -0.044], [-0.205, -0.106], [-0.225, -0.108], [-0.225, -0.078], [-0.120, -0.048], [-0.045, -0.022]], 0.034, M.ahsap, -0.172, 0, 0, 0.0085); u.p([[-0.196, 0.006], [-0.196, -0.108], [-0.232, -0.116], [-0.236, 0.012]], 0.040, M.ahsap, -0.172, 0, 0, 0.0075);
+    u.p([[0, -0.118], [-0.008, -0.114], [-0.008, 0.012], [0, 0.014]], 0.042, M.celik, -0.405, 0, 0, 0.002); u.k(0.05, 0.004, 0.030, M.celik, -0.386, 0.017, 0, 0.001); for (const y of [-0.02, -0.085]) u.t([[0, 0.004], [0.0015, 0.0034]], M.koyu, -0.4145, y, 0, 10); u.civata(-0.36, -0.055, 0.040, M.celik, 0.006);
+  }
+  return { arka: o.dipcik ? 0 : -0.415, dipX: -0.172, dipMal: M.ahsap, kabzaX: -0.075, kundakX: 0.235, kundakAlt: -0.047, namluUcu: 0.585, rayY: 0.060, gez: [0.128, 0.046], arp: [0.545, 0.018], nisanY: 0.092, pencere: [0.022, -0.012], solAtis: true, kurma: [-0.045, -0.018, 1], bipod: 0.372, bipodY: -0.036,
+    kapak: { x: 0.106, y: 0.018, kur: (v) => { v.p([[-0.274, -0.002], [-0.270, 0.016], [-0.240, 0.030], [-0.150, 0.034], [-0.040, 0.036], [-0.004, 0.022], [0.004, -0.002]], 0.047, M.celik, 0, 0, 0, 0.006); for (const s of [1, -1]) { v.k(0.10, 0.0035, 0.006, M.koyu, -0.085, 0.030, s * 0.017, 0.001, 0.02); v.k(0.058, 0.012, 0.002, M.koyu, -0.200, 0.012, s * 0.0235, 0.0008); } v.k(0.030, 0.014, 0.034, M.koyu, -0.268, 0.004, 0, 0.004); v.ray(-0.150, -0.045, 0.040, M.koyu); v.k(0.074, 0.010, 0.064, M.celik, -0.076, 0.002, 0, 0.002); v.k(0.09, 0.004, 0.026, M.parlak, -0.076, -0.005, 0, 0.001); v.t([[0, 0.005], [0.05, 0.005]], M.koyu, -0.025, 0, 0, 10).rotation.set(0, Math.PI / 2, 0); } },
+    serit: { yol: [[-0.060, 0.034], [-0.034, 0.041], [-0.004, 0.044], [0.0165, 0.036], [0.0225, 0.018], [0.0225, 0], [0.021, -0.030], [0.008, -0.042], [-0.018, -0.045], [-0.055, -0.043]], besle: 0.55, x: -0.012, boy: 0.077, r: 0.0060, adim: 0.0142, bos: 6 },
+    sarjor: { kutu: true, x: 0.030, y: -0.050, z: 0.010, renk: true } };
+};
 
 /** M416: kısa namlulu, ince kundaklı standart piyade tüfeği. */
 TARIFLER.m416 = (u, M, o) => {

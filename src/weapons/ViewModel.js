@@ -11,6 +11,7 @@ import { silahYuzeyi } from '../core/Yuzey.js';
 import { varliklar } from '../core/Assets.js';
 import { cayYap, kahveYap, sargiYap, sigaraYap } from './ElEsyalari.js';
 import { bicakYap } from './Bicak.js';
+import { patlayiciYap } from './PatlayiciModel.js';
 
 export { elYap } from './El.js';
 export { cayYap, kahveYap, sargiYap, sigaraYap };
@@ -331,12 +332,13 @@ export const TUFEK_VARYANTLARI = {
   mpt76: {}, sar109t: {}, akm: {}, pompali: {}, mp5: {}, vektor: {}, scarH: {}, g3a7: {},
   m24: { optik: 'durbun', optikBuyutme: 8, bipod: true },
   aug: { optik: 'durbun', optikBuyutme: 2 },
-  m249: { bipod: true },
+  m249: { bipod: true }, pkm: { bipod: true },
   barrett: { optik: 'durbun', optikBuyutme: 10, bipod: true },
   knt76: { optik: 'durbun', optikBuyutme: 6 }
 };
 
 export function modelYap(silahAnahtari, takviyeler = []) {
+  if (silahAnahtari.startsWith('bicak:')) return bicakYap(silahAnahtari.slice(6));
   switch (silahAnahtari) {
     case 'm416': return m416Yap(takviyeler);
     case 'glock19': return glock19Yap(takviyeler);
@@ -346,8 +348,9 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'sigara': return sigaraYap();
     case 'mpt76': case 'sar109t': case 'akm': case 'm24': case 'pompali':
     case 'mp5': case 'vektor': case 'scarH': case 'g3a7': case 'aug':
-    case 'm249': case 'barrett': case 'knt76':
+    case 'm249': case 'pkm': case 'barrett': case 'knt76':
       return tufekVaryantiYap(silahAnahtari, TUFEK_VARYANTLARI[silahAnahtari], takviyeler);
+    case 'molotof': case 'dinamit': case 'c4': return patlayiciYap(silahAnahtari);
     case 'magnum': return glock19Yap(takviyeler, { buyuk: true });
     case 'bicak': return bicakYap();
     case 'el': return yumrukYap();

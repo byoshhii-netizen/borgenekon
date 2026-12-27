@@ -5,6 +5,7 @@
    hasar sayıları, dalga duyurusu, performans göstergesi.
    ============================================================ */
 
+import { oyun } from '../core/GameState.js';
 import { vitrin } from './Vitrin.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
@@ -184,10 +185,10 @@ export class HUD {
       görünür. (Eskiden on silah aynı tüfek çizimini paylaşıyor,
       çayın ve kahvenin simgesi hiç yoktu.) */
   _simge(kap, anahtar, takili = [], ikon = null) {
-    if (!anahtar) { kap.replaceChildren(); return; }
+    if (!anahtar) { kap.replaceChildren(); return; } if (anahtar === 'bicak') anahtar = 'bicak:' + (oyun.kunye.bicak ?? 'sungu');
     const v = vitrin();
     /* erzak küçük ve karanlık bir gölge olarak okunmuyordu: kendi fotoğrafı konur */
-    if (v && /^(cay|kahve|sargi|sigara)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12 }); kap.replaceChildren(im); return; }
+    if (v && /^(cay|kahve|sargi|sigara|molotof|dinamit|c4)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12 }); kap.replaceChildren(im); return; }
     if (!v || anahtar === 'el') { kap.innerHTML = KUCUK[ikon] ?? KUCUK.el ?? ''; return; }
     try { v.siluetKoy(kap, anahtar, takili); } catch (e) { console.warn('[simge]', e); kap.innerHTML = KUCUK[ikon] ?? ''; }
   }
@@ -200,7 +201,7 @@ export class HUD {
       sinifYaz(y.yuva, 'yok', !s.var);
       sinifYaz(y.yuva, 'aktif', !!s.aktif);
       metinYaz(y.ad, s.var ? (s.adet > 1 ? `${s.ad} ×${s.adet}` : s.ad) : '');
-      const im = s.anahtar ? s.anahtar + (s.takili ?? []).join() : '';
+      const im = s.anahtar ? s.anahtar + (s.anahtar === 'bicak' ? oyun.kunye.bicak : '') + (s.takili ?? []).join() : '';
       if (y.ikon.dataset.ikon !== im) { y.ikon.dataset.ikon = im; this._simge(y.ikon, s.anahtar, s.takili, s.ikon); }
     }
   }
@@ -458,7 +459,7 @@ export class HUD {
     /* --- silah kutusu --- */
     if (silah) {
       const h = silah.hudVerisi();
-      const im = silah.anahtar + h.takili.join();
+      const im = silah.anahtar + (silah.anahtar === 'bicak' ? oyun.kunye.bicak : '') + h.takili.join();
       if (this._sonSilahAnahtari !== im) {
         this._sonSilahAnahtari = im;
         this._simge(this.e.silahSilueti, silah.anahtar, h.takili, h.ikon);

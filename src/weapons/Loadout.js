@@ -218,7 +218,7 @@ export class Tecizhat {
     }
     this.aktif?.guncelle(dt, baglam);
     /* biten erzak elden kalkar, varsa çantadaki sıradaki gelir */
-    const a = this.aktif; if (a?.tanim.tur === 'kullanilir' && (a.sarjordaki ?? 0) + (a.yedek ?? 0) <= 0 && !a.sigaraDurum?.dalVar) { if ((this._bitti = (this._bitti ?? 0) + dt) > 0.9) { this._bitti = 0; const no = this.aktifYuva; if (this.sarfDongusu()) this.canta.pop(); else { a.yikim(); this.yuvalar.delete(no); this._bosEl(); } } } else this._bitti = 0;
+    const a = this.aktif; if (a?.tanim.tur === 'kullanilir' && (a.sarjordaki ?? 0) + (a.yedek ?? 0) <= 0 && !a.sigaraDurum?.dalVar && !a.tutulsun) { if ((this._bitti = (this._bitti ?? 0) + dt) > 0.9) { this._bitti = 0; const no = this.aktifYuva; if (this.sarfDongusu()) this.canta.pop(); else { a.yikim(); this.yuvalar.delete(no); this._bosEl(); } } } else this._bitti = 0;
   }
 
   /** Tüm silahlara cephane doldur. */

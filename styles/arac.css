@@ -30,3 +30,6 @@ body.arac-durbun #hud::before{content:'';position:absolute;inset:0;pointer-event
 /* uçuşta gösterge aracındır: kişisel can çekilir, tuş satırı iki sıraya bölünür */
 body.ucusta #hud .hud-sol-alt{visibility:hidden;} .arac-panel.ucus .ap-tus{flex-wrap:wrap;justify-content:center;gap:8px 18px;width:min(620px,46vw);white-space:normal;}
 .ap-yuk span{color:#d3d9d0;}
+
+/* doçka ve havan */
+body.agirda .agir-panel .ap-hiz span{font-size:46px;} body.agirda:not(.havanda) #hud #nisangah{visibility:visible;}

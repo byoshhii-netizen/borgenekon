@@ -345,6 +345,27 @@ export const SILAHLAR = {
     ses: 'tufek'
   },
 
+  pkm: {
+    ad: 'BİXİ (PKM)',
+    tamAd: 'BİXİ · PKM 7.62×54R (ŞERİTLİ MAKİNELİ)',
+    sinif: 'makineli', tur: 'atesli', yuva: 2, ikon: 'mpt76', fiyat: 6800,
+    hasar: 47,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 0.88, bacak: 0.84 },
+    atisHizi: 660, sarjor: 100, yedekSarjor: 400, enFazlaYedek: 800,
+    reloadSure: { dolu: 5.6, bos: 6.6 },
+    menzil: { tam: 120, dusus: 380, enAz: 0.62 },
+    mermiHizi: 825,
+    atisModlari: ['OTOMATIK'],
+    nisanAlabilir: true, nisanFov: 50, nisanSuresi: 0.46, nisanMesafe: 0.3,
+    geriTepme: { dikey: 1.28, yatay: 0.86, toparlanma: 5.6, kick: 0.036 },
+    sacilma: { bel: 2.9, nisan: 0.62, hareket: 3.3, atesBuyume: 0.12, enFazla: 4.1, soguma: 4.8 },
+    kovan: { boy: 0.054, cap: 0.0125, renk: 0xb58a2a },
+    namluAlev: 1.6,
+    aciklama: 'Şerit sağdan girer, boş kovan soldan çıkar. Kapağı kaldırıp yeni şeridi elle yatırırsın. Ağırdır, yere yatınca kaya gibi durur.',
+    ozellikler: { hasar: 0.86, atisHizi: 0.7, isabet: 0.46, geriTepme: 0.46, hareket: 0.22 },
+    ses: 'tufek'
+  },
+
   barrett: {
     ad: 'BARRETT M82',
     tamAd: 'BARRETT M82 · 12.7×99 MM',
@@ -492,6 +513,46 @@ export const SILAHLAR = {
     sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
     aciklama: 'Yirmilik paket. Sol tık basılı: içersin. Sağ tık basılı: atarsın. Fazla kaçırma.',
     ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 1 },
+    ses: 'yok'
+  },
+
+  /* ---- elle atılanlar (bkz. entities/Patlayici.js) ---- */
+  molotof: {
+    ad: 'MOLOTOF', tamAd: 'MOLOTOF KOKTEYLİ',
+    sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 55, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 12,
+    reloadSure: { dolu: 0.6, bos: 0.6 }, menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false, hareketCarpan: 0.98,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Sol tıkı basılı tut, düşeceği yeri gör, bırak. Çarptığı yeri on bir saniye yakar; içinden geçen de yanar.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.2, isabet: 0.5, geriTepme: 1, hareket: 0.98 },
+    ses: 'yok'
+  },
+
+  dinamit: {
+    ad: 'DİNAMİT', tamAd: 'DİNAMİT DEMETİ',
+    sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 300, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 12,
+    reloadSure: { dolu: 0.6, bos: 0.6 }, menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false, hareketCarpan: 0.97,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Sol tıkı basınca fitil tutuşur, bırakınca atılır. Dört saniyede patlar; elinde fazla tutma.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.2, isabet: 0.5, geriTepme: 1, hareket: 0.97 },
+    ses: 'yok'
+  },
+
+  c4: {
+    ad: 'C4', tamAd: 'C4 · UZAKTAN KUMANDALI',
+    sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 460, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 12,
+    reloadSure: { dolu: 0.6, bos: 0.6 }, menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false, hareketCarpan: 0.97,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Sol tık yakındaki duvara, araca yapıştırır, uzağa bakıyorsan atar. Sağ tık kumandaya basar, kurduklarının hepsi patlar.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.2, isabet: 0.5, geriTepme: 1, hareket: 0.97 },
     ses: 'yok'
   },
 
@@ -770,8 +831,8 @@ export const ESYALAR = {
   },
   cephane_762: {
     ad: '7.62 MM CEPHANE', ikon: 'cephane', fiyat: 240, tur: 'sarf',
-    aciklama: '80 adet 7.62 mm fişek. MPT-76, AKM ve M24 yedeğine eklenir.',
-    etki: { cephane: { mpt76: 80, akm: 80, m24: 25, scarH: 80, g3a7: 80, knt76: 50 } }
+    aciklama: '80 adet 7.62 mm fişek. MPT-76, AKM, M24 ve Bixi yedeğine eklenir.',
+    etki: { cephane: { mpt76: 80, akm: 80, m24: 25, pkm: 100, scarH: 80, g3a7: 80, knt76: 50 } }
   },
   cephane_pdw: {
     ad: '4.6 MM PDW CEPHANESİ', ikon: 'cephane', fiyat: 210, tur: 'sarf',

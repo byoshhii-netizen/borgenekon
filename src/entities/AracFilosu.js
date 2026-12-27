@@ -36,7 +36,7 @@ export class AracFilosu {
   }
   get olumsuz() { return HILE.aracSaglam || this.c.oyuncu.dokunulmaz; }
   get sinirsiz() { return HILE.aracSaglam || HILE.mermi; }
-  sifirla() { this.in(true); this.garaj.sifirla(); this._statikleriKoy(); for (const a of this.liste) a.kaldir(); this.liste.length = this.mermiler.length = this.binecek.length = this.yerine.length = 0; PARK_YERLERI.forEach((y, i) => this._parkaKoy(i)); this.D.yol = this.yol; }
+  sifirla() { this.in(true); this.garaj.sifirla(); this._statikleriKoy(); for (const a of this.liste) a.kaldir(); this.liste.length = this.mermiler.length = this.binecek.length = this.yerine.length = 0; PARK_YERLERI.forEach((y, i) => this._parkaKoy(i)); this.D.yol = this.yol; this.D.araclar = this.liste; }
   _parkaKoy(i) { const y = PARK_YERLERI[i], a = this.ekle(y.tip, { x: y.x, z: y.z, yaw: y.yaw, no: String(i + 11), renk: y.renk }); a.parkNo = i; return a; }
   ekle(tip, ek) { const a = new Arac(this, tip, ek); a.kum.el = true; this.liste.push(a); return a; }
   /* ---------------- yol kenarında duranlar ---------------- */

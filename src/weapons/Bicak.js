@@ -19,6 +19,9 @@ import { pahliKutu, yanProfil, torna } from './Shapes.js';
 import { tufekMalzemeleri } from './TufekUstasi.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
+import { BICAKLAR, bicakModeli } from './BicakTurleri.js';
+import { oyun } from '../core/GameState.js';
+import { ses } from '../core/Audio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const HALKA = V(0.0715, -0.0275, 0);          // dönüş merkezi (balçak halkası)
@@ -49,7 +52,14 @@ function namluGeo() {
 }
 
 let MAL = null, NAMLU = null;
-export function bicakYap() {
+export function bicakYap(tip = null) {
+  tip = BICAKLAR[tip] ? tip : BICAKLAR[oyun.kunye.bicak] ? oyun.kunye.bicak : 'sungu';
+  if (tip !== 'sungu') {
+    const kok = new THREE.Group(), s = new THREE.Group(); kok.name = 'bicak'; kok.add(s); const m = bicakModeli(tip, s, kok), h = m.h ?? {}, uc = new THREE.Object3D(); uc.position.set(...m.uc); kok.add(uc);
+    /* oynayan parçalar kendi içinde birleşir */ const birles = (g) => { const alt = g.children.filter((n) => n.isGroup); for (const n of alt) { birles(n); g.remove(n); } grubuBirlestir(g, { geometrileriAt: false, golge: { castShadow: false, receiveShadow: false } }); if (alt.length) g.add(...alt); }; birles(s); if (h.namluG) birles(h.namluG);
+    kok.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; } });
+    return { grup: kok, namluNoktasi: uc, kovanNoktasi: null, tip, halka: m.halka, hareketli: h, elTutuslari: { sag: { konum: EL_KONUM.clone(), aci: EL_ACI.clone(), parmakBukumu: KAVRA.p, basparmakBukumu: KAVRA.b }, sol: null }, nisanYuksekligi: 0 };
+  }
   const T = tufekMalzemeleri();
   MAL ??= {
     kapli: silahYuzeyi(new THREE.MeshStandardMaterial({ color: 0x34393d, roughness: 0.46, metalness: 0.66 }), { tane: 0.10, asinma: 0.42 }),
@@ -99,7 +109,7 @@ export function bicakYap() {
   kok.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; } });
 
   return {
-    grup: kok, namluNoktasi, kovanNoktasi: null, hareketli: { kordon },
+    grup: kok, namluNoktasi, kovanNoktasi: null, tip, halka: HALKA, hareketli: { kordon },
     elTutuslari: { sag: { konum: EL_KONUM.clone(), aci: EL_ACI.clone(), parmakBukumu: KAVRA.p, basparmakBukumu: KAVRA.b }, sol: null },
     nisanYuksekligi: 0
   };
@@ -113,6 +123,9 @@ const KAVRA = { p: [[0.66, 1.13, 1.05, -0.078], [0.88, 1.30, 1.04, 0.08], [0.87,
 /* halka işaret parmağında, öbür parmaklar yumruk, başparmak çekik */
 const CEVIR = { p: [[0.24, 0.62, 0.42, 0], [1.38, 1.62, 1.0, 0.03], [1.42, 1.66, 1.0, 0.02], [1.40, 1.6, 0.95, 0]], b: [0.30, -0.34, 0.55, 0.50] };
 const ACIK = { p: [[0.20, 0.42, 0.25, 0.04], [0.24, 0.50, 0.30, 0], [0.30, 0.56, 0.32, -0.03], [0.36, 0.60, 0.36, -0.08]], b: [-0.15, -0.35, 0.15, 0.10] };
+
+/* iki parmak ile başparmak arasında: kelebeğin duran kanadı */
+const KISKAC = { p: [[0.72, 0.95, 0.55, 0], [0.70, 1.0, 0.6, 0], [0.18, 0.40, 0.25, 0], [0.10, 0.34, 0.22, -0.06]], b: [0.16, 0.02, 0.20, 0.34] };
 
 const BIR = V(1, 1, 1);
 const SAP_ELDE = new THREE.Matrix4().compose(V(0.0264, -0.028, 0.0125), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.6779, -0.0262, 1.3696)), BIR);
@@ -168,10 +181,104 @@ function oku(L, t, c) {
 const DONUS = new THREE.Quaternion(), DONUS_E = new THREE.Euler();
 const yum = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+const DQ = new THREE.Quaternion(), AVUC_N = V(0, -1, 0).applyQuaternion(EL_DURUS);
+/* önkol ekseninde kaç radyan dönünce avuç yukarı bakar */
+const AVUC_ACI = (() => { const a = AVUC_N.clone().addScaledVector(ONKOL, -AVUC_N.dot(ONKOL)).normalize(), u = V(0, 1, 0).addScaledVector(ONKOL, -ONKOL.y).normalize(); return Math.atan2(V(0, 0, 0).crossVectors(a, u).dot(ONKOL), a.dot(u)); })();
+const X_ = V(1, 0, 0), Y_ = V(0, 1, 0), Z_ = V(0, 0, 1), TUR = Math.PI * 2, pen = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a))), kem = (a, b, c, d, x) => yum(a, b, x) * (1 - yum(c, d, x));
+const KALK = [[0, 0, 0, 0, 0, 0, 0], [0.09, -0.060, 0.060, -0.01, 0.08, 0.05, 0.14], [0.50, -0.070, 0.064, -0.01, 0.10, 0.08, 0.10], [0.90, -0.060, 0.056, 0, 0.05, 0.03, 0.08], [1, 0, 0, 0, 0, 0, 0]];
+/* ============================================================
+   HER BIÇAĞIN KENDİ ÇEVİRMESİ
+   goster(o, p, c): X gösterisi · cek(o, p, c): kuşanırken ve boşta beklerken
+   ============================================================ */
+const HAREKET = {
+  /* düğme, bilek savurması, kapalı fırıldak */
+  sustali: {
+    goster(o, p, c) {
+      oku(KALK, p, c); const kap = Math.PI * (yum(0.06, 0.15, p) * (1 - yum(0.215, 0.232, p)) + yum(0.36, 0.44, p) * (1 - yum(0.765, 0.782, p))); o._ac(kap); o._tik(p, 0.215, 0.765, 0.48, 0.58); c[5] += kem(0.19, 0.225, 0.23, 0.33, p) * -0.55 + kem(0.72, 0.77, 0.78, 0.88, p) * -0.7; c[3] += kem(0.20, 0.23, 0.24, 0.34, p) * 0.3;
+      if (p > 0.44 && p < 0.72) { const w = kem(0.44, 0.49, 0.67, 0.72, p), t = pen(0.46, 0.70, p); o._halkada(w, (t * t * (3 - 2 * t)) * TUR * 3); } else o._don(X_, 0, kem(0.05, 0.09, 0.16, 0.22, p) * 0.35 + kem(0.35, 0.39, 0.42, 0.44, p) * 0.3);
+    },
+    cek(o, p, c, bos) { const a = bos ? kem(0.10, 0.34, 0.66, 0.70, p) : 1 - yum(0.40, 0.46, p); o._ac(a * Math.PI); o._don(X_, 0, a * 0.3); c[5] += kem(0.3, 0.44, 0.46, 0.8, p) * -0.35; }
+  },
+  /* yükseğe üç takla; iniş halkadan, iki tur */
+  atma: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.10, -0.050, -0.012, 0, -0.06, 0, -0.10], [0.17, -0.055, 0.050, 0, 0.14, 0, 0.10], [0.44, -0.050, 0.004, 0, 0, 0, 0.05], [0.50, -0.055, -0.020, 0, -0.05, 0, 0.05], [0.60, -0.060, 0.060, -0.01, 0.10, 0.05, 0.15], [0.88, -0.055, 0.050, 0, 0.05, 0, 0.1], [1, 0, 0, 0, 0, 0, 0]], p, c); o._tik(p, 0.17, 0.58, 0.68);
+      if (p > 0.15 && p < 0.47) { const t = pen(0.15, 0.47, p); o._havada(4 * t * (1 - t) * 1.75, -t * TUR * 3, yum(0, 0.10, t) * (1 - yum(0.90, 1, t))); } else if (p > 0.53) { const t = pen(0.55, 0.88, p); o._halkada(kem(0.53, 0.59, 0.86, 0.93, p), (1 - (1 - t) ** 1.8) * TUR * 3); } else o._don(X_, 0, 0);
+    },
+    cek(o, p) { const t = 1 - (1 - p) ** 2; o._halkada(1 - yum(0.78, 1, p), -t * TUR * 2); }
+  },
+  /* kapan, açıl, dön: kanatlar ters yöne savrulur */
+  kelebek: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.07, -0.060, 0.050, -0.01, 0.10, 0.06, 0.10], [0.17, -0.068, 0.066, 0, 0.12, 0.10, -0.34], [0.27, -0.060, 0.050, 0, 0.05, 0.05, 0.30], [0.40, -0.072, 0.070, 0, 0.12, 0.12, -0.10], [0.56, -0.066, 0.048, 0, 0, -0.20, 0.32], [0.66, -0.060, 0.066, 0, 0.12, 0.15, -0.38], [0.76, -0.060, 0.040, 0, 0, 0, 0.25], [0.88, -0.040, 0.046, 0, 0.05, 0, 0.05], [1, 0, 0, 0, 0, 0, 0]], p, c);
+      /* namlu ve öbür kanat: [an, namlu, kanat] (yarım tur) */ const K = [[0, 0, 0], [0.07, 0, 0], [0.155, 1, -1], [0.185, 1, -1], [0.255, 0, 0], [0.285, 0, 0.10], [0.345, 0, 1], [0.41, 1, -1], [0.44, 1, -1], [0.505, 0, 0], [0.62, 0, 0], [0.68, 1, -1], [0.715, 0.35, 0.2], [0.76, 1, -1], [0.825, 0, 0], [1, 0, 0]]; let i = 1; while (i < K.length - 1 && p > K[i][0]) i++; const a = K[i - 1], b = K[i], t = yum(a[0], b[0], p); const n = a[1] + (b[1] - a[1]) * t, k = a[2] + (b[2] - a[2]) * t; o._ac(n * Math.PI * 0.985, k * Math.PI * 0.985); o._tik(p, 0.10, 0.21, 0.38, 0.47, 0.64, 0.79);
+      const ac = Math.min(1, kem(0.05, 0.09, 0.82, 0.88, p)); if (p > 0.50 && p < 0.625) { const u = pen(0.505, 0.62, p); o._halkada(kem(0.50, 0.525, 0.60, 0.625, p), u * u * (3 - 2 * u) * TUR * 2); } else o._don(X_, 0, ac * 0.62, { poz: KISKAC });
+    },
+    cek(o, p, c, bos) { const q = bos ? pen(0.12, 0.9, p) : p, n = bos ? kem(0.02, 0.36, 0.5, 0.82, q) : 1 - yum(0.18, 0.62, q); o._ac(n * Math.PI * 0.985, -n * Math.PI * 0.985); o._don(X_, 0, kem(bos ? 0 : -0.1, 0.05, 0.78, 0.96, p) * 0.62, { poz: KISKAC }); c[5] += Math.sin(q * TUR) * 0.22; }
+  },
+  /* açık avuçta kendi ekseninde yuvarlanır, sonra tek ağır takla */
+  avci: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.12, -0.070, 0.030, -0.02, 0, 0, 0], [0.50, -0.075, 0.034, -0.02, 0, 0, 0], [0.60, -0.050, 0.020, 0, 0, 0, -0.12], [0.67, -0.050, 0.060, 0, 0.12, 0, 0.12], [0.86, -0.045, 0.012, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0]], p, c); o._avucUst(kem(0.03, 0.15, 0.46, 0.60, p) * 0.94); o._tik(p, 0.20, 0.32, 0.66);
+      if (p < 0.60) { const t = pen(0.13, 0.50, p), w = kem(0.06, 0.14, 0.49, 0.57, p); o._don(X_, (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2) * TUR * 3, w, { yuk: 0.018 * w + Math.sin(t * Math.PI) * 0.012, yan: Math.sin(t * TUR) * 0.018 }); } else if (p > 0.65 && p < 0.88) { const t = pen(0.65, 0.88, p); o._havada(4 * t * (1 - t) * 1.15, t * TUR, yum(0, 0.14, t) * (1 - yum(0.86, 1, t))); } else o._don(X_, 0, 0);
+    },
+    cek(o, p) { const t = pen(0.10, 0.86, p); o._havada(4 * t * (1 - t) * 0.62, t * TUR, yum(0, 0.16, t) * (1 - yum(0.84, 1, t))); }
+  },
+  /* pervane: açık avucun üstünde yatay döner */
+  hancer: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.13, -0.075, 0.020, -0.03, 0, 0, 0], [0.45, -0.080, 0.034, -0.03, 0, 0, 0], [0.72, -0.070, 0.024, -0.02, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0]], p, c); o._avucUst(kem(0.02, 0.14, 0.76, 0.92, p)); o._tik(p, 0.18, 0.27, 0.36, 0.45, 0.54, 0.63);
+      const t = pen(0.13, 0.78, p), w = kem(0.06, 0.15, 0.76, 0.86, p), e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2; const n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q); o._don(n, e * TUR * 6, w, { yuk: 0.026 * w + Math.sin(t * Math.PI) * 0.030, m: V(0.012, 0, 0) });
+    },
+    cek(o, p) { const n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q), t = 1 - (1 - p) ** 2; o._don(n, t * TUR * 2, 1 - yum(0.80, 1, p), { yuk: 0.030 * (1 - yum(0.7, 1, p)) }); }
+  },
+  /* ağır başlı: bir tur, namlusunu gösterir, iki tur daha */
+  tanto: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.14, -0.070, 0.055, 0, 0.05, 0, 0.12], [0.28, -0.030, 0.105, -0.05, 0.05, 0.06, 0.10], [0.56, -0.020, 0.112, -0.05, 0, 0.14, 0.14], [0.68, -0.070, 0.060, 0, 0, 0.05, -0.20], [0.80, -0.040, 0.030, -0.02, 0, 0, 0.25], [1, 0, 0, 0, 0, 0, 0]], p, c); o._tik(p, 0.20, 0.66);
+      if (p < 0.62) { const w = kem(0.12, 0.16, 0.22, 0.26, p); o._don(Z_, -TUR * yum(0.13, 0.25, p), w, { m: V(-0.004, 0, 0) }); if (p > 0.26) { /* namlu enine tutulur, ışık ağzındaki dalgadan akar */ const e = Math.sin(pen(0.28, 0.60, p) * TUR) * 0.42; o.g.quaternion.setFromAxisAngle(X_, e); } } else { const t = yum(0.62, 0.79, p); o._don(Z_, TUR * t * 2, kem(0.62, 0.65, 0.75, 0.80, p), { m: V(-0.004, 0, 0) }); }
+    },
+    cek(o, p) { const t = yum(0.10, 0.90, p); o._don(Z_, Math.PI * (1 + t), kem(0.05, 0.25, 0.70, 0.95, p), { m: V(-0.004, 0, 0) }); }
+  },
+  /* koca çember: kol da ağırlığın peşinden gider */
+  kukri: {
+    goster(o, p, c) {
+      const t = pen(0.14, 0.66, p), e = t ** 1.5 * (1 - t * 0.0), a = e * TUR * 2; oku([[0, 0, 0, 0, 0, 0, 0], [0.12, -0.050, 0.030, 0, -0.10, 0, 0.35], [0.66, -0.060, 0.050, 0, 0, 0, 0], [0.80, -0.055, 0.020, -0.03, 0, 0, -0.25], [1, 0, 0, 0, 0, 0, 0]], p, c); const k = kem(0.10, 0.20, 0.62, 0.74, p); c[0] += Math.sin(a) * 0.030 * k; c[1] += Math.cos(a) * 0.026 * k; DONUS.multiply(DQ.setFromAxisAngle(Z_, Math.sin(a) * 0.22 * k)); o._tik(p, 0.30, 0.50, 0.62, 0.76);
+      if (p < 0.70) o._halkada(kem(0.09, 0.15, 0.64, 0.70, p), a); else { const q = pen(0.72, 0.90, p); o._don(X_, q * q * (3 - 2 * q) * TUR, kem(0.71, 0.75, 0.86, 0.90, p), { yuk: Math.sin(q * Math.PI) * 0.05 }); }
+    },
+    cek(o, p) { const t = p * p * (3 - 2 * p); o._halkada(1 - yum(0.76, 1, p), t * TUR); }
+  },
+  /* bir ileri bir geri, ekseni yalpalar */
+  iskelet: {
+    goster(o, p, c) {
+      oku(KALK, p, c); const f = (a, b, n) => { const t = pen(a, b, p); return t * t * (3 - 2 * t) * n * TUR; }, a = f(0.08, 0.32, 2.5) - f(0.34, 0.58, 3) + f(0.60, 0.88, 3.5), w = kem(0.05, 0.10, 0.86, 0.94, p); o._halkada(w, a); const y = Math.sin(pen(0.10, 0.86, p) * TUR * 2) * 0.55 * w; DONUS.multiply(DQ.setFromAxisAngle(Y_, y)); c[4] += y * 0.2; c[0] += Math.sin(p * TUR * 2) * 0.012 * w; o._tik(p, 0.18, 0.42, 0.50, 0.68, 0.78);
+    },
+    cek(o, p) { const f = (a, b, n) => { const t = pen(a, b, p); return t * t * (3 - 2 * t) * n * TUR; }; o._halkada(kem(-0.1, 0.02, 0.80, 1, p), f(0, 0.45, 1.5) - f(0.48, 0.92, 2.5)); }
+  },
+  /* pençe: durmadan döner, hızlanır, tersine geçer, yan yatar */
+  karambit: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.08, -0.070, 0.066, -0.01, 0.10, 0.10, 0.05], [0.36, -0.085, 0.080, 0, 0.05, 0.35, 0.10], [0.50, -0.080, 0.070, 0, -0.20, 0.10, -0.25], [0.74, -0.075, 0.078, 0, 0.18, -0.35, 0.10], [0.90, -0.050, 0.050, 0, 0.05, 0, 0.05], [1, 0, 0, 0, 0, 0, 0]], p, c);
+      const t = pen(0.05, 0.50, p), u = pen(0.50, 0.90, p), a = (t * t * 0.7 + t * 0.3) * TUR * 4.5 - (1 - (1 - u) ** 2.2) * TUR * 4.5; o._halkada(kem(0.04, 0.09, 0.87, 0.95, p), a); o._tik(p, 0.14, 0.24, 0.32, 0.39, 0.45, 0.55, 0.61, 0.68, 0.76);
+    },
+    cek(o, p) { const t = 1 - (1 - p) ** 1.9; o._halkada(1 - yum(0.80, 1, p), -t * TUR * 3); }
+  },
+  /* elin sırtından aşar: avuçtan çıkar, sırttan dolanır, avuca iner */
+  yatagan: {
+    goster(o, p, c) {
+      oku([[0, 0, 0, 0, 0, 0, 0], [0.10, -0.070, 0.050, -0.01, 0.05, 0, 0.05], [0.30, -0.075, 0.040, -0.01, 0, 0, 0], [0.52, -0.075, 0.056, -0.01, 0.05, 0.10, 0.05], [0.76, -0.095, 0.070, 0.01, 0, 0.50, 0.18], [0.88, -0.070, 0.050, 0, 0, 0.20, 0.05], [1, 0, 0, 0, 0, 0, 0]], p, c); o._tik(p, 0.18, 0.40, 0.70);
+      const tur = (a, b) => pen(a, b, p), t = p < 0.40 ? tur(0.12, 0.39) : tur(0.40, 0.65), w = kem(0.09, 0.14, 0.63, 0.68, p);
+      if (p < 0.66) { /* elin çevresinde halka yol */ const f = (t * t * (3 - 2 * t)) * TUR, m = o._elM ??= EL_KONUM.clone().multiplyScalar(0.9), n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q), y = o._py ??= V(0, 0, 1).applyQuaternion(EL_Q), R = 0.052; o._don(X_, f, w); o.g.position.copy(n).multiplyScalar((Math.cos(f) - 1) * R).addScaledVector(y, Math.sin(f) * R * 1.05); o.g.quaternion.multiply(DQ.setFromAxisAngle(Y_, Math.sin(f) * 0.18)); void m; }
+      else { const q = pen(0.66, 0.90, p); o._don(X_, Math.sin(q * Math.PI) * 0.5, 0); }
+    },
+    cek(o, p) { const f = yum(0.05, 0.92, p) * TUR, n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q), y = o._py ??= V(0, 0, 1).applyQuaternion(EL_Q); o._don(X_, f, 1 - yum(0.8, 1, p)); o.g.position.copy(n).multiplyScalar((Math.cos(f) - 1) * 0.05).addScaledVector(y, Math.sin(f) * 0.054); }
+  }
+};
+
 /* ------------------------------------------------------------ */
 export class BicakOyunu {
   constructor(silah) {
-    this.s = silah; this.el = silah.eller.sag; this.g = silah.model.grup; this.kordon = silah.model.hareketli.kordon;
+    this.s = silah; this.el = silah.eller.sag; this.g = silah.model.grup; this.kordon = silah.model.hareketli.kordon; this.H = silah.model.halka; this.tip = silah.model.tip; this.par = silah.model.hareketli; this.sure = BICAKLAR[this.tip].sure;
     this.c = [0, 0, 0, 0, 0, 0]; this.bosta = 0; this.cekis = 1; this.oyalan = 0;
     this._m = new THREE.Matrix4(); this._n = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._qa = new THREE.Quaternion(); this._qb = new THREE.Quaternion();
     this._p = V(0, 0, 0); this._pa = V(0, 0, 0); this._pb = V(0, 0, 0); this._o = V(0, 0, 0); this._e = new THREE.Euler(); this._sal = new THREE.Vector2(); this._salH = new THREE.Vector2(); this._son = V(0, 0, 0);
@@ -203,43 +310,52 @@ export class BicakOyunu {
   /** Bıçak parmakta: w=0 kavranmış, w=1 halkada; aci tur açısı. */
   _halkada(w, aci) {
     const qz = this._qb.setFromAxisAngle(this._o.set(0, 0, 1), this.a0 + aci); this._qa.copy(this.eksenQ).multiply(qz);
-    this._pa.copy(HALKA).applyQuaternion(this._qa).negate().add(this.parmak);
+    this._pa.copy(this.H).applyQuaternion(this._qa).negate().add(this.parmak);
     this._q.identity().slerp(this._qa, w); this._p.set(0, 0, 0).lerp(this._pa, w);
     this.g.quaternion.copy(this._q); this.g.position.copy(this._p);
     this._tutus(KAVRA, CEVIR, w);
   }
   /** Havaya atış: h yükseklik oranı, tur açısı, w el açıklığı. */
   _havada(h, aci, w) { this.g.quaternion.setFromAxisAngle(this._o.set(0, 0, 1), aci); this.g.position.set(0.02 * h, 0, 0).addScaledVector(this._yukari(), 0.135 * h); this._tutus(KAVRA, ACIK, w); }
+  /** Eksen çevresinde dönüş: merkez noktası avuçta kalır, yuk kadar avuçtan ayrılır. ac: el açıklığı. */
+  _don(eksen, aci, ac = 1, { m = null, yuk = 0, yan = 0, poz = ACIK } = {}) { const g = this.g; g.quaternion.setFromAxisAngle(this._o.copy(eksen).normalize(), aci); const n = this._pb.set(0, -1, 0).applyQuaternion(EL_Q); g.position.copy(n).multiplyScalar(yuk); g.position.x += yan; if (m) g.position.add(this._pa.copy(m).applyQuaternion(g.quaternion).negate()).add(m); this._tutus(KAVRA, poz, ac); }
+  /** Önkol kendi ekseninde döner, avuç göğe bakar (w: 0-1). */
+  _avucUst(w) { DONUS.premultiply(DQ.setFromAxisAngle(ONKOL, AVUC_ACI * w)); }
+  _tik(p, ...L) { for (let i = 0; i < L.length; i++) if (this._onceP < L[i] && p >= L[i]) ses.savur('bicak', null, 0.5); }
   _yukari() { const t = this.s.modelKok; t.updateWorldMatrix(true, false); return this._pb.set(0, 1, 0).applyQuaternion(this._qb.setFromRotationMatrix(this._n.extractRotation(t.matrixWorld)).invert()); }
 
+  /** Kelebeğin kanadı ve sustalının namlusu: a namlu, b öbür kanat (0 = açık). */
+  _ac(a, b = -a) { const h = this.par; if (h.namluG) h.namluG.rotation.z = a; if (h.kanat) h.kanat.rotation.z = b; }
   birak() { this.cekis = 1; this.oyalan = 0; this.bosta = 0; }
 
   guncelle(dt) {
     const s = this.s, c = this.c; c.fill(0); DONUS.identity(); let islendi = false;
     if (s.cekiliyor && s.cekmeIlerleme < dt * 4 && this.cekis >= 1) { this.cekis = 0; this.oyalan = 0; this.bosta = 0; }
+    if (!s.denetliyor) this._onceP = 0;
     if (s.savuruyor) {
       this.birak();
       const p = Math.min(1, Math.max(0, s.savurmaIlerleme || 0));
       oku(s.savurmaAgir ? SAPLA : SAVUR[s.savurmaSagMi ? 0 : 1], p, c);
     } else if (s.denetliyor) {
       this.birak(); islendi = true;
-      const p = Math.min(1, Math.max(0, s.denetleIlerleme || 0)); oku(GOSTERI, p, c);
-      if (p < 0.40) { const t = Math.min(1, Math.max(0, (p - 0.05) / 0.31)), y = t < 0.5 ? 2 * t * t * (1.5 - t) * 1 : 1 - 2 * (1 - t) ** 2 * (0.5 + t); this._halkada(yum(0, 0.055, p) * (1 - yum(0.355, 0.40, p)), (y * 0.55 + t * 0.45) * Math.PI * 8); }
+      const p = Math.min(1, Math.max(0, s.denetleIlerleme || 0)), G = HAREKET[this.tip]; if (G) { islendi = G.goster(this, p, c) !== false; this._onceP = p; } else oku(GOSTERI, p, c);
+      if (G) { /* kendi hareketi yukarıda işlendi */ }
+      else if (p < 0.40) { const t = Math.min(1, Math.max(0, (p - 0.05) / 0.31)), y = t < 0.5 ? 2 * t * t * (1.5 - t) * 1 : 1 - 2 * (1 - t) ** 2 * (0.5 + t); this._halkada(yum(0, 0.055, p) * (1 - yum(0.355, 0.40, p)), (y * 0.55 + t * 0.45) * Math.PI * 8); }
       else if (p > 0.775 && p < 0.925) { const t = (p - 0.775) / 0.15; this._havada(4 * t * (1 - t), t * Math.PI * 4, yum(0, 0.15, t) * (1 - yum(0.86, 1, t))); }
       else islendi = false;
     } else if (this.cekis < 1) {
       /* çekiş: kından çıkar çıkmaz parmakta iki tur, avuca oturur */
-      this.cekis = Math.min(1, this.cekis + dt / 0.82); const p = this.cekis; islendi = p < 0.94;
-      if (islendi) { const t = 1 - (1 - p / 0.94) ** 2.1; this._halkada(1 - yum(0.76, 0.94, p), t * Math.PI * 6); }
+      this.cekis = Math.min(1, this.cekis + dt / 0.82); const p = this.cekis, G = HAREKET[this.tip]?.cek; islendi = p < 0.94;
+      if (islendi && G) G(this, p / 0.94, c); else if (islendi) { const t = 1 - (1 - p / 0.94) ** 2.1; this._halkada(1 - yum(0.76, 0.94, p), t * Math.PI * 6); }
       const k = 1 - yum(0.70, 1, p); c[1] = 0.035 * k; DONUS.setFromEuler(DONUS_E.set(0, 0, 0.18 * k));
     } else if (this.oyalan > 0) {
-      const p = 1 - this.oyalan; this.oyalan = Math.max(0, this.oyalan - dt / 1.35); oku(OYALAN, p, c); islendi = p < 0.96;
-      if (islendi) { const t = yum(0.06, 0.92, p); this._halkada(yum(0, 0.12, p) * (1 - yum(0.86, 0.96, p)), t * Math.PI * 4); }
+      const p = 1 - this.oyalan; this.oyalan = Math.max(0, this.oyalan - dt / 1.35); oku(OYALAN, p, c); islendi = p < 0.96; const G = HAREKET[this.tip]?.cek;
+      if (islendi && G) G(this, p / 0.96, c, true); else if (islendi) { const t = yum(0.06, 0.92, p); this._halkada(yum(0, 0.12, p) * (1 - yum(0.86, 0.96, p)), t * Math.PI * 4); }
     } else {
       this.bosta += dt; if ((s._kosuOran ?? 0) > 0.2) this.bosta = 0;
       if (this.bosta > 11) { this.bosta = -4 - Math.random() * 6; this.oyalan = 1; }
     }
-    if (!islendi) { this.g.quaternion.identity(); this.g.position.set(0, 0, 0); if (this._bozuk) this._tutus(KAVRA, KAVRA, 0); }
+    if (!islendi) { this.g.quaternion.identity(); this.g.position.set(0, 0, 0); if (this._bozuk) { this._tutus(KAVRA, KAVRA, 0); this._ac(0, 0); } }
     this._bozuk = islendi;
 
     /* savuruş kökte, yumruğun çevresinde döner */
@@ -250,6 +366,7 @@ export class BicakOyunu {
     const w = Math.min(1, this._q.angleTo(this._qa.identity()) * 2.2) * 0.86; this._pa.copy(ONKOL).applyQuaternion(this._q).multiplyScalar(-0.46).add(this._o.copy(BICAK_KONUM).add(this._pb.set(c[0], c[1], c[2])));
     this.el.dirsek.copy(DIRSEK).lerp(this._pa, w); { const d = this.el.dirsek; d.z = Math.max(0.045, d.z); d.x = Math.max(0.15, d.x); d.y = Math.min(-0.19, d.y); }     // dirsek hep sağ altta, kadrajın dışında
 
+    if (!this.kordon) return;
     /* kordon: elin ivmesiyle savrulan sarkaç */
     const y = this._p.copy(t).add(K.position); const vx = (y.x - this._son.x) / Math.max(dt, 1e-3), vy = (y.y - this._son.y) / Math.max(dt, 1e-3); this._son.copy(y);
     this._salH.x += (-this._sal.x * 95 - this._salH.x * 7 - vx * 34) * dt; this._salH.y += (-this._sal.y * 95 - this._salH.y * 7 - vy * 26 + (islendi ? 60 : 0)) * dt;

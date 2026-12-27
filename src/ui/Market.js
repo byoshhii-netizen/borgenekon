@@ -9,14 +9,16 @@ import { oyun } from '../core/GameState.js';
 import { $, el, katmanGoster, sayiBicim } from '../core/Utils.js';
 import { SILAHLAR, TAKVIYELER, TAKVIYE_YUVALARI, ESYALAR, uyumluTakviyeler, silahiHesapla } from '../weapons/WeaponRegistry.js';
 import { vitrin } from './Vitrin.js';
+import { BicakKasasi } from './BicakKasasi.js';
+import { BICAKLAR, BICAK_SIRASI, KASA, NADIRLIK } from '../weapons/BicakTurleri.js';
 import { OlcutCubuklari, SINIF_ADI, silahKunyesi, etkiListesi, PARCA_KARESI } from './SilahOlcut.js';
 
 const RAFLAR = [
-  { anahtar: 'silah', ad: 'Silahlar' }, { anahtar: 'takviye', ad: 'Silah parçaları' }, { anahtar: 'cephane', ad: 'Cephane' },
+  { anahtar: 'silah', ad: 'Silahlar' }, { anahtar: 'bicak', ad: 'Bıçaklar' }, { anahtar: 'patlayici', ad: 'Patlayıcılar' }, { anahtar: 'takviye', ad: 'Silah parçaları' }, { anahtar: 'cephane', ad: 'Cephane' },
   { anahtar: 'erzak', ad: 'Sağlık ve erzak' }, { anahtar: 'tecizhat', ad: 'Koruma' }
 ];
 /* Raftaki sıra: sınıf sınıf */
-const SATILIK = ['m416', 'mpt76', 'akm', 'scarH', 'g3a7', 'sar109t', 'aug', 'mp5', 'vektor', 'pompali', 'm249', 'knt76', 'm24', 'barrett', 'glock19', 'magnum'];
+const SATILIK = ['m416', 'mpt76', 'akm', 'scarH', 'g3a7', 'sar109t', 'aug', 'mp5', 'vektor', 'pompali', 'm249', 'pkm', 'knt76', 'm24', 'barrett', 'glock19', 'magnum'];
 /* Eşyanın vitrindeki üç boyutlu karşılığı */
 const MODEL = {
   cephane_tufek: 'fisek:standart', cephane_tabanca: 'fisek:tabanca', cephane_762: 'fisek:agirMermi', cephane_pdw: 'fisek:sessizMermi', cephane_50: 'fisek:zirhDelici', cephane_fisek: 'fisek:sacma', cephane_tam: 'kutu:cephane',
@@ -24,6 +26,8 @@ const MODEL = {
 };
 const ERZAK = ['cay_bardagi', 'kahve_fincani', 'sihhiye_paketi', 'sigara_paket', 'saglik_paketi'];
 const KUCUK_FOTO = { en: 300, boy: 130 };
+/* elle atılanlar: tanesi kaç para, bir alışta kaç tane */
+const PATLAYICI = [['molotof', 150, 3], ['dinamit', 260, 3], ['c4', 520, 2]];
 
 export class Market {
   constructor() {
@@ -38,6 +42,7 @@ export class Market {
     this.parcaSilahi = null;
     this.cubuk = new OlcutCubuklari();
     this._raflariKur();
+    this.kasa = new BicakKasasi(this.kok); this.kasa.olaylar.kusan = (k) => { this._bicakKusan(k); this.secili.bicak = k; this._rafAc('bicak'); }; this.kasa.olaylar.tekrar = () => this._kasaAc(); this.kasa.olaylar.cikti = (k) => { this.secili.bicak = k; }; this.kasa.olaylar.kapandi = () => this._rafAc('bicak');
     $('#market-kapat')?.addEventListener('click', () => this.kapat());
     window.addEventListener('keydown', (e) => this._tus(e));
   }
@@ -46,7 +51,7 @@ export class Market {
     $('#market-sekmeler').replaceChildren(...RAFLAR.map((r) => el('button', { class: 'ck-raf', type: 'button', 'data-raf': r.anahtar, metin: r.ad, onClick: () => { ses.arayuz('gez'); this._rafAc(r.anahtar); } })));
   }
   _tus(e) {
-    if (!this.acik) return; const i = this._satirlar?.findIndex((s) => s.id === this.secili[this.aktifSekme]) ?? -1;
+    if (!this.acik || this.kasa.acik) return; const i = this._satirlar?.findIndex((s) => s.id === this.secili[this.aktifSekme]) ?? -1;
     if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { e.preventDefault(); const y = this._satirlar[(i + (e.code === 'ArrowDown' ? 1 : -1) + this._satirlar.length) % this._satirlar.length]; if (y) { ses.arayuz('gez'); this._sec(y.id); y.d.scrollIntoView({ block: 'nearest' }); } }
     else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { e.preventDefault(); const k = RAFLAR.findIndex((r) => r.anahtar === this.aktifSekme); ses.arayuz('gez'); this._rafAc(RAFLAR[(k + (e.code === 'ArrowRight' ? 1 : -1) + RAFLAR.length) % RAFLAR.length].anahtar); }
     else if (e.code === 'Enter') { e.preventDefault(); $('#market-al')?.click(); }
@@ -65,7 +70,7 @@ export class Market {
   }
 
   kapat() {
-    if (!this.acik) return;
+    if (!this.acik) return; if (this.kasa.acik) { if (this.kasa.dur) this.kasa.kapat(); return; }
     this.acik = false;
     this.vit?.kapat();
     katmanGoster(this.kok, false);
@@ -78,7 +83,7 @@ export class Market {
   _rafAc(raf) {
     this.aktifSekme = raf; for (const d of $('#market-sekmeler').children) d.classList.toggle('aktif', d.dataset.raf === raf);
     $('#market-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺'; this._satirlar = []; this.liste.replaceChildren(); $('#market-silahlar').replaceChildren();
-    ({ silah: () => this._silahRafi(), takviye: () => this._parcaRafi(), cephane: () => this._esyaRafi((k, e) => e.tur === 'sarf' && !ERZAK.includes(k)), erzak: () => this._esyaRafi((k) => ERZAK.includes(k)), tecizhat: () => this._esyaRafi((k, e) => e.tur !== 'sarf') })[raf]();
+    ({ silah: () => this._silahRafi(), bicak: () => this._bicakRafi(), patlayici: () => this._patlayiciRafi(), takviye: () => this._parcaRafi(), cephane: () => this._esyaRafi((k, e) => e.tur === 'sarf' && !ERZAK.includes(k)), erzak: () => this._esyaRafi((k) => ERZAK.includes(k)), tecizhat: () => this._esyaRafi((k, e) => e.tur !== 'sarf') })[raf]();
     if (!this._satirlar.some((s) => s.id === this.secili[raf])) this.secili[raf] = this._satirlar[0]?.id; if (this.secili[raf]) this._sec(this.secili[raf]);
   }
 
@@ -89,14 +94,32 @@ export class Market {
   _sec(id) { this.secili[this.aktifSekme] = id; for (const s of this._satirlar) { s.d.classList.toggle('secili', s.id === id); if (s.id === id) s.ac(); } }
 
   /** Sağ taraf. dugme: {metin, is, kapali} */
-  _kunye({ ust, ad, aciklama, kunye = [], olcut = null, etki = null, not = '', dugme }) {
+  _kunye({ ust, ad, aciklama, kunye = [], olcut = null, etki = null, not = '', alt = 'İkmal karşılıksızdır', dugme }) {
     const k = $('#market-kunye'); k.replaceChildren(el('span', { class: 'kn-ust', metin: ust }), el('h3', { metin: ad }), el('p', { metin: aciklama }));
     if (etki) k.append(etki); if (olcut) { k.append(this.cubuk.kok); this.cubuk.yaz(...olcut); }
     if (kunye.length) k.append(el('dl', { class: 'kn-kunye' }, ...kunye.map(([a, b]) => el('div', {}, el('dt', { metin: a }), el('dd', { metin: b })))));
     if (not) k.append(el('p', { class: 'kn-not', metin: not }));
-    k.append(el('div', { class: 'kn-alt' }, el('button', { class: 'dugme birincil', id: 'market-al', type: 'button', metin: dugme.metin, disabled: !!dugme.kapali, onClick: () => { ses.arayuz('satin'); dugme.is(); this.olaylar.satinAlindi?.(ad); this._alindi(dugme.sonuc ?? 'Alındı'); this._rafAc(this.aktifSekme); } }), el('span', { metin: 'İkmal karşılıksızdır' })));
+    k.append(el('div', { class: 'kn-alt' }, el('button', { class: 'dugme birincil', id: 'market-al', type: 'button', metin: dugme.metin, disabled: !!dugme.kapali, onClick: () => { if (dugme.is() === false) { ses.arayuz('hata'); return; } ses.arayuz('satin'); this.olaylar.satinAlindi?.(ad); if (dugme.sonuc !== null) this._alindi(dugme.sonuc ?? 'Alındı'); this._rafAc(this.aktifSekme); } }), el('span', { metin: alt })));
   }
   _alindi(m) { const n = $('#market-bildirim'); n.textContent = m; n.classList.remove('goster'); void n.offsetWidth; n.classList.add('goster'); }
+
+  /* ---------------- bıçaklar ve kasa ---------------- */
+  _bicakKusan(k) { oyun.kunye.bicak = k; oyun.kaydet(); const T = this.tecizhat; if (!T) return; if (!T.takviyeleriUygula('bicak', []) && !T.nerede('bicak')) T.ver('bicak'); this.olaylar.envanterDegisti?.(); }
+  _kasaAc() { if (!oyun.paraHarca(KASA.fiyat)) return false; $('#market-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺'; this.kasa.ac(); return true; }
+  _bicakRafi() {
+    this.liste.append(el('div', { class: 'ck-baslik', metin: 'Kasa' })); this._satir('kasa', { ad: KASA.ad, alt: `${sayiBicim(KASA.fiyat)} ₺, içinden bir bıçak çıkar`, durum: '', foto: ['kutu:bicakKasasi', [], { ...KUCUK_FOTO, aci: -0.4, egim: 0.2 }], ac: () => this._kasaGoster() }); let n = -1;
+    for (const k of [...BICAK_SIRASI].sort((a, b) => BICAKLAR[a].nadir - BICAKLAR[b].nadir)) { const b = BICAKLAR[k], sahip = oyun.bicakSahip(k); if (b.nadir !== n) { n = b.nadir; const h = el('div', { class: 'ck-baslik', metin: NADIRLIK[n].ad }); h.style.color = NADIRLIK[n].renk; this.liste.append(h); } this._satir(k, { ad: b.ad, alt: sahip ? 'Senin' : sayiBicim(b.fiyat) + ' ₺', durum: (oyun.kunye.bicak ?? 'sungu') === k ? 'Belinde' : '', foto: ['bicak:' + k, [], KUCUK_FOTO], ac: () => this._bicakGoster(k) }); }
+  }
+  _kasaGoster() { this.vit.odakla(null); this.vit.koy('kutu:bicakKasasi'); const para = oyun.kunye.para >= KASA.fiyat; this._kunye({ ust: 'Kasa', ad: KASA.ad, aciklama: 'Kilitli çelik kutu. Açınca on bıçaktan biri çıkar. Çıkan bıçak sende varsa bedelinin üçte biri geri döner.', kunye: NADIRLIK.map((q) => [q.ad, `%${q.agirlik}`]), alt: 'Oyunda kazandığın parayla açılır', dugme: { metin: para ? `Kasayı aç, ${sayiBicim(KASA.fiyat)} ₺` : 'Paran yetmiyor', kapali: !para, sonuc: null, is: () => this._kasaAc() } }); }
+  _bicakGoster(k) {
+    const b = BICAKLAR[k], s = SILAHLAR.bicak, sahip = oyun.bicakSahip(k), bel = (oyun.kunye.bicak ?? 'sungu') === k, para = oyun.kunye.para >= b.fiyat; this.vit.odakla(null); this.vit.koy('bicak:' + k); const hz = b.savurma ?? s.savurmaSuresi;
+    this._kunye({ ust: NADIRLIK[b.nadir].ad, ad: b.ad, aciklama: b.aciklama, kunye: [['Hasar', String(b.hasar ?? s.hasar)], ['Savurma', `${hz.toFixed(2).replace('.', ',')} sn`], ['Uzanma', `${(b.menzil ?? s.menzil).toFixed(2).replace('.', ',')} m`]], not: 'Elindeyken X ile çevirirsin.', alt: sahip ? 'Sende' : `Paran ${sayiBicim(oyun.kunye.para)} ₺`,
+      dugme: { metin: bel ? 'Belinde' : sahip ? 'Kuşan' : para ? `Satın al, ${sayiBicim(b.fiyat)} ₺` : 'Paran yetmiyor', kapali: bel || !sahip && !para, sonuc: `${b.ad} kuşanıldı`, is: () => { if (!sahip) { if (!oyun.paraHarca(b.fiyat)) return false; oyun.bicakAl(k); } this._bicakKusan(k); return true; } } });
+  }
+  _patlayiciRafi() {
+    for (const [k, f, n] of PATLAYICI) { const s = SILAHLAR[k], top = f * n, elde = () => { const y = this.tecizhat?.nerede(k); if (!y) return 0; const q = y.no ? this.tecizhat.yuvalar.get(y.no) : this.tecizhat.canta[y.i]; return (q.sarjordaki ?? 0) + (q.yedek ?? 0); };
+      this._satir(k, { ad: s.ad, alt: `${n} tanesi ${sayiBicim(top)} ₺`, durum: elde() ? `${elde()} tane` : '', foto: [k, [], { ...KUCUK_FOTO, aci: -0.5, egim: 0.1 }], ac: () => { const para = oyun.kunye.para >= top; this.vit.odakla(null); this.vit.koy(k); this._kunye({ ust: 'Patlayıcı', ad: s.ad, aciklama: s.aciklama, kunye: [['Çantanda', `${elde()} tane`]], alt: `Paran ${sayiBicim(oyun.kunye.para)} ₺`, dugme: { metin: para ? `${n} tane al, ${sayiBicim(top)} ₺` : 'Paran yetmiyor', kapali: !para, sonuc: `${n} ${s.ad.toLocaleLowerCase('tr-TR')} alındı`, is: () => { if (!oyun.paraHarca(top)) return false; this.tecizhat?.ver(k, { adet: n }); this.olaylar.envanterDegisti?.(); return true; } } }); } }); }
+  }
 
   /* ---------------- raflar ---------------- */
   _silahRafi() {

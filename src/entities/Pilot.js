@@ -41,7 +41,7 @@ const ETKI = { roket: [6.2, 170, 260], bomba: [14, 420, 1500], agir: [23, 900, 4
 export class Pilot {
   constructor(cephe) {
     this.c = cephe; this.D = cephe.dunya; this.H = cephe.havaDestegi; this.binili = null; this.bomba = []; this.sira = 0; this.heliYok = 0; this.dis = this.D.disArazi; this._panelKur(); this._bombaKur();
-    /* araç filosunun asker bindirme düzeni helikopterde de çalışsın */ this.heli = this._govde('heli'); this.jet = this._govde('jet'); this.jet.yuk = YUK_TAM(); this.kuzgun = this._govde('kuzgun'); this.vj = this._govde('vj'); this.vj.yuk = YUK_TAM(); this.ucak = new JetUcus(this); this.dis.kur();
+    /* araç filosunun asker bindirme düzeni helikopterde de çalışsın */ this.heli = this._govde('heli'); this.jet = this._govde('jet'); this.jet.yuk = YUK_TAM(); this.kuzgun = this._govde('kuzgun'); this.vj = this._govde('vj'); this.vj.yuk = YUK_TAM(); this.ucak = new JetUcus(this); this.dis.kur(); this.D.makineler = () => this._yerdekiler();
   }
   /** Karşı tarafın makineleri: hangarında ya da pistinde duruyorsa alınıp uçurulur. */
   get _kz() { return this.c.maresal?.heli; }
@@ -75,6 +75,11 @@ export class Pilot {
     else { const u = this.U, m = u.m; u.oyuncuda = true; u._ses?.(); u._ses = null; u.nesne.visible = true; u.durum = 'oyuncu'; this.gaz = 0; this.ucak.basla(m.yon ?? 1); this.f = this.ucak.f; const x = m.yon < 0 ? m.x1 - 26 : m.x0 + 26; a.p.set(x, m.y + u.teker, m.z); a.yerde = true; a.v = 0; u.takim?.uygula(1); if (u.parasut) u.parasut.visible = false; this._ses = ses.jet(a.p, { kalin: 1 }); this.perde(); }
     o.bakis.pitch = -0.1; this.kam0 = V().copy(this.c.motor.kamera.position); this._gorus(true); this.c.motor.silahGizle = true; this._panel.classList.add('acik'); document.body.classList.add('aracta', 'ucusta'); ses.arayuz('sec'); if (!this.c.filo.yol.kuruldu) this.c.filo.yol.kur(); this._panelYaz(true); return true;
   }
+  /** Yerde duran makinelerin gövde kutuları: içinden geçilmesin. */
+  _yerdekiler() {
+    const L = this._yrd ??= [], ek = (n, y, gx, gz, h, dy = 0) => L.push({ x: n.position.x, y: n.position.y - dy, z: n.position.z, yaw: n.rotation.y, gx, gz, h }); L.length = 0; const H = this.H, h = this._kz; if (H.helikopter?.visible) ek(H.helikopter, 0, 2.3, 0.95, 2.6); if (h?.nesne?.visible && !h.dustu) ek(h.nesne, 0, 2.6, 1.05, 3, 0.5);
+    for (const u of [H.ucus, ...(this.c.maresal?.jetler ?? [])]) if (u?.nesne?.visible && !u.havada) ek(u.nesne, 0, 6.2, 0.7, 2.4, 2); return L;
+  }
   perde() { const p = this._perde ??= el('div', { class: 'ucus-perde' }); document.body.append(p); p.classList.remove('cik'); void p.offsetWidth; p.classList.add('cik'); setTimeout(() => p.remove(), 900); }
   _gorus(ac) { const m = this.c.motor, k = m.kamera; if (m.dugumler) m.dugumler.acele = 8; if (ac && this.dis.nesne.visible) { k.near = this.binili ? 0.5 : 0.08; } else if (ac) { this._k0 = { near: k.near, far: k.far }; k.near = 0.5; k.far = 1900; m.sisKat = 0.5; this.dis.kur(); this.dis.nesne.visible = true; } else { k.near = this._k0?.near ?? 0.06; k.far = this._k0?.far ?? 520; m.sisKat = 1; this.dis.nesne.visible = false; } k.updateProjectionMatrix(); }
   /** İniş: yerdeyse iner, havadaysa atlar (paraşüt). */
@@ -96,7 +101,7 @@ export class Pilot {
     o.konum.set(kistir(a.p.x, -300, 300), a.p.y, kistir(a.p.z, -900, 520)); o.hiz.set(0, 0, 0); o.yerde = true; o.gozYuksekligi = 1.6; this._kamera(a, o, dt, k); if (!kapali && !this.oto) this._atesler(a, g, dt, k); this._panelYaz();
   }
   /** Bina çarpışması. Oyuncuyu haritada tutan görünmez sınır uçan makineye uygulanmaz. */
-  _coz(k, r, h, a) { const y = this.D.arazi.sinirYaricap - 7; if (Math.abs(k.x) < y && k.z > -884 && k.z < 510) this.D.carpismaCoz(k, r, h, a); }
+  _coz(k, r, h, a) { const y = this.D.arazi.sinirYaricap - 7; if (Math.abs(k.x) < y && k.z > -884 && k.z < 510) { this.D._aracsiz = true; this.D.carpismaCoz(k, r, h, a); this.D._aracsiz = false; } }
   _sinirla(a) { const x = Math.abs(a.p.x) > SINIR.x ? -Math.sign(a.p.x) : 0, z = a.p.z < SINIR.z0 ? 1 : a.p.z > SINIR.z1 ? -1 : 0; return x || z ? A.set(x, 0, z).normalize() : null; }
 
   _heli(a, g, dt, kapali, o) {

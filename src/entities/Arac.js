@@ -56,12 +56,14 @@ export class Arac {
     if (this.can < this.enCan * 0.35 && uzak < 260 && (this._dm = (this._dm ?? 0) - dt) <= 0) { this._dm = 0.4; const n = this.dunya(0, T.h * 0.6, tank ? -2.4 : T.d * 0.36, T2); this.f.c.patlama.yanma(n.x, n.y, n.z, 0.7, this.can < this.enCan * 0.16); }
   }
   _carp(dt, ox, oz) {
-    const T = this.T, i = this.ileri; let dx = 0, dz = 0, n = 0; for (const o of T.daire) { const x = this.p.x + i.x * o, z = this.p.z + i.z * o; T2.set(x, this.p.y + 0.5, z); this.D.carpismaCoz(T2, T.yari, 1.5, 0); const ex = T2.x - x, ez = T2.z - z; if (Math.abs(ex) + Math.abs(ez) > 1e-4) { dx += ex; dz += ez; n++; } }
+    const T = this.T, i = this.ileri; let dx = 0, dz = 0, n = 0; for (const o of T.daire) { const x = this.p.x + i.x * o, z = this.p.z + i.z * o; T2.set(x, this.p.y + 0.5, z); this.D._aracsiz = true; this.D.carpismaCoz(T2, T.yari, 1.5, 0); this.D._aracsiz = false; const ex = T2.x - x, ez = T2.z - z; if (Math.abs(ex) + Math.abs(ez) > 1e-4) { dx += ex; dz += ez; n++; } }
     for (const b of this.f.liste) { if (b === this || b.yok) continue; const u = Math.hypot(b.p.x - this.p.x, b.p.z - this.p.z); if (u > 11) continue; const j = T1.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)), jx = j.x, jz = j.z; for (const o of T.daire) for (const q of b.T.daire) { const x = this.p.x + Math.sin(this.yaw) * o - b.p.x - jx * q, z = this.p.z + Math.cos(this.yaw) * o - b.p.z - jz * q, m = Math.hypot(x, z) || 1, g = T.yari + b.T.yari - m; if (g > 0) { const w = b.canli && T.tur !== 'tank' ? 0.9 : b.canli ? 0.6 : 0.35; dx += x / m * g * w; dz += z / m * g * w; n++; if (!b.canli || T.tur === 'tank') { b.p.x -= x / m * g * (1 - w); b.p.z -= z / m * g * (1 - w); b.durus = 0; } } } }
     if (!n) { this.dayan = 0; return; } dx /= n > 1 ? 1.4 : 1; dz /= n > 1 ? 1.4 : 1; const m = Math.hypot(dx, dz) || 1, sert = Math.abs((dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / m), g = Math.abs(this.v) * sert;
     if (g > 5 && T.tur === 'tank' && this.f.yikim?.tankCarpti(this, dx / m, dz / m)) { this.p.x += dx * 0.4; this.p.z += dz * 0.4; this.v *= 0.55; return; }
     this.p.x += dx; this.p.z += dz; if (g > 6.5) { this.sars = 1; if (T.tur !== 'tank') this.hasarAl((g - 5) * 5, 'carpma'); if (this.f.uzaklik(this.p) < 90) { ses.isabet?.('metal', this.p); this.f.c.patlama.toz(this.p.x + i.x * T.d * 0.45, this.p.y + 0.6, this.p.z + i.z * T.d * 0.45, 2, 'beton', { t: 0.5 }); } } this.v *= 1 - Math.min(0.96, sert * 0.96 * (g > 1.5 ? 1 : 0.35)); this.dayan = (this.dayan ?? 0) + dt;
   }
+  /** Dorsenin yerdeki kutusu (merkez, yön, yarı ölçüler). */
+  dorseYer() { const o = this._dyr ??= { x: 0, z: 0, yaw: 0, g: 1.24, d: 5.2 }, i = this.ileri, s = this.dorseYaw; o.yaw = s; o.x = this.p.x + i.x * this.T.perno - Math.sin(s) * 4.6; o.z = this.p.z + i.z * this.T.perno - Math.cos(s) * 4.6; return o; }
   _dorse(dt) { const T = this.T; this.dorseYaw += this.v * Math.sin(fark(this.yaw, this.dorseYaw)) / 8.2 * dt; const f = kistir(fark(this.dorseYaw, this.yaw), -1.15, 1.15); this.dorseYaw = this.yaw + f; }
 
   /* ---------------- silah ---------------- */

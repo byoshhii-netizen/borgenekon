@@ -43,6 +43,10 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `B` | Atış modu (otomatik / üçlü / tek) |
 | `V` | Hızlı bıçak |
 | Bıçakta `Sol tık` / `Sağ tık` / `X` | Kesik / ağır saplama / çevir |
+| Molotof, dinamit | `Sol tık` basılı: düşeceği yer görünür, bırakınca atılır |
+| C4 | `Sol tık` yapıştırır ya da atar, `Sağ tık` hepsini patlatır |
+| Doçka başında | Fareyle nişan, `Sol tık` ateş, `Sağ tık` gezden bak, `R` yeni şerit, `F` bırak |
+| Havan başında | Fareyle yön ve menzil, `Sol tık` at, `Sağ tık` yukarıdan bak, `F` bırak |
 | `Y` | Silah masası: şema üstünde parça tak, çıkar, satın al |
 | `Alt` | Nefesini tut (nişanda kamera sabitlenir) |
 | `1` | El (yumruk) |
@@ -171,6 +175,8 @@ Borgenekon/
     │   ├── Esya.js · Urunler.js   Mobilya; market ve pazar ürünleri
     │   ├── ZeminDoku.js · Bitki.js   Arazi dokuları; ağaç, çalı
     │   ├── KomutaOdasi.js · KarargahAletleri.js   Masa, televizyon; kameralar, havan, tel engeli
+    │   ├── AgirMevziler.js    Doçka ve havan modelleri, kum torbalı mevziler
+    │   ├── Kaporta.js         Kavisli sac: araç gövdesi, cam, far, çamurluk, teker
     │   ├── Evler.js · Dukkanlar.js · Sehir.js   Kasaba
     │   ├── AskeriYapilar.js · Siginak.js   Karargâh, kışla, hastane, sığınaklar
     │   ├── Araclar.js · Cimen.js   Park hâlindeki araçlar, çimen
@@ -191,7 +197,10 @@ Borgenekon/
     │   ├── WeaponRegistry.js  Tüm denge değerleri, takviyeler, market eşyaları
     │   ├── ViewModel.js       Elle modellenmiş M416, Glock 19, bıçak, eller
     │   ├── TufekUstasi.js     Tüfek ve tabanca modelleri
-    │   ├── Bicak.js           Bıçak modeli ve çevirme, kesme, saplama hareketleri
+    │   ├── Bicak.js           Bıçak tutuşu, çevirme, kesme, saplama hareketleri
+    │   ├── BicakTurleri.js    On bir bıçak: modeller, fiyatlar, kasa oranları
+    │   ├── Serit.js           Makineli tüfeğin yürüyen fişek şeridi
+    │   ├── PatlayiciModel.js  Molotof, dinamit, C4
     │   ├── Weapon.js          Ateş, şarjör, nişan, geri tepme, animasyon
     │   ├── Ballistics.js      Işın atışı, mermi izi, isabet, kan, namlu alevi
     │   ├── Casings.js         Fırlayan ve yerde kalan boş kovanlar
@@ -214,6 +223,8 @@ Borgenekon/
     │   ├── HavaKalkani.js  Volkarya hava savunması, on altı hâl
     │   ├── HavaAvi.js      Uçarken peşine takılan düşman
     │   ├── Arac.js · AracModel.js · AracYolu.js · AracFilosu.js   Kara araçları
+    │   ├── AgirSilah.js       Doçkanın ve havanın başına geçme, ortak patlama
+    │   ├── Patlayici.js       Molotof, dinamit, C4: atış, sekme, yangın, kumanda
     │   ├── Kokpit.js       Araçların içi: ön panel, göstergeler, direksiyon, eller
     │   ├── FuzeAraci.js · DusmanFuze.js   Gökperde, Yıldıran, Sağanak; düşman füzeleri
     │   ├── Garaj.js        Araç deposu: yeni aracı çıkarıp yerine park eder
@@ -445,6 +456,13 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.2.0** — Çelik ve barut. Araçların hiçbirinin içinden geçilmez: park eden, yürüyen, hurdaya
+dönen, dorse, yerdeki helikopter ve uçak. Bütün araçlar baştan çizildi; gövdeler artık kavisli
+sacdan (`Kaporta.js`), camları fitilli, tekerleri bijonlu. Bixi (PKM) eklendi: şerit sağdan girer,
+her atışta bir bakla yürür, şarjör değişirken kapak kalkar. Doçka üç mevzide, havan üç mevzide
+durur, F ile başına geçilir. Molotof, dinamit, C4 cephanelikte satılır. On yeni bıçak, her birinin
+kendi çevirmesi vardır; parayla alınır ya da bıçak kasasından çıkar (yalnız oyun parası).
 
 **s2.1.0** — Gökyüzü ve sonrası. Volkarya'nın hava savunması katmanlı çalışır: uzun menzilli
 Kartal, orta menzilli Atmaca ve namlular. Tek füzeyi vururlar; salvo, yem füzesi, radarı ya da

@@ -65,7 +65,7 @@ export class Canta {
     const d = el('div', { class: 'cn-goz' + (k ? '' : ' bos'), ...ek }); if (!k) return d;
     const t = this._tanim(k), img = el('img', { alt: '', draggable: 'false' }); d.append(img, el('span', { class: 'cg-ad', metin: t.ad }), el('span', { class: 'cg-sayi', metin: this._sayi(k) }));
     if (k.anahtar === 'el') { const u = document.createElement('span'); u.className = 'cg-el'; u.innerHTML = KUCUK.el ?? ''; img.replaceWith(u); return d; }
-    this.vit.resimIste(img, t.model ?? k.anahtar, t.model ? [] : oyun.takiliAl(k.anahtar), t.model ? { ...FOTO, aci: -0.4, egim: 0.18 } : FOTO); return d;
+    this.vit.resimIste(img, t.model ?? (k.anahtar === 'bicak' ? 'bicak:' + (oyun.kunye.bicak ?? 'sungu') : k.anahtar), t.model ? [] : oyun.takiliAl(k.anahtar), t.model ? { ...FOTO, aci: -0.4, egim: 0.18 } : FOTO); return d;
   }
 
   _ciz() {
@@ -83,7 +83,7 @@ export class Canta {
     this.secili = y; for (const d of this.kok.querySelectorAll('.cn-goz')) d.classList.toggle('secili', !!y && (y.yuva ? Number(d.dataset.yuva) === y.yuva : d.dataset.goz === String(y.goz)));
     const k = this._kayit(y), kap = $('#cn-kunye'); if (!k) { kap.replaceChildren(el('p', { metin: 'Bir göze tıkla; ne olduğunu burada görürsün.' })); return; }
     const t = this._tanim(k), s = SILAHLAR[k.anahtar], D = [];
-    this.vit.odakla(null); this.vit.koy(t.model ?? k.anahtar, t.model ? [] : oyun.takiliAl(k.anahtar));
+    this.vit.odakla(null); this.vit.koy(t.model ?? (k.anahtar === 'bicak' ? 'bicak:' + (oyun.kunye.bicak ?? 'sungu') : k.anahtar), t.model ? [] : oyun.takiliAl(k.anahtar));
     if (!y.yuva) D.push(el('button', { class: 'dugme birincil', type: 'button', metin: s ? `${s.yuva}. yuvaya al` : t.dugme ?? 'Kullan', disabled: !s && !t.kullan, onClick: () => this._cift(y) }), t.gorev ? '' : el('button', { class: 'dugme', type: 'button', metin: 'Bırak', onClick: () => this._at(y.goz) }));
     else D.push(el('button', { class: 'dugme birincil', type: 'button', metin: 'Çantaya kaldır', onClick: () => this._cift(y) }));
     kap.replaceChildren(el('span', { class: 'kn-ust', metin: s ? SINIF_ADI[s.sinif] ?? { yakin: 'Yakın dövüş', icecek: 'İçecek', sihhiye: 'Sıhhiye', tutun: 'Tütün' }[s.sinif] ?? '' : t.sinif }), el('h3', { metin: t.ad }), el('p', { metin: t.aciklama ?? '' }),

@@ -23,6 +23,7 @@ import { kistir, rastgele } from './Utils.js';
 import { SILAHLAR, TAKVIYELER } from '../weapons/WeaponRegistry.js';
 import { DUSMAN_TURLERI } from '../entities/Enemy.js';
 import { KESIMLER } from '../entities/Taktik.js';
+import { BICAK_SIRASI, BICAKLAR } from '../weapons/BicakTurleri.js';
 import { FUZE_SIRASI } from '../entities/FuzeModel.js';
 import { PARCA_SIRASI } from '../world/Nukleer.js';
 
@@ -57,6 +58,9 @@ export const LISTE = [
   { grup: 'Cephanelik ve para' },
   { kod: 'hoi4bokumuyesin', ad: 'Para', not: 'Kapatınca eski paran döner', get: () => oyun.kunye.hileYedek?.para !== undefined, set: (h, v) => { const k = oyun.kunye, y = (k.hileYedek ??= {}); if (v) { y.para = k.para; k.para = 99999999; } else { k.para = y.para; delete y.para; } oyun.kaydet(); } },
   { kod: 'cephanelikbenim', ad: 'Bütün silahlar ve parçalar', not: 'Kapatınca kendi envanterin döner', get: () => !!oyun.kunye.hileYedek?.silah, set: (h, v) => { const k = oyun.kunye, y = (k.hileYedek ??= {}); if (v) { y.silah = [...k.sahipSilahlar]; y.takviye = structuredClone(k.takviyeler); const L = Object.keys(SILAHLAR).filter((s) => [2, 4].includes(SILAHLAR[s].yuva)); k.sahipSilahlar = [...new Set([...k.sahipSilahlar, ...L])]; for (const s of L) k.takviyeler[s] = [...new Set([...(k.takviyeler[s] ?? []), ...Object.keys(TAKVIYELER)])]; } else { k.sahipSilahlar = y.silah; k.takviyeler = y.takviye; delete y.silah; delete y.takviye; } oyun.kaydet(); } },
+  { kod: 'bileykasi', ad: 'Bütün bıçaklar', not: 'Hepsi senin olur, kasadan çıkmış gibi kalır', is: () => { oyun.kunye.bicaklar = [...BICAK_SIRASI]; oyun.kaydet(); return `${BICAK_SIRASI.length} bıçak sende`; } },
+  { kod: 'bicakver', ek: 'ad', ad: 'Eline bıçak ver', not: `bicakver karambit. ${BICAK_SIRASI.join(', ')}`, is: (h, a) => { const k = SADE(a[0] ?? ''); if (!BICAKLAR[k]) return false; oyun.bicakAl(k); oyun.kunye.bicak = k; oyun.kaydet(); h.c.tecizhat.takviyeleriUygula('bicak', []); return BICAKLAR[k].ad; } },
+  { kod: 'ortalikyangin', ek: 'adet', ad: 'Molotof, dinamit ve C4', not: 'ortalikyangin 10', is: (h, a) => { const n = Math.round(sayi(a[0], 5, 1, 50)); for (const k of ['c4', 'dinamit', 'molotof']) h.c.tecizhat.ver(k, { adet: n }); return `Her birinden ${n} tane çantanda`; } },
   { kod: 'silahver', ek: 'ad', ad: 'Eline silah ver', not: `silahver akm. ${Object.keys(SILAHLAR).filter((s) => [2, 4].includes(SILAHLAR[s].yuva)).join(', ')}`, is: (h, a) => { const s = Object.keys(SILAHLAR).find((k) => k.toLowerCase() === (a[0] ?? '').toLowerCase() && [2, 4].includes(SILAHLAR[k].yuva)); if (!s) return false; const t = h.c.tecizhat; t.ver(s, { kusan: true }); return SILAHLAR[s].ad; } },
 
   { grup: 'Birlik ve sığınak' },

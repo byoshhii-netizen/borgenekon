@@ -50,6 +50,10 @@ function kutuKur(tur) {
     e(pahliKutu(0.24, 0.17, 0.10, M.beyazMat, 0, 0, 0, 0.012)); e(pahliKutu(0.245, 0.006, 0.105, M.koyu, 0, 0.022, 0, 0.002));
     e(pahliKutu(0.066, 0.020, 0.004, M.kirmiziMat, 0, -0.030, 0.051, 0.001)); e(pahliKutu(0.020, 0.066, 0.004, M.kirmiziMat, 0, -0.030, 0.051, 0.001));
     e(pahliKutu(0.09, 0.012, 0.018, M.koyu, 0, 0.106, 0, 0.004)); for (const s of [-1, 1]) { e(pahliKutu(0.012, 0.026, 0.018, M.koyu, s * 0.04, 0.094, 0, 0.003)); e(pahliKutu(0.022, 0.026, 0.006, M.celik, s * 0.075, 0.024, 0.052, 0.002)); }
+  } else if (tur === 'bicakKasasi') {
+    /* perçinli çelik kasa: köşebentler, mandallar, kapakta kabartma bıçak */ const k = M.koyu, c = M.celik; e(pahliKutu(0.30, 0.13, 0.17, k, 0, -0.030, 0, 0.008)); e(pahliKutu(0.306, 0.052, 0.176, k, 0, 0.064, 0, 0.012)); e(pahliKutu(0.296, 0.004, 0.166, M.pirinc, 0, 0.0365, 0, 0.001));
+    for (const x of [-1, 1]) { for (const y of [-0.082, 0.078]) for (const z of [-1, 1]) e(pahliKutu(0.040, 0.030, 0.034, c, x * 0.137, y, z * 0.074, 0.005)); e(pahliKutu(0.030, 0.052, 0.010, M.pirinc, x * 0.082, 0.036, 0.0905, 0.003)); e(pahliKutu(0.016, 0.018, 0.010, c, x * 0.082, 0.022, 0.0955, 0.002)); for (const z of [-1, 0, 1]) e(torna([[0, 0.0045], [0.002, 0.0036], [0.0024, 0.0001]], c, 0, 0, 0, 10).rotateZ(Math.PI / 2).translateX(0.090).translateY(-x * 0.118).translateZ(z * 0.060)); }
+    e(pahliKutu(0.044, 0.034, 0.012, M.pirinc, 0, -0.010, 0.0885, 0.004)); e(pahliKutu(0.006, 0.014, 0.004, M.kaucuk, 0, -0.012, 0.0955, 0.001)); e(pahliKutu(0.080, 0.010, 0.014, c, 0, 0.112, 0, 0.004)); for (const s of [-1, 1]) e(pahliKutu(0.010, 0.022, 0.014, c, s * 0.036, 0.100, 0, 0.003)); for (const y of [-0.055, -0.005]) e(pahliKutu(0.302, 0.005, 0.173, c, 0, y, 0, 0.001));
   } else if (tur === 'zirh' || tur === 'zirhAgir') {
     const agir = tur === 'zirhAgir', k = M.dolap;
     e(pahliKutu(0.25, 0.30, 0.045, k, 0, 0, 0, 0.018)); for (const s of [-1, 1]) { e(pahliKutu(0.052, 0.13, 0.03, k, s * 0.082, 0.195, -0.006, 0.010)); if (agir) e(pahliKutu(0.075, 0.20, 0.052, k, s * 0.155, -0.02, -0.006, 0.014)); }

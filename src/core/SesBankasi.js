@@ -20,7 +20,7 @@ const SES_HIZI = 343, EN_COK = 30;
 /** silah anahtarı → [kayıt takımı, kaç çeşit, güç, perde] */
 const SILAH = {
   m416: ['tufek', 3, 0.9, 1], mpt76: ['agir', 3, 0.95, 1.04], sar109t: ['smg', 3, 0.8, 1], akm: ['agir', 3, 0.95, 0.97], m24: ['keskin', 2, 0.95, 1.12], pompali: ['pompali', 2, 1, 1], mp5: ['smg', 3, 0.78, 0.95], vektor: ['smg', 3, 0.8, 1.08],
-  scarH: ['agir', 3, 1, 0.94], g3a7: ['agir', 3, 1, 1], aug: ['tufek', 3, 0.9, 1.06], m249: ['makineli', 2, 0.92, 1.05], barrett: ['keskin', 2, 1.15, 0.9], knt76: ['keskin', 2, 0.95, 1.2], magnum: ['pompali', 2, 0.9, 1.18], glock19: ['tabanca', 3, 0.85, 1],
+  scarH: ['agir', 3, 1, 0.94], g3a7: ['agir', 3, 1, 1], aug: ['tufek', 3, 0.9, 1.06], m249: ['makineli', 2, 0.92, 1.05], pkm: ['makineli', 2, 1.08, 0.9], docka: ['keskin', 2, 1.25, 0.78], barrett: ['keskin', 2, 1.15, 0.9], knt76: ['keskin', 2, 0.95, 1.2], magnum: ['pompali', 2, 0.9, 1.18], glock19: ['tabanca', 3, 0.85, 1],
   tufek: ['tufek', 3, 0.9, 1], tabanca: ['tabanca', 3, 0.85, 1], makineli: ['makineli', 2, 0.92, 1], agir: ['agir', 3, 0.95, 1], keskin: ['keskin', 2, 1, 1]
 };
 const AGIR = /agir|keskin|pompali|makineli/;
@@ -74,7 +74,7 @@ class SesBankasi {
   kovanCarpti(konum = null) { if (this._uzak(konum) > 14) return; this.sec('kovan', 4, { konum, guc: 0.28, hiz: rastgele(0.92, 1.1), ref: 2.2 }); }
   sarjor(a, konum = null) { this.cal({ cikar: 'sarjor_cikar', tak: 'sarjor_tak', kurma: 'kurma', sok: 'kurma' }[a] ?? 'sarjor_tak', { konum, guc: 0.62, hiz: rastgele(0.96, 1.05), ref: 3, yakin: 1.5 }); }
   kuruTetik(konum = null) { this.cal('kuru', { konum, guc: 0.6, yakin: 1.5 }); }
-  savur(tur = 'bicak', konum = null) { if (tur === 'bicak') this.sec('bicak', 2, { konum, guc: 0.5, hiz: rastgele(0.95, 1.08), yakin: 1.5 }); else this.cal('yumruk', { konum, guc: 0.6, hiz: rastgele(0.9, 1.1), yakin: 1.5 }); }
+  savur(tur = 'bicak', konum = null, kat = 1) { if (tur === 'bicak') this.sec('bicak', 2, { konum, guc: 0.5 * kat, hiz: rastgele(0.95, 1.08), yakin: 1.5 }); else this.cal('yumruk', { konum, guc: 0.6, hiz: rastgele(0.9, 1.1), yakin: 1.5 }); }
   adim(kosuyor = false, konum = null) { const D = this.m._dunya, y = konum && D?.adimYuzeyi?.(konum.x, konum.y, konum.z) || 'toprak'; this.sec('adim_' + y, 4, { konum: null, guc: (kosuyor ? 0.36 : 0.22) * rastgele(0.85, 1.12), hiz: rastgele(0.93, 1.07) * (kosuyor ? 1.04 : 1) }); }
   kapi(tur = 'ahsap', acilis = true, konum = null) { if (tur === 'mandal') { this.cal('kuru', { konum, guc: 0.4, hiz: 0.8, ref: 3 }); return; } const t = tur === 'demir' ? 'demir' : 'ahsap'; this.cal(tur === 'cam' ? 'kapi_cam' : `kapi_${t}_${acilis ? 'ac' : 'kapa'}`, { konum, guc: tur === 'dolap' ? 0.35 : 0.6, hiz: rastgele(0.96, 1.05) * (tur === 'dolap' ? 1.35 : 1), ref: 4 }); }
   dusenMermi(konum) { this.cal('dusen', { konum, guc: 0.45, hiz: rastgele(0.95, 1.08), ref: 16 }); }

@@ -285,17 +285,28 @@ export function yigin(kok, { karo = 62 } = {}) {
  * yalnız ekranda yer tutmayan üçgenler o karede çizilmez.
  */
 const BOYLAR = [1.2, 0.45, 0.2, 0.1], UZAKLIK = [430, 175, 78, 40];
-export function ayrintiSirala(n) {
+/**
+ * Kavisli sac (araç gövdesi, teker) küçük üçgenlerden örülüdür ama bütünü büyüktür: kırpılırsa uzaktan delik
+ * deşik görünür. Birbirine bağlı sık örgüler bulunur, bütün olarak değerlendirilir.
+ * @returns {Uint8Array|null} köşe -> kova + 1 (0: tek tek bak)
+ */
+function kabuklar(A, X, nk, s) {
+  const ata = new Int32Array(nk).fill(-1), bul = (i) => { let k = i; while (ata[k] >= 0) k = ata[k]; while (ata[i] >= 0) { const q = ata[i]; ata[i] = k; i = q; } return k; };
+  for (let i = 0; i < A.length; i += 3) { let a = bul(A[i]); for (let j = 1; j < 3; j++) { const b = bul(A[i + j]); if (a !== b) { if (ata[a] > ata[b]) { ata[b] += ata[a]; ata[a] = b; a = b; } else { ata[a] += ata[b]; ata[b] = a; } } } }
+  const kut = new Map(); for (let i = 0; i < nk; i++) { const k = bul(i); if (-ata[k] < 90) continue; let q = kut.get(k); if (!q) kut.set(k, q = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (let j = 0; j < 3; j++) { const v = X[i * 3 + j]; if (v < q[j]) q[j] = v; if (v > q[j + 3]) q[j + 3] = v; } } if (!kut.size) return null;
+  const K = new Uint8Array(nk); let var_ = false; for (let i = 0; i < nk; i++) { const q = kut.get(bul(i)); if (!q) continue; const u = Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) * s; if (u > 1.05) { K[i] = 1; var_ = true; } } return var_ ? K : null;
+}
+export function ayrintiSirala(n, hazir = false, kat = 1) {
   const g = n.geometry, I = g.index, P = g.attributes.position; if (!I || I.count < 2400 || P.isInterleavedBufferAttribute || g.groups.length || n._ayrinti) return;
-  n.updateWorldMatrix(true, false); const s = n.matrixWorld.getMaxScaleOnAxis(), A = I.array, X = P.array, N = I.count / 3, kova = new Uint8Array(N), say = [0, 0, 0, 0, 0];
+  if (!hazir) n.updateWorldMatrix(true, false); const s = n.matrixWorld.getMaxScaleOnAxis(), A = I.array, X = P.array, N = I.count / 3, kova = new Uint8Array(N), say = [0, 0, 0, 0, 0], kabuk = kabuklar(A, X, P.count, s);
   for (let i = 0; i < N; i++) {
     const a = A[i * 3] * 3, b = A[i * 3 + 1] * 3, c = A[i * 3 + 2] * 3; let m = 0; for (const [u, v] of [[a, b], [b, c], [c, a]]) { const x = X[u] - X[v], y = X[u + 1] - X[v + 1], z = X[u + 2] - X[v + 2]; m = Math.max(m, x * x + y * y + z * z); }
-    m = Math.sqrt(m) * s; const k = m >= BOYLAR[0] ? 0 : m >= BOYLAR[1] ? 1 : m >= BOYLAR[2] ? 2 : m >= BOYLAR[3] ? 3 : 4; kova[i] = k; say[k]++;
+    m = Math.sqrt(m) * s; const k = kabuk && kabuk[A[i * 3]] ? kabuk[A[i * 3]] - 1 : m >= BOYLAR[0] ? 0 : m >= BOYLAR[1] ? 1 : m >= BOYLAR[2] ? 2 : m >= BOYLAR[3] ? 3 : 4; kova[i] = k; say[k]++;
   }
   const bas = [0, 0, 0, 0, 0]; for (let k = 1; k < 5; k++) bas[k] = bas[k - 1] + say[k - 1]; const son = bas.map((q, k) => (q + say[k]) * 3), O = new A.constructor(A.length);
   for (let i = 0; i < N; i++) { const q = bas[kova[i]]++ * 3; O[q] = A[i * 3]; O[q + 1] = A[i * 3 + 1]; O[q + 2] = A[i * 3 + 2]; } A.set(O); I.needsUpdate = true;
   if (!g.boundingSphere) g.computeBoundingSphere(); const mer = g.boundingSphere.center.clone().applyMatrix4(n.matrixWorld), r = g.boundingSphere.radius * s, hep = () => { g.setDrawRange(0, Infinity); };
-  n._ayrinti = true; n.onBeforeRender = (R, sahne, kam) => { const e = kam.matrixWorld.elements, u = Math.hypot(mer.x - e[12], mer.y - e[13], mer.z - e[14]) - r, f = kam.isPerspectiveCamera ? u * Math.min(1, kam.fov / 70) : 0; let k = 4; for (let i = 0; i < 4; i++) if (f > UZAKLIK[i]) { k = i; break; } if (k < 4) g.setDrawRange(0, son[k]); };
+  n._ayrinti = true; n.onBeforeRender = (R, sahne, kam) => { const e = kam.matrixWorld.elements, u = Math.hypot(mer.x - e[12], mer.y - e[13], mer.z - e[14]) - r, f = kam.isPerspectiveCamera ? u * Math.min(1, kam.fov / 70) : 0; let k = 4; for (let i = 0; i < 4; i++) if (f > UZAKLIK[i] * kat) { k = i; break; } if (k < 4) g.setDrawRange(0, son[k]); };
   n.onAfterRender = hep; n.onBeforeShadow = () => { g.setDrawRange(0, son[2]); }; n.onAfterShadow = hep;
 }
 
@@ -316,9 +327,9 @@ export function tekAg(kok, parcalar) {
       const J = n.geometry.index.array; for (let i = 0; i < J.length; i++) I[ib + i] = J[i] + kb; kb += c; ib += J.length;
     }
     const g = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(ilk.attributes)) g.setAttribute(ad, new THREE.BufferAttribute(O[ad], a.itemSize, a.normalized)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
-    const y = new THREE.Mesh(g, L[0][0].material); y.castShadow = L.some(([n]) => n.castShadow); y.receiveShadow = true; y.raycast = () => {}; grup.add(y);
+    const y = new THREE.Mesh(g, L[0][0].material); y.castShadow = L.some(([n]) => n.castShadow); y.receiveShadow = true; y.raycast = () => {}; grup.add(y); y.matrixWorld.copy(kok.matrixWorld);
     /* uzaktan ufak parça çizilmez */ aracAyrinti(y);
   }
   kok.add(grup); grup.updateMatrixWorld(true); return grup;
 }
-function aracAyrinti(n) { const g = n.geometry; if (g.index.count < 2400) return; ayrintiSirala(n); }
+function aracAyrinti(n) { const g = n.geometry; if (g.index.count < 2400) return; ayrintiSirala(n, true, 0.55); }

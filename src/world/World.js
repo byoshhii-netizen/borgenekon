@@ -240,7 +240,7 @@ export class Dunya {
        oluşturulmaz. */
     /* Hayvanlar kasaba çarpışma kutularına göre yerleşir:
        bina ve duvar içine ne doğar ne de yürür. */
-    this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari));
+    this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari, this.karargahAletleri.yolAlanlari ?? []));
     this.kok.add(this.cimen.nesne);
     { const Y = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.havalimani, this.ulke, ...this.devlet]; this.arazi.uni.uIz.value = asinmaHaritasi(Y.flatMap((s) => s.yolAlanlari ?? []), Y.flatMap((s) => (s.icZeminler ?? []).filter((o) => !o.basamak && o.yarimG * o.yarimD < 200))); }
     this._karsiKaya = karsiCalilar(this.ulke.nesne, this.arazi, [...this.ulke.yolAlanlari, ...this.ulke.icZeminler], this.ulke.carpisanlar, this.dekor._kayaGeo(41), this.dekor.malzemeler.kaya, ayarlar.al('bitkiYogunlugu') ?? 1);
@@ -661,8 +661,26 @@ export class Dunya {
   /** Noktanın çevresindeki engel kutuları (dizi yeniden kullanılır). */
   yakinEngeller(x, z) { return this._izgara?.yakindakiler(x, z, 0.05) ?? []; }
 
+  /**
+   * Hareketli araçlar ızgarada durmaz; her biri kendi yönündeki kutusuyla ayrıca çözülür.
+   * araclar: filonun canlı listesi (bkz. AracFilosu), makineler: yerdeki helikopter ve uçak.
+   */
+  _aracCoz(konum, yaricap, yukseklik, kay) {
+    let oldu = false;
+    const it = (mx, mz, yaw, gx, gz) => {
+      const c = Math.cos(yaw), s = Math.sin(yaw), px = konum.x - mx, pz = konum.z - mz, lx = c * px - s * pz, lz = s * px + c * pz, qx = kistir(lx, -gx, gx), qz = kistir(lz, -gz, gz), ex = lx - qx, ez = lz - qz, e2 = ex * ex + ez * ez; if (e2 >= yaricap * yaricap) return; let ix = 0, iz = 0;
+      if (e2 > 1e-7) { const e = Math.sqrt(e2), u = (yaricap - e) / e; ix = ex * u; iz = ez * u; } else { const a = gx - Math.abs(lx), b = gz - Math.abs(lz); if (a < b) ix = (lx < 0 ? -1 : 1) * (a + yaricap); else iz = (lz < 0 ? -1 : 1) * (b + yaricap); }
+      /* yayan yürüyen asker aracın önünde kalakalmasın: en yakın köşeye doğru sıyrılsın */ if (kay) { const m = Math.min(0.05, Math.hypot(ix, iz)); if (Math.abs(ix) > Math.abs(iz)) iz += (lz < 0 ? -1 : 1) * m; else ix += (lx < 0 ? -1 : 1) * m; }
+      konum.x += c * ix + s * iz; konum.z += -s * ix + c * iz; oldu = true;
+    };
+    for (const a of this.araclar ?? []) { const T = a.T, dx = konum.x - a.p.x, dz = konum.z - a.p.z, u = T.d / 2 + yaricap + (a.m.dorse ? 13 : 1); if (a.yok || a.nesne.visible === false && !a.m.dorse && Math.abs(dx) + Math.abs(dz) > 60 || dx * dx + dz * dz > u * u || konum.y > a.p.y + T.h - 0.15 || konum.y + yukseklik < a.p.y) continue; it(a.p.x, a.p.z, a.yaw, T.g / 2 - 0.06, T.d / 2 - 0.05); if (a.m.dorse) { const p = a.dorseYer(); it(p.x, p.z, p.yaw, p.g, p.d); } }
+    return oldu;
+  }
+  /** Yerde duran helikopter ve uçağın gövdesi (yalnız oyuncu için; askerler binip iniyor). */
+  makineCoz(konum, yaricap) { for (const m of this.makineler?.() ?? []) { const dx = konum.x - m.x, dz = konum.z - m.z; if (dx * dx + dz * dz > 100 || konum.y > m.y + m.h || konum.y + 1.7 < m.y) continue; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), lx = c * dx - s * dz, lz = s * dx + c * dz, gx = m.gx + yaricap, gz = m.gz + yaricap; if (Math.abs(lx) >= gx || Math.abs(lz) >= gz) continue; let ix = 0, iz = 0; if (gx - Math.abs(lx) < gz - Math.abs(lz)) ix = Math.sign(lx || 1) * (gx - Math.abs(lx)); else iz = Math.sign(lz || 1) * (gz - Math.abs(lz)); konum.x += c * ix + s * iz; konum.z += -s * ix + c * iz; } }
+
   carpismaCoz(konum, yaricap = 0.42, yukseklik = 1.75, basamak = 0) {
-    let degisti = false;
+    let degisti = !this._aracsiz && this.araclar?.length > 0 && this._aracCoz(konum, yaricap, yukseklik, basamak > 0.4 && basamak < 0.6);
     let cikilacak = -Infinity;   // 0 olursa deniz seviyesinin altında ışınlar
     const altY = konum.y;
     const ustY = konum.y + yukseklik;
