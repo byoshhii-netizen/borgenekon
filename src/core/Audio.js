@@ -545,6 +545,13 @@ export class SesMotoru {
     }
   }
 
+  /** Suya düşme: patlayan su, sonra boğuk uğultu ve kabarcıklar. */
+  denizeDustu() {
+    if (!this.hazir) return; const X = this.ctx, t0 = X.currentTime, cik = this.kanallar.efekt ?? this.kompresor, n = X.sampleRate * 5, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); let e = 0; for (let i = 0; i < n; i++) { e = e * 0.985 + (Math.random() * 2 - 1) * 0.12; d[i] = e; }
+    const g = X.createBufferSource(), f = X.createBiquadFilter(), k = X.createGain(); g.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(5200, t0); f.frequency.exponentialRampToValueAtTime(240, t0 + 0.55); k.gain.setValueAtTime(0.0001, t0); k.gain.exponentialRampToValueAtTime(1.3, t0 + 0.04); k.gain.exponentialRampToValueAtTime(0.42, t0 + 0.8); k.gain.setTargetAtTime(0, t0 + 3.4, 0.6); g.connect(f); f.connect(k); k.connect(cik); g.start(t0); g.stop(t0 + 5);
+    for (let i = 0; i < 26; i++) { const t = t0 + 0.35 + Math.random() * 3.6 * (0.3 + i / 26), o = X.createOscillator(), h = X.createGain(), fr = 170 + Math.random() * 420; o.type = 'sine'; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * 2.3, t + 0.09); h.gain.setValueAtTime(0.0001, t); h.gain.exponentialRampToValueAtTime(0.10, t + 0.015); h.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); o.connect(h); h.connect(cik); o.start(t); o.stop(t + 0.13); }
+  }
+
   sirenDurdur() {
     const s = this._siren;
     if (!s) return;

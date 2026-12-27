@@ -153,6 +153,9 @@ for (const [yol, dosya] of Object.entries(KOK_DOSYALAR)) {
   });
 }
 
+/* Gerçek şehir haritası: durum bilgisi */
+uygulama.get('/harita-durum', (istek, cevap) => { cevap.set('Cache-Control', 'no-store'); cevap.json(require('./sehirIndir.js').durum); });
+
 /* Bilinmeyen yol.
    Uzantılı istekler (bir .css, .js, .png) bulunamadıysa DÜZGÜN
    404 döner. Eskiden bunlara da index.html dönüyordu; tarayıcı
@@ -184,6 +187,7 @@ async function basla() {
   const sunucu = uygulama.listen(PORT, () => {
     console.log(`[sunucu] BORGENEKON ayakta · port ${PORT}`);
     console.log(`[sunucu] hesap sistemi: ${vt.baglantiVarMi() ? 'açık' : 'kapalı (DATABASE_URL yok)'}`);
+    if (!process.env.HARITA_INDIRME) require('./sehirIndir.js').indir().catch((e) => console.error('[harita]', e.message));
   });
 
   const kapat = async (sinyal) => {

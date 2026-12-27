@@ -1578,13 +1578,13 @@ export class Birlik {
   }
 
   /** Oyuncunun yakınındaki aday asker. */
-  yakindakiAday(konum, menzil = 4.0) {
+  yakindakiAday(konum, menzil = 4.0, uygun = null) {
     let enIyi = null, enIyiMesafe = menzil * menzil;
     for (const a of this.adaylar) {
       if (a.gorev !== GOREV.ADAY) continue;
       const dx = a.konum.x - konum.x, dz = a.konum.z - konum.z;
       const m = dx * dx + dz * dz;
-      if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = a; }
+      if (m < enIyiMesafe && (!uygun || uygun(a))) { enIyiMesafe = m; enIyi = a; }
     }
     return enIyi;
   }
@@ -1704,13 +1704,13 @@ export class Birlik {
   }
 
   /** Tedavi gören en yakın asker (hâl hatır sormak için). */
-  yakindakiTedavidekiAsker(konum, menzil = 3.6) {
+  yakindakiTedavidekiAsker(konum, menzil = 3.6, uygun = null) {
     let enIyi = null, enIyiMesafe = menzil * menzil;
     for (const a of this.askerler) {
       if (a.durumKodu !== 'tedavide') continue;
       const dx = a.konum.x - konum.x, dz = a.konum.z - konum.z;
       const m = dx * dx + dz * dz;
-      if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = a; }
+      if (m < enIyiMesafe && (!uygun || uygun(a))) { enIyiMesafe = m; enIyi = a; }
     }
     return enIyi;
   }
@@ -1852,13 +1852,13 @@ export class Birlik {
   }
 
   /** Oyuncuya en yakın GÖREVDEKİ asker (menzil içindeyse). */
-  yakindakiAsker(konum, menzil = 4.2) {
+  yakindakiAsker(konum, menzil = 4.2, uygun = null) {
     let enIyi = null, enIyiMesafe = menzil * menzil;
     for (const a of this.askerler) {
       if (!a.canli || a.durumKodu !== 'gorevde') continue;
       const dx = a.konum.x - konum.x, dz = a.konum.z - konum.z;
       const m = dx * dx + dz * dz;
-      if (m < enIyiMesafe) { enIyiMesafe = m; enIyi = a; }
+      if (m < enIyiMesafe && (!uygun || uygun(a))) { enIyiMesafe = m; enIyi = a; }
     }
     return enIyi;
   }

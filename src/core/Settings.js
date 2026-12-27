@@ -479,7 +479,7 @@ export const SEMA = {
       {
         ad: 'Envanter',
         ayarlar: {
-          yuva1: { etiket: 'El (yumruk)', tur: 'tus', varsayilan: 'Digit1' },
+          yuva1: { etiket: 'Birinci yuva', tur: 'tus', varsayilan: 'Digit1' },
           yuva2: { etiket: 'Birincil silah', tur: 'tus', varsayilan: 'Digit2' },
           yuva3: { etiket: 'Bıçak', tur: 'tus', varsayilan: 'Digit3' },
           yuva4: { etiket: 'İkincil silah', tur: 'tus', varsayilan: 'Digit4' },

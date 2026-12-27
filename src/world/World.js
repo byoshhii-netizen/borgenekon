@@ -11,7 +11,8 @@ import { ayarlar } from '../core/Settings.js';
 import { agacSifirla, agaclariKur, karsiCalilar, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
 import { EsyaEtki } from './EsyaEtki.js';
-import { Arazi, DUNYA, gecitX } from './Terrain.js';
+import { Arazi, DUNYA, SEHIR_GECIDI, gecitX } from './Terrain.js';
+import { SehirMotor } from '../sehir/SehirMotor.js';
 import { telleriKur, telSifirla } from './Teller.js';
 import { ORTAM, ortamGuncelle } from '../core/Ortam.js';
 import { Gokyuzu } from './Sky.js';
@@ -75,6 +76,8 @@ export const SIZMA_Z = 72;
    ============================================================ */
 const IZGARA_HUCRE = 6;
 
+/* Büyük şehirlerin duvarları sorulunca hesaplanır; ızgara onları da kendi kutusu gibi verir. */
+let SEHIR = null;
 class CarpismaIzgarasi {
   constructor(kutular) {
     this.kutular = kutular;
@@ -102,6 +105,7 @@ class CarpismaIzgarasi {
   /** Yarıçap r içindeki kutular (tekrarsız). Dönen dizi bir sonraki
       çağrıda yeniden kullanılır — saklamayın. */
   yakindakiler(x, z, r) {
+    if ((z > DUNYA.zMax || z < DUNYA.zMin) && SEHIR?.icindeMi(x, z)) return SEHIR.yakindakiler(x, z, r);
     const tur = ++this._tur;
     const cik = this._sonuc;
     cik.length = 0;
@@ -124,6 +128,7 @@ class CarpismaIzgarasi {
 
   /** (ax,az)-(bx,bz) doğru parçasının geçtiği hücrelerdeki kutular. */
   dogruUzerindekiler(ax, az, bx, bz) {
+    if (SEHIR && (SEHIR.icindeMi(ax, az) || SEHIR.icindeMi(bx, bz))) return SEHIR.dogruUzerindekiler(ax, az, bx, bz);
     const tur = ++this._tur;
     const cik = this._sonuc;
     cik.length = 0;
@@ -211,6 +216,8 @@ export class Dunya {
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
     this.koyYolu = new KoyYolu(this.arazi); this.devlet.push(this.koyYolu); this.buyukSiginaklar = this.koyYolu.buyukSiginaklar; for (const s of this.buyukSiginaklar) this.yapilar.siginakKapilari.push(s.kapi);
     this.arazi.bitir(); this.dekor.yereOturt(); this.disArazi = new DisArazi(this.arazi); this.kok.add(this.disArazi.nesne);
+    /* Yanı başımızdaki büyük şehirler: gerçek haritadan Samsun ve Murmansk */
+    this.arazi.sehirGecidi = SEHIR_GECIDI; this.sehir = SEHIR = this.arazi.sehir = new SehirMotor(this); this.kok.add(this.sehir.nesne);
     /* Sığınak içlerine ve sahaya serpiştirilmiş sıhhiye paketleri. */
     this.sihhiyePaketleri = new SihhiyePaketleri(this);
     /* Kasabanın köpekleri, kedileri, tavukları ve koyun sürüsü. */
@@ -320,7 +327,7 @@ export class Dunya {
       if (Array.isArray(m)) return m.every((x) => x?.userData?.mermiGecirir);
       return !!m.userData?.mermiGecirir;
     };
-    this.isinHedefleri = [this.arazi.nesne];
+    this.isinHedefleri = [this.arazi.nesne, this.sehir.hedef];
     const topla = (kok) => kok.traverse((n) => {
       if (n.isMesh && !mermiGecer(n)) this.isinHedefleri.push(n);
     });
@@ -396,12 +403,15 @@ export class Dunya {
 
   /** Zemin yüksekliği (sığınak çukurları arazi içinde tanımlı). */
   yukseklik(x, z) { return this.camur?.yukseklik(x, z) ?? this.arazi.yukseklik(x, z); }
+  /** Büyük şehirde miyiz? (Samsun ya da Murmansk) */
+  sehirde(x, z) { return this.sehir.bul(x, z); }
 
   /**
    * Oyuncunun/ajanın bastığı zemin. Sığınak içindeyse sığınak tabanı,
    * değilse arazi yüksekliği döner.
    */
   zemin(x, y, z) {
+    if (z > DUNYA.zMax || z < DUNYA.zMin) { const s = this.sehir.zemin(x, y, z); if (s !== null) return s; }
     const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
     if (h && y < h.tavan - 0.05) return h.taban;
     const oda = this._icZemin(x, y, z);
@@ -435,7 +445,7 @@ export class Dunya {
 
   /** Ayağın bastığı yer: adım sesi buna göre seçilir. */
   adimYuzeyi(x, y, z) {
-    if (this.siginaktaMi(x, y, z)) return 'beton'; const oda = this._icZemin(x, y, z); if (oda) return oda.acik || oda.basamak ? 'beton' : 'ahsap'; const i = Math.round(x / 0.64), k = Math.round(z / 0.64); if (this.cimen?.dolu?.has(i * 4096 + k)) return 'beton'; return this.arazi.yesillik(x, z) > 0.45 ? 'ot' : 'toprak';
+    if (z > DUNYA.zMax || z < DUNYA.zMin) return this.sehir.adim(x, z); if (this.siginaktaMi(x, y, z)) return 'beton'; const oda = this._icZemin(x, y, z); if (oda) return oda.acik || oda.basamak ? 'beton' : 'ahsap'; const i = Math.round(x / 0.64), k = Math.round(z / 0.64); if (this.cimen?.dolu?.has(i * 4096 + k)) return 'beton'; return this.arazi.yesillik(x, z) > 0.45 ? 'ot' : 'toprak';
   }
   akustikKapaliMi(x, y, z) {
     if (this.siginaktaMi(x, y, z)) return true;
@@ -485,8 +495,31 @@ export class Dunya {
        ızgarayı yeniden kurmak gerekmez. */
   }
 
-  etkilesimBul(konum, yaw = null) {
-    const kapi = this.kapilar.bul(konum, yaw);
+  /**
+   * Göz ile hedef arasında duvar, tavan, kapalı kapı var mı?
+   * F ile yapılan her işin ortak şartı: gördüğüne uzanırsın, duvarın
+   * arkasındakine uzanamazsın. Hedefin kendi kutusu engel sayılmaz.
+   */
+  ulasir(oyuncu, hedef, yuk = 0.9, atla = null) {
+    const o = oyuncu.konum ?? oyuncu, gy = o.y + Math.max(0.5, oyuncu.gozYuksekligi ?? 1.62), hy = hedef.y + yuk, dx = hedef.x - o.x, dz = hedef.z - o.z, dy = hy - gy; if (dx * dx + dz * dz < 0.36 && Math.abs(hedef.y - o.y) < 1.6) return true;
+    const L = this._izgara?.dogruUzerindekiler ? this._izgara.dogruUzerindekiler(o.x, o.z, hedef.x, hedef.z) : this.carpisanlar;
+    for (const k of L) {
+      if (k.pasif || k === atla || !k.min || k.max.y < Math.min(gy, hy) - 0.02 || k.min.y > Math.max(gy, hy)) continue; let x0 = o.x, z0 = o.z, ex = dx, ez = dz, ax, bx, az, bz;
+      if (k.aciY !== undefined) { const c = Math.cos(k.aciY), s = Math.sin(k.aciY), px = o.x - k.mx, pz = o.z - k.mz; x0 = c * px - s * pz; z0 = s * px + c * pz; ex = c * dx - s * dz; ez = s * dx + c * dz; ax = -k.yx; bx = k.yx; az = -k.yz; bz = k.yz; } else { ax = k.min.x; bx = k.max.x; az = k.min.z; bz = k.max.z; }
+      const hx = x0 + ex, hz = z0 + ez; if (hx > ax - 0.32 && hx < bx + 0.32 && hz > az - 0.32 && hz < bz + 0.32 && Math.min(bx - ax, bz - az) > 0.45) continue;
+      let t0 = 0, t1 = 1, bos = false; for (const [p, e, a, b] of [[x0, ex, ax, bx], [z0, ez, az, bz], [gy, dy, k.min.y, k.max.y]]) { if (Math.abs(e) < 1e-7) { if (p < a || p > b) { bos = true; break; } continue; } let u = (a - p) / e, v = (b - p) / e; if (u > v) [u, v] = [v, u]; if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) { bos = true; break; } }
+      if (!bos && t0 < 0.97) return false;
+    }
+    /* başka kat: döşeme arada */ return Math.abs(hedef.y - o.y) < 2.4 || !this._icZemin?.(o.x, o.y + 0.3, o.z);
+  }
+  /** Duvarın arkasında kalan nokta aday olmaktan çıkar, arkasındaki uygun nokta öne geçer. */
+  etkilesimBul(oyuncu, yaw = null) {
+    const konum = oyuncu.konum ?? oyuncu, sak = []; let e = null;
+    try { for (let i = 0; i < 6; i++) { e = this._etkilesimAra(konum, yaw); if (!e || e.tur === 'kapi' || !(e.yaricap > 0) || this.ulasir(oyuncu, e.konum)) break; sak.push([e, e.yaricap]); e.yaricap = -1; e = null; } } finally { for (const [k, r] of sak) k.yaricap = r; }
+    return e;
+  }
+  _etkilesimAra(konum, yaw = null) {
+    const kapi = this.kapilar.bul(konum, yaw, (k) => this.ulasir(konum, k.konum, 1, k.kutu));
     if (kapi) return { tur: 'kapi', kapi, konum: kapi.konum, yaricap: 2.1, metin: kapi.metin };
     return this.cephaneNoktalari.etkilesimBul(konum)
       ?? this.yapilar.etkilesimBul(konum)
@@ -831,7 +864,12 @@ export class Dunya {
    * Yalnızca dünyanın fiziksel kenarı engeldir.
    */
   oyuncuSiniriUygula(konum) {
-    const r = this.arazi.sinirYaricap, a = DUNYA.zMin + 40, b = DUNYA.zMax - 40;
+    let r = this.arazi.sinirYaricap, a = DUNYA.zMin + 40, b = DUNYA.zMax - 40;
+    /* şehir yarmasından geçilir: yol boyunca dar, ovaya çıkınca geniş */
+    for (const s of this.sehir.S) {
+      const g = SEHIR_GECIDI[s.k], y = s.kiyi, u = (konum.z - g.z) * y; if (u < -60) continue; const bas = y > 0 ? s.zMax : s.zMin; if (y > 0) b = bas - 60; else a = bas + 60; if (u < -40) continue;
+      const m = g.x + Math.min(0, u) * (y > 0 ? 0.55 : 0.75) * (y > 0 ? 1 : -1), e = 24 + Math.max(0, u) * 1.4, x0 = Math.max(s.xMin + 60, m - e), x1 = Math.min(s.xMax - 60, m + e); let d = false; if (konum.x < x0) { konum.x = x0; d = true; } else if (konum.x > x1) { konum.x = x1; d = true; } if (konum.z < a) { konum.z = a; d = true; } if (konum.z > b) { konum.z = b; d = true; } return d;
+    }
     let degisti = false;
     if (konum.x < -r) { konum.x = -r; degisti = true; }
     if (konum.x > r) { konum.x = r; degisti = true; }
@@ -859,6 +897,7 @@ export class Dunya {
 
   /** Harita kenarına ulaştı mı (anında firar)? */
   haritaKenarinda(konum) {
+    if (this.sehir.S.length && (konum.z < DUNYA.zMin + 60 || konum.z > DUNYA.zMax - 60)) return false;
     const r = this.arazi.sinirYaricap - 6;
     return Math.abs(konum.x) > r || konum.z < DUNYA.zMin + 46 || konum.z > DUNYA.zMax - 46;
   }
@@ -903,7 +942,7 @@ export class Dunya {
         ko.pimleriGuncelle(this.komutaBaglami?.dusmanlar, this.komutaBaglami?.dostlar);
       }
     }
-    this.karargahAletleri.guncelle(dt, zaman);
+    this.karargahAletleri.guncelle(dt, zaman); this.sehir.guncelle(dt, zaman, this.motor.kamera);
     this.motor.isiklariTazele?.(dt, kameraKonumu, this.zaman?.geceOrani ?? 0);
     this._ortamSayaci = (this._ortamSayaci ?? 0) + dt;
     if (this._ortamSayaci > 1.1) {

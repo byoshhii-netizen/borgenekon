@@ -25,7 +25,7 @@ import { vitrin } from './Vitrin.js';
 import { KUCUK } from '../weapons/Icons.js';
 import { SINIF_ADI, silahKunyesi } from './SilahOlcut.js';
 
-const SUZGEC = [['hepsi', 'Hepsi', () => true], ['silah', 'Silahlar', (k) => ['atesli', 'kesici', 'el'].includes(SILAHLAR[k.anahtar]?.tur)], ['erzak', 'Erzak', (k) => SILAHLAR[k.anahtar]?.tur === 'kullanilir'], ['esya', 'Teçhizat', (k) => k.tur === 'esya']];
+const SUZGEC = [['hepsi', 'Hepsi', () => true], ['silah', 'Silahlar', (k) => ['atesli', 'kesici'].includes(SILAHLAR[k.anahtar]?.tur)], ['erzak', 'Erzak', (k) => SILAHLAR[k.anahtar]?.tur === 'kullanilir'], ['esya', 'Teçhizat', (k) => k.tur === 'esya']];
 const FOTO = { en: 300, boy: 130 };
 
 export class Canta {
@@ -64,7 +64,6 @@ export class Canta {
   _tas(k, ek) {
     const d = el('div', { class: 'cn-goz' + (k ? '' : ' bos'), ...ek }); if (!k) return d;
     const t = this._tanim(k), img = el('img', { alt: '', draggable: 'false' }); d.append(img, el('span', { class: 'cg-ad', metin: t.ad }), el('span', { class: 'cg-sayi', metin: this._sayi(k) }));
-    if (k.anahtar === 'el') { const u = document.createElement('span'); u.className = 'cg-el'; u.innerHTML = KUCUK.el ?? ''; img.replaceWith(u); return d; }
     this.vit.resimIste(img, t.model ?? (k.anahtar === 'bicak' ? 'bicak:' + (oyun.kunye.bicak ?? 'sungu') : k.anahtar), t.model ? [] : oyun.takiliAl(k.anahtar), t.model ? { ...FOTO, aci: -0.4, egim: 0.18 } : FOTO); return d;
   }
 

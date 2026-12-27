@@ -206,13 +206,14 @@ export class KapiYonetici {
   }
 
   /** Oyuncunun baktığı, eli yeten kapı. */
-  bul(konum, yaw = null) {
+  bul(konum, yaw = null, uygun = null) {
     let en = null, d = 2.1;
     for (const k of this.yakin(konum.x, konum.z)) {
       if (k.otomatik || Math.abs(konum.y - k.konum.y) > 1.7) continue;
       const dx = k.konum.x - konum.x, dz = k.konum.z - konum.z, u = Math.hypot(dx, dz) - Math.max(0, k.g / 2 - 0.6);
       if (u > d) continue;
       if (yaw !== null && u > 0.5 && (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / (Math.hypot(dx, dz) || 1) < 0.35) continue;
+      if (uygun && !uygun(k)) continue;
       en = k; d = u;
     }
     return en;

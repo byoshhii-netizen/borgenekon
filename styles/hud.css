@@ -469,6 +469,21 @@
 .durus-kutu .dk-ikon { color: var(--kor-parlak, #ff6b4a); font-size: 10px; }
 
 /* ---------- şehadet ekranı ---------- */
+/* ---------------- denizde boğulma ---------------- */
+.deniz-perde { position: fixed; inset: 0; z-index: 170; pointer-events: none; opacity: 0; visibility: hidden; overflow: hidden; background: linear-gradient(180deg, rgba(34, 112, 104, .50), rgba(8, 48, 52, .86) 55%, rgba(2, 16, 20, .96)); transition: opacity .35s ease-out, background-color 6s; }
+.deniz-perde.acik { opacity: 1; visibility: visible; animation: dz-yuksel .7s cubic-bezier(.2, .8, .3, 1), dz-sallan 5.5s ease-in-out infinite; }
+.deniz-perde canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.deniz-perde .dz-isik { position: absolute; inset: -20% -10% 40%; background: radial-gradient(60% 70% at 50% 0, rgba(190, 240, 220, .55), rgba(90, 170, 150, .16) 55%, transparent 75%); transition: opacity 6s linear, transform 6s ease-in; }
+.deniz-perde .dz-zehir { position: absolute; inset: 0; opacity: 0; background: radial-gradient(90% 90% at 50% 50%, transparent 30%, rgba(92, 130, 34, .34) 72%, rgba(10, 18, 6, .92)); transition: opacity 3.2s ease-in; }
+.deniz-perde.derin .dz-isik { opacity: .08; transform: translateY(-34%) scale(.7); }
+.deniz-perde.derin .dz-zehir { opacity: 1; }
+body.denizde .sehadet { background: transparent; }
+body.denizde .sehadet .sh-baslik { letter-spacing: .10em; color: #dfeee6; }
+body.denizde .sehadet .sh-alt { color: #a9c4b8; }
+@keyframes dz-yuksel { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes dz-sallan { 50% { transform: scale(1.03) rotate(.35deg); } }
+@media (prefers-reduced-motion: reduce) { .deniz-perde.acik { animation: none; } }
+
 .sehadet {
   position: fixed; inset: 0; z-index: 180;
   background: radial-gradient(ellipse at 50% 55%, rgba(26,4,2,.55), #000 72%);

@@ -43,6 +43,7 @@ float yildizlar(vec3 yon){
 /* uzak sıradağ: ufuk çizgisinin ardında, katman katman soluklaşır */
 float sirt(float a, float s, float t){ float x = a * s + t; return gurultu(vec2(x, t)) * 0.55 + gurultu(vec2(x * 2.7, t + 3.0)) * 0.27 + gurultu(vec2(x * 7.1, t + 7.0)) * 0.12 + gurultu(vec2(x * 19.0, t + 9.0)) * 0.05; }
 
+uniform vec3 uDeniz;
 void main(){
   vec3 yon = normalize(vYon), gy = normalize(uGunesYon);
   float y = max(yon.y, 0.0), gd = max(dot(yon, gy), 0.0);
@@ -66,7 +67,9 @@ void main(){
     vec3 sis = uSisRenk + uGunesRenk * pow(gd, 5.0) * 0.30 * uGunesGuc;
     float aydin = 0.55 + 0.45 * dot(normalize(vec3(yon.x, 0.0, yon.z)), -vec3(gy.x, 0.0, gy.z));
     for (int i = 0; i < 3; i++){
-      float k = float(i), h = sirt(a, 5.0 + k * 3.2, 4.0 + k * 13.0) * (0.150 - k * 0.030) - 0.006;
+      float k = float(i), h = sirt(a, 5.0 + k * 3.2, 4.0 + k * 13.0);
+      /* çemberin iki ucu batıda birleşir; denizin üstünde dağ yoktur */
+      float w = smoothstep(2.6, 3.14159, abs(a)); if (w > 0.0) h = mix(h, (h + sirt(a - sign(a) * 6.28318, 5.0 + k * 3.2, 4.0 + k * 13.0)) * 0.5, w); h *= 1.0 - uDeniz.z * smoothstep(-0.15, 0.30, dot(normalize(yon.xz), uDeniz.xy)); h = h * (0.150 - k * 0.030) - 0.006;
       float m = smoothstep(h + 0.0014, h - 0.0014, yon.y);
       float yan = sirt(a + 0.012, 5.0 + k * 3.2, 4.0 + k * 13.0) - sirt(a - 0.012, 5.0 + k * 3.2, 4.0 + k * 13.0);
       vec3 dag = mix(uTepeRenk * 0.30, uSisRenk * 0.42, 0.45) * (0.75 + aydin * 0.35 + yan * 1.3);
@@ -94,6 +97,7 @@ export class Gokyuzu {
         uGunesRenk: { value: new THREE.Color(0xffd9a0) },
         uGunesYon: { value: new THREE.Vector3(-0.42, 0.14, 0.9).normalize() },
         uGunesGuc: { value: 1 },
+        uDeniz: { value: new THREE.Vector3(0, 1, 0) },
         uAyYon: { value: new THREE.Vector3(0.4, 0.6, -0.7).normalize() },
         uAyGuc: { value: 0 },
         uYildiz: { value: 0 },
@@ -117,7 +121,7 @@ export class Gokyuzu {
 
   guncelle(dt, zaman, kameraKonumu) {
     this.u.uZaman.value = zaman; this.harita.guncelle(dt);
-    if (kameraKonumu) this.nesne.position.copy(kameraKonumu);
+    if (kameraKonumu) { const p = this.nesne.position, uzak = p.distanceToSquared(kameraKonumu) > 4e4; p.copy(kameraKonumu); /* ışınlanınca gök geride kalmasın */ if (uzak) this.nesne.traverse((n) => { n.updateMatrix(); n.matrixWorldNeedsUpdate = true; }); }
     const hedefOlcek = Math.max(80, this.motor.kamera.far * 0.88);
     if (Math.abs(this.nesne.scale.x - hedefOlcek) > 1) this.nesne.scale.setScalar(hedefOlcek);
   }

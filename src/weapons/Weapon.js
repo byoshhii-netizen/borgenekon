@@ -120,12 +120,12 @@ export class Silah {
       /* Boksör duruşu: eller kameranın önünde, sağ el geride
          (vuruş eli), sol el ileride korumada. Model uzayında
          +X ileriyi gösterir. */
-      const SIKI = [[1.42, 1.72, 0.98], [1.46, 1.74, 0.98], [1.46, 1.74, 0.98], [1.42, 1.70, 0.95]];
+      const SIKI = [[1.52, 1.84, 1.15], [1.52, 1.82, 1.10], [1.50, 1.80, 1.10], [1.46, 1.76, 1.05]];
       for (const [taraf, konum, aci] of [['sag', YUMRUK_SAG, YUMRUK_ACI_SAG], ['sol', YUMRUK_SOL, YUMRUK_ACI_SOL]]) {
         const el = elYap(taraf);
         el.grup.position.copy(konum);
         el.grup.rotation.copy(aci);
-        el.parmaklariAyarla(SIKI, [0.46, -0.10, 0.72, 0.85]);
+        el.parmaklariAyarla(SIKI, [0.28, 0.26, 0.80, 0.85]);
         this.modelKok.add(el.grup);
         this.eller[taraf] = el;
       }

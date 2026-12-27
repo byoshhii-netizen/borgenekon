@@ -671,7 +671,7 @@ export class Motor {
     if (this.dunyaGoster !== false) {
       this.basUstuGizle?.() ? this.kamera.layers.disable(1) : this.kamera.layers.enable(1);      // isimler, can barları
       if (!hedef) { this.kamera.updateMatrixWorld(); this.kamera.matrixWorldInverse.copy(this.kamera.matrixWorld).invert(); this.yansima?.ciz(this.kamera, this._cizDt ?? 1 / 60); R.setRenderTarget(this.hedef); this.ortme?.guncelle(this.kamera); }
-      R.render(this.sahne, this.kamera); this.ortme?.bitir();
+      R.render(this.sahne, this.kamera); this.ortme?.bitir(); if (!hedef) this.deniz?.ciz(this.kamera, this.hedef, S.oran.value);
       S.koseGolgesi(this.kamera); if (this.hacim && !hedef) this.hacim.ciz(this.kamera, this._cizDt ?? 1 / 60); else S.hizAyarla(null);
       R.setRenderTarget(this.hedef);
     }

@@ -67,7 +67,7 @@ export const S = {
  * parca: {f, k: kaynaşma payı, b: bölge no, oy: oyma mı}
  * @returns {{pos,nor,bol,ao,ind}}
  */
-export function yont(p, [x0, y0, z0, x1, y1, z1], h) {
+export function yont(p, [x0, y0, z0, x1, y1, z1], h, oyna = 0.5) {
   /* Kaba hücrelerde yüzey kutunun kenarına değip açılmasın. */
   x0 -= h * 1.5; y0 -= h * 1.5; z0 -= h * 1.5; x1 += h * 1.5; y1 += h * 1.5; z1 += h * 1.5;
   const nx = ceil((x1 - x0) / h) + 1, ny = ceil((y1 - y0) / h) + 1, nz = ceil((z1 - z0) / h) + 1;
@@ -140,7 +140,7 @@ export function yont(p, [x0, y0, z0, x1, y1, z1], h) {
     let gx = k1 - k2 - k3 + k4, gy = -k1 - k2 + k3 + k4, gz = -k1 + k2 - k3 + k4;
     const gl = hypot(gx, gy, gz) || 1;
     gx /= gl; gy /= gl; gz /= gl;
-    const kd = sik((k1 + k2 + k3 + k4) / 4, -h * 0.5, h * 0.5);
+    const kd = sik((k1 + k2 + k3 + k4) / 4, -h * oyna, h * oyna);
     a -= gx * kd; b -= gy * kd; c -= gz * kd;
     pos[i * 3] = a; pos[i * 3 + 1] = b; pos[i * 3 + 2] = c;
     nor[i * 3] = gx; nor[i * 3 + 1] = gy; nor[i * 3 + 2] = gz;

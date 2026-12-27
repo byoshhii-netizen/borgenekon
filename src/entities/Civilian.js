@@ -404,13 +404,13 @@ export class Halk {
   }
 
   /** Oyuncuya en yakın, konuşulabilir sivil. */
-  yakindaki(konum, menzil = 2.8) {
+  yakindaki(konum, menzil = 2.8, uygun = null) {
     let enIyi = null, enKisa = menzil * menzil;
     for (const s of this.siviller) {
       if (s.icerde || s.siginiyor || s.durumKodu || Math.abs(s.konum.y - konum.y) > 1.9) continue;      // üst kattaki aşağıdan duyulmaz
       const dx = s.konum.x - konum.x, dz = s.konum.z - konum.z;
       const m2 = dx * dx + dz * dz;
-      if (m2 > enKisa) continue;
+      if (m2 > enKisa || (uygun && !uygun(s))) continue;
       enKisa = m2; enIyi = s;
     }
     return enIyi;

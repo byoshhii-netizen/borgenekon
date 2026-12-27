@@ -1,0 +1,4 @@
+{
+  "samsun": { "ad": "Samsun", "ulke": "tr", "enlem": 41.331, "boylam": 36.270, "yon": [-0.80, 0.60], "z0": 4060, "xMin": -11200, "xMax": 9600, "ic": 3500, "dis": -3000, "kiyi": 1, "dongu": 5 },
+  "murmansk": { "ad": "Murmansk", "ulke": "ru", "enlem": 68.9690, "boylam": 33.0810, "yon": [0, 1], "z0": -4000, "xMin": -5200, "xMax": 6200, "ic": -3070, "dis": 3000, "kiyi": -1, "dongu": 7 }
+}

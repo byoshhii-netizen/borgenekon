@@ -96,6 +96,7 @@ class Oyun {
       await this.yukleme.ilerlemeAyarla(0.5);
       await kareBekle();
       this.dunya = new Dunya(this.motor, { tohum: 20261205 });
+      /* şehir haritaları: kayıt Samsun'da kaldıysa yeri hazır olsun; ağ yavaşsa oyun bekletilmez */ await Promise.race([this.dunya.sehir.hazir.catch((e) => console.error('[sehir]', e)), bekle(9000)]);
       this.motor.dugumler.durdur(this.dunya.kok); (this.motor.ortme = new Ortme(this.motor)).kur(this.dunya.kok); this.motor.yansima = new Yansima(this.motor, this.dunya); if (hacimVar) this.motor.hacim = new Hacim(this.motor);
       await this.yukleme.ilerlemeAyarla(0.68);
       await kareBekle();

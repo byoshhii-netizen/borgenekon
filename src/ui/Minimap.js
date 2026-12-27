@@ -16,6 +16,7 @@ import { $, el, kistir, katmanGoster } from '../core/Utils.js';
 import { BOLGE, SIZMA_Z, SINIR_Z, HAT_UZUNLUK } from '../world/World.js';
 import { SINIR_ACIKLIKLARI } from '../world/BorderLine.js';
 import { DUNYA } from '../world/Terrain.js';
+import { SehirHarita } from '../sehir/SehirHarita.js';
 import { KARAKOL_LISTESI } from '../world/Outpost.js';
 import { SEHIR_MERKEZ } from '../world/Sehir.js';
 import { agacKaydi } from '../world/Bitki.js';
@@ -54,6 +55,7 @@ export class Harita {
     this._sonFare = { x: 0, y: 0 };
     this._imlec = null;
 
+    this.sehirH = new SehirHarita(this.dunya.sehir); this.dunya.sehir.haritaHazir = () => { if (this._kz) this._kz.x = undefined; this._duran = null; };
     this._zeminHazirla();
     this._yerleriTopla();
     this._olaylariBagla();
@@ -157,7 +159,7 @@ export class Harita {
       if (!this.buyukAcik) return;
       ev.preventDefault();
       const once = this._ekrandanDunyaya(ev);
-      this.zoom = kistir(this.zoom * (ev.deltaY < 0 ? 1.16 : 0.862), 0.32, 7);
+      this.zoom = kistir(this.zoom * (ev.deltaY < 0 ? 1.16 : 0.862), this.dunya.sehir.S.length ? 0.045 : 0.32, 7);
       const sonra = this._ekrandanDunyaya(ev);
       // imlecin altındaki noktayı sabit tut
       this.merkez.x += once.x - sonra.x;
@@ -180,9 +182,9 @@ export class Harita {
   }
 
   _merkeziKistir() {
-    const r = this.kapsam * 0.5;
+    const S = this.dunya.sehir.S, sh = S.find((s) => this.merkez.y > s.zMin - 40 && this.merkez.y < s.zMax + 40), r = sh ? Math.max(-sh.xMin, sh.xMax) : this.kapsam * 0.5;
     this.merkez.x = kistir(this.merkez.x, -r, r);
-    this.merkez.y = kistir(this.merkez.y, this.zUst + 60, this.zAlt - 60);
+    this.merkez.y = kistir(this.merkez.y, Math.min(this.zUst + 60, ...S.map((s) => s.zMin)), Math.max(this.zAlt - 60, ...S.map((s) => s.zMax)));
   }
 
   /** CSS pikseli / metre. */
@@ -266,7 +268,7 @@ export class Harita {
     g.save(); g.clearRect(0, 0, b, b); g.beginPath(); g.arc(m, m, m - 4, 0, 7); g.clip(); g.fillStyle = '#10140f'; g.fillRect(0, 0, b, b);
     /* zemin: dört büyük fotoğraf yerine, çevresi bir kez basılmış küçük bir tuval */
     const Z = (this._kz ??= { c: el('canvas', { width: 760, height: 760 }) }), pay = (760 / 2 - m * 1.02) / o;
-    if (Z.x === undefined || Z.o !== o || Math.abs(p.x - Z.x) > pay || Math.abs(p.z - Z.z) > pay) { const q = Z.c.getContext('2d', { alpha: false }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#10140f'; q.fillRect(0, 0, 760, 760); q.imageSmoothingQuality = 'high'; q.translate(380 - p.x * o, 380 - p.z * o); this._zeminBas(q, o); this._hatCiz(q, o, 1.7, false); Object.assign(Z, { x: p.x, z: p.z, o }); }
+    if (Z.x === undefined || Z.o !== o || Math.abs(p.x - Z.x) > pay || Math.abs(p.z - Z.z) > pay) { const q = Z.c.getContext('2d', { alpha: false }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#10140f'; q.fillRect(0, 0, 760, 760); q.imageSmoothingQuality = 'high'; q.translate(380 - p.x * o, 380 - p.z * o); this._zeminBas(q, o); this.sehirH.zemin(q, o, { x0: p.x - 380 / o, x1: p.x + 380 / o, z0: p.z - 380 / o, z1: p.z + 380 / o }); this._hatCiz(q, o, 1.7, false); Object.assign(Z, { x: p.x, z: p.z, o }); }
     g.translate(m, m); if (don) g.rotate(yaw); g.translate(-p.x * o, -p.z * o); g.imageSmoothingQuality = 'low'; g.drawImage(Z.c, Z.x * o - 380, Z.z * o - 380);
     for (const y of this.yerler) if (y.oncelik < 2) this._yerCiz(g, y, o, 1.45, don ? -yaw : 0, false);
     for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, 1.15, don ? -yaw : 0, false); this._aracCiz(g, o, 1.3, don ? -yaw : 0);
@@ -303,7 +305,7 @@ export class Harita {
   }
 
   _duraniCiz(g, o, k, G) {
-    const K = this.kapsam, T = this.katman; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; this._zeminBas(g, o); g.lineJoin = g.lineCap = 'round';
+    const K = this.kapsam, T = this.katman; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; this._zeminBas(g, o); this.sehirH.zemin(g, o, G); g.lineJoin = g.lineCap = 'round';
     if (T.egri) { g.save(); g.scale(o, o); for (const e of this.egriler) { g.lineWidth = (e.ana ? 1.35 : 0.7) * k / o; g.strokeStyle = e.ana ? 'rgba(238,226,190,.50)' : 'rgba(238,226,190,.24)'; g.stroke(e.yol); } g.restore();
       g.font = `600 ${12 * k}px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [x, z, kot, a] of this.kotlar) { if (x < G.x0 || x > G.x1 || z < G.z0 || z > G.z1) continue; g.save(); g.translate(x * o, z * o); g.rotate(Math.abs(a) > Math.PI / 2 ? a + Math.PI : a); g.lineWidth = 3 * k; g.strokeStyle = 'rgba(40,42,32,.75)'; g.strokeText(kot, 0, 0); g.fillStyle = 'rgba(238,226,190,.85)'; g.fillText(kot, 0, 0); g.restore(); } }
     if (T.izgara) { g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = k; g.beginPath(); for (let v = -K / 2; v <= K / 2; v += HUCRE) { g.moveTo(v * o, this.zUst * o); g.lineTo(v * o, this.zAlt * o); } for (let v = this.zUst; v <= this.zAlt; v += HUCRE) { g.moveTo(-K / 2 * o, v * o); g.lineTo(K / 2 * o, v * o); } g.stroke(); }
@@ -314,11 +316,13 @@ export class Harita {
      s: {x, z, olcek (piksel/m), dpr, etiket, secili, dusman} */
   tabloCiz(g, W, H, s) {
     const o = s.olcek, k = s.dpr ?? 1, T = this.katman; g.save(); g.fillStyle = '#0d110e'; g.fillRect(0, 0, W, H); this._duraniBas(g, W, H, s, o, k); g.translate(W / 2 - s.x * o, H / 2 - s.z * o); g.lineJoin = g.lineCap = 'round';
+    if (T.yer) this.sehirH.yazi(g, o, k, { x0: s.x - W / 2 / o, x1: s.x + W / 2 / o, z0: s.z - H / 2 / o, z1: s.z + H / 2 / o }, YAZI);
     if (T.hat) this._hatCiz(g, o, k, true, s.sade || s.dusmanGoster);
     if (T.yer) for (const y of this.yerler) this._yerCiz(g, y, o, k, 0, o > (y.oncelik === 2 ? 5.2 : y.oncelik ? 2.6 : 1.1) * k);
     if (T.birlik) for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, k, 0, o > 4.4 * k || s.secili === a, s.secili === a); if (T.birlik) this._aracCiz(g, o, k, 0);
     this._dusmanCiz(g, o, s.dusman, k, 0, s.dusmanGoster); this._isaretCiz(g, o, k, true); if (this.havaDestekModu || !s.sade) this._gorevCiz(g, o, k);
     g.save(); g.translate(this.oyuncu.konum.x * o, this.oyuncu.konum.z * o); g.rotate(-this.oyuncu.bakis.yaw); this._okCiz(g, k * 1.15); g.restore(); g.restore();
+    { const t = this.sehirH.kaynak; if (t) { g.save(); g.font = `500 ${11 * k}px ${YAZI}`; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.62)'; g.fillText(t, W - 12 * k, H - 8 * k); g.restore(); } }
     if (T.izgara) this._kenarHarfleri(g, W, H, s);
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.66); v.addColorStop(0, 'rgba(6,9,7,0)'); v.addColorStop(1, 'rgba(6,9,7,.62)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
