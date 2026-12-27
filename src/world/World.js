@@ -12,6 +12,8 @@ import { agacSifirla, agaclariKur, karsiCalilar, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
 import { EsyaEtki } from './EsyaEtki.js';
 import { Arazi, DUNYA, gecitX } from './Terrain.js';
+import { telleriKur, telSifirla } from './Teller.js';
+import { ORTAM, ortamGuncelle } from '../core/Ortam.js';
 import { Gokyuzu } from './Sky.js';
 import { ZamanSistemi } from '../core/Zaman.js';
 import { SinirHatti, SINIR_Z, HAT_UZUNLUK, GECIT_GENISLIK, SINIR_ACIKLIKLARI } from './BorderLine.js';
@@ -32,7 +34,8 @@ import { kapiKaydi, KapiYonetici } from './Kapilar.js';
 import { duvarDibiKur } from './DuvarDibi.js';
 import { CamurYol } from './CamurYol.js';
 import { YolKenari, kayaMalzemesi } from './YolKenari.js';
-import { Cimen } from './Cimen.js';
+import { Cimen, UZAK_OT } from './Cimen.js';
+import { MOBIL } from '../core/Donanim.js';
 import { icMekanlar } from './Mimar.js';
 import { yigin, ayrintiSirala } from '../core/Birlestir.js';
 import { FuzeUssu } from './FuzeUssu.js';
@@ -176,7 +179,7 @@ export class Dunya {
     this.kok = new THREE.Group();
     this.kok.name = 'dunya';
 
-    kapiKaydi.sifirla(); icMekanlar.sifirla(); agacSifirla();
+    kapiKaydi.sifirla(); icMekanlar.sifirla(); agacSifirla(); telSifirla();
     this.arazi = new Arazi(tohum);
     this.arazi.dokulariKur(motor.render);
     this.gokyuzu = new Gokyuzu(motor);
@@ -242,7 +245,8 @@ export class Dunya {
        oluşturulmaz. */
     /* Hayvanlar kasaba çarpışma kutularına göre yerleşir:
        bina ve duvar içine ne doğar ne de yürür. */
-    this.cimen = new Cimen(this.arazi, [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari, this.karargahAletleri.yolAlanlari ?? []));
+    const otEngel = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari, this.karargahAletleri.yolAlanlari ?? []);
+    this.cimen = new Cimen(this.arazi, otEngel); this.uzakOt = MOBIL ? null : new Cimen(this.arazi, otEngel, UZAK_OT); if (this.uzakOt) { this.uzakOt.nesne.renderOrder = 5; this.kok.add(this.uzakOt.nesne); }
     this.kok.add(this.cimen.nesne);
     { const Y = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.havalimani, this.ulke, ...this.devlet]; this.arazi.uni.uIz.value = asinmaHaritasi(Y.flatMap((s) => s.yolAlanlari ?? []), Y.flatMap((s) => (s.icZeminler ?? []).filter((o) => !o.basamak && o.yarimG * o.yarimD < 200))); }
     this._karsiKaya = karsiCalilar(this.ulke.nesne, this.arazi, [...this.ulke.yolAlanlari, ...this.ulke.icZeminler], this.ulke.carpisanlar, this.dekor._kayaGeo(41), kayaMalzemesi(this.arazi.uni), ayarlar.al('bitkiYogunlugu') ?? 1);
@@ -254,7 +258,7 @@ export class Dunya {
       const Z = Y.flatMap((s) => [...(s.icZeminler ?? []), ...(s.camurYollari ? [] : s.yolAlanlari ?? [])]).filter((o) => o.yarimG < 60 || o.yarimD < 60), gy = this.ulke.gecitYolu;
       this.yolKenari = new YolKenari(this.arazi, this.camur, (x, z, r) => { for (const k of H.get(an(x, z)) ?? []) if (x > k.min.x - r && x < k.max.x + r && z > k.min.z - r && z < k.max.z + r) return false; if (z > -60 || z < -360) for (const o of Z) { const dx = x - o.x, dz = z - o.z; if (Math.abs(dx * o.c - dz * o.s) < o.yarimG + r && Math.abs(dx * o.s + dz * o.c) < o.yarimD + r && !(z < -10 && Math.abs(x - gecitX(z)) < 9 && gy)) return false; } return true; }); }
     this.kok.add(this.yolKenari.nesne);
-    agaclariKur(this.kok);
+    agaclariKur(this.kok); this.teller = telleriKur(this.kok, motor);
 
     this.hayvanlar = new Hayvanlar(this.arazi, SEHIR_MERKEZ, this.kasaba.carpisanlar);
     this.kok.add(this.hayvanlar.nesne);
@@ -286,6 +290,7 @@ export class Dunya {
       ...this.savunmaS.carpisanlar,
       ...this.karargahAletleri.carpisanlar, ...this.yolKenari.carpisanlar
     ];
+    for (const k of this.sinir.carpisanlar) k.sert = true;      // sınır duvarını tank da aşamaz
     this.carpisanlar = [...this._sabitCarpisanlar];
     this._icZeminKur();
     this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler,
@@ -863,7 +868,7 @@ export class Dunya {
     this.sihhiyePaketleri?.guncelle(dt);
     this.hayvanlar?.guncelle(dt, kameraKonumu);
     RUZGAR.uZaman.value = zaman % 3600; RUZGAR.uEsinti.value = 0.4 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 1.3;
-    this.cimen.guncelle(dt, zaman, kameraKonumu);
+    this.cimen.guncelle(dt, zaman, kameraKonumu); this.uzakOt?.guncelle(dt, zaman, kameraKonumu);
     if (kameraKonumu && ((this._ks = (this._ks ?? 0) + 1) & 7) === 0) { this.camur.guncelle(kameraKonumu); this.yolKenari.guncelle(kameraKonumu); } this.camur.uni.uZ.value = zaman % 900; this.camur.uni.uYagis.value += (Math.min(1, (this.zaman.aktifHava?.yagmur ?? 0) * 1.2) - this.camur.uni.uYagis.value) * Math.min(1, dt * 0.1);
     this._yolButce = 2;              // kare başına en çok iki A* araması
     this.zaman.guncelle(dt, zaman, kameraKonumu);
@@ -874,7 +879,7 @@ export class Dunya {
     this.yapilar.kapilariGuncelle(dt);
     const bg = this.komutaBaglami;
     this.kapilar.guncelle(dt, bg?.oyuncu ?? kameraKonumu, [bg?.dostlar ?? [], bg?.dusmanlar ?? [], bg?.siviller ?? []]);
-    YAPI_UNI.uGece.value = this.zaman?.geceOrani ?? 0;
+    YAPI_UNI.uGece.value = this.zaman?.geceOrani ?? 0; ortamGuncelle(dt, this.zaman.aktifHava?.yagmur ?? 0, zaman, 1 - (this.zaman?.geceOrani ?? 0));
     this._icGizle(dt, kameraKonumu);
 
     /* Komuta odası: televizyon ekranı ve harita pimleri.

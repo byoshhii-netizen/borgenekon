@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { yapiMalzemeleri } from '../world/YapiMalzeme.js';
-import { GOK_YANSIMA } from '../world/CamurYol.js';
+import { ORTAM, GOK_YANSIMA } from '../core/Ortam.js';
 import { ayarlar } from '../core/Settings.js';
 import { MOBIL } from '../core/Donanim.js';
 import { kistir, rastgele } from '../core/Utils.js';
@@ -24,7 +24,7 @@ export function aracYuzeyi(kir = 0.3) {
   const ana = yapiMalzemeleri().yuzey, m = ana.clone(), U = m.userData.camur = { uCam: { value: kir }, uYr: { value: 0 }, uYagis: YAGIS };
   m.shadowSide = THREE.DoubleSide;
   m.onBeforeCompile = (s, R) => {
-    ana.onBeforeCompile.call(m, s, R); Object.assign(s.uniforms, U);
+    ana.onBeforeCompile.call(m, s, R); Object.assign(s.uniforms, U, { uGokT: ORTAM.uGokT, uGokG: ORTAM.uGokG, uPlanT: ORTAM.uPlanT, uPlanM: ORTAM.uPlanM, uPlanG: ORTAM.uPlanG }); s.fragmentShader = '#define ARAC\n' + s.fragmentShader; s.vertexShader = '#define ARAC\n' + s.vertexShader;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYr; varying vec4 vAk; varying float vAy;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ mat4 aM = modelMatrix;\n#ifdef USE_INSTANCING\n aM = aM * instanceMatrix;\n#endif\n vAk = vec4(position, normalize(mat3(aM) * normal).y); vAy = (aM * vec4(position, 1.)).y - uYr; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>

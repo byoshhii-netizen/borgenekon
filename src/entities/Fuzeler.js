@@ -16,6 +16,7 @@
    ============================================================ */
 import { ATOM_TESISI } from '../world/Nukleer.js';
 import * as THREE from 'three';
+import { DUMAN_UNI, DUMAN_GLSL, PUF_ADIM } from '../core/Hacim.js';
 import { kistir, rastgele, isaretliRastgele, rastgeleSec } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
@@ -43,31 +44,45 @@ function boya(g, renk) {
 }
 /* ---------------- duman: hepsi tek çizim ---------------- */
 class Duman {
-  constructor(sahne, n = 1500) {
+  constructor(sahne, n = 1500, hacim = null) {
     this.n = n; this.i = 0; const g = this.geo = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3); this.h = new Float32Array(n * 3); this.t = new Float32Array(n * 4).fill(-999); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('aHiz', new THREE.BufferAttribute(this.h, 3)); g.setAttribute('aT', new THREE.BufferAttribute(this.t, 4)); for (const k of ['position', 'aHiz', 'aT']) g.attributes[k].setUsage(THREE.DynamicDrawUsage);
     this.u = { uZ: { value: 0 }, uH: { value: 600 }, uIsik: { value: new THREE.Color(1, 1, 1) }, uRuzgar: { value: 0.4 } };
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u,
-      vertexShader: `attribute vec3 aHiz; attribute vec4 aT; uniform float uZ, uH, uRuzgar; varying float vA, vT, vR, vS;
+      vertexShader: `attribute vec3 aHiz; attribute vec4 aT; uniform float uZ, uH, uRuzgar; varying float vA, vT, vR, vS, vU, vB;
         void main(){ float y = uZ - aT.x, k = y / aT.y; vT = k; vR = fract(aT.x * 7.31 + aT.z * 3.1) * 6.28; vS = aT.w; if (k < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
           float s = 1. - exp(-y * 1.7); vec3 p = position + aHiz * s / 1.7 + vec3(uRuzgar * y * .9, y * .22, 0.); vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v;
-          float b = aT.z * (aT.w > .5 ? 1. - k * .75 : .35 + 1.5 * sqrt(k)); gl_PointSize = min(620., b * uH / max(.6, -v.z)); vA = (aT.w > .5 ? 1. : smoothstep(0., .05, k)) * pow(1. - k, 1.35) * smoothstep(.5, 3.5, -v.z); }`,
-      fragmentShader: `uniform vec3 uIsik; varying float vA, vT, vR, vS;
+          float b = aT.z * (aT.w > .5 ? 1. - k * .75 : .35 + 1.5 * sqrt(k)); vU = -v.z; vB = b;
+          #ifdef HACIMLI
+          if (vS > .5) { gl_Position = vec4(2., 2., 2., 1.); return; } b *= 1.45;
+          #elif defined(DUMANSIZ)
+          if (vS < .5) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          #endif
+          gl_PointSize = min(620., b * uH / max(.6, -v.z)); vA = (aT.w > .5 ? 1. : smoothstep(0., .05, k)) * pow(1. - k, 1.35) * smoothstep(.5, 3.5, -v.z); }`,
+      fragmentShader: `uniform vec3 uIsik; varying float vA, vT, vR, vS, vU, vB;
+        #ifdef HACIMLI
+        ${DUMAN_GLSL}
+        #endif
         float n(vec2 p){ return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); } float g(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(n(i), n(i + vec2(1., 0.)), f.x), mix(n(i + vec2(0., 1.)), n(i + 1.), f.x), f.y); }
-        void main(){ vec2 q = gl_PointCoord - .5; float c = cos(vR), s = sin(vR); q = mat2(c, -s, s, c) * q; float r = length(q) * 2.; float d = g(q * 5. + vR * 3.) * .6 + g(q * 11. + vR) * .4; float a = smoothstep(1., .15, r + (d - .5) * .75) * vA; if (a < .01) discard;
+        void main(){
+          #ifdef HACIMLI
+          { vec4 d = puf(vec2(gl_PointCoord.x, 1. - gl_PointCoord.y) * 2. - 1., fract(vR * .159), vT * 3., .3 + 1.1 * vA, mix(vec3(.16), vec3(.72, .70, .67), clamp(vS * 2., 0., 1.))) * min(1., vA * 1.9) * yumusakUc(vU, max(.2, vB * .3)); if (d.a < .004) discard; gl_FragColor = d; return; }
+          #endif
+          vec2 q = gl_PointCoord - .5; float c = cos(vR), s = sin(vR); q = mat2(c, -s, s, c) * q; float r = length(q) * 2.; float d = g(q * 5. + vR * 3.) * .6 + g(q * 11. + vR) * .4; float a = smoothstep(1., .15, r + (d - .5) * .75) * vA; if (a < .01) discard;
           if (vS > .5) { gl_FragColor = vec4(mix(vec3(9., 3.2, .7), vec3(3.2, .8, .16), clamp(vT * 1.6 + r * .5, 0., 1.)), a); return; }
           float ust = clamp(.62 - (gl_PointCoord.y - .5) * .9 + (d - .5) * .5, .25, 1.); vec3 k = mix(vec3(.20, .19, .18), vec3(.86, .84, .80), clamp(vS * 2., 0., 1.)); gl_FragColor = vec4(k * uIsik * ust, a * .82); }` });
     this.ag = new THREE.Points(g, m); this.ag.frustumCulled = false; this.ag.renderOrder = 6; this.ag.name = 'fuze-dumani'; this.ag.raycast = () => {}; this.ag.visible = false; sahne.add(this.ag);
+    if (hacim) { m.defines = { DUMANSIZ: 1 }; const d = m.clone(); d.uniforms = Object.assign({}, this.u, DUMAN_UNI, { uH: { value: 300 } }); d.defines = { HACIMLI: 1, PUF: PUF_ADIM }; d.depthTest = false; d.blending = THREE.CustomBlending; d.blendSrc = THREE.OneFactor; d.blendDst = THREE.OneMinusSrcAlphaFactor; this.uH2 = d.uniforms.uH; this.ag2 = new THREE.Points(g, d); this.ag2.frustumCulled = false; this.ag2.visible = false; hacim.dumanSahnesi.add(this.ag2); }
   }
   /** tur: 1 alev, 0..0.5 dumanın açıklığı */
   ekle(x, y, z, vx, vy, vz, boy, sure, tur = 0.45) { const i = this.i = (this.i + 1) % this.n; this.p.set([x, y, z], i * 3); this.h.set([vx, vy, vz], i * 3); this.t.set([this.u.uZ.value, sure, boy, tur], i * 4); this.kirli = true; this.son = Math.max(this.son ?? 0, this.u.uZ.value + sure); }
-  guncelle(dt, isik, h, ruzgar) { this.u.uZ.value += dt; this.u.uH.value = h; this.u.uIsik.value.copy(isik); this.u.uRuzgar.value = ruzgar; this.ag.visible = this.u.uZ.value < (this.son ?? 0); if (this.kirli) { this.kirli = false; for (const k of ['position', 'aHiz', 'aT']) this.geo.attributes[k].needsUpdate = true; } }
+  guncelle(dt, isik, h, ruzgar) { this.u.uZ.value += dt; this.u.uH.value = h; this.u.uIsik.value.copy(isik); this.u.uRuzgar.value = ruzgar; this.ag.visible = this.u.uZ.value < (this.son ?? 0); if (this.ag2) { this.ag2.visible = this.ag.visible; this.uH2.value = h / 2; } if (this.kirli) { this.kirli = false; for (const k of ['position', 'aHiz', 'aT']) this.geo.attributes[k].needsUpdate = true; } }
 }
 
 /* ============================================================ */
 export class Fuzeler {
   constructor(cephe) {
     this.c = cephe; this.D = cephe.dunya; this.us = this.D.fuzeUssu; this.ucan = []; this.yangin = []; this.gecikme = []; this.uzmanlar = []; this.kurslar = []; this.gunluk = []; this.atilan = 0; this.otoAcik = true; this.otoBekle = 0; this.gunNo = 1;
-    this.duman = new Duman(this.D.kok); this.isik = new THREE.Color(1, 1, 1); this.rampa = {}; this.stok = {};
+    this.duman = new Duman(this.D.kok, 1500, this.D.motor.hacim); this.isik = new THREE.Color(1, 1, 1); this.rampa = {}; this.stok = {};
     for (const k of FUZE_SIRASI) { const Y = this.us.rampaYerleri[k], g = rampaGrubu(k); g.kok.position.copy(Y.konum); this.us.nesne.add(g.kok); g.kok.traverse((n) => { n.frustumCulled = true; }); this.rampa[k] = { k, ...g, durum: 'hazir', t: 0, yuk: g.yuk, kalan: g.yuk.length, teknisyen: null, yer: Y, yaw: 0, hYaw: 0 }; if (RAMPALAR[k].kanatGizle) for (const f of g.yuk) f.scale.set(0.36, 1, 1); this.D.motor?.golge?.hareketli?.add?.(g.kok); }
     this.arge = new FuzeArge(this); this._sifirStok(); this.halkalar = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xe8dcc4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -PI / 2; m.visible = false; this.D.kok.add(m); return { m, t: 9 }; }); this.is = []; 
   }

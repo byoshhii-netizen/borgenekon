@@ -62,7 +62,7 @@ export function golgelendiricileriHafiflet() {
   const i = g.indexOf('#if defined( SHADOWMAP_TYPE_PCF )', g.indexOf('float getShadow('));
   const j = g.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', i);
   if (i > 0 && j > 0) {
-    C.shadowmap_pars_fragment = `#define BORG_GOLGE ${ayarlar.sade ? 6 : 12}\n` + g.slice(0, i) + /* glsl */`#if defined( SHADOWMAP_TYPE_PCF )
+    C.shadowmap_pars_fragment = `#define BORG_GOLGE ${ayarlar.sade ? 9 : 18}\n#define BORG_ARA ${ayarlar.sade ? 6 : 10}\n` + g.slice(0, i) + /* glsl */`#if defined( SHADOWMAP_TYPE_PCF )
 			vec2 gb = shadowCoord.xy * shadowMapSize - 0.5, gf = fract( gb ), gt = 1.0 / shadowMapSize;
 			vec2 gu = ( floor( gb ) + 0.5 ) * gt;
 			shadow = mix(
@@ -70,13 +70,15 @@ export function golgelendiricileriHafiflet() {
 				mix( texture2DCompare( shadowMap, gu + vec2( 0.0, gt.y ), shadowCoord.z ), texture2DCompare( shadowMap, gu + gt, shadowCoord.z ), gf.x ), gf.y );
 		#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 			if ( shadowRadius > 1.5 ) {
-				/* sarmal örnekler piksel başına döner; engele uzaklık yarıçapı büyütür */
+				/* PCSS: önce engel aranır, uzaklığı kadar yarı gölge açılır; ağacın dibinde keskin, tepesinde dağınık.
+				   Örnekler sarmaldır, piksel başına döner. Yüzeyin eğimi hesaba katılır, geniş örnek kendi kendini karartmaz. */
 				vec2 gt = 1.0 / shadowMapSize; float gd = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.28318, gs = sin( gd ), gc = cos( gd );
-				mat2 gm = mat2( gc, gs, - gs, gc ); float ge = 0.0, gn = 0.0; { float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy ) ); if ( z < shadowCoord.z - 0.0004 ) { ge += shadowCoord.z - z; gn += 1.0; } }
-				for ( int gi = 0; gi < 4; gi ++ ) { float a = float( gi ) * 2.39996, r = sqrt( ( float( gi ) + 0.5 ) * 0.25 ) * 11.0; float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + gm * vec2( cos( a ), sin( a ) ) * r * gt ) ); if ( z < shadowCoord.z - 0.0006 ) { ge += shadowCoord.z - z; gn += 1.0; } }
-				/* tam güneş ya da tam gölge: yumuşatacak kenar yok */ if ( gn < 0.5 ) shadow = 1.0; else if ( gn > 4.5 ) shadow = 0.0; else {
-				float gr = clamp( ( gn > 0.0 ? ge / gn : 0.0 ) * 420.0, shadowRadius, 17.0 ); shadow = 0.0;
-				for ( int gi = 0; gi < BORG_GOLGE; gi ++ ) { float a = float( gi ) * 2.39996, r = sqrt( ( float( gi ) + 0.5 ) / float( BORG_GOLGE ) ) * gr; vec2 u = shadowCoord.xy + gm * vec2( cos( a ), sin( a ) ) * r * gt; shadow += texture2DCompare( shadowMap, u, shadowCoord.z - gr * 0.000012 ); }
+				mat2 gm = mat2( gc, gs, - gs, gc ); vec3 gx = dFdx( shadowCoord.xyz ), gy = dFdy( shadowCoord.xyz ); float gw = gx.x * gy.y - gx.y * gy.x; vec2 ge2 = abs( gw ) < 1e-12 ? vec2( 0.0 ) : clamp( vec2( gy.y * gx.z - gx.y * gy.z, gx.x * gy.z - gy.x * gx.z ) / gw, vec2( - 1.4 ), vec2( 1.4 ) );
+				float ge = 0.0, gn = 0.0, ga = shadowRadius * 7.0; { float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy ) ); if ( z < shadowCoord.z - 0.0004 ) { ge += shadowCoord.z - z; gn += 1.0; } }
+				for ( int gi = 0; gi < BORG_ARA; gi ++ ) { float a = float( gi ) * 2.39996, r = sqrt( ( float( gi ) + 0.5 ) / float( BORG_ARA ) ) * ga; vec2 o = gm * vec2( cos( a ), sin( a ) ) * r * gt; float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o ) ), zr = shadowCoord.z + dot( ge2, o ); if ( z < zr - 0.0009 ) { ge += zr - z; gn += 1.0; } }
+				/* tam güneş ya da tam gölge: yumuşatacak kenar yok */ if ( gn < 0.5 ) shadow = 1.0; else if ( gn > float( BORG_ARA ) + 0.5 ) shadow = 0.0; else {
+				float gr = clamp( ge / gn * shadowRadius * 205.0, shadowRadius, shadowRadius * 11.0 ); shadow = 0.0;
+				for ( int gi = 0; gi < BORG_GOLGE; gi ++ ) { float a = float( gi ) * 2.39996 + 1.1, r = sqrt( ( float( gi ) + 0.5 ) / float( BORG_GOLGE ) ) * gr; vec2 o = gm * vec2( cos( a ), sin( a ) ) * r * gt; shadow += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z + dot( ge2, o ) - 0.0003 ); }
 				shadow /= float( BORG_GOLGE ); }
 			} else {
 			vec2 gb = shadowCoord.xy * shadowMapSize, gc = floor( gb ), gf = gb - gc, gt = 1.0 / shadowMapSize;
@@ -93,7 +95,7 @@ export function golgelendiricileriHafiflet() {
   if (ayarlar.sade) {
     const C2 = C.shadowmap_pars_fragment, k = C2.indexOf('float getShadow(');
     /* uzak halka: tek okuma yeter, 60 m ötede kenar seçilmez */
-    C.shadowmap_pars_fragment = '#define BORG_SADE\n' + C2.slice(0, k) + `float uzakGolge( sampler2D m, float sapma, vec4 k ) { vec3 q = k.xyz / k.w; q.z += sapma; if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0; return texture2DCompare( m, q.xy, q.z ); }\n\t\t` + C2.slice(k);
+    C.shadowmap_pars_fragment = '#define BORG_SADE\n' + C2.slice(0, k) + `float uzakGolge( sampler2D m, float sapma, vec4 k ) { vec3 q = k.xyz / k.w; q.z += sapma; if ( q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0 ) return 1.0; float a = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.28318; vec2 o = vec2( cos( a ), sin( a ) ) * 0.0012; return ( texture2DCompare( m, q.xy + o, q.z ) + texture2DCompare( m, q.xy - o, q.z ) + texture2DCompare( m, q.xy + vec2( - o.y, o.x ) * 0.6, q.z ) + texture2DCompare( m, q.xy + vec2( o.y, - o.x ) * 0.6, q.z ) ) * 0.25; }\n\t\t` + C2.slice(k);
   }
 
   /* 7. İki halkalı güneş gölgesi (bkz. Golge.js): yakın harita

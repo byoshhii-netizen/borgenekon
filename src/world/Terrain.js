@@ -6,6 +6,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { ORTAM, GOK_YANSIMA, ISLAK_GLSL } from '../core/Ortam.js';
 import { zeminDokulari } from './ZeminDoku.js';
 import { ayarlar } from '../core/Settings.js';
 import { tohumluRastgele, gurultu2B, fbm, kistir, karistir } from '../core/Utils.js';
@@ -19,7 +20,10 @@ export const ARAZI_BOLME = 200;     // ızgara bölmesi
    düşman ülkesi eklenir. Ek parçalar ayrı ağdır: görünmeyen çizilmez. */
 export const DUNYA = { xMin: -310, xMax: 310, zMin: -930, zMax: 558 };
 /** Sıradağın geçidi: sınırdan düşman ülkesine giden yolun ekseni. */
-export const gecitX = (z) => Math.sin((z + 60) * 0.0135) * 22 * kistir((-60 - z) / 90, 0, 1) * kistir((z + 372) / 40, 0, 1);
+/** Geçit yolunun ortası. Volkarya kapısına (z = -342'den sonra) dosdoğru girer. */
+export const gecitX = (z) => Math.sin((z + 60) * 0.0135) * 22 * kistir((-60 - z) / 90, 0, 1) * kistir((z + 342) / 52, 0, 1);
+/** Yolun üstünde ve hemen kıyısında bitki, kaya, yapı durmaz. */
+export const gecitte = (x, z, pay = 0) => z < -10 && z > -390 && Math.abs(x - gecitX(z)) < 4.6 + pay;
 const yumusat = (t) => { t = kistir(t, 0, 1); return t * t * (3 - 2 * t); };
 
 /** 64 hücrede bir tekrar eden yumuşak gürültü (R kanalı). */
@@ -159,7 +163,7 @@ export class Arazi {
     N.needsUpdate = true; g.computeBoundingSphere(); m.userData.eski = false;
   }
   /** Bütün düzlükler bitince: bekleyen normaller bir kez hesaplanır. */
-  bitir() { this.kuruldu = true; for (const m of this.parcalar) if (m.userData.eski) this._normalle(m); }
+  bitir() { this.kuruldu = true; this.kotDokusu(); for (const m of this.parcalar) if (m.userData.eski) this._normalle(m); }
 
   /** 0 ova … 1 dağ: sıradağ ve kenar sırtları; düzü çimen, diki kayadır. */
   dagEtkisi(x, z) { const s = 1 - Math.abs(z + 268) / 168, k = (Math.abs(x) / (this.boyut * 0.5) - 0.70) / 0.12, a = (z - 440) / 30, b = (-820 - z) / 30; return yumusat(Math.max(s * 2.4, k, a, b)); }
@@ -211,8 +215,8 @@ export class Arazi {
     };
 
     this.malzeme = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
-    this.uni = { uZr: { value: null }, uZk: { value: null }, uGur: { value: gurultuDokusu() }, uIz: { value: new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) } }; this.uni.uIz.value.needsUpdate = true;
-    const SADE = ayarlar.sade;
+    this.uni = { uZr: { value: null }, uZk: { value: null }, uGur: ORTAM.uGur, uIz: { value: new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) } }; this.uni.uIz.value.needsUpdate = true;
+    ORTAM.uGur.value = gurultuDokusu(); const SADE = ayarlar.sade;
 
     /* Çukurların üstündeki arazi çizilmez.
        Her noktada en baskın iki zemin seçilir ve YÜKSEKLİĞE göre
@@ -221,16 +225,18 @@ export class Arazi {
        ve büyük lekeler devreye girer; tepeler kaya damarı ve çalı
        lekesi taşır. */
     this.malzeme.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uni);
+      Object.assign(s.uniforms, ORTAM, this.uni);
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vAraziXZ; varying vec3 vAN; varying float vAY;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAraziXZ = position.xz; vAN = normal; vAY = position.y;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */`#include <common>
-          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uGur, uIz;
-          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt; vec3 zT, zB;
+          precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uIz;
+          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt, zSu, zNem; vec3 zT, zB;
           /* hazır gürültü dokusu: her çağrı on altı çarpım yerine tek okuma */
+          ${ISLAK_GLSL}
           float zn(vec2 p){ return textureLod(uGur, p * (1. / 64.), 0.).r; }`)
+        .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GOK_YANSIMA)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cukurKesimi())
         .replace('#include <map_fragment>', /* glsl */`
           vec2 zp = vAraziXZ; float zu = length(vViewPosition);
@@ -264,23 +270,37 @@ export class Arazi {
           vec2 uv2 = mat2(.8, .6, -.6, .8) * (k1 ? uvK * .8 : zp) * .067, ex = mat2(.8, .6, -.6, .8) * (k1 ? dkx * 3.48 : d3x.xz) * .067, ey = mat2(.8, .6, -.6, .8) * (k1 ? dky * 3.48 : d3y.xz) * .067; vec4 g0 = textureGrad(uZr, vec3(uv2, float(b1)), ex, ey); vec3 g1 = g0.rgb * g0.rgb; float kYk = k1 ? 1. - kr : 0.;
           /* uzak desen de iki katmandan karışır; yalnız baskın katmandan alınca lekeler keskin kenarlı duruyordu */
           if (kr > .01 && uz > .01) { vec3 g2 = textureGrad(uZr, vec3(uv2, float(b2)), ex, ey).rgb; g1 = mix(g1, g2 * g2, kr); }
-          zr = mix(zr, mix(zr, g1, .5) * 1.06, uz); zr *= mix(1., .44 + g0.a * 1.05, kYk);       /* kayanın büyük kırıkları her uzaklıkta gölgelenir */
+          zr = mix(zr, mix(zr, g1, mix(.20, .5, kYk)) * 1.06, uz); zr *= mix(1., .44 + g0.a * 1.05, kYk);       /* kayanın büyük kırıkları her uzaklıkta gölgelenir */
           zr *= mix(.80 + leke * .42, .90 + leke * .22, smoothstep(20., 120., zu));
           /* uzak yamaç: çalı lekesi ve akıntı izi */
           float ys = smoothstep(70., 170., zu);
           if (ys > 0.) { float cl = smoothstep(.60, .70, zn(zp * .34 + 5.) * .62 + zn(zp * .92) * .38) * (1. - gKaya);
             float dam = zn(vec2(zp.x * .05 + zp.y * .012, zp.y * .05 - zp.x * .012) + l1 * 2.);
             zr = mix(zr, vec3(.070, .080, .040), cl * ys * .50); zr *= 1. - ys * (dam - .5) * .45; }
+          zEg = vec2(0.); zOrt = 1.; zSu = 0.; zNem = 0.;
+          /* PROSEDÜREL GÜRÜLTÜ: tanenin boyu ekrandaki piksele göre seçilir. Yakında çakıl ve kök, ortada
+             tutam ve kesek, uzakta çalılık ve aşınma lekesi; hiçbir uzaklıkta yüzey sürülmüş boyaya dönmez. */
+          { float ay = sqrt(max(length(d3x.xz) * length(d3y.xz), 1e-7)), lg = log2(ay * 7.) , l0 = floor(lg), lf = lg - l0; mat2 dn = mat2(.8, .6, -.6, .8); vec2 q = dn * (yan ? uvK : zp) * exp2(-l0);
+            float a0 = zn(q), a1 = zn(q * .5 + 13.7), a2 = zn(q * .25 + 5.1), a3 = zn(q * .125 + 29.), tane = mix(a0 * .5 + a1 * .32 + a2 * .18, a1 * .5 + a2 * .32 + a3 * .18, lf) - .5;
+            float dar = min(length(d3x.xz), length(d3y.xz)) / max(max(length(d3x.xz), length(d3y.xz)), 1e-5), guc = smoothstep(2.5, 12., zu) * (1. - kYk * .55) * mix(.34, 1., smoothstep(.08, .45, dar)), ot = 1. - max(w[0], w[4]), ad = zn(zp * .93 + 21.) * .5 + zn(zp * 2.7) * .3 + zn(zp * .27) * .2;
+            /* tutam: otun koyu dibi, açık ucu; toprakta çakıl ve çatlak */
+            float tt = smoothstep(.04, .17, tane) - smoothstep(-.04, -.18, tane); zr *= 1. + tt * guc * mix(.26, .36, gYes);
+            zr = mix(zr, zr * mix(vec3(1.22, 1.08, .74), vec3(.66, .80, .52), smoothstep(.38, .62, ad)), .52 * ot * (1. - kYk));
+            /* çıplak yer: otun arasında kil lekesi */ float cp = smoothstep(.60, .70, zn(zp * .19 + 60.) * .55 + ad * .45) * (1. - gKaya) * (1. - iz); zr = mix(zr, vec3(.128, .098, .066) * (.85 + a1 * .4), cp * .62);
+            if (zu < 130.) { /* gürültünün eğimi kabartma olur */ float e = .7, hx = zn(q * .5 + 13.7 + vec2(e, 0.)) - a1, hy = zn(q * .5 + 13.7 + vec2(0., e)) - a1; zEg -= (vec2(hx, hy) * dn) * (yan ? .35 : .85) * smoothstep(3., 11., zu) * smoothstep(130., 70., zu); zOrt *= 1. - max(0., -tane) * .7 * guc; } }
           diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24);
-          zEg = vec2(0.); zOrt = 1.;
-          if (kYk > .02 && zu < 420.) { vec4 n3 = textureGrad(uZk, vec3(uv2, 3.), ex, ey); vec2 e3 = n3.xy * 2. - 1.; zEg = mat2(.8, -.6, .6, .8) * e3 * 1.35 * kYk; zOrt = mix(1., n3.z, kYk * .8); }
+          if (uIslak > .01) { zNem = uIslak * (1. - kYk * .4); diffuseColor.rgb *= 1. - zNem * .36; if (uBirik > .01 && dik < .012 && zu < 110.) { zSu = birikinti(zp) * smoothstep(.012, .004, dik) * smoothstep(110., 70., zu) * (1. - gYes * .75) * step(.4, acikHava(vec3(zp.x, vAY, zp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.050, .040, .028), zSu * .8); } }
+          if (kYk > .02 && zu < 420.) { vec4 n3 = textureGrad(uZk, vec3(uv2, 3.), ex, ey); vec2 e3 = n3.xy * 2. - 1.; zEg += mat2(.8, -.6, .6, .8) * e3 * 1.35 * kYk; zOrt *= mix(1., n3.z, kYk * .8); }
           if (zu < ${SADE ? '16.' : '48.'}) { float ya = clamp((${SADE ? '16.' : '48.'} - zu) * ${SADE ? '.12' : '.06'}, 0., 1.);
             vec4 n1 = textureGrad(uZk, vec3(uv1, float(b1)), dx, dy); if (${SADE ? 'false' : 'kr > .02'}) n1 = mix(n1, textureGrad(uZk, vec3(uvb, float(b2)), bx, by), kr);
-            zEg += (n1.xy * 2. - 1.) * ya; zOrt *= mix(1., n1.z, ya); }`)
+            zEg += (n1.xy * 2. - 1.) * ya; zOrt *= mix(1., n1.z, ya); }
+          if (zSu > .01) { zEg = mix(zEg, suDalga(zp, uYagisG), zSu); zOrt = mix(zOrt, 1., zSu); }`)
         .replace('#include <color_fragment>', '')
         .replace('#include <normal_fragment_maps>', /* glsl */`
           { vec3 nx = (viewMatrix * vec4(zT, 0.)).xyz, nz = (viewMatrix * vec4(zB, 0.)).xyz;
             normal = normalize(normal + (nx * zEg.x + nz * zEg.y) * 1.05); }`)
+        .replace('#include <opaque_fragment>', /* glsl */`if (zSu + zNem > .02) { vec3 v = normalize(vViewPosition); float f = .02 + .98 * pow(1. - clamp(dot(normal, v), 0., 1.), 5.); outgoingLight = mix(outgoingLight, zSu > .01 ? yansit(reflect(-v, normal), .02, vec3(vAraziXZ.x, vAY, vAraziXZ.y), zEg) : gokYansi(reflect(-v, normal), .55), clamp(mix(f * zNem * .20, f + .03, zSu), 0., 1.)); }
+          #include <opaque_fragment>`)
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= zOrt; reflectedLight.directDiffuse *= mix(1., zOrt, .45);');
     };
     this.nesne = new THREE.Group();
@@ -318,6 +338,12 @@ export class Arazi {
     this.nesne.userData.yuzey = 'toprak';
     this.nesne.matrixAutoUpdate = false;
     this.nesne.updateMatrix();
+  }
+
+  /** Çizilen arazinin kotu, küçük bir doku olarak: duvar dibi, duman, ıslaklık yeri buradan bilir. */
+  kotDokusu() {
+    const g = this.boyut / ARAZI_BOLME, n = ARAZI_BOLME + 1, z0 = -930, m = Math.round((558 - z0) / g) + 1, v = new Uint16Array(n * m); for (const p of this.parcalar) { const A = p.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const a = Math.round((A.getX(i) + this.boyut / 2) / g), b = Math.round((A.getZ(i) - z0) / g); if (b >= 0 && b < m) v[b * n + a] = THREE.DataUtils.toHalfFloat(A.getY(i)); } }
+    const d = new THREE.DataTexture(v, n, m, THREE.RedFormat, THREE.HalfFloatType); d.minFilter = d.magFilter = THREE.LinearFilter; d.needsUpdate = true; ORTAM.uKotT.value = d; ORTAM.uKotK.value.set(-this.boyut / 2 - g / 2, z0 - g / 2, 1 / (n * g), 1 / (m * g)); return d;
   }
 
   /** Zemin dokuları ekran kartında üretilir; motor hazır olunca çağrılır. */

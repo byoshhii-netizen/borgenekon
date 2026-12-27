@@ -13,10 +13,13 @@ import { ayarlar } from '../core/Settings.js';
 import { yerBosMu } from './YerPlani.js';
 import { bitkiMalzemesi, otGeo, kartUV, KART } from './Bitki.js';
 
-const R = 26, ADIM = 0.64;
+const YAKIN = { R: 26, ADIM: 0.64, olcek: 1, ic: 0, seyrek: 1 };
+/** Orta uzaklık: seyrek ama iri tutamlar; zemin uzakta düz bir boya gibi durmaz. */
+export const UZAK_OT = { R: ayarlar.sade ? 74 : 104, ADIM: 2.1, olcek: 2.0, ic: 20, seyrek: 0.62 };
 
 export class Cimen {
-  constructor(arazi, engeller = []) {
+  constructor(arazi, engeller = [], ayar = YAKIN) {
+    const { R, ADIM } = this.A = ayar;
     this.arazi = arazi;
     /* bina ve yol üstüne ot dikilmez: kaba doluluk ızgarası */
     this.dolu = new Set();
@@ -29,11 +32,11 @@ export class Cimen {
     }
     const yog = Number(ayarlar.al('bitkiYogunlugu') ?? 1);
     this.n = Math.floor((R * 2) / ADIM); this.acik = yog > 0.05;
-    this.seyrek = Math.min(0.92, 0.35 + yog * 0.5);
+    this.seyrek = Math.min(0.92, 0.35 + yog * 0.5) * ayar.seyrek;
     this.uni = { uMerkez: { value: new THREE.Vector2() } };
     const du = kartUV(KART.YESIL)[0] - kartUV(KART.KURU)[0];
-    const mal = bitkiMalzemesi({ esnek: 0.55, ek: { ad: 'cimen', uni: this.uni, bas: 'uniform vec2 uMerkez; attribute float aTur;',
-      govde: `float ku = clamp((${R.toFixed(1)} - distance(bk.xz, uMerkez)) * .2, 0., 1.); transformed.y = transformed.y * ku - (1. - ku) * .25;` } });
+    const mal = bitkiMalzemesi({ esnek: 0.55, ek: { ad: 'cimen' + R, uni: this.uni, bas: 'uniform vec2 uMerkez; attribute float aTur;',
+      govde: `float ku = clamp((${R.toFixed(1)} - distance(bk.xz, uMerkez)) * .2, 0., 1.)${ayar.ic ? ` * smoothstep(${(ayar.ic - 4).toFixed(1)}, ${(ayar.ic + 5).toFixed(1)}, distance(bk.xz, uMerkez))` : ''}; transformed.y = transformed.y * ku - (1. - ku) * .25;` } });
     /* yeşil/kuru kart seçimi: yalnız u kayar */
     const once = mal.onBeforeCompile;
     mal.onBeforeCompile = (s) => { once(s); s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.x += aTur * ${du.toFixed(6)};`); };
@@ -51,8 +54,9 @@ export class Cimen {
   }
 
   guncelle(dt, zaman, k) {
+    const { ADIM, olcek } = this.A;
     if (!this.acik || !k) return;
-    this.uni.uMerkez.value.set(k.x, k.z);
+    /* ışınlanmada tutamlar birer birer değil hep birden yerleşir */ const U = this.uni.uMerkez.value; if (Math.hypot(U.x - k.x, U.y - k.z) > this.A.R) this.dolduruldu = false; U.set(k.x, k.z);
     /* Kare başına sınırlı sayıda tutam taşınır. */
     const n = this.n, T = n * n, cx = Math.round(k.x / ADIM), cz = Math.round(k.z / ADIM), y = n >> 1;
     let but = this.dolduruldu ? 90 : T, deg = 0;
@@ -65,8 +69,8 @@ export class Cimen {
       const r0 = (h & 255) / 255, r1 = ((h >>> 8) & 255) / 255, r2 = ((h >>> 16) & 255) / 255, x = (gx + (r1 - 0.5) * 0.9) * ADIM, z = (gz + (r2 - 0.5) * 0.9) * ADIM;
       const yes = this.arazi.yesillik(x, z);
       if (r0 > this.seyrek * (0.35 + yes) || this.dolu.has(gx * 4096 + gz) || !yerBosMu(x, z, -0.4)) { this.nesne.setMatrixAt(i, this._m.makeScale(0, 0, 0)); continue; }
-      const o = 0.62 + r2 * 0.62; this.tur.array[i] = r1 < yes * 1.5 - 0.15 ? 1 : 0;
-      this._m.compose(new THREE.Vector3(x, this.arazi.yukseklik(x, z), z), this._q.setFromEuler(this._e.set(0, r1 * 6.28, 0)), new THREE.Vector3(o, o * (0.55 + yes * 0.75), o));
+      const o = (0.62 + r2 * 0.62) * olcek; this.tur.array[i] = r1 < yes * 1.5 - 0.15 ? 1 : 0;
+      this._m.compose(new THREE.Vector3(x, this.arazi.yukseklik(x, z), z), this._q.setFromEuler(this._e.set(0, r1 * 6.28, 0)), new THREE.Vector3(o, o * (0.55 + yes * 0.75) * (olcek > 1 ? 0.72 : 1), o));
       this.nesne.setMatrixAt(i, this._m);
       this.nesne.setColorAt(i, this._c.setScalar(0.62 + r0 * 0.34));
     }

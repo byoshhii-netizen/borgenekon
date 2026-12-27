@@ -112,7 +112,7 @@ void main(){
 const BIRLESTIR = /* glsl */`
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D tKaynak, tParlama;
+uniform sampler2D tKaynak, tParlama, tHiz; uniform highp sampler2D tDerin; uniform vec2 uPx; uniform float uHiz, uSilah; uniform vec3 uKal, uGama, uKaz; uniform float uDoy;
 uniform float uOran, uParlama, uParlaklik, uKontrast, uPozlama, uGece;
 /* ACES (Hill'in RRT+ODT yaklaşıklığı): parlak, beyaza yumuşakça varır; gölge derin kalır. */
 vec3 aces(vec3 c){
@@ -124,6 +124,9 @@ vec3 sRGB(vec3 d){ return mix(d * 12.92, 1.055 * pow(max(d, vec3(0.0)), vec3(1.0
 void main(){
   vec2 u = vUv * uOran;
   vec3 c = texture2D(tKaynak, u).rgb;
+  /* hareket bulanıklığı: kameranın yolu boyunca örnekler; eldeki silah ve araç içi keskin kalır */
+  if (uHiz > 0.5){ vec2 h = texture2D(tHiz, u).xy * uOran; float l = length(h / uPx); if (l > 1.4 && (uSilah < 0.5 || texture2D(tDerin, u).x > 0.99999)){ float js = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))), w = 1.0;
+      for (int i = 0; i < 5; i++){ vec2 q = clamp(u + h * ((float(i) + js) / 5.0 - 0.5), uPx, vec2(uOran) - uPx); float k = uSilah > 0.5 && textureLod(tDerin, q, 0.0).x < 0.99999 ? 0.0 : 1.0; c += textureLod(tKaynak, q, 0.0).rgb * k; w += k; } c /= w; } }
   c += texture2D(tParlama, u).rgb * uParlama;
   c *= uPozlama * uParlaklik;
   /* ışık sıcak, gölge soğuk: film eğrisinden ÖNCE, sahne ışığında ayrılır */
@@ -134,6 +137,8 @@ void main(){
   L = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(L), c, mix(1.0, 0.74, uGece));
   c = sRGB(c);
+  /* renk ayarı: gölge kaldırma, orta ton gaması, tepe kazancı, doygunluk (bkz. renkAyari) */
+  c = pow(max(c * uKaz + uKal * (1.0 - c), vec3(0.0)), uGama); { float g = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(g), c, uDoy); }
   c = (c - 0.47) * (uKontrast * 1.07) + 0.47;
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
@@ -188,6 +193,14 @@ void main(){
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
+/** Renk havaları: kal gölgeye eklenen, gama orta ton (1'den küçük açar), kaz parlak ton çarpanı. */
+export const RENK_HAVASI = {
+  fragman: { kal: [-0.004, 0.002, 0.012], gama: [0.985, 1.0, 1.03], kaz: [1.035, 1.0, 0.955], doy: 1.07, guc: 1 },
+  dogal: { kal: [0, 0, 0], gama: [1, 1, 1], kaz: [1, 1, 1], doy: 1, guc: 0.45 },
+  soguk: { kal: [-0.004, 0.004, 0.020], gama: [1.05, 1.0, 0.95], kaz: [0.965, 0.995, 1.035], doy: 0.84, guc: 1 },
+  sicak: { kal: [0.010, 0.004, -0.004], gama: [0.95, 1.0, 1.06], kaz: [1.06, 1.01, 0.90], doy: 1.05, guc: 1 },
+  solgun: { kal: [0.014, 0.014, 0.012], gama: [1.0, 1.0, 1.02], kaz: [0.98, 0.98, 0.95], doy: 0.62, guc: 0.8 }
+};
 const V = (x, y) => ({ value: new THREE.Vector2(x, y) }), F = (x) => ({ value: x });
 
 export class SonIslem {
@@ -211,7 +224,7 @@ export class SonIslem {
     this.mAoC = M(AO_CARP, { tAo: F(this.ao2.texture), uOran: this.oran }, { blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
     this.mPi = M(PAR_IN, { tK: F(null), uP: V(1, 1), uOran: this.oran, uIlk: F(0), uPozlama: this.poz });
     this.mPc = M(PAR_CIK, { tK: F(null), uP: V(1, 1), uOran: this.oran }, { blending: THREE.AdditiveBlending, transparent: true });
-    this.mBir = M(BIRLESTIR, { tKaynak: F(this.hedef.texture), tParlama: F(this.par[0].h.texture), uOran: this.oran, uParlama: F(0.5), uParlaklik: F(1), uKontrast: F(1), uPozlama: this.poz, uGece: F(0) });
+    this.mBir = M(BIRLESTIR, { tKaynak: F(this.hedef.texture), tParlama: F(this.par[0].h.texture), uOran: this.oran, uParlama: F(0.5), uParlaklik: F(1), uKontrast: F(1), uPozlama: this.poz, uGece: F(0), tHiz: F(null), tDerin: F(this.hedef.depthTexture), uPx: V(1, 1), uHiz: F(0), uSilah: F(1), uKal: { value: new THREE.Vector3() }, uGama: { value: new THREE.Vector3(1, 1, 1) }, uKaz: { value: new THREE.Vector3(1, 1, 1) }, uDoy: F(1) });
     this.malzeme = M(EKRAN, { tKaynak: F(this.ldr.texture), uPiksel: V(1 / 1920, 1 / 1080), uOran: this.oran, uZaman: F(0), uTanecik: F(0.03), uVinyet: F(0.32), uFxaa: F(1), uKanDurumu: F(0), uKeskin: F(0.16) });
 
     this.sahne = new THREE.Scene(); this.kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -223,8 +236,17 @@ export class SonIslem {
     this.hedef.setSize(g, y); this.ldr.setSize(g, y); for (const h of [this.ao, this.ao2]) h.setSize(Math.ceil(g / 2), Math.ceil(y / 2));
     for (const p of this.par) p.h.setSize(Math.max(2, Math.ceil(g / p.b)), Math.max(2, Math.ceil(y / p.b)));
     this.malzeme.uniforms.uPiksel.value.set(1 / g, 1 / y);
-    this.mAo.uniforms.uPik.value.set(1 / g, 1 / y);
+    this.mAo.uniforms.uPik.value.set(1 / g, 1 / y); this.mBir.uniforms.uPx.value.set(1 / g, 1 / y);
     this.mAoY.uniforms.uAp.value.set(1 / this.ao.width, 1 / this.ao.height);
+  }
+
+  hizAyarla(d) { const u = this.mBir.uniforms; u.uHiz.value = d ? 1 : 0; if (d) u.tHiz.value = d; }
+  /** Renk ayarı: seçilen hava + saatin ve yağmurun kendi tonu. */
+  renkAyari(hava, { yagis = 0, gece = 0, alcak = 0 } = {}) {
+    const T = RENK_HAVASI[hava] ?? RENK_HAVASI.fragman, u = this.mBir.uniforms, y = yagis * T.guc, a = alcak * T.guc, g = gece * T.guc;
+    u.uKal.value.set(T.kal[0] - y * 0.004 + a * 0.004, T.kal[1] + y * 0.002, T.kal[2] + y * 0.010 + g * 0.006);
+    u.uGama.value.set(T.gama[0] + y * 0.05 - a * 0.03, T.gama[1] + y * 0.01, T.gama[2] - y * 0.04 + a * 0.05);
+    u.uKaz.value.set(T.kaz[0] - y * 0.035 + a * 0.03, T.kaz[1] - y * 0.01, T.kaz[2] + y * 0.02 - a * 0.045); u.uDoy.value = T.doy * (1 - y * 0.20) * (1 + a * 0.06);
   }
 
   _dilim(h, tam = false) {

@@ -25,6 +25,7 @@
 
 import * as THREE from 'three';
 import { ayarlar } from './Settings.js';
+import { HEPSI } from './Ortme.js';
 
 const AZ_YUKSEKLIK = 0.2;      // güneşin gölge için en alçak eğimi
 
@@ -89,7 +90,7 @@ export class GolgeOnbellek {
 
   _ciz(isik, hedef, kok, kamera, temizle) {
     const R = this.R, eski = R.clear; isik.shadow.map = hedef;
-    R.clear = temizle; this.S.needsUpdate = true; const kat = kamera.layers.mask; kamera.layers.mask = 3;
+    R.clear = temizle; this.S.needsUpdate = true; const kat = kamera.layers.mask; kamera.layers.mask = HEPSI;
     try { this.asil.call(this.S, [isik], kok, kamera); } finally { kamera.layers.mask = kat; R.clear = eski; this.S.needsUpdate = false; }
   }
   /** alanlar: geri alınacak dikdörtgenler [x0, y0, x1, y1]; null ise bütün harita. */

@@ -16,7 +16,7 @@ import { rastgele, rastgeleTam, tohumluRastgele, kistir } from '../core/Utils.js
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { yerBosMu } from './YerPlani.js';
 import { kayaMalzemesi } from './YolKenari.js';
-import { gecitX } from './Terrain.js';
+import { gecitX, gecitte } from './Terrain.js';
 import { agacEkle, calilariKur } from './Bitki.js';
 import { yuzeyleriVer } from './YapiYuzey.js';
 import { HAT_UZUNLUK, SINIR_Z, GECIT_GENISLIK } from './BorderLine.js';
@@ -89,7 +89,7 @@ export class Dekor {
       const liste = sayaclar[k];
       if (!liste.length) return;
       const ornek = new THREE.InstancedMesh(geo, kayaMalzemesi(this.arazi.uni), liste.length);
-      ornek.castShadow = true; ornek.receiveShadow = true;
+      ornek.castShadow = true; ornek.receiveShadow = true; ornek.name = 'kaya';
       liste.forEach((kaya, i) => {
         q.setFromEuler(new THREE.Euler(rastgele(0, 6.28), rastgele(0, 6.28), rastgele(0, 6.28)));
         ol.set(kaya.olcek * rastgele(0.7, 1.3), kaya.olcek * rastgele(0.5, 0.95), kaya.olcek * rastgele(0.7, 1.3));
@@ -143,7 +143,7 @@ export class Dekor {
 
   _agaclar() {
     const r = this.rnd, s = this.arazi.sinirYaricap, koy = (x, z, o, t) => {
-      if (Math.abs(z) < 16 || this.arazi.egim(x, z) > 0.4 || !yerBosMu(x, z, 2.4)) return;
+      if (Math.abs(z) < 16 || this.arazi.egim(x, z) > 0.4 || gecitte(x, z, 3.2) || !yerBosMu(x, z, 2.4)) return;
       const y = this.arazi.yukseklik(x, z);
       agacEkle(x, y - 0.1, z, o, t, r() * 6.28);
       this.carpisanlar.push(this._aabb(x, y, z, 0.55, 5, 0.55));
@@ -164,7 +164,7 @@ export class Dekor {
        Buildings.js tarafından kuruluyor. Burada yalnızca karşı
        taraftaki yıkık meskûn mahal kalıyor. */
     const yerler = [
-      { x: 2, z: -18, g: 9, d: 8, k: 1 },
+      { x: 17.5, z: -17, g: 9, d: 8, k: 1 },
       { x: -34, z: -26, g: 11, d: 9, k: 2 },
       { x: 38, z: -22, g: 8, d: 8, k: 1 },
       { x: -12, z: -44, g: 12, d: 9, k: 1 },

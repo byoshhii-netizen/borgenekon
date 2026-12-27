@@ -34,7 +34,7 @@ export class Arac {
   get dolu() { return (this.koltuk.surucu ? 1 : 0) + (this.koltuk.yolcu ? 1 : 0) + this.koltuk.arka.length; }
 
   /* ---------------- zemin ---------------- */
-  _h(x, z) { return this.D.zemin(x, this.p.y + 1.4, z); }
+  _h(x, z) { const y = this.D.zemin(x, this.p.y + 1.4, z); return this._tir?.length ? Math.max(y, this.f.ezme.kot(this, x, z)) : y; }
   /** Aracın kendi boyası: çamuru kendine, gölgelendiricisi hepsiyle ortak. */
   _boya() { const ana = yapiMalzemeleri().yuzey, m = this.boya = aracYuzeyi(rastgele(0.12, 0.42)); this.kirU = m.userData.camur; this.nesne.traverse((n) => { if (n.isMesh && n.material === ana) n.material = m; }); }
   /** Dört tekerin yere değdiği yer: ön ve arka dingil, iz genişliği. */
@@ -78,11 +78,19 @@ export class Arac {
     if (this.can < this.enCan * 0.35 && uzak < 260 && (this._dm = (this._dm ?? 0) - dt) <= 0) { this._dm = 0.4; const n = this.dunya(0, T.h * 0.6, tank ? -2.4 : T.d * 0.36, T2); this.f.c.patlama.yanma(n.x, n.y, n.z, 0.7, this.can < this.enCan * 0.16); }
   }
   _carp(dt, ox, oz) {
+    this.f.ezme.on(this, dt); for (const k of this._tir) k.pasif = true;
     const T = this.T, i = this.ileri; let dx = 0, dz = 0, n = 0; for (const o of T.daire) { const x = this.p.x + i.x * o, z = this.p.z + i.z * o; T2.set(x, this.p.y + 0.5, z); this.D._aracsiz = true; this.D.carpismaCoz(T2, T.yari, 1.5, 0); this.D._aracsiz = false; const ex = T2.x - x, ez = T2.z - z; if (Math.abs(ex) + Math.abs(ez) > 1e-4) { dx += ex; dz += ez; n++; } }
-    for (const b of this.f.liste) { if (b === this || b.yok) continue; const u = Math.hypot(b.p.x - this.p.x, b.p.z - this.p.z); if (u > 11) continue; const j = T1.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)), jx = j.x, jz = j.z; for (const o of T.daire) for (const q of b.T.daire) { const x = this.p.x + Math.sin(this.yaw) * o - b.p.x - jx * q, z = this.p.z + Math.cos(this.yaw) * o - b.p.z - jz * q, m = Math.hypot(x, z) || 1, g = T.yari + b.T.yari - m; if (g > 0) { const w = b.canli && T.tur !== 'tank' ? 0.9 : b.canli ? 0.6 : 0.35; dx += x / m * g * w; dz += z / m * g * w; n++; if (!b.canli || T.tur === 'tank') { b.p.x -= x / m * g * (1 - w); b.p.z -= z / m * g * (1 - w); b.durus = 0; } } } }
+    for (const k of this._tir) k.pasif = undefined;
+    for (const b of this.f.liste) { if (b === this || b.yok) continue; if (this._paletAlti(b, dt)) continue; const u = Math.hypot(b.p.x - this.p.x, b.p.z - this.p.z); if (u > 11) continue; const j = T1.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)), jx = j.x, jz = j.z; for (const o of T.daire) for (const q of b.T.daire) { const x = this.p.x + Math.sin(this.yaw) * o - b.p.x - jx * q, z = this.p.z + Math.cos(this.yaw) * o - b.p.z - jz * q, m = Math.hypot(x, z) || 1, g = T.yari + b.T.yari - m; if (g > 0) { const w = b.canli && T.tur !== 'tank' ? 0.9 : b.canli ? 0.6 : 0.35; dx += x / m * g * w; dz += z / m * g * w; n++; if (!b.canli || T.tur === 'tank') { b.p.x -= x / m * g * (1 - w); b.p.z -= z / m * g * (1 - w); b.durus = 0; } } } }
     if (!n) { this.dayan = 0; return; } dx /= n > 1 ? 1.4 : 1; dz /= n > 1 ? 1.4 : 1; const m = Math.hypot(dx, dz) || 1, sert = Math.abs((dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) / m), g = Math.abs(this.v) * sert;
-    if (g > 5 && T.tur === 'tank' && this.f.yikim?.tankCarpti(this, dx / m, dz / m)) { this.p.x += dx * 0.4; this.p.z += dz * 0.4; this.v *= 0.55; return; }
+    if (g > 5 && T.tur === 'tank' && this.f.yikim?.tankCarpti(this, dx / m, dz / m)) { this.p.x += dx; this.p.z += dz; this.v *= 0.3; this.sars = 1; return; }
     this.p.x += dx; this.p.z += dz; if (g > 6.5) { this.sars = 1; if (T.tur !== 'tank') this.hasarAl((g - 5) * 5, 'carpma'); if (this.f.uzaklik(this.p) < 90) { ses.isabet?.('metal', this.p); this.f.c.patlama.toz(this.p.x + i.x * T.d * 0.45, this.p.y + 0.6, this.p.z + i.z * T.d * 0.45, 2, 'beton', { t: 0.5 }); } } this.v *= 1 - Math.min(0.96, sert * 0.96 * (g > 1.5 ? 1 : 0.35)); this.dayan = (this.dayan ?? 0) + dt;
+  }
+  /** Tank hafif aracın üstüne çıkarsa sacı yassılır. @returns {boolean} çarpışma sayılmasın mı */
+  _paletAlti(b, dt) {
+    if (this.T.tur !== 'tank' || b.T.tur === 'tank' || b.T.h > 2.35) return false; const dx = b.p.x - this.p.x, dz = b.p.z - this.p.z; if (dx * dx + dz * dz > 36) return false; if ((b.volk === this.volk && this.f.binili !== this) || b === this.f.binili) return false;
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), u = Math.abs(dx * c - dz * s) - this.T.g / 2 - b.T.g * 0.4, v = Math.abs(dx * s + dz * c) - this.T.d / 2 - b.T.d * 0.38, deg = Math.max(u, v) < 0; if (deg && Math.abs(this.v) > 0.3) { if (b.canli) b.hasarAl((b.enCan * 1.7 + 60) * dt, 'ezilme', this.p); b.ezik = Math.min(1, (b.ezik ?? 0) + dt * 1.8); this.v *= 1 - dt * 1.1; this.sars = Math.max(this.sars, 0.4); b._ezY?.(); }
+    if ((b.ezik ?? 0) < 0.3) return false; if (deg) (this._tir ??= []).push(b._ezK ??= { min: V(), max: V() }), b._ezK.min.set(b.p.x - 1.5, b.p.y - 1, b.p.z - 1.5), b._ezK.max.set(b.p.x + 1.5, b.p.y + b.T.h * (1 - 0.62 * b.ezik), b.p.z + 1.5); return true;
   }
   /** Dorsenin yerdeki kutusu (merkez, yön, yarı ölçüler). */
   dorseYer() { const o = this._dyr ??= { x: 0, z: 0, yaw: 0, g: 1.24, d: 5.2 }, i = this.ileri, s = this.dorseYaw; o.yaw = s; o.x = this.p.x + i.x * this.T.perno - Math.sin(s) * 4.6; o.z = this.p.z + i.z * this.T.perno - Math.cos(s) * 4.6; return o; }
@@ -108,7 +116,7 @@ export class Arac {
     if (uyur && !this._tek && this.nesne.visible && performance.now() - (this.f._tekAn ?? 0) > 160) { this.f._tekAn = performance.now(); const L = [m.sal]; if (m.dorse) L.push(m.dorse); this._tek = tekAg(this.nesne, L); this._tekYuk = yk; m.sal.visible = false; if (m.dorse) m.dorse.visible = false; }
   }
   _yaz(uzak = 0) {
-    const n = this.nesne, m = this.m, T = this.T; n.visible = uzak < 640; if (!n.visible) return; n.position.copy(this.p); this.kirU.uYr.value = this.p.y; this.sars *= 0.9; n.rotation.set(-this.egim + (this.tepme ?? 0) * -0.018 * Math.cos(this.kuleYaw), this.yaw, 0); m.sal.rotation.z = -this.yatis + Math.sin(this.kare * 1.9) * this.sars * 0.01; if (this.v && uzak < 120) m.sal.position.y = Math.sin(this.kare * 0.9) * 0.012 * Math.min(1, Math.abs(this.v) / 6);
+    const n = this.nesne, m = this.m, T = this.T; n.visible = uzak < 640; if (!n.visible) return; n.position.copy(this.p); if (this.ezik) n.scale.set(1 + this.ezik * 0.10, 1 - this.ezik * 0.62, 1 + this.ezik * 0.06); this.kirU.uYr.value = this.p.y; this.sars *= 0.9; n.rotation.set(-this.egim + (this.tepme ?? 0) * -0.018 * Math.cos(this.kuleYaw), this.yaw, 0); m.sal.rotation.z = -this.yatis + Math.sin(this.kare * 1.9) * this.sars * 0.01; if (this.v && uzak < 120) m.sal.position.y = Math.sin(this.kare * 0.9) * 0.012 * Math.min(1, Math.abs(this.v) / 6);
     if (m.kule) { m.kule.rotation.y = this.kuleYaw; m.namlu.rotation.x = -this.namluEgim; m.namlu.position.z = (T.tur === 'tank' ? 1.28 : 0) - (this.tepme ?? 0) * 0.34; }
     const yol = this.v / 60; if (m.palet) { const f = this.donus * 1.42 / 60; m.palet.s[0] += yol + f; m.palet.s[1] += yol - f; if (uzak < 130) paletCiz(m); } else if (uzak < 160) for (const t of m.tekerler) { t.d = (t.d ?? 0) + yol / t.r; t.m.rotation.x = t.d; if (t.k !== undefined) t.n.position.y = t.y + t.k; if (t.yon) t.n.rotation.y = this.donus; }
     if (m.dorse) { const i = this.ileri; m.dorse.position.set(0, 0, T.perno); m.dorse.rotation.y = fark(this.dorseYaw, this.yaw); const a = this.dorseYaw, px = this.p.x + i.x * T.perno, pz = this.p.z + i.z * T.perno, y0 = this._h(px, pz), y1 = this.kare % 3 === 0 || this._dy1 === undefined ? (this._dy1 = this._h(px - Math.sin(a) * 8, pz - Math.cos(a) * 8)) : this._dy1; m.dorse.rotation.x = -(Math.atan2(y0 - y1, 8) - this.egim); }

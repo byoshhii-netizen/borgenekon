@@ -293,7 +293,7 @@ export class ZamanSistemi extends OlayYayici {
     /* Yansıma ortamı sabit ve sıcak tonludur; geceyi kızıla boyayan
        oydu. Güneşle birlikte kısılır, yerini gök ve ay ışığı alır. */
     const gun = kistir(gunesGuc / 1.5, 0, 1);
-    m.yansimaGucu?.(karistir(0.12, 1, gun));
+    m.yansimaGucu?.(karistir(0.5, 1, gun));
     m.gokIsigi.intensity *= karistir(8.5, 1.55, gun);
     if (yon.y < 0.02) m.gunes.intensity *= 3.2;
     m.dolguIsigi.color.setHex(0x6d8cc4).lerp(this._dolguGunduz, kistir(etkinGunes / 0.9, 0, 1));
@@ -311,7 +311,7 @@ export class ZamanSistemi extends OlayYayici {
     ATMOS.set([u.uGunesRenk.value.r * 0.62 * sg, u.uGunesRenk.value.g * 0.50 * sg, u.uGunesRenk.value.b * 0.34 * sg, 0], 4);
     ATMOS.set([u.uTepeRenk.value.r, u.uTepeRenk.value.g, u.uTepeRenk.value.b, 0], 8);
     u.uSisRenk.value.copy(m.sis.color);
-    m.sonIslem.mBir.uniforms.uGece.value = 1 - gun;
+    m.sonIslem.mBir.uniforms.uGece.value = 1 - gun; m.sonIslem.renkAyari(ayarlar.al('renkHavasi'), { yagis: hava.bulutKoyu, gece: 1 - gun, alcak: kistir(1 - Math.abs(yon.y - 0.1) * 3.2, 0, 1) * gun });
 
     /* --- pozlama --- */
     /* Gece göz karanlığa alışır: mevzi ve siluetler seçilebilsin. */

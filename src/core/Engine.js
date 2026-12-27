@@ -242,7 +242,7 @@ export class Motor {
       const l = this._isikHavuzu[i];
       const a = adaylar[i];
       if (!a) { l.intensity = 0; continue; }
-      l.position.copy(a.v.konum);
+      l.position.copy(a.v.konum); l.userData.dis = a.v.dis;
       l.color.copy(a.v.renk);
       l.distance = a.v.mesafe;
       l.decay = a.v.sonum;
@@ -633,7 +633,7 @@ export class Motor {
     const u = this.sonIslemMalzemesi.uniforms;
     u.uZaman.value = zaman % 1000;
     u.uKanDurumu.value = this._kanDurumu;
-    this._saatBasla(); this.ciz(null); this._saatBitir();
+    this._cizDt = dt; this._saatBasla(); this.ciz(null); this._saatBitir();
     this._islemci = (this._islemci ?? 8) * 0.95 + Math.min(60, performance.now() - bas) * 0.05;
 
     this._dinamikCozunurluk(dt);
@@ -663,17 +663,19 @@ export class Motor {
     /* Silah menüsü ve cephanelik: dünya yerine stüdyo çizilir. */
     if (this.vitrin && !hedef) {
       const g = S.mBir.uniforms.uGece.value, p = S.poz.value; S.mBir.uniforms.uGece.value = 0; S.poz.value = 1;
-      this.vitrin.ciz(R); S.bitir(null);
+      S.hizAyarla(null); this.vitrin.ciz(R); S.bitir(null);
       S.mBir.uniforms.uGece.value = g; S.poz.value = p;
       return;
     }
     /* Menü arka planı ekranı kapatıyorsa 3B sahne çizilmez. */
     if (this.dunyaGoster !== false) {
       this.basUstuGizle?.() ? this.kamera.layers.disable(1) : this.kamera.layers.enable(1);      // isimler, can barları
-      R.render(this.sahne, this.kamera);
-      S.koseGolgesi(this.kamera);
+      if (!hedef) { this.kamera.updateMatrixWorld(); this.kamera.matrixWorldInverse.copy(this.kamera.matrixWorld).invert(); this.yansima?.ciz(this.kamera, this._cizDt ?? 1 / 60); R.setRenderTarget(this.hedef); this.ortme?.guncelle(this.kamera); }
+      R.render(this.sahne, this.kamera); this.ortme?.bitir();
+      S.koseGolgesi(this.kamera); if (this.hacim && !hedef) this.hacim.ciz(this.kamera, this._cizDt ?? 1 / 60); else S.hizAyarla(null);
       R.setRenderTarget(this.hedef);
     }
+    S.mBir.uniforms.uSilah.value = this.silahGoster !== false ? 1 : 0;
     if (this.silahGoster !== false) {
       R.clearDepth();
       R.render(this.silahSahnesi, this.silahKamerasi);

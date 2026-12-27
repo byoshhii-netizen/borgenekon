@@ -18,30 +18,13 @@
 import * as THREE from 'three';
 import { ARAZI_BOLME } from './Terrain.js';
 import { ayarlar } from '../core/Settings.js';
+import { ORTAM, GOK_YANSIMA } from '../core/Ortam.js';
 import { kistir } from '../core/Utils.js';
 
 const yum = (a, b, x) => { const t = kistir((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hs = (i, k) => { let h = (i * 374761393 + k * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /** Değer gürültüsü: [-1, 1]. */
 export const gur = (x, z = 0) => { const i = Math.floor(x), k = Math.floor(z); let a = x - i, b = z - k; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return ((hs(i, k) * (1 - a) + hs(i + 1, k) * a) * (1 - b) + (hs(i, k + 1) * (1 - a) + hs(i + 1, k + 1) * a) * b) * 2 - 1; };
-
-/** Göğün yansıması: ayrı doku yok, pusun ve göğün o anki renginden kurulur. Çamur, boya ve su ortak kullanır. */
-export const GOK_YANSIMA = /* glsl */`
-#ifndef BORG_YANSIMA
-#define BORG_YANSIMA
-#ifdef USE_FOG
-vec3 gokYansi( vec3 r, float puruz ){
-  vec3 y = ( vec4( r, 0. ) * viewMatrix ).xyz; float h = max( y.y, 0. );
-  vec3 ufuk = mix( fogColor, uAtmos[ 2 ].rgb, .16 ), g = mix( ufuk * 1.10, uAtmos[ 2 ].rgb * 1.12 + fogColor * .16, pow( h, .52 ) );
-  /* bulut: iki ölçekli yumuşak küme */
-  vec2 b = y.xz / ( h + .16 ) * .9; float k = sin( b.x * 1.7 + sin( b.y * 1.3 ) * 1.1 ) * sin( b.y * 1.9 + sin( b.x * 1.1 + 2. ) ) * .5 + sin( b.x * 4.1 + b.y * 2.3 ) * .16; g = mix( g, fogColor * 1.35 + uAtmos[ 1 ].rgb * .30, smoothstep( .02, .55, k ) * .55 * smoothstep( .03, .2, h ) );
-  g = mix( g, fogColor * vec3( .30, .29, .25 ), smoothstep( .10 + puruz * .1, .0, y.y ) );            /* ufuktaki tepeler */
-  float s = max( dot( y, uAtmos[ 0 ].xyz ), 0. ), kes = mix( 900., 26., puruz ); return g + uAtmos[ 1 ].rgb * ( pow( s, kes ) * mix( 9., 1.6, puruz ) + pow( s, 9. ) * .20 );
-}
-#else
-vec3 gokYansi( vec3 r, float puruz ){ return vec3( .5 ); }
-#endif
-#endif`;
 
 const PARCA = 18;                                     // metre: bir ağ parçası
 const OLUK = [-0.56, -0.44, -0.34, -0.25, -0.16, -0.05, 0.05, 0.16, 0.25, 0.34, 0.44, 0.56];
@@ -125,7 +108,7 @@ export class CamurYol {
   _malzeme() {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }), uni = this.uni = { uZr: this.A.uni.uZr, uZk: this.A.uni.uZk, uGur: this.A.uni.uGur, uYagis: { value: 0 }, uZ: { value: 0 } };
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, uni);
+      Object.assign(s.uniforms, { uGokT: ORTAM.uGokT, uGokG: ORTAM.uGokG, uPlanT: ORTAM.uPlanT, uPlanM: ORTAM.uPlanM, uPlanG: ORTAM.uPlanG }, uni);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aYol; varying vec4 vYol; varying vec3 vCy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYol = aYol; vCy = (modelMatrix * vec4(position, 1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
           precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uGur; uniform float uYagis, uZ; varying vec4 vYol; varying vec3 vCy;
@@ -158,7 +141,7 @@ export class CamurYol {
         .replace('#include <normal_fragment_maps>', '{ vec3 nx = (viewMatrix * vec4(1., 0., 0., 0.)).xyz, nz = (viewMatrix * vec4(0., 0., 1., 0.)).xyz; normal = normalize(normal + nx * cEg.x + nz * cEg.y); }')
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= cOrt; reflectedLight.directDiffuse *= mix(1., cOrt, .5) * (1. - cSu * .55);')
         .replace('#include <opaque_fragment>', /* glsl */`{ vec3 v = normalize(vViewPosition); float nv = clamp(dot(normal, v), 0., 1.), f = .02 + .98 * pow(1. - nv, 5.); vec3 y = reflect(-v, normal); float pz = mix(.62 - cIslak * .30, .0, cSu);
-            outgoingLight = mix(outgoingLight, gokYansi(y, pz), clamp(mix(f * cIslak * cIslak * .62 + cIslak * .035, f * 1.05 + .045, cSu), 0., 1.) * mix(1., cOrt, .8)); }
+            vec3 ya = cSu > .05 ? yansit(y, pz, vCy, cEg) : gokYansi(y, pz); outgoingLight = mix(outgoingLight, ya, clamp(mix(f * cIslak * cIslak * .62 + cIslak * .035, f * 1.05 + .045, cSu), 0., 1.) * mix(1., cOrt, .8)); }
           #include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => 'camur-yol'; return m;

@@ -18,7 +18,7 @@ export class Balistik {
   constructor(motor, dunya) {
     this.motor = motor;
     this.dunya = dunya;
-    this.isin = new THREE.Raycaster();
+    this.isin = new THREE.Raycaster(); this.isin.layers.enableAll();
     this.isin.far = 900;
 
     this.kok = new THREE.Group();

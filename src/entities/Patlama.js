@@ -13,6 +13,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
+import { DUMAN_UNI, DUMAN_GLSL, PUF_ADIM } from '../core/Hacim.js';
 import { ses } from '../core/Audio.js';
 import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
@@ -23,9 +24,15 @@ const TOZ = { toprak: [0.50, 0.41, 0.30], beton: [0.58, 0.56, 0.52], metal: [0.2
 const VS = `
   attribute vec4 aP; attribute vec4 aV; attribute vec4 aB; attribute vec4 aR;
   uniform float uZ; uniform vec3 uSag, uUst;
-  varying vec2 vUv; varying float vT, vK, vY, vU, vTo; varying vec3 vR;
+  varying vec2 vUv; varying float vT, vK, vY, vU, vTo, vPay, vTh; varying vec3 vR;
   void main() {
     float y = uZ - aP.w, k = y / aV.w; vK = k; vT = aB.w; vY = y; vR = aR.rgb; vTo = aR.a;
+    #ifdef HACIMLI
+    if (vT < 5.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    #elif defined(DUMANSIZ)
+    if (vT > 5.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    #endif
+    vPay = max(.25, mix(aB.x, aB.y, .5) * .35); vTh = fract(aP.w * 3.13 + aP.x * .37 + aP.z * .71);
     if (k < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
     vec2 q = position.xy; vec3 p = aP.xyz, w; vUv = q + .5;
     if (vT > 2.5 && vT < 3.5) {
@@ -36,6 +43,10 @@ const VS = `
     } else {
       float s = 1. - exp(-y * aB.z); p += aV.xyz * s / max(aB.z, .001); float b = mix(aB.x, aB.y, vT < .5 || (vT > 1.5 && vT < 2.5) ? k : sqrt(k));
       vec3 ust = vec3(0., 1., 0.), g = normalize(cameraPosition - p); float dik = smoothstep(.55, .9, abs(g.y)); ust = normalize(mix(ust, uUst, dik)); vec3 sag = normalize(cross(ust, g));
+      
+      #ifdef HACIMLI
+      b *= 1.42;
+      #endif
       float en = b, boy = b, a = aB.w > 5.5 || (vT > .5 && vT < 1.5) ? fract(aP.w * 7.13 + aP.x) * .9 - .45 : 0., ay = fract(aP.w * 3.77 + aP.z * 1.7) < .5 ? -1. : 1.; vUv.x = ay > 0. ? vUv.x : 1. - vUv.x;
       if (vT < 1.5) { boy = b * 1.19; q.y += .5 - .03; a = 0.; }
       float c = cos(a), n = sin(a); q = mat2(c, -n, n, c) * q; w = p + sag * q.x * en + ust * q.y * boy;
@@ -44,12 +55,18 @@ const VS = `
   }`;
 const FS = `
   uniform sampler2D uYer, uKart; uniform vec3 uIsik, uSisR; uniform float uSisY;
-  varying vec2 vUv; varying float vT, vK, vY, vU, vTo; varying vec3 vR;
+  varying vec2 vUv; varying float vT, vK, vY, vU, vTo, vPay, vTh; varying vec3 vR;
+  #ifdef HACIMLI
+  ${DUMAN_GLSL}
+  #endif
   float hs(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
   float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1., 0.)), f.x), mix(hs(i + vec2(0., 1.)), hs(i + 1.), f.x), f.y); }
   vec3 oku(sampler2D d, float f, vec2 izg, float taban, vec2 uv) { float x = mod(f, izg.x), y = floor(f / izg.x) + taban; vec2 u = clamp(uv, .006, .994); return texture2D(d, vec2((x + u.x) / izg.x, 1. - (y + 1. - u.y) / izg.y)).rgb; }
   void main() {
     vec3 c = vec3(0.); float a = 0.; float yakin = smoothstep(.8, 4.5, vU);
+    #ifdef HACIMLI
+    { float g = smoothstep(0., .05, vK) * pow(1. - vK, 1.1) * vTo * yakin; if (g < .01) discard; vec4 d = puf((vUv - .5) * 2., vTh, vY, .35 + 1.25 * g, vR * 1.75) * min(1., g * 2.2) * yumusakUc(vU, vPay); if (d.a < .004) discard; float s = 1. - exp(-uSisY * uSisY * vU * vU); gl_FragColor = vec4(mix(d.rgb, uSisR * d.a, s), d.a); return; }
+    #endif
     if (vT > 5.5) { vec2 q = (vUv - .5) * 2.; float r = length(q), n = gn(vUv * 3.6 + vTo * 40.) * .5 + gn(vUv * 8.3 - vK * 1.5) * .3 + gn(vUv * 17.) * .2; a = smoothstep(1., .1, r + (n - .5) * 1.25) * smoothstep(0., .06, vK) * pow(1. - vK, 1.25) * vTo * yakin; c = vR * uIsik * clamp(.5 + q.y * .38 + (n - .5) * .9, .16, 1.15) * a; }
     else if (vT < 2.5) {
       float son = vT < .5 ? 63. : 15., f = mix(vT < .5 ? 5. : 1.5, son, pow(vK, .571)), i = floor(f); vec2 iz = vT < .5 ? vec2(8., 8.) : vec2(8., 4.); float tb = vT > 1.5 ? 2. : 0.;
@@ -71,6 +88,8 @@ export class Patlama {
     this.u = { uZ: { value: 0 }, uYer: { value: bos }, uKart: { value: bos }, uIsik: { value: new THREE.Color(1, 1, 1) }, uSag: { value: new THREE.Vector3() }, uUst: { value: new THREE.Vector3(0, 1, 0) }, uSisR: { value: new THREE.Color() }, uSisY: { value: 0 } };
     this.kart = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     this.kart.frustumCulled = false; this.kart.renderOrder = 9; this.kart.name = 'patlama'; this.kart.raycast = () => {}; motor.sahne.add(this.kart);
+    /* duman tutamları ayrı, yarım çözünürlüklü hacim geçişinde çizilir; aynı örnek dizisini paylaşır */
+    if (motor.hacim) { const mal = this.kart.material; mal.defines = { DUMANSIZ: 1 }; const d = mal.clone(); d.uniforms = Object.assign({}, this.u, DUMAN_UNI); d.defines = { HACIMLI: 1, PUF: PUF_ADIM }; d.depthTest = false; d.side = THREE.DoubleSide; this.tutam = new THREE.Mesh(g, d); this.tutam.frustumCulled = false; this.tutam.name = 'patlama-duman'; motor.hacim.dumanSahnesi.add(this.tutam); }
     const yuk = new THREE.TextureLoader(), al = (ad, k) => yuk.load(`assets/patlama/${ad}`, (t) => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; this.u[k].value = t; motor.render.initTexture?.(t); }); al(sade ? 'yer-k.jpg' : 'yer.jpg', 'uYer'); al(sade ? 'kart-k.jpg' : 'kart.jpg', 'uKart');
     this._enkazKur(sade ? 150 : 300);
   }
@@ -123,7 +142,7 @@ export class Patlama {
   namlu(p, yon, R = 1.4) { for (let i = 0; i < 3; i++) this._k(TUR.HAVA, p.x + yon.x * i * R * 0.5, p.y + yon.y * i * R * 0.5, p.z + yon.z * i * R * 0.5, yon.x * 9, yon.y * 9, yon.z * 9, 0.5 + i * 0.12, R * (0.9 - i * 0.12), R * 1.7, 3, 0.5, 0.47, 0.43, 0.9); this._k(TUR.PARLAMA, p.x, p.y, p.z, 0, 0, 0, 0.1, R * 5, R * 5, 0, 1, 0.75, 0.42); for (let i = 0; i < 4; i++) this._k(TUR.DUMAN, p.x, p.y, p.z, yon.x * (4 + i * 5) + isaretliRastgele(1), yon.y * 6 + 0.6, yon.z * (4 + i * 5) + isaretliRastgele(1), rastgele(1.4, 2.4), R * 0.5, R * 2, 2.4, 0.55, 0.53, 0.5, 0.45); }
 
   guncelle(dt) {
-    this.z += dt; const u = this.u; u.uZ.value = this.z; this.kart.visible = this.z < this.son + 0.05; this.eM.visible = this.z < (this.eSon ?? 0);
+    this.z += dt; const u = this.u; u.uZ.value = this.z; this.kart.visible = this.z < this.son + 0.05; this.eM.visible = this.z < (this.eSon ?? 0); if (this.tutam) this.tutam.visible = this.kart.visible;
     if (this.kirli) { this.kirli = false; for (const k in this.T) this.T[k].needsUpdate = true; } if (this.eKirli) { this.eKirli = false; for (const k in this.E) this.E[k].needsUpdate = true; }
     if (!this.kart.visible && !this.eM.visible) return; const e = this.m.kamera.matrixWorld.elements; u.uUst.value.set(e[4], e[5], e[6]); const ge = this.D.zaman?.geceOrani ?? 0, g = 1 - ge * 0.93; u.uIsik.value.setRGB(g * 1.05, g, g * (0.93 + ge * 0.25)); const s = this.m.sahne.fog; if (s) { u.uSisR.value.copy(s.color); u.uSisY.value = s.density; }
   }

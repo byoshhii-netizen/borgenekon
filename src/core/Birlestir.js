@@ -17,6 +17,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { ayarlar } from './Settings.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ------------------------------------------------------------
@@ -297,6 +298,7 @@ function kabuklar(A, X, nk, s) {
   const K = new Uint8Array(nk); let var_ = false; for (let i = 0; i < nk; i++) { const q = kut.get(bul(i)); if (!q) continue; const u = Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) * s; if (u > 1.05) { K[i] = 1; var_ = true; } } return var_ ? K : null;
 }
 export function ayrintiSirala(n, hazir = false, kat = 1) {
+  if (ayarlar.sade) kat *= 0.78;      // çözünürlük düşükken aynı parça daha yakında bir pikselin altına iner
   const g = n.geometry, I = g.index, P = g.attributes.position; if (!I || I.count < 2400 || P.isInterleavedBufferAttribute || g.groups.length || n._ayrinti) return;
   if (!hazir) n.updateWorldMatrix(true, false); const s = n.matrixWorld.getMaxScaleOnAxis(), A = I.array, X = P.array, N = I.count / 3, kova = new Uint8Array(N), say = [0, 0, 0, 0, 0], kabuk = kabuklar(A, X, P.count, s);
   for (let i = 0; i < N; i++) {

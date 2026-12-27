@@ -4,6 +4,9 @@
    ana oyun döngüsü.
    ============================================================ */
 
+import { Ortme } from './core/Ortme.js';
+import { Yansima } from './core/Yansima.js';
+import { Hacim, hacimVar } from './core/Hacim.js';
 import { saydamlariTekle } from './core/Dugum.js';
 import { Hileler } from './core/Hileler.js';
 import { HILE } from './core/HileDurumu.js';
@@ -93,7 +96,7 @@ class Oyun {
       await this.yukleme.ilerlemeAyarla(0.5);
       await kareBekle();
       this.dunya = new Dunya(this.motor, { tohum: 20261205 });
-      this.motor.dugumler.durdur(this.dunya.kok);
+      this.motor.dugumler.durdur(this.dunya.kok); (this.motor.ortme = new Ortme(this.motor)).kur(this.dunya.kok); this.motor.yansima = new Yansima(this.motor, this.dunya); if (hacimVar) this.motor.hacim = new Hacim(this.motor);
       await this.yukleme.ilerlemeAyarla(0.68);
       await kareBekle();
 

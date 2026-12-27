@@ -457,6 +457,17 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s2.5.0** — Hava, su ve ağırlık. Gökyüzü hacimli bulutlarıyla HDR haritaya dilim dilim pişirilir
+(`GokHarita.js`), yansımalar da oradan gelir. Yağmurdan sonra asfaltta ve çamurda kalan su çevresini
+düzlemsel yansıtır (`Yansima.js`, `Ortam.js`), üç dört dakikada kurur. Güneş hüzmesi, gece lamba konisi,
+ışın yürütülen hacimli duman ve hareket bulanıklığı tek geçiştedir (`Hacim.js`); renk ayarı saatle ve
+yağmurla değişir. Dış duvarlar pas tutar, kirlenir, sıvası dökülür; evin içi temiz kalır
+(`YapiMalzeme.js`: yipran). Zeminin gürültüsü piksel boyuna uyar, orta uzaklıkta iri ot tutamları durur.
+Gölge PCSS ile engelden uzaklaştıkça açılır. Tank ağacı ve direği devirir, çiti ve duvarı yıkar, arabayı
+ezer, kayaya tırmanır, evin içinden geçerse ev çöker (`Ezme.js`); yeni günde yerine konur. Geçit yolunun
+ağzındaki yıkık ev kenara alındı, yol Volkarya kapısına ortadan girer. Binaların arkasında kalan çizilmez
+(`Ortme.js`); birkaç piksellik parçaları eleyen kural artık gerçekten çalışır.
+
 **s2.4.0** — Çamur ve ışık. Dağ prosedürel gürültüyle örtülür: dik yer kaya, düz yer çimen. Geçit ve köy
 yolları çamurdur (`CamurYol.js`): derin tekerlek olukları, diş izleri, gökyüzünü yansıtan birikintiler;
 yağmurda ıslanır. Kenarlara kaya, taş, ot serpilir (`YolKenari.js`). Araçlar dört tekerinin bastığı yere

@@ -6,6 +6,8 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { BOS_DOKU, GOK_IZ } from '../core/Ortam.js';
+import { GokHarita } from './GokHarita.js';
 
 const GOK_VERTEX = /* glsl */`
 varying vec3 vYon;
@@ -19,7 +21,9 @@ const GOK_FRAGMENT = /* glsl */`
 precision highp float;
 varying vec3 vYon;
 uniform vec3  uUfukRenk, uTepeRenk, uGunesRenk, uGunesYon, uAyYon, uSisRenk;
-uniform float uGunesGuc, uAyGuc, uYildiz, uBulut, uBulutKoyu, uZaman;
+uniform float uGunesGuc, uAyGuc, uYildiz, uBulut, uBulutKoyu, uZaman, uGecis;
+uniform sampler2D tGokA, tGokB;
+${GOK_IZ}
 
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -42,44 +46,19 @@ float sirt(float a, float s, float t){ float x = a * s + t; return gurultu(vec2(
 void main(){
   vec3 yon = normalize(vYon), gy = normalize(uGunesYon);
   float y = max(yon.y, 0.0), gd = max(dot(yon, gy), 0.0);
-  /* gök: ufukta açık ve tozlu, yukarıda derin; güneş çevresi ısınır */
-  vec3 renk = mix(uUfukRenk, uTepeRenk, 1.0 - exp(-y * 3.4));
-  renk = mix(renk, uTepeRenk * 0.72, smoothstep(0.45, 1.0, y) * 0.55);
-  float pus = exp(-y * 9.0);
-  renk = mix(renk, uSisRenk, pus * 0.75);
-  renk += uGunesRenk * uGunesGuc * (pow(gd, 6.0) * 0.10 + pow(gd, 48.0) * 0.20 + pow(gd, 4.0) * pus * 0.30);
+  /* gök ve hacimli bulut hazır haritadan gelir (bkz. GokHarita.js); burada yalnız keskin olması gerekenler çizilir */
+  vec2 iz = gokIz(vec3(yon.x, max(yon.y, -0.055), yon.z)); vec2 pk = vec2(0.85, 0.35) / float(textureSize(tGokA, 0).x), pq = vec2(-pk.y, pk.x);
+  /* dört örnek: ışın yürütmenin noktalanması silinir */
+  vec4 gk = mix(texture2D(tGokA, iz + pk) + texture2D(tGokA, iz - pk) + texture2D(tGokA, iz + pq) + texture2D(tGokA, iz - pq), texture2D(tGokB, iz + pk) + texture2D(tGokB, iz - pk) + texture2D(tGokB, iz + pq) + texture2D(tGokB, iz - pq), uGecis) * 0.25;
+  vec3 renk = gk.rgb; float gorunur = gk.a, pus = exp(-y * 9.0);
 
-  if (uYildiz > 0.001 && yon.y > 0.0) renk += vec3(0.85, 0.9, 1.0) * yildizlar(yon) * uYildiz * smoothstep(0.0, 0.25, yon.y) * (1.0 - uBulut * 0.75);
+  if (uYildiz > 0.001 && yon.y > 0.0) renk += vec3(0.85, 0.9, 1.0) * yildizlar(yon) * uYildiz * smoothstep(0.0, 0.25, yon.y) * gorunur;
   if (uAyGuc > 0.001){
     float ad = max(dot(yon, normalize(uAyYon)), 0.0);
     float disk = smoothstep(0.99975, 0.99985, ad);
-    renk += vec3(0.86, 0.9, 1.0) * disk * (0.75 + 0.45 * gurultu(yon.xy * 420.0)) * 3.2 * uAyGuc + vec3(0.46, 0.56, 0.78) * pow(ad, 90.0) * 0.30 * uAyGuc + vec3(0.3, 0.38, 0.55) * pow(ad, 10.0) * 0.10 * uAyGuc;
+    renk += gorunur * vec3(0.86, 0.9, 1.0) * disk * (0.75 + 0.45 * gurultu(yon.xy * 420.0)) * 3.2 * uAyGuc + vec3(0.46, 0.56, 0.78) * pow(ad, 90.0) * 0.30 * uAyGuc + vec3(0.3, 0.38, 0.55) * pow(ad, 10.0) * 0.10 * uAyGuc;
   }
-  float gorunur = 1.0;
-  if (uBulut > 0.01 && yon.y > 0.01){
-    /* alçak küme bulutu: güneşe doğru ikinci örnek hacim verir */
-    vec2 uv = yon.xz / (yon.y + 0.085), ruz = vec2(uZaman * 0.0046, uZaman * 0.0021);
-    vec2 kay = vec2(gurultu(uv * 0.9 + 3.1), gurultu(uv * 0.9 + 17.7)) * 0.45;
-    float n = fbm(uv * 0.62 + ruz + kay);
-    float esik = mix(0.60, 0.27, uBulut * 0.55 + uBulutKoyu * 0.45);
-    float ortu = smoothstep(esik, esik + 0.17, n);
-    float ufk = smoothstep(0.01, 0.17, yon.y);
-    if (ortu > 0.002){
-      float ng = fbm3((uv + gy.xz / (abs(gy.y) + 0.3) * 0.20) * 0.62 + ruz + kay);
-      float kalin = smoothstep(esik, esik + 0.42, n), isik = clamp(0.62 + (n - ng) * 3.4, 0.0, 1.0) * mix(1.0, 0.55, kalin);
-      float gn = 0.10 + uGunesGuc;
-      vec3 golge = mix(uTepeRenk * 0.75 + uSisRenk * 0.42, vec3(0.15, 0.16, 0.18) * gn, uBulutKoyu);
-      vec3 acik = mix(uGunesRenk * (0.62 + pow(gd, 6.0) * 0.8) * gn + uSisRenk * 0.24, vec3(0.42, 0.44, 0.47) * gn, uBulutKoyu * 0.8);
-      vec3 br = mix(golge, acik, isik) + uGunesRenk * pow(gd, 22.0) * (1.0 - kalin) * 0.9 * uGunesGuc;
-      br = mix(uSisRenk, br, smoothstep(0.02, 0.34, yon.y) * 0.85 + 0.15);
-      float a = ortu * ufk * mix(0.86, 0.97, uBulutKoyu);
-      renk = mix(renk, br, a); gorunur = 1.0 - a;
-    }
-    /* yüksek ince tüy bulut */
-    float tuy = smoothstep(0.52, 0.86, fbm3(uv * vec2(0.34, 1.25) * DON + ruz * 0.4 + 40.0)) * ufk * gorunur * (1.0 - uBulutKoyu);
-    renk = mix(renk, uGunesRenk * (0.25 + uGunesGuc * 0.72) + uSisRenk * 0.12, tuy * 0.34);
-  }
-  if (uGunesGuc > 0.001) renk += uGunesRenk * (smoothstep(0.99985, 0.99993, gd) * 16.0 + pow(gd, 900.0) * 1.6) * uGunesGuc * gorunur;
+  if (uGunesGuc > 0.001) renk += uGunesRenk * (smoothstep(0.99984, 0.99993, gd) * 20.0 + pow(gd, 1400.0) * 1.2) * uGunesGuc * gorunur;
 
   /* sıradağlar */
   if (yon.y < 0.16){
@@ -120,7 +99,7 @@ export class Gokyuzu {
         uYildiz: { value: 0 },
         uBulut: { value: 0.7 },
         uBulutKoyu: { value: 0 },
-        uZaman: { value: 0 },
+        uZaman: { value: 0 }, uGecis: { value: 1 }, tGokA: { value: BOS_DOKU }, tGokB: { value: BOS_DOKU },
         uSisRenk: { value: new THREE.Color(0xc3cfd8) }
       }
     });
@@ -131,13 +110,13 @@ export class Gokyuzu {
     /* Opak nesnelerden SONRA çizilir: ekranın yalnız gökyüzü görünen
        pikselleri bulut hesabı yapar. Eskiden ilk çiziliyor, üstü
        binayla kapanan piksellerde bile bulut hesaplanıyordu. */
-    this.nesne.renderOrder = 1000;
+    this.nesne.renderOrder = 1000; this.harita = new GokHarita(motor, this);
   }
 
   get u() { return this.malzeme.uniforms; }
 
   guncelle(dt, zaman, kameraKonumu) {
-    this.u.uZaman.value = zaman;
+    this.u.uZaman.value = zaman; this.harita.guncelle(dt);
     if (kameraKonumu) this.nesne.position.copy(kameraKonumu);
     const hedefOlcek = Math.max(80, this.motor.kamera.far * 0.88);
     if (Math.abs(this.nesne.scale.x - hedefOlcek) > 1) this.nesne.scale.setScalar(hedefOlcek);
@@ -145,6 +124,6 @@ export class Gokyuzu {
 
   yikim() {
     this.nesne.geometry.dispose();
-    this.malzeme.dispose();
+    this.malzeme.dispose(); this.harita.yikim();
   }
 }

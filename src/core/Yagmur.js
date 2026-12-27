@@ -13,6 +13,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { MOBIL } from './Donanim.js';
+import { ORTAM } from './Ortam.js';
 
 const KARE = 0.75, N = 112, X0 = -312, Z0 = -932, GX = 832, GZ = 2000, BOS = -32768, G = N * KARE / 2 - 1;
 
@@ -31,7 +32,7 @@ export class Yagmur {
     this.sicrama = new THREE.Points(g2, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: `${ortak} uniform float uPx; varying float vK; float h(vec2 p){ return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
       void main(){ float t = uZ / .34 + position.y, k = fract(t), n = floor(t); vK = k; vec2 r = vec2(h(position.xz + n * .013), h(position.zx + n * .017)); vec2 w = sar(r * 28., 14.); float c = ust(w); if (c < -900. || position.x > uGuc || c > uKam.y + .2 || c < uKam.y - 14.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; } vec4 m = viewMatrix * vec4(w.x, c + .035, w.y, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp((.05 + .13 * k) * uPx / max(.8, -m.z), 0., 26.); }`,
       fragmentShader: 'uniform vec3 uRenk; varying float vK; void main(){ vec2 q = (gl_PointCoord - .5) * vec2(2., 3.6); float r = length(q), a = smoothstep(.62, .82, r) * (1. - smoothstep(.86, 1., r)); vec2 t = gl_PointCoord - vec2(.5, .32); a += (1. - vK) * smoothstep(.16, .02, length(t * vec2(1.6, 1.))) * .8; a *= (1. - vK) * .42; if (a < .02) discard; gl_FragColor = vec4(uRenk, a); }' }));
-    for (const o of [this.cizgi, this.sicrama]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 5; o.raycast = () => {}; o.name = 'yagmur'; sahne.add(o); } this.isin = new THREE.Raycaster(); this.isin.ray.direction.set(0, -1, 0);
+    for (const o of [this.cizgi, this.sicrama]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 5; o.raycast = () => {}; o.name = 'yagmur'; sahne.add(o); } this.isin = new THREE.Raycaster(); this.isin.layers.enableAll(); this.isin.ray.direction.set(0, -1, 0);
   }
   set gorunur(v) { this.cizgi.visible = this.sicrama.visible = v; }
   get gorunur() { return this.cizgi.visible; }
@@ -41,8 +42,8 @@ export class Yagmur {
   /** Karenin üstündeki en yüksek yüzey. */
   _olc(i, j) { const x = X0 + (i + 0.5) * KARE, z = Z0 + (j + 0.5) * KARE, D = this.D, y = D.arazi.yukseklik(x, z); this.isin.ray.origin.set(x, y + 42, z); this.isin.near = 0; this.isin.far = 41.6; const h = this.isin.intersectObjects(D.isinHedefleri, false)[0]; return h ? Math.max(y, h.point.y) : y; }
   guncelle(dt, kam, guc, ruzgar, renk, px) {
-    this.gorunur = guc > 0.02; if (!this.gorunur || !this.D) return; const u = this.u; this.z += dt; if (this.z > 900) this.z = 0; u.uZ.value = this.z; u.uKam.value.copy(kam); u.uGuc.value = guc; u.uRuz.value = 1.2 + ruzgar * 6.5; u.uDus.value = 21 + ruzgar * 11; u.uBoy.value = 0.42 + ruzgar * 0.4; u.uRenk.value.setHex(renk); u.uPx.value = px;
-    const S = this.sakla ??= new Int16Array(GX * GZ).fill(BOS), kx = Math.floor((kam.x - X0) / KARE) - N / 2, kz = Math.floor((kam.z - Z0) / KARE) - N / 2; if (Math.abs(kx - this.kx) > 3 || Math.abs(kz - this.kz) > 3) { this.kx = kx; this.kz = kz; this.i = 0; this.kirli = true; u.uKose.value.set(X0 + kx * KARE, Z0 + kz * KARE); }
+    /* yağmur dindikten sonra da çatı altı kuru, açık yer ıslak bilinsin */ this.gorunur = guc > 0.02; ORTAM.uCatiK.value.w = this.D && (this.gorunur || ORTAM.uIslak.value > 0.02) ? 1 : 0; if (!ORTAM.uCatiK.value.w) return; ORTAM.uCatiT.value = this.doku; const u = this.u; this.z += dt; if (this.z > 900) this.z = 0; u.uZ.value = this.z; u.uKam.value.copy(kam); u.uGuc.value = guc; u.uRuz.value = 1.2 + ruzgar * 6.5; u.uDus.value = 21 + ruzgar * 11; u.uBoy.value = 0.42 + ruzgar * 0.4; u.uRenk.value.setHex(renk); u.uPx.value = px;
+    const S = this.sakla ??= new Int16Array(GX * GZ).fill(BOS), kx = Math.floor((kam.x - X0) / KARE) - N / 2, kz = Math.floor((kam.z - Z0) / KARE) - N / 2; if (Math.abs(kx - this.kx) > 3 || Math.abs(kz - this.kz) > 3) { this.kx = kx; this.kz = kz; this.i = 0; this.kirli = true; u.uKose.value.set(X0 + kx * KARE, Z0 + kz * KARE); ORTAM.uCatiK.value.set(u.uKose.value.x, u.uKose.value.y, N * KARE, 1); }
     /* ölçüm: kare başına en çok 1 ms */ const t0 = performance.now(); let n = 0; while (this.i < N * N) { const q = this.tarama[this.i++], i = this.kx + q % N, j = this.kz + (q / N | 0); if (i < 0 || j < 0 || i >= GX || j >= GZ || S[j * GX + i] !== BOS) continue; S[j * GX + i] = Math.round(this._olc(i, j) * 100); this.kirli = true; if ((++n & 3) === 0 && performance.now() - t0 > 1) break; }
     if (!this.kirli || (this.bekle = (this.bekle ?? 0) - dt) > 0) return; this.kirli = false; this.bekle = 0.12; const ic = this.D.akustikKapaliMi?.(kam.x, kam.y - 1.2, kam.z), V = this.veri, bos = ic ? 999 : -999; const al = (i, j) => (i < 0 || j < 0 || i >= GX || j >= GZ ? BOS : S[j * GX + i]);
     /* saçak payı: çatının bir kare dışı da kuru sayılır, duvar dibinden içeri damla girmez */

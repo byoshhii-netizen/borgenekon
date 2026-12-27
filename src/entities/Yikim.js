@@ -12,6 +12,7 @@
    Yıkılan yapı bir iki gün sonra, yanında kimse yokken onarılır.
    ============================================================ */
 import * as THREE from 'three';
+import { Ezme } from './Ezme.js';
 import { Kurucu } from '../core/Kurucu.js';
 import { KATMAN, yapiMalzemeleri } from '../world/YapiMalzeme.js';
 import { yapiKaydi, icMekanlar } from '../world/Mimar.js';
@@ -106,11 +107,11 @@ export class Yikim {
 
   /* ---------------- onarım ---------------- */
   onar(b) {
-    if (!b.yikik) return; b.yikik = false; b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; this.D.motor?.golge?.tazele(); this.D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
+    if (!b.yikik) return; b.yikik = false; b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; if (this.ezik) this.ezik = this.ezik.filter((e) => { if (e.b !== b) return true; Ezme.geri(e, this); return false; }); this.D.motor?.golge?.tazele(); this.D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
   }
   /** Yeni gün: dünden beri yıkık duranlar toparlanır. */
-  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) { e.k.pasif = undefined; this._geriYaz(e.P); } this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
-  hepsiniOnar() { for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) { e.k.pasif = undefined; this._geriYaz(e.P); } this.ezik.length = 0; } }
+  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
+  hepsiniOnar() { for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; } }
   _cokBit(i) { const q = this.cokenler[i]; this.cokenler.splice(i, 1); q.grup.removeFromParent(); q.grup.traverse((n) => n.geometry?.dispose?.()); q.b.moloz && (q.b.moloz.position.y = q.y0); }
   guncelle(dt) {
     for (const b of this.liste) if (b.yikik && b.gun === undefined) b.gun = this.c.takvim?.gun ?? 1;

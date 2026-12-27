@@ -18,7 +18,8 @@ import * as THREE from 'three';
 import { donatim, zeminKaydi, yatir } from './Mimar.js';
 import { evKur } from './Evler.js';
 import { agacEkle } from './Bitki.js';
-import { gecitX } from './Terrain.js';
+import { gecitX, gecitte } from './Terrain.js';
+import { telEkle } from './Teller.js';
 import { yolSerit, telOrgu } from './Cevre.js';
 import * as A from './Araclar.js';
 
@@ -43,7 +44,7 @@ function tarla(S, x, z, g, d, aci, renk, h = 0.22, ara = 1.6) {
 const balya = (b, K, x, z, r) => { K.silindir(0.72, 0.72, 1.25, x, b.arazi(x, z) + 0.68, z, 'duz', 0xb89a55, { rx: PI / 2, ry: r, s: 14 }); b.carp(x, b.arazi(x, z) + 0.6, z, 1.3, 1.3, 1.3); };
 /** Beton tank kapanı sırası. */
 function kapan(S, x0, x1, z) {
-  for (let x = x0; x < x1; x += 12) donatim(S, x + 6, z, (b, K) => { for (let i = 0; i < 6; i++) for (let r = 0; r < 2; r++) { const X = -5 + i * 2 + r, Z = r * 2.1 - 1, y = b.arazi(X, Z); K.torna([[0.72, -0.3], [0.62, 0.1], [0.3, 0.95], [0.001, 1.02]], X, y, Z, 'beton', r ? BET : BETK, { s: 4, ry: PI / 4 }); b.carp(X, y + 0.4, Z, 0.8, 1, 0.8); } S.siperler.push({ konum: b.dunya(0, 0, -2.4), yuksek: 0.9 }); }, { ad: 'kapan' });
+  for (let x = x0; x < x1; x += 12) donatim(S, x + 6, z, (b, K) => { for (let i = 0; i < 6; i++) for (let r = 0; r < 2; r++) { const X = -5 + i * 2 + r, Z = r * 2.1 - 1, y = b.arazi(X, Z); K.torna([[0.72, -0.3], [0.62, 0.1], [0.3, 0.95], [0.001, 1.02]], X, y, Z, 'beton', r ? BET : BETK, { s: 4, ry: PI / 4 }); b.carp(X, y + 0.4, Z, 0.8, 1, 0.8, { sert: true }); } S.siperler.push({ konum: b.dunya(0, 0, -2.4), yuksek: 0.9 }); }, { ad: 'kapan' });
 }
 /** Beton korugan: mazgallı, arkadan girişli kabuk. */
 function korugan(S, x, z, aci) {
@@ -75,11 +76,11 @@ function yanik(S, x, z, aci, tur) {
 let rn = rnd();
 
 export function dusmanCevreKur(S, Y0) {
-  rn = rnd(); const ar = S.arazi, agac = (x, z, o, t) => { if (ar.egim(x, z) > 0.62) return; const y = ar.yukseklik(x, z); agacEkle(x, y - 0.12 - ar.egim(x, z) * 0.35, z, o, t, rn() * 6.28); S.carpisanlar.push(new THREE.Box3(new THREE.Vector3(x - 0.3, y - 1, z - 0.3), new THREE.Vector3(x + 0.3, y + 4, z + 0.3))); };
+  rn = rnd(); const ar = S.arazi, agac = (x, z, o, t) => { if (ar.egim(x, z) > 0.62 || gecitte(x, z, 3.2)) return; const y = ar.yukseklik(x, z); agacEkle(x, y - 0.12 - ar.egim(x, z) * 0.35, z, o, t, rn() * 6.28); S.carpisanlar.push(new THREE.Box3(new THREE.Vector3(x - 0.3, y - 1, z - 0.3), new THREE.Vector3(x + 0.3, y + 4, z + 0.3))); };
   const orman = (cx, cz, g, d, n, t = [3, 3, 1]) => { for (let i = 0; i < n; i++) agac(cx + (rn() - 0.5) * g, cz + (rn() - 0.5) * d, 0.8 + rn() * 0.75, t[(rn() * t.length) | 0]); };
 
   /* ---------- geçit boyunca telgraf hattı ---------- */
-  { const P = []; for (let z = -64; z > -368; z -= 27) P.push([gecitX(z) + 8.5, z]); let on = null; for (const [x, z] of P) { const y = ar.yukseklik(x, z); donatim(S, x, z, (b, K) => { K.cubuk([0, -0.5, 0], [0.06, 7.2, 0], 0.13, 'ahsap', 0x5a4a38, { r2: 0.09, s: 8 }); K.kutu(1.8, 0.11, 0.11, 0.05, 6.7, 0, 'ahsap', 0x5a4a38); for (const e of [-0.8, 0.8]) K.silindir(0.045, 0.06, 0.16, e, 6.84, 0, 'saten', 0xdfe6e0, { s: 8 }); if (on) for (const e of [-0.8, 0.8]) { const [px, py, pz] = on, L = []; for (let i = 0; i <= 6; i++) { const t = i / 6; L.push([(px - x) * t + e, 6.93 + (py - y) * t - Math.sin(t * PI) * 0.85, (pz - z) * t]); } for (let i = 0; i < 6; i++) K.cubuk(L[i], L[i + 1], 0.014, 'saten', 0x2a2c2a, { s: 3 }); } b.carp(0, 2, 0, 0.3, 4, 0.3); }, { y, ad: 'telgraf' }); on = [x, y, z]; } }
+  { const P = []; for (let z = -64; z > -368; z -= 27) P.push([gecitX(z) + 8.5, z]); let on = null; for (const [x, z] of P) { const y = ar.yukseklik(x, z); donatim(S, x, z, (b, K) => { K.cubuk([0, -0.5, 0], [0.06, 7.2, 0], 0.13, 'ahsap', 0x5a4a38, { r2: 0.09, s: 8 }); K.kutu(1.8, 0.11, 0.11, 0.05, 6.7, 0, 'ahsap', 0x5a4a38); for (const e of [-0.8, 0.8]) K.silindir(0.045, 0.06, 0.16, e, 6.84, 0, 'saten', 0xdfe6e0, { s: 8 }); if (on) for (const e of [-0.8, 0.8]) { const [px, py, pz] = on, L = []; for (let i = 0; i <= 10; i++) { const t = i / 10; L.push(b.dunya((px - x) * t + e, 6.93 + (py - y) * t - Math.sin(t * PI) * 0.85, (pz - z) * t)); } telEkle(L, 0.013); } b.carp(0, 2, 0, 0.3, 4, 0.3); }, { y, ad: 'telgraf' }); on = [x, y, z]; } }
   /* karşı karakol */
   { const z = -232, x = gecitX(z); for (const s of [-1, 1]) { siper(S, x + s * 13, z + 9, 0, 3); } korugan(S, x + 15, z - 4, 0);
     donatim(S, x - 11, z - 3, (b, K) => { K.kutu(5, 0.7, 4, 0, -0.1, 0, 'beton', BETK); K.kutu(4.6, 2.6, 3.6, 0, 1.45, 0, 'boyaSac', SAC); K.kutu(5.2, 0.16, 4.3, 0, 2.85, 0, 'boyaSac', KAY); K.kutu(0.95, 2.0, 0.06, 1.3, 1.25, 1.83, 'saten', 0x33454e); K.kutu(1.5, 0.8, 0.05, -0.8, 1.7, 1.82, 'parlak', 0x6f8a96); b.tabela(K, 0, 2.55, 1.86, 3.6, 0.34, 'SINIR KARAKOLU 3', { ...TB, lamba: false }); b.carp(0, 1.4, 0, 4.7, 2.8, 3.7); S.siperler.push({ konum: b.dunya(0, 0, -2.8), yuksek: 2 }); b.isik(1.3, 2.5, 2.4, { guc: 14, menzil: 12, dis: true }); }, { ad: 'karakol3', yik: [5, 4, 260] });

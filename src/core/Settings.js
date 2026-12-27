@@ -177,6 +177,24 @@ export const SEMA = {
             etiket: 'Hareket bulanıklığı', tur: 'anahtar', varsayilan: false, perf: 'orta',
             aciklama: 'Hızlı kamera hareketlerinde hafif bulanıklık. Akıcılık hissini artırır, bazı oyuncularda baş dönmesi yapabilir.'
           },
+          renkHavasi: {
+            etiket: 'Renk ayarı', tur: 'secim',
+            secenekler: [['fragman', 'FRAGMAN'], ['dogal', 'DOĞAL'], ['soguk', 'SOĞUK'], ['sicak', 'SICAK'], ['solgun', 'SOLGUN']],
+            varsayilan: 'fragman', perf: 'dusuk',
+            aciklama: 'Görüntünün genel rengi. Saat ve yağmur kendi tonunu bunun üstüne ekler.'
+          },
+          hareketBulanikligi: {
+            etiket: 'Hareket bulanıklığı', tur: 'kaydirici', min: 0, max: 1, adim: 0.1, varsayilan: 0.5, birim: 'x', perf: 'dusuk',
+            aciklama: 'Hızlı dönüşte ve sürüşte çevre hafifçe izlenir; elindeki silah ve araç içi keskin kalır. 0 kapatır.'
+          },
+          isikHuzmesi: {
+            etiket: 'Işık hüzmesi', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Ağaçların ve binaların arasından süzülen güneş, gece lambaların altındaki ışık havada görünür.'
+          },
+          duzlemselYansima: {
+            etiket: 'Su birikintisi yansıması', tur: 'anahtar', varsayilan: true, perf: 'yuksek',
+            aciklama: 'Yağmurdan sonra asfaltta ve çamurda kalan su binaları, ağaçları, araçları yansıtır. Yakında su yoksa hiç çalışmaz.'
+          },
           sinematikCubuk: {
             etiket: 'Film tanecikleri', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
             aciklama: 'Görüntüye ince bir film taneciği dokusu ekler, dijital görüntüyü yumuşatır.'
