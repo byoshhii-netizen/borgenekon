@@ -131,10 +131,10 @@ export class Devlet {
 
   /* ---------------- Drenova'nın sakinleri ---------------- */
   /** Volkarya sokağındaki yakın kişi (konuşmak için). */
-  yakinVolk(k) { let en = null, u = 9; for (const s of this.volk ?? []) { const m = s.konum.distanceToSquared(k); if (m < u && Math.abs(s.konum.y - k.y) < 2) { u = m; en = s; } } return en; }
+  yakinVolk(k) { let en = null, u = 9; for (const s of this.volk ?? []) { const m = s.konum.distanceToSquared(k); if (m < u && Math.abs(s.konum.y - k.y) < 2 && !s.durumKodu) { u = m; en = s; } } return en; }
   _volkKur() { if (this.volk) return; const Y = [[-9, -447], [12, -452], [-22, -470], [24, -476], [6, -500], [-14, -512], [4, -530]]; this.volk = VOLK_HALK.map((kisi, i) => { const [x, z] = Y[i], p = this.D.yolAgi.acikYer(x, z, 12, true)?.clone() ?? V(x, 0, z); p.y = this.D.yukseklik(p.x, p.z); const yol = kisi.k === 'v-genc' || kisi.k === 'v-nine' ? [p, V(p.x + 16, p.y, p.z + 4), V(p.x - 8, p.y, p.z + 14)].map((q) => { q.y = this.D.yukseklik(q.x, q.z); return q; }) : null, s = new Sehirli(kisi.tur, this.D, { kisi, yol, yer: yol ? null : { konum: p.clone(), yaw: rastgele(-1, 1), dukkan: 'volk' } }); s.dogur(p.clone()); s.volk = true; this.D.kok.add(s.kok); return s; }); }
   _volkTopla() { for (const s of this.volk ?? []) this.D.kok.remove(s.kok); this.volk = null; this._teslimSil?.(); }
-  _volkAdim(dt) { const o = this.c.oyuncu.konum, ac = o.z < -300; if (ac && this.c.modAdi === 'cephe') this._volkKur(); for (const s of this.volk ?? []) { const g = ac && s.konum.distanceToSquared(o) < 8100; s.kok.visible = g; if (g) s.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } if (this.teslimci) { const g = this.teslimci.konum.distanceToSquared(o) < 14400; this.teslimci.kok.visible = g; if (g) this.teslimci.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } }
+  _volkAdim(dt) { const o = this.c.oyuncu.konum, ac = o.z < -300; if (ac && this.c.modAdi === 'cephe') this._volkKur(); for (const s of this.volk ?? []) { const g = ac && s.konum.distanceToSquared(o) < 8100; s.kok.visible = g && (s.durumKodu !== 'oldu' || !!s._dusuyor); if (g) s.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } if (this.teslimci) { const g = this.teslimci.konum.distanceToSquared(o) < 14400; this.teslimci.kok.visible = g; if (g) this.teslimci.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } }
 
   /* ============================================================
      Her kare

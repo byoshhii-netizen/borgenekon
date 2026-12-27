@@ -478,7 +478,7 @@ export class Hayvanlar {
       if (h.tahliye) continue;                    // sığınağa götürülüyor ya da içeride
       const uzak = oyuncuKonumu ? h.konum.distanceToSquared(oyuncuKonumu) : 0;
       if (uzak > 90 * 90) { h.kok.visible = false; continue; }
-      h.kok.visible = true;
+      h.kok.visible = true; if (h.olu) continue;
       h.guncelle(dt, oyuncuKonumu);
     }
   }

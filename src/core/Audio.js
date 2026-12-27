@@ -991,6 +991,15 @@ export class SesMotoru {
     this._bagla(g, 'efekt', konum, 0.1); n.start(t); l.start(t); return () => { const s2 = c.currentTime; g.gain.cancelScheduledValues(s2); lg.gain.setValueAtTime(0, s2); g.gain.setValueAtTime(s, s2); g.gain.linearRampToValueAtTime(0, s2 + 0.2); for (const x of [n, l, ...ek]) x.stop(s2 + 0.25); };
   }
   _kisa(konum, f, q, sure, guc, hiz = 1, tip = 'bandpass', gec = 0) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime + gec, n = this._gurultuKaynak(hiz), F = c.createBiquadFilter(), g = c.createGain(); F.type = tip; F.frequency.value = f; F.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + Math.min(0.03, sure * 0.2)); g.gain.exponentialRampToValueAtTime(0.0005, t + sure); n.connect(F); F.connect(g); this._bagla(g, 'efekt', konum, 0.1); n.start(t); n.stop(t + sure + 0.05); }
+  /** Çakmak: kapağın çınlaması, çarkın hışırtısı, alevin pofu, sallama, kapanış. */
+  cakmak(is) {
+    const n = (f, q, s, g, h = 1, tip = 'bandpass', gec = 0) => this._kisa(null, f, q, s, g, h, tip, gec);
+    if (is === 'ac') { n(1900, 3, 0.03, 0.34, 1.4); n(4300, 26, 0.24, 0.42, 2); n(6900, 34, 0.32, 0.34, 2.4); n(2750, 20, 0.12, 0.26, 1.6, 'bandpass', 0.012); }
+    else if (is === 'cak') { n(3600, 0.9, 0.085, 0.42, 1.9); n(5800, 1.6, 0.06, 0.26, 2.3, 'bandpass', 0.02); n(420, 0.7, 0.26, 0.40, 0.8, 'lowpass', 0.075); }
+    else if (is === 'kor') { n(2600, 0.8, 0.42, 0.055, 1.1); for (let i = 0; i < 4; i++) n(3400 + i * 500, 5, 0.012, 0.12, 2, 'bandpass', 0.05 + i * 0.08 + Math.random() * 0.03); }
+    else if (is === 'salla') for (let i = 0; i < 4; i++) n(620 + i * 60, 0.8, 0.09, 0.17 - i * 0.03, 0.9, 'bandpass', i * 0.10);
+    else { n(1500, 2.4, 0.035, 0.52, 1.3); n(3300, 14, 0.07, 0.36, 1.8); n(820, 2, 0.05, 0.36, 1, 'bandpass', 0.006); }
+  }
   sayfa(k) { for (let i = 0; i < 3; i++) this._kisa(k, 3400 - i * 500, 0.7, 0.16, 0.13, 1.8, 'bandpass', i * 0.2); }
   isirik(k) { for (let i = 0; i < 4; i++) this._kisa(k, 1500, 1.4, 0.07, 0.2, 1.2, 'bandpass', i * 0.24); }
   damla(k) { this._kisa(k, 2300, 0.8, 0.8, 0.14, 1.5); }

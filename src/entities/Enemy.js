@@ -522,7 +522,7 @@ export class Dusman {
     this.konum.copy(konum);
     this.konum.y = yurumeZemini(this, konum.x, konum.y, konum.z);
     this.kok.position.copy(this.konum); this._gecen = null; this._yl = null; this.siginakIzni = false;
-    this.canli = true;
+    this.canli = true; this._doz = 0; this._sinir = null; this._dusuyor = false;
     this.can = this.enFazlaCan;
     this.durum = DURUM.YAKLASIYOR;
     /* Havuzdan yeniden kullanılan düşmanda da sıfırlanmalı;
@@ -841,7 +841,7 @@ export class Dusman {
   _sikismayiCoz() { if (kurtar(this)) { this._kacinmaSure = 0; this._takiliSure = 0; return true; } return false; }
 
   guncelle(dt, baglam) {
-    const { zaman } = baglam;
+    const { zaman } = baglam; if (this._dusuyor) return;
 
     if (!this.canli) {
       if (this._siperim) siperiBirak(this);

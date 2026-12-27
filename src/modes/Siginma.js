@@ -57,7 +57,7 @@ export class Siginma {
   }
 
   /* ---------------- hayvanlar ---------------- */
-  _hayvanGir(hemen = false) { const L = this.D.hayvanlar?.hayvanlar ?? [], Y = this.H.agil; L.forEach((h, i) => { h.tahliyeE ??= h.konum.clone(); const y = Y[i % Y.length]; h.tahliye = { i: 0, son: V(y.x + isaretliRastgele(0.4), 0, y.z + isaretliRastgele(0.4)), hiz: rastgele(3.4, 4.8) }; if (hemen) { h.konum.copy(h.tahliye.son); h.tahliye.vardi = true; } }); }
+  _hayvanGir(hemen = false) { const L = this.D.hayvanlar?.hayvanlar ?? [], Y = this.H.agil; L.forEach((h, i) => { if (h.olu) return; h.tahliyeE ??= h.konum.clone(); const y = Y[i % Y.length]; h.tahliye = { i: 0, son: V(y.x + isaretliRastgele(0.4), 0, y.z + isaretliRastgele(0.4)), hiz: rastgele(3.4, 4.8) }; if (hemen) { h.konum.copy(h.tahliye.son); h.tahliye.vardi = true; } }); }
   _hayvanAdim(dt) {
     const o = this.c.oyuncu.konum; for (const h of this.D.hayvanlar?.hayvanlar ?? []) { const T = h.tahliye; if (!T) continue; const P = T.don ? [...HAYVAN_YOLU].reverse() : HAYVAN_YOLU, p = P[T.i], x = p ? p[0] : T.son.x, z = p ? p[1] : T.son.z, dx = x - h.konum.x, dz = z - h.konum.z, u = Math.hypot(dx, dz); h.kok.visible = h.konum.distanceToSquared(o) < 8100;
       if (!T.vardi) { if (u < 1.2) { if (p) T.i++; else { T.vardi = true; if (T.don) { h.tahliye = null; h.tahliyeE = null; continue; } } } else { h.konum.x += dx / u * T.hiz * dt; h.konum.z += dz / u * T.hiz * dt; h.yon = Math.atan2(dx, dz); h.adimFaz += dt * T.hiz * 5; if (h.govde) { h.govde.position.y = Math.abs(Math.sin(h.adimFaz)) * 0.04; h.govde.rotation.z = Math.sin(h.adimFaz * 0.5) * 0.06; } } } else { h.adimFaz += dt; if (h.govde) { h.govde.position.y = Math.sin(h.adimFaz * 0.6) * 0.004; h.govde.rotation.z = 0; } }

@@ -441,7 +441,7 @@ export class Oyuncu {
   hasarAl(miktar, kaynak = null, tur = 'mermi') {
     if (this.olu || this.dokunulmaz || miktar <= 0) return;
     /* araçlar kapalıdır: mermiyi sac yer, içeridekine geçmez; yakın patlama biraz sarsar */
-    const ar = this.arac?.binili; if (ar) { ar.hasarAl(miktar, tur); if (tur === 'mermi' || tur === 'patlama') miktar *= tur === 'mermi' || ar.T.tur === 'tank' || ar.T.tur === 'hava' ? 0 : 0.1; if (miktar < 0.5) return; }
+    const ar = this.arac?.binili; if (ar) { ar.hasarAl(miktar, tur); if (tur === 'mermi' || tur === 'patlama' || tur === 'yanma') miktar *= tur === 'mermi' || ar.T.tur === 'tank' || ar.T.tur === 'hava' ? 0 : 0.1; if (miktar < 0.5) return; }
     this.sonHasarZamani = performance.now() / 1000; this.sonVuran = { tur, kaynak: kaynak?.clone?.() ?? null };
 
     let kalan = miktar;

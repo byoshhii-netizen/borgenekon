@@ -457,6 +457,15 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s2.3.0** — Dışarıda kalanlar. Sigara artık çakmakla yakılır: kapak açılır, çark çakılır, uç tutuşur,
+çakmak sallanıp söndürülür, kapağı kapanır; uç yanmadan içilmez (`Cakmak.js`). Ölüm ekranı neden
+öldüğünü yazar: radyasyon, düşme, patlama, alev, göçük, araç, mermi ayrı ayrı. Serpinti altında
+açıkta kimse sağ kalmaz (`Kayiplar.js`): kasabalı, asker, düşman, sürücü, sürü. Yakındaysan dizlerinin
+üstüne çöküp serildiklerini görürsün; uzaktakiler yerde bulunur. Cesetler duran ağdır (`Ceset.js`),
+yaşayan karakterden ucuz çizilir, kayda girer. Tufan kendi toprağımıza yakına atılırsa siren
+kalkışta çalar, sığınağa yetişen kurtulur; çocuklar baştan içeri alınır. Hava temizlenince cenazeler
+kaldırılır, gidenlerin yerine günler sonra başkaları gelir (`YeniGelen.js`).
+
 **s2.2.0** — Çelik ve barut. Araçların hiçbirinin içinden geçilmez: park eden, yürüyen, hurdaya
 dönen, dorse, yerdeki helikopter ve uçak. Bütün araçlar baştan çizildi; gövdeler artık kavisli
 sacdan (`Kaporta.js`), camları fitilli, tekerleri bijonlu. Bixi (PKM) eklendi: şerit sağdan girer,

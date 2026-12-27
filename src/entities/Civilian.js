@@ -192,7 +192,7 @@ export class Sehirli extends Dusman {
      Güncelle — muharebe mantığı YOK
      ------------------------------------------------------------ */
   guncelle(dt, baglam) {
-    if (!this.canli) return; if (this.durumKodu) { this._yaraliHal(dt); return; }
+    if (!this.canli || this.durumKodu === 'oldu') return; if (this.durumKodu) { this._yaraliHal(dt); return; }
 
     if (this.konusmaKilidi > 0) {
       this.konusmaKilidi -= dt;
@@ -346,7 +346,7 @@ export class Halk {
   esnafBul(dukkan, konum) {
     let en = null, d = 81;
     for (const s of this.siviller) {
-      if (s.dukkan !== dukkan) continue;
+      if (s.dukkan !== dukkan || s.durumKodu === 'oldu') continue;
       const m = s.konum.distanceToSquared(konum);
       if (m < d) { d = m; en = s; }
     }
@@ -361,6 +361,7 @@ export class Halk {
     const o = baglam?.oyuncu?.konum;
     this._kare = (this._kare ?? 0) + 1; this._gunlukHayat(dt, baglam);
     this.siviller.forEach((s, i) => {
+      if (s.durumKodu === 'oldu') return;           // modes/Kayiplar.js yürütür
       if (s.durumKodu) { const g = !o || s.konum.distanceToSquared(o) < 14400; if (s.kok.visible !== g) s.kok.visible = g; if (s.durumKodu === 'tedavide' && (s._tedavi -= dt) <= 0) { s.iyiles(this.dunya.tesisler?.hastaneKapisi); return; } if (g) s._yaraliHal(dt); return; }
       const m = o ? s.konum.distanceToSquared(o) : 0;
       /* Tezgâhtar içeridedir: dükkânın içi görünmeyen mesafede o da görünmez. */

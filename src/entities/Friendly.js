@@ -529,6 +529,7 @@ export class Asker extends Dusman {
   }
 
   guncelle(dt, baglam) {
+    if (this._dusuyor || this._ceset) return;      // radyasyonda öldü, bkz. modes/Kayiplar.js
     /* --- hizmet dışı durumlar --- */
     if (this.durumKodu === 'yarali') return this._yaraliGuncelle(dt, baglam);
     if (this.durumKodu === 'tasiniyor') return this._tasinmaGuncelle(dt, baglam);
@@ -1515,7 +1516,7 @@ export class Birlik {
      ============================================================ */
   _adayUret() {
     const t = this.tesisler;
-    if (!t || !t.dizilmeNoktalari?.length) return null;
+    if (!t || !t.dizilmeNoktalari?.length || this.kirli) return null;
 
     /* Boş sıra yeri bul. */
     const dolu = new Set(this.adaylar.map((a) => a.siraNo));
@@ -1677,7 +1678,7 @@ export class Birlik {
     /* Sıhhiye bekleyen yaralı var mı? Aynı anda en fazla iki
        ekip yola çıkar; aksi hâlde yoğun dalgalarda sahada
        onlarca sıhhiyeci birikirdi. */
-    const sivil = baglam?.halk?.yaralilar?.find((s) => !this.sedyeEkipleri.some((e) => e.yarali === s)); if (this.sedyeEkipleri.length >= (sivil ? 3 : 2)) return;
+    if (this.kirli) return; const sivil = baglam?.halk?.yaralilar?.find((s) => !this.sedyeEkipleri.some((e) => e.yarali === s)); if (this.sedyeEkipleri.length >= (sivil ? 3 : 2)) return;
     this._sihhiyeSayaci = (this._sihhiyeSayaci ?? 0) - dt;
     if (this._sihhiyeSayaci > 0) return;
 
@@ -1914,7 +1915,7 @@ export class Birlik {
       no: a.nobetNoktasi ? [a.nobetNoktasi.x, a.nobetNoktasi.z] : null,
       em: a.emirNoktasi ? [a.emirNoktasi.x, a.emirNoktasi.z] : null,
       eb: a.emirBakisi ?? null,
-      mg: a.manga ?? 0, ks: a.kesim ?? null, ye: a.yetenek ?? 1, yo: Math.round(a.yorgunluk ?? 0)
+      cs: a._ceset ? 1 : undefined, mg: a.manga ?? 0, ks: a.kesim ?? null, ye: a.yetenek ?? 1, yo: Math.round(a.yorgunluk ?? 0)
     });
     return {
       s: 1,
@@ -1985,7 +1986,7 @@ export class Birlik {
       if (a.durumKodu === 'sehit') {
         a.canli = false;
         a.oldur(null, 'govde', 'dost');
-        a.olumZamani = 6;
+        a.olumZamani = 6; if (v.cs) { a._ceset = true; a.kok.visible = false; }
       } else if (a.durumKodu === 'yarali' || a.durumKodu === 'tasiniyor') {
         /* Taşınma yarıda kalmış olabilir: yaralı olarak devam
            eder, sıhhiye yeniden gelir. */
