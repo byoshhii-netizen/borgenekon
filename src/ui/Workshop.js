@@ -11,7 +11,7 @@
    · Silahı fareyle çevir, tekerlekle yaklaş.
    ============================================================ */
 
-import { $, el, sayiBicim } from '../core/Utils.js';
+import { $, el, sayiBicim, paraYaz } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { SILAHLAR, TAKVIYELER, TAKVIYE_YUVALARI, uyumluTakviyeler, yuvalaraDagit, silahiHesapla } from '../weapons/WeaponRegistry.js';
@@ -95,7 +95,7 @@ export class SilahAtolyesi {
     const a = this.silah.anahtar, t = SILAHLAR[a], takili = this._takili;
     $('#at-ad').textContent = t.ad; $('#at-sinif').textContent = SINIF_ADI[t.sinif] ?? t.sinif;
     $('#at-kunye').replaceChildren(...silahKunyesi(a, takili).map(([k, v]) => el('div', {}, el('dt', { metin: k }), el('dd', { metin: v }))));
-    $('#at-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺';
+    $('#at-para').textContent = paraYaz(oyun.kunye.para);
     this.vit.koy(a, takili); this.cubuk.yaz(silahiHesapla(a, takili));
     this._kartlariKur(); if (this.yuva) this._secenekler();
   }
@@ -139,7 +139,7 @@ export class SilahAtolyesi {
     const ekle = (t) => {
       const sahip = !t || oyun.takviyeSahip(a, t.anahtar), secili = t ? tk === t.anahtar : !tk, yeter = sahip || oyun.kunye.para >= t.fiyat, img = el('img', { alt: '' });
       const d = el('button', { class: 'at-sec' + (secili ? ' secili' : '') + (yeter ? '' : ' yetmez'), type: 'button' }, img,
-        el('div', { class: 'as-govde' }, el('b', { metin: t ? t.ad : 'Standart' }), el('span', { class: 'as-durum', metin: secili ? 'Takılı' : sahip ? 'Sende var' : `${sayiBicim(t.fiyat)} ₺` }), t ? etkiListesi(t) : el('ul', { class: 'etki' }, el('li', { metin: 'Fabrika çıkışı parça' }))));
+        el('div', { class: 'as-govde' }, el('b', { metin: t ? t.ad : 'Standart' }), el('span', { class: 'as-durum', metin: secili ? 'Takılı' : sahip ? 'Sende var' : `${paraYaz(t.fiyat)}` }), t ? etkiListesi(t) : el('ul', { class: 'etki' }, el('li', { metin: 'Fabrika çıkışı parça' }))));
       d.addEventListener('mouseenter', () => { ses.arayuz('gez'); this._onizle(t?.anahtar ?? null); });
       d.addEventListener('mouseleave', () => this._onizle(undefined));
       d.addEventListener('click', () => { if (!sahip) { this._satinAl(t, d); return; } this._parcaSec(y, secili ? null : t?.anahtar ?? null); });
@@ -185,7 +185,7 @@ export class SilahAtolyesi {
   }
 
   _satinAl(t, d) {
-    if (!oyun.paraHarca(t.fiyat)) { ses.arayuz('hata'); d.classList.remove('salla'); void d.offsetWidth; d.classList.add('salla'); d.querySelector('.as-durum').textContent = `${sayiBicim(t.fiyat - oyun.kunye.para)} ₺ eksik`; return; }
+    if (!oyun.paraHarca(t.fiyat)) { ses.arayuz('hata'); d.classList.remove('salla'); void d.offsetWidth; d.classList.add('salla'); d.querySelector('.as-durum').textContent = `${paraYaz(t.fiyat - oyun.kunye.para)} eksik`; return; }
     oyun.takviyeAl(this.silah.anahtar, t.anahtar);
     ses.arayuz('satin');
     this._parcaSec(t.yuva, t.anahtar);          // alınan parça doğrudan takılır

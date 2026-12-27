@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tohumluRastgele, kistir } from '../core/Utils.js';
 import { ayarlar } from '../core/Settings.js';
-import { bitkiMalzemesi, otGeo, kartUV, KART } from './Bitki.js';
+import { otObegi, otMalzemesi } from './OtTeli.js';
 
 const OBEK = 48, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -69,14 +69,14 @@ export class YolKenari {
     const y = koy('kaya', x, z, o, r() * 6.283, 0.75 + r() * 0.5, (r() - 0.5) * 0.5); if (o > 0.5) { const w = o * 0.72, b = new THREE.Box3(V(x - w, y - 0.6, z - w), V(x + w, y + o * 0.55, z + w)); this.carpisanlar.push(b); this.siperler.push({ konum: V(x, y, z), yuksek: o * 0.6 }); }
   }
   _kur(L) {
-    const U = this.A.uni, mK = kayaMalzemesi(U), mO = bitkiMalzemesi({ esnek: 0.42 }), du = kartUV(KART.YESIL)[0] - kartUV(KART.KURU)[0], once = mO.onBeforeCompile; mO.onBeforeCompile = (s) => { once(s); s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.x += step(.5, fract(instanceMatrix[3].x * 3.7 + instanceMatrix[3].z * 2.3)) * ${du.toFixed(6)};`); }; mO.customProgramCacheKey = () => 'yol-ot';
-    const G = { kaya: [kayaGeo(3, 3), kayaGeo(17, 3), kayaGeo(29, 3)], tas: [kayaGeo(41, 1, 0.62), kayaGeo(53, 1, 0.62), kayaGeo(61, 1, 0.62)], ot: [otGeo()] }, UZ = ayarlar.sade ? { kaya: 210, tas: 34, ot: 46 } : { kaya: 320, tas: 62, ot: 80 };
+    const U = this.A.uni, mK = kayaMalzemesi(U), mO = otMalzemesi({ ad: 'yol', tur: 'step(.5, fract(instanceMatrix[3].x * 3.7 + instanceMatrix[3].z * 2.3))', kalin: 14 });
+    const G = { kaya: [kayaGeo(3, 3), kayaGeo(17, 3), kayaGeo(29, 3)], tas: [kayaGeo(41, 1, 0.62), kayaGeo(53, 1, 0.62), kayaGeo(61, 1, 0.62)], ot: [otObegi({ n: 16, yay: 0.24, boy: 0.42, en: 0.009, seg: 2, tohum: 5, basak: 0.22 })] }, UZ = ayarlar.sade ? { kaya: 210, tas: 34, ot: 46 } : { kaya: 320, tas: 62, ot: 80 };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
     for (const tur of ['kaya', 'tas', 'ot']) {
       const O = new Map(); for (const a of L[tur]) { const no = tur === 'ot' ? 0 : a.no, k = `${Math.floor(a.x / OBEK)},${Math.floor(a.z / OBEK)},${no}`; let l = O.get(k); if (!l) O.set(k, l = []); l.push(a); }
       for (const [k, l] of O) {
         const g = G[tur][Number(k.split(',')[2])], n = new THREE.InstancedMesh(g, tur === 'ot' ? mO : mK, l.length); let x = 0, z = 0;
-        l.forEach((a, i) => { x += a.x; z += a.z; q.setFromEuler(e.set(a.yat, a.don, a.yat * 0.6)); const alt = tur === 'kaya' ? a.o * 0.20 : tur === 'tas' ? a.o * 0.22 : 0; n.setMatrixAt(i, M.compose(V(a.x, a.y + (tur === 'ot' ? -0.02 : alt - a.o * 0.08), a.z), q, V(a.o, a.o * a.oy, a.o))); n.setColorAt(i, tur === 'ot' ? c.setScalar(0.62 + a.t * 0.34) : c.setRGB(a.t, a.t, a.t)); });
+        l.forEach((a, i) => { x += a.x; z += a.z; q.setFromEuler(e.set(a.yat, a.don, a.yat * 0.6)); const alt = tur === 'kaya' ? a.o * 0.20 : tur === 'tas' ? a.o * 0.22 : 0; n.setMatrixAt(i, M.compose(V(a.x, a.y + (tur === 'ot' ? -0.02 : alt - a.o * 0.08), a.z), q, V(a.o, a.o * a.oy, a.o))); n.setColorAt(i, tur === 'ot' ? c.setScalar(0.80 + a.t * 0.30) : c.setRGB(a.t, a.t, a.t)); });
         n.castShadow = tur === 'kaya'; n.userData.golgeKorumali = tur === 'kaya'; n.receiveShadow = true; n.raycast = () => {}; n.name = 'yol-' + tur; if (tur === 'ot') n.userData.mermiGecirir = true; n.computeBoundingSphere(); n.visible = false; this.nesne.add(n); this.obek.push({ n, x: x / l.length, z: z / l.length, u: (UZ[tur] + OBEK * 0.5) ** 2 });
       }
     }

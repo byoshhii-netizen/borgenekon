@@ -22,7 +22,7 @@ import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Yıkılabilen yapılar ve metrekare başına dayanımı. */
 const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, saray: 30 };
-const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', saray: 'Mareşallik' };
+const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', saray: 'Mareşallik', anit: 'Dikilitaş' };
 
 export class Yikim {
   constructor(cephe) {
@@ -53,8 +53,8 @@ export class Yikim {
 
   /* ---------------- üçgen sökme ---------------- */
   _aglar() {
-    if (this._ag) return this._ag; const L = this._ag = [], D = this.D, kok = [D.yapilar, D.karakollar, D.tesisler, D.dekor, D.kasaba, D.havalimani, D.ulke, D.depo, D.sinir, ...(D.devlet ?? []), D.savunmaS].map((s) => s?.nesne).filter(Boolean), ic = new Set(icMekanlar.liste.map((q) => q.ic));
-    const gez = (n, d) => { if (ic.has(n) && !/donatim/.test(n.parent?.name ?? '') || n.name === 'kapi') return; if (n.isMesh && !n.isInstancedMesh && !n.isSkinnedMesh && n.geometry.index) { n.updateWorldMatrix(true, false); const g = n.geometry; if (!g.boundingBox) g.computeBoundingBox(); L.push({ n, kutu: g.boundingBox.clone().applyMatrix4(n.matrixWorld) }); } for (const c of n.children) gez(c, d + 1); }; for (const k of kok) gez(k, 0); return L;
+    if (this._ag) return this._ag; const L = this._ag = [], D = this.D, kok = [D.yapilar, D.karakollar, D.tesisler, D.dekor, D.kasaba, D.havalimani, D.ulke, D.depo, D.sinir, ...(D.devlet ?? []), D.savunmaS, D.duvarUstu].map((s) => s?.nesne).filter(Boolean), ic = new Set(icMekanlar.liste.map((q) => q.ic));
+    const gez = (n, d) => { if (ic.has(n) && !/donatim|dolgu|duvar-ustu/.test(n.parent?.name ?? '') || n.name === 'kapi') return; if (n.isMesh && !n.isInstancedMesh && !n.isSkinnedMesh && n.geometry.index) { n.updateWorldMatrix(true, false); const g = n.geometry; if (!g.boundingBox) g.computeBoundingBox(); L.push({ n, kutu: g.boundingBox.clone().applyMatrix4(n.matrixWorld) }); } for (const c of n.children) gez(c, d + 1); }; for (const k of kok) gez(k, 0); return L;
   }
   /** Kutuya düşen üçgenleri listeden çıkarır. Dönen: geri yazmak için kayıt. */
   _sok(b, pay, alt, ust, topla = null) {
@@ -78,7 +78,7 @@ export class Yikim {
     });
     b.renk = R[3] ? [R[0] / R[3], R[1] / R[3], R[2] / R[3]] : [0.5, 0.46, 0.4]; b.ust = kistir(b.tepe, 2.4, 40);
     /* engeller, içeri, kapılar */
-    b.kutular = D.carpisanlar.filter((k) => { if (k.pasif || !k.min) return false; const x = k.mx ?? (k.min.x + k.max.x) / 2, z = k.mz ?? (k.min.z + k.max.z) / 2; return this._u(b, x, z) < 0.5 && k.max.y > b.y + 0.12; }); for (const k of b.kutular) k.pasif = true; b.icler = icMekanlar.liste.filter((q) => this._u(b, q.konum.x, q.konum.z) < 0.2 && !/donatim/.test(q.ic.parent?.name ?? '')); for (const q of b.icler) { q.ic.visible = false; icMekanlar.liste.splice(icMekanlar.liste.indexOf(q), 1); }
+    b.kutular = D.carpisanlar.filter((k) => { if (k.pasif || !k.min) return false; const x = k.mx ?? (k.min.x + k.max.x) / 2, z = k.mz ?? (k.min.z + k.max.z) / 2; return this._u(b, x, z) < 0.5 && k.max.y > b.y + 0.12; }); for (const k of b.kutular) k.pasif = true; b.icler = icMekanlar.liste.filter((q) => this._u(b, q.konum.x, q.konum.z) < 0.2 && !/donatim|dolgu|duvar-ustu/.test(q.ic.parent?.name ?? '')); for (const q of b.icler) { q.ic.visible = false; icMekanlar.liste.splice(icMekanlar.liste.indexOf(q), 1); }
     b.kapilar = (D.kapilar.kapilar ?? D.kapilar.liste ?? []).filter((k) => this._u(b, k.konum.x, k.konum.z) < 1); for (const k of b.kapilar) { k.kok.visible = false; k.kutu.pasif = true; k.yikik = true; } b.odalar = this._odalar(b); for (const o of b.odalar) o.pasif = true;
     this._moloz(b); D.motor?.golge?.tazele(); D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (D.motor?.golge) D.motor.golge.uzakKirli = true; if (!sessiz) this._ezilenler(b);
     if (!gor) return; D.kok.add(grup); const y0 = b.moloz.position.y; b.moloz.position.y -= 0.8; this.cokenler.push({ b, grup, t: 0, sure: 1.5 + b.ust * 0.09, egX: isaretliRastgele(0.16), egZ: isaretliRastgele(0.16), yon: p ? V(b.x - p.x, 0, b.z - p.z).normalize() : V(), y0 });
@@ -110,7 +110,7 @@ export class Yikim {
     if (!b.yikik) return; b.yikik = false; b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; if (this.ezik) this.ezik = this.ezik.filter((e) => { if (e.b !== b) return true; Ezme.geri(e, this); return false; }); this.D.motor?.golge?.tazele(); this.D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
   }
   /** Yeni gün: dünden beri yıkık duranlar toparlanır. */
-  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
+  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && b.ad !== 'anit' && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
   hepsiniOnar() { for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; } }
   _cokBit(i) { const q = this.cokenler[i]; this.cokenler.splice(i, 1); q.grup.removeFromParent(); q.grup.traverse((n) => n.geometry?.dispose?.()); q.b.moloz && (q.b.moloz.position.y = q.y0); }
   guncelle(dt) {

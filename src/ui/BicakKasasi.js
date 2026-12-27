@@ -5,7 +5,7 @@
    Ne çıkacağı şerit dönmeden bellidir; şerit yalnız gösterir.
    Oran cephanelikte yazan orandır. Yalnız oyun parasıyla açılır.
    ============================================================ */
-import { el, sayiBicim } from '../core/Utils.js';
+import { el, sayiBicim, paraYaz } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { BICAKLAR, KASA, NADIRLIK, kasadanCek } from '../weapons/BicakTurleri.js';
@@ -27,8 +27,8 @@ export class BicakKasasi {
   }
   _bitti() {
     if (this.dur) return; this.dur = true; const k = this.cikan, b = BICAKLAR[k], n = NADIRLIK[b.nadir]; this.serit.children[DUR].classList.add('cikan'); this.kok.classList.add('bitti'); ses.arayuz(b.nadir > 1 ? 'satin' : 'sec');
-    const dug = (m, f, c = '') => el('button', { type: 'button', class: 'dugme ' + c, metin: m, onClick: (e) => { e.stopPropagation(); f(); } }), iade = Math.round(b.fiyat * KASA.iade); const D = [dug('Kuşan', () => { this.kapat(); this.olaylar.kusan?.(k); }, 'birincil')]; if (oyun.kunye.para >= KASA.fiyat) D.push(dug(`Bir kasa daha, ${sayiBicim(KASA.fiyat)} ₺`, () => { this.kapat(); this.olaylar.tekrar?.(); })); D.push(dug('Kapat', () => this.kapat()));
-    this.son.style.setProperty('--n', n.renk); this.son.replaceChildren(el('span', { class: 'bk-nadir', metin: n.ad }), el('h3', { metin: b.ad }), el('p', { metin: this.vardi ? `Bu bıçak sende vardı. ${sayiBicim(iade)} ₺ geri verildi.` : b.aciklama }), el('div', { class: 'bk-dugmeler' }, ...D)); this.olaylar.cikti?.(k);
+    const dug = (m, f, c = '') => el('button', { type: 'button', class: 'dugme ' + c, metin: m, onClick: (e) => { e.stopPropagation(); f(); } }), iade = Math.round(b.fiyat * KASA.iade); const D = [dug('Kuşan', () => { this.kapat(); this.olaylar.kusan?.(k); }, 'birincil')]; if (oyun.kunye.para >= KASA.fiyat) D.push(dug(`Bir kasa daha, ${paraYaz(KASA.fiyat)}`, () => { this.kapat(); this.olaylar.tekrar?.(); })); D.push(dug('Kapat', () => this.kapat()));
+    this.son.style.setProperty('--n', n.renk); this.son.replaceChildren(el('span', { class: 'bk-nadir', metin: n.ad }), el('h3', { metin: b.ad }), el('p', { metin: this.vardi ? `Bu bıçak sende vardı. ${paraYaz(iade)} geri verildi.` : b.aciklama }), el('div', { class: 'bk-dugmeler' }, ...D)); this.olaylar.cikti?.(k);
   }
   kapat() { if (!this.acik) return; this.acik = false; this.kok.remove(); this.olaylar.kapandi?.(); }
 }

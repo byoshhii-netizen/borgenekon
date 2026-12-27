@@ -5,9 +5,8 @@
 
 import { ses } from '../core/Audio.js';
 import { oyun, RUTBELER } from '../core/GameState.js';
-import { $, $$, el, katmanGoster, sayiBicim, sureBicim, kareBekle } from '../core/Utils.js';
+import { $, $$, el, katmanGoster, sayiBicim, sureBicim, kareBekle, paraYaz } from '../core/Utils.js';
 import { GUNLER } from '../core/Takvim.js';
-import { BOLUMLER } from '../modes/Story.js';
 
 /* ------------------------------------------------------------
    Rütbe nişanı: er ve erbaşlarda kol sırması, subaylarda yıldız
@@ -118,14 +117,13 @@ export class AnaMenu {
     if (!this.detay) return;
     const k = oyun.kunye, o = oyun.devamEdenOturum, e = this.ogeler[this.secili]?.dataset.eylem;
     const saat = (s) => String(Math.floor(s)).padStart(2, '0') + '.' + String(Math.floor((s % 1) * 60)).padStart(2, '0');
-    const gun = o?.takvim?.gun, bitti = k.tamamlananBolumler?.length ?? 0, sira = BOLUMLER.find((b) => !k.tamamlananBolumler?.includes(b.anahtar));
+    const gun = o?.takvim?.gun;
     const D = {
       cephe: ['Serbest mod', o ? 'Harekât kaldığın yerden sürer: birliğin, silahların ve hattaki durum olduğu gibi bekliyor.' : 'Korhartu\'nun başında sen varsın. Hat, kasaba, füzeler, mektuplar ve Volkarya tek haritada.',
         o ? [['Gün', gun ? `${gun}. gün, ${GUNLER[(gun - 1) % 7]?.toLocaleLowerCase('tr-TR') ?? ''}` : `${o.dalga ?? 1}. baskın`], ['Saat', o.zaman ? saat(o.zaman.saat) : '—'], ['Hattaki asker', String(o.birlik?.askerler?.length ?? '—')], ['Sızan', String(o.sizan ?? 0)]]
           : [['En uzun direniş', k.rekorDalga ? `${k.rekorDalga}. baskın` : 'Henüz yok'], ['En çok etkisiz', String(k.rekorKill ?? 0)]]],
-      hikaye: ['Hikâye', sira ? `Sıradaki: ${sira.ad.replace(/^BÖLÜM (\d+) — /, '$1. bölüm, ').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (c) => c.toLocaleUpperCase('tr-TR'))}. ${sira.aciklama ?? ''}` : 'Dört bölüm de tamamlandı. Dilediğini yeniden oynayabilirsin.',
-        [['Tamamlanan', `${bitti} / ${BOLUMLER.length}`], ['Kontrol noktası', k.hikayeNoktasi ? 'Var, oradan sürdürebilirsin' : 'Yok']]],
-      egitim: ['Atış poligonu', 'Baskın yok, süre yok. Silahlarını ve parçalarını burada dene.', [['Silahların', String(k.sahipSilahlar?.length ?? 2)], ['Toplam kafa isabeti', String(k.toplamKafa ?? 0)]]],
+      hikaye: ['Hikâye', 'Yakında. Üzerinde çalışılıyor.', []],
+      takilma: ['Takılmaca', 'Asker yok, halk yok, para yok. Boş haritada bütün silahlar, araçlar, füzeler ve bombalar açık. Volkarya\'nın savunmasını da sen yönetirsin.', []],
       hesap: ['Hesap', $('#menu-hesap-alt')?.textContent ?? '', []],
       ayarlar: ['Ayarlar', 'Görüntü kalitesi, ses, fare ve tuşlar.', []],
       kunye: ['Künye', 'Oyunu yapanlar ve sürüm.', []],
@@ -152,7 +150,7 @@ export class AnaMenu {
     const r = oyun.rutbe, i = Math.max(0, RUTBELER.findIndex((x) => x.ad === r.ad)), s = RUTBELER[i + 1], t = oyun.kunye.toplamKill ?? 0;
     $('#menu-rutbe').innerHTML = rutbeNisani(i);
     $('#menu-rutbe-ad').textContent = 'Saha rütbesi: ' + r.ad.toLocaleLowerCase('tr-TR');
-    $('#menu-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺';
+    $('#menu-para').textContent = paraYaz(oyun.kunye.para);
     $('#menu-rekor').textContent = s ? `${t - r.esik} / ${s.esik - r.esik}` : 'En yüksek rütbe';
     const c = $('#menu-rutbe-dolgu'); if (c) c.style.width = (s ? Math.min(1, (t - r.esik) / (s.esik - r.esik)) * 100 : 100).toFixed(1) + '%';
     if (this.acik) this._detayYaz();
@@ -160,6 +158,12 @@ export class AnaMenu {
 
   kunyeEkraniGoster() {
     katmanGoster('kunye-ekrani', true);
+  }
+
+  /** Hikâye kapısı: karanlık ekranda tek söz. Bir tuş ya da tıklama kapatır. */
+  hikayeYakinda() {
+    if (this._yk) return; const D = this._yk = el('div', { id: 'hikaye-yakinda', role: 'dialog', 'aria-label': 'Hikâye yakında' }, el('div', {}, el('h2', { metin: 'YAKINDA' }), el('p', { metin: 'Hikâye daha yazılıyor.' }), el('button', { type: 'button' }, 'Geri dön'))); document.body.append(D); void D.offsetWidth; D.classList.add('acik'); ses.bogukVurus?.();
+    const kapat = (e) => { if (e?.type === 'keydown') { if (!['Escape', 'Enter', 'Space', 'Backspace'].includes(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); } window.removeEventListener('keydown', kapat, true); D.classList.remove('acik'); ses.arayuz('geri'); setTimeout(() => { D.remove(); this._yk = null; }, 420); }; window.addEventListener('keydown', kapat, true); D.querySelector('button').addEventListener('click', kapat); setTimeout(() => D.querySelector('button')?.focus(), 60);
   }
 
   /** Menünün sağ üstünde kısa bir bildirim gösterir. */
@@ -204,7 +208,7 @@ export class DuraklatmaMenusu {
     $('#dr-hedef').textContent = bilgi.hedef || 'Hattı tut.';
     this.ozet.replaceChildren(...[
       ['Etkisiz', bilgi.kill ?? 0], ['Sızan', bilgi.sizan ?? 0], ['Hattaki asker', bilgi.asker ?? '—'], ['Yaralı', bilgi.yarali ?? 0],
-      ['İsabet', bilgi.isabet ?? '—'], ['Kafa', bilgi.kafa ?? 0], ['Süre', sureBicim(bilgi.sure ?? 0)], ['Para', sayiBicim(oyun.kunye.para) + ' ₺']
+      ['İsabet', bilgi.isabet ?? '—'], ['Kafa', bilgi.kafa ?? 0], ['Süre', sureBicim(bilgi.sure ?? 0)], ['Para', paraYaz(oyun.kunye.para)]
     ].map(([a, b]) => el('div', {}, el('b', { metin: String(b) }), el('span', { metin: a }))));
     katmanGoster(this.kok, true);
     const c = $('#dr-harita-tuval'); if (c && bilgi.haritaCiz) { try { bilgi.haritaCiz(c); } catch (e) { console.warn('[harita]', e); } }

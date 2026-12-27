@@ -37,7 +37,7 @@ export class Havalimani {
     this._sahil(y);
     this.radar = radarKur(this, { x: -96, z: 300, y }); this.tulum = tulumKur(this, { x: -30, z: 380, y }); this.oynak.push(this.radar, this.tulum);
     /* hangarda duran ikinci uçak, bakımda ve apronda eğitim uçakları */
-    const dur = (m, x, z, ry, e = 0) => { m.grup.position.set(x, y + 0.08 + m.teker + e, z); m.grup.rotation.y = ry; if (m.alev) m.alev.visible = false; if (m.parasut) m.parasut.visible = false; this.nesne.add(m.grup); this.carpisanlar.push({ min: new THREE.Vector3(x - 2.5, y, z - 5), max: new THREE.Vector3(x + 2.5, y + 3, z + 5) }); };
+    const dur = (m, x, z, ry, e = 0) => { m.grup.position.set(x, y + 0.08 + m.teker + e, z); m.grup.rotation.y = ry; if (m.alev) m.alev.visible = false; if (m.parasut) m.parasut.visible = false; this.nesne.add(m.grup); (this.duranUcaklar ??= []).push(m.grup); };
     dur(ucakYap(), -164, 338, -PI / 2); dur(egitimUcagiYap(0xd8442a), 111, 300, -PI / 2 + 0.2); dur(egitimUcagiYap(0x2f6aa8), 123, 303, -PI / 2 - 0.15); dur(egitimUcagiYap(0xe0b02a), 92, 330, 0.3); dur(egitimUcagiYap(0xd8442a), 104, 334, 0.3);
     donatimBitir(this, { ad: 'havalimani-donatim', gorus: 60 });
     this.yolAlanlari = [zeminKaydi(0, PZ, 0, 226, 16, 0, 0), zeminKaydi(0, TZ, 0, 226, 7, 0, 0), zeminKaydi(20, 333, 0, 120, 24, 0, 0), zeminKaydi(-152, 340, 0, 25, 14, 0, 0)];

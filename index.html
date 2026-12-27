@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="styles/base.css" />
 <link rel="stylesheet" href="styles/menu.css" />
 <link rel="stylesheet" href="styles/hud.css" />
+<link rel="stylesheet" href="styles/bilinc.css" />
 <link rel="stylesheet" href="styles/dialogue.css" />
 <link rel="stylesheet" href="styles/hesap.css" />
 <link rel="stylesheet" href="styles/emir.css" />
@@ -61,7 +62,7 @@
 
 <!-- ============ ANA MENÜ ============ -->
 <div id="ana-menu" class="katman">
-  <div class="am-golge"></div>
+  <div class="am-golge"></div><div class="am-toz" aria-hidden="true"></div>
 
   <header class="am-ust">
     <div class="am-logo"><img class="marka-logo" src="assets/logo/borgenekon-512.png" alt="" /><span>BORGENEKON</span><small>Korhartu Cumhuriyeti, Genelkurmay Başkanlığı</small></div>
@@ -77,7 +78,7 @@
   <nav class="am-liste" id="menu-liste" aria-label="Ana menü">
     <button class="menu-ogesi secili" data-eylem="cephe"><b>SERBEST MOD</b></button>
     <button class="menu-ogesi" data-eylem="hikaye"><b>HİKÂYE</b></button>
-    <button class="menu-ogesi" data-eylem="egitim"><b>ATIŞ POLİGONU</b></button>
+    <button class="menu-ogesi" data-eylem="takilma"><b>TAKILMACA</b></button>
     <button class="menu-ogesi kucuk ayrac" data-eylem="ayarlar"><b>Ayarlar</b></button>
     <button class="menu-ogesi kucuk" data-eylem="hesap"><b>Hesap</b><i id="menu-hesap-alt">Giriş yap, ilerlemeni buluta kaydet</i></button>
     <button class="menu-ogesi kucuk" data-eylem="kunye"><b>Künye</b></button>
@@ -88,7 +89,7 @@
 
   <footer class="am-alt">
     <span><kbd>↑</kbd><kbd>↓</kbd> Gez <i class="bosluk"></i><kbd>Enter</kbd> Seç</span>
-    <span class="menu-surum" id="surum-damgasi">YAPI —</span>
+    <span><span class="menu-surum" id="surum-damgasi">YAPI —</span><button type="button" id="menu-levha" title="Dokunma" aria-label="Radyasyon levhası"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 1.6 38.6 34H1.4Z" fill="#e0b52a" stroke="#1b1a16" stroke-width="2.4" stroke-linejoin="round"/><g fill="none" stroke="#1b1a16"><circle cx="20" cy="22.5" r="5.6" stroke-width="5" stroke-dasharray="5.864 5.864" transform="rotate(60 20 22.5)"/><circle cx="20" cy="22.5" r=".9" stroke-width="1.8"/></g></svg></button></span>
   </footer>
 </div>
 
@@ -205,6 +206,7 @@
     <button class="telsiz-kisayol" id="telsiz-kisayol" type="button" aria-label="Telsizi kuşan">
       <span>◉</span><b>TELSİZ</b><kbd>6</kbd>
     </button>
+    <span class="bagir-kisayol" id="olcer-kisayol" aria-hidden="true"><kbd>7</kbd> ÖLÇER</span>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>Tab</kbd> BAĞIR</span>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>I</kbd> ÇANTA</span>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>J</kbd> MASA</span>
@@ -381,7 +383,6 @@
       <button class="dr-oge" data-eylem="devam">DEVAM ET</button>
       <button class="dr-oge" data-eylem="ayarlar">AYARLAR</button>
       <button class="dr-oge kucuk ayrac" data-eylem="yeniden">Harekâtı yeniden başlat</button>
-      <button class="dr-oge kucuk" data-eylem="hikaye">Hikâye moduna geç</button>
       <button class="dr-oge kucuk tehlike" data-eylem="anamenu">Ana menüye dön</button>
     </div>
   </div>
@@ -406,16 +407,8 @@
   </div>
 </div>
 
-<!-- Şehadet ekranı -->
-<div id="sehadet" class="sehadet">
-  <div class="sh-ic">
-    <div class="sh-baslik">ŞEHİT OLDUN<span>…</span></div>
-    <div class="sh-alt" id="sehadet-alt">Hat bir süre savunmasız kaldı</div>
-  </div>
-</div>
-
 <div id="uyku-perde" class="uyku-perde">
-  <div class="uyku-metin" id="uyku-metin">UYUYORSUN<small>Saat ilerliyor…</small></div>
+  <div class="uyku-metin" id="uyku-metin"></div>
 </div>
 
 <!-- ============ ASKER EMİR ÇARKI ============ -->

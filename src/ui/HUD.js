@@ -5,6 +5,7 @@
    hasar sayıları, dalga duyurusu, performans göstergesi.
    ============================================================ */
 
+import { DurbunEkrani } from './Durbun.js';
 import { oyun } from '../core/GameState.js';
 import { vitrin } from './Vitrin.js';
 import * as THREE from 'three';
@@ -12,7 +13,7 @@ import { ayarlar } from '../core/Settings.js';
 import { gecikme } from '../core/Ping.js';
 import { AVATAR_KOMUTAN as AVATAR_GENERAL } from './Dialogue.js';
 import { ses } from '../core/Audio.js';
-import { $, el, kistir, karistir, sayiBicim, sureBicim } from '../core/Utils.js';
+import { $, el, kistir, karistir, sayiBicim, sureBicim, paraYaz } from '../core/Utils.js';
 import { KUCUK } from '../weapons/Icons.js';
 
 /* ------------------------------------------------------------
@@ -209,40 +210,7 @@ export class HUD {
   /* ------------------------------------------------------------
      Dürbün katmanı
      ------------------------------------------------------------ */
-  _durbunKur() {
-    this._durbunKatman = el('div', {
-      stil: {
-        position: 'fixed', inset: '0', zIndex: '19', pointerEvents: 'none',
-        opacity: '0', transition: 'opacity 90ms linear',
-        background: 'radial-gradient(circle at 50% 50%, transparent 0 24vh, rgba(2,3,4,.985) 25vh)'
-      }
-    },
-      el('div', {
-        stil: {
-          position: 'absolute', left: '50%', top: '50%',
-          width: '48vh', height: '48vh', transform: 'translate(-50%,-50%)',
-          borderRadius: '50%', boxShadow: 'inset 0 0 90px rgba(0,0,0,.85)'
-        }
-      }),
-      // artı tel
-      el('div', { stil: { position: 'absolute', left: '50%', top: '26%', width: '1.5px', height: '21%', background: 'rgba(14,16,14,.92)', transform: 'translateX(-50%)' } }),
-      el('div', { stil: { position: 'absolute', left: '50%', bottom: '26%', width: '1.5px', height: '21%', background: 'rgba(14,16,14,.92)', transform: 'translateX(-50%)' } }),
-      el('div', { stil: { position: 'absolute', top: '50%', left: '26%', height: '1.5px', width: '21%', background: 'rgba(14,16,14,.92)', transform: 'translateY(-50%)' } }),
-      el('div', { stil: { position: 'absolute', top: '50%', right: '26%', height: '1.5px', width: '21%', background: 'rgba(14,16,14,.92)', transform: 'translateY(-50%)' } }),
-      el('div', { stil: { position: 'absolute', left: '50%', top: '50%', width: '3px', height: '3px', marginLeft: '-1.5px', marginTop: '-1.5px', background: 'rgba(14,16,14,.95)', borderRadius: '50%' } })
-    );
-    // mil çizgileri
-    for (let i = 1; i <= 5; i++) {
-      const g = i % 2 === 0 ? '2.2%' : '1.2%';
-      this._durbunKatman.append(el('div', {
-        stil: {
-          position: 'absolute', left: '50%', top: `calc(50% + ${i * 2.6}vh)`,
-          width: g, height: '1.3px', background: 'rgba(14,16,14,.8)', transform: 'translateX(-50%)'
-        }
-      }));
-    }
-    document.body.append(this._durbunKatman);
-  }
+  _durbunKur() { this.durbun = new DurbunEkrani(); this._durbunKatman = this.durbun.kok; }
 
   /* ------------------------------------------------------------
      Performans göstergesi
@@ -453,7 +421,7 @@ export class HUD {
     // can %55'in altına inince göz kararmaya başlar, %10'da neredeyse kapanır
     const tehlike = kistir(1 - canOran / 0.55, 0, 1);
     const cokme = oyuncu.cokme ? kistir(oyuncu.cokme.t / 1.1, 0, 1) : 0;
-    this.motor.kanDurumu(Math.max(tehlike * 0.92, cokme));
+    this.motor.kanDurumu(oyuncu.cokme ? 0.22 : Math.max(tehlike * 0.92, cokme));
     stilYaz(this.e.kanKatman, 'opacity', (tehlike * 0.5).toFixed(3));
 
     /* --- silah kutusu --- */
@@ -501,7 +469,7 @@ export class HUD {
       stilYaz(this.e.nisangah, 'opacity', nisanda ? '0' : '1');
 
       /* --- dürbün --- */
-      stilYaz(this._durbunKatman, 'opacity', h.durbunEkrani ? '1' : '0');
+      this.durbun.guncelle(h, silah, dt);
       this.motor.vinyet(h.durbunEkrani ? 0.1 : karistir(0.32, 0.5, h.nisanOrani));
     }
 
@@ -632,7 +600,7 @@ export class HUD {
     if (!ayarlar.al('killAkisi')) return;
     const n = el('div', { class: 'kill-oge' + (kafa ? ' kafa' : '') },
       el('span', { class: 'ko-tur', metin: (kafa ? '⊙ ' : '') + tur }),
-      el('span', { class: 'ko-odul', metin: '+' + sayiBicim(odul) + ' ₺' })
+      el('span', { class: 'ko-odul', metin: '+' + paraYaz(odul) })
     );
     this.e.killAkisi.prepend(n);
     this._killOgeleri.push(n);

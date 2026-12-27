@@ -94,7 +94,8 @@ uygulama.get('/surum', (istek, cevap) => {
   cevap.json({
     yapi: new Date(t).toISOString(),
     damga: Math.floor(t / 1000).toString(36).toUpperCase(),
-    muzik
+    muzik,
+    kok: require('fs').readdirSync(KOK).filter((a) => /\.mp3$/i.test(a))
   });
 });
 
@@ -152,6 +153,17 @@ for (const [yol, dosya] of Object.entries(KOK_DOSYALAR)) {
     });
   });
 }
+
+/* Müzikler kökte durur (mainmüzik.mp3, müziknükleer.mp3). Adı
+   büyük küçük harfe ve ü yazımına bakmadan bulunur. */
+const sade = (a) => a.normalize('NFC').toLocaleLowerCase('tr-TR').replace(/ü/g, 'u');
+uygulama.get(/\.mp3$/i, (istek, cevap, sonraki) => {
+  let ad; try { ad = decodeURIComponent(istek.path.slice(1)); } catch { return sonraki(); }
+  if (/[\\/]/.test(ad)) return sonraki();
+  let dosya = null; try { dosya = require('fs').readdirSync(KOK).find((d) => /\.mp3$/i.test(d) && sade(d) === sade(ad)); } catch { /* yoksay */ }
+  if (!dosya) return sonraki();
+  cevap.set('Cache-Control', 'no-cache'); cevap.sendFile(path.join(KOK, dosya), (e) => { if (e && !cevap.headersSent) cevap.status(404).end(); });
+});
 
 /* Bilinmeyen yol.
    Uzantılı istekler (bir .css, .js, .png) bulunamadıysa DÜZGÜN

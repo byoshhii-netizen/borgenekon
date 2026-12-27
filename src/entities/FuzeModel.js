@@ -9,6 +9,8 @@
    sistemin tarifi değildir.
    ============================================================ */
 
+import { pahli } from '../world/Kaporta.js';
+import { yuzey, panel, menfez, sandik, hat, hortum, buat, bidon, zar } from '../world/Greeble.js';
 import * as THREE from 'three';
 import { Kurucu } from '../core/Kurucu.js';
 import { KATMAN, atlasCiz, yapiMalzemeleri } from '../world/YapiMalzeme.js';
@@ -124,14 +126,23 @@ export const fuzeSil = (g) => g.traverse((n) => { if (n.geometry && !n.geometry.
    hareketli. yuva: koldaki füze yerleri [x, y] (kol uzayı), ileri: dip z'si
    ============================================================ */
 const G1 = 0x5f6650, G2 = 0x4c5341, DM = 0x3b3f3a;
-const piston = (K, a, b) => { K.cubuk(a, b, 0.07, 'metal', 0x4c5341, { s: 9 }); const m = a.map((v, i) => v + (b[i] - v) * 0.5); K.cubuk(m, b, 0.045, 'metal', 0xc9ccc6, { s: 9 }); };
+const piston = (K, a, b) => { { const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); void L; for (const p of [a, b]) { K.silindir(0.075, 0.075, 0.2, p[0], p[1], p[2], 'metal', 0x8b8d86, { rz: PI / 2, s: 14 }); K.silindir(0.04, 0.04, 0.26, p[0], p[1], p[2], 'metal', 0x3b3f3a, { rz: PI / 2, s: 6 }); } K.boru([[a[0] + 0.08, a[1], a[2]], [a[0] + 0.15, a[1] - 0.12, a[2] + 0.1], [(a[0] + b[0]) / 2 + 0.1, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]], 0.014, 'duz', 0x17191a, { s: 7 }); } K.cubuk(a, b, 0.07, 'metal', 0x4c5341, { s: 9 }); const m = a.map((v, i) => v + (b[i] - v) * 0.5); K.cubuk(m, b, 0.045, 'metal', 0xc9ccc6, { s: 9 }); };
 function sasi(K, u, w = 2.3) {
   K.kutu(w * 0.42, 0.26, u, 0, 0.92, 0, 'metal', DM); K.kutu(w, 0.12, u, 0, 1.1, 0, 'saten', G1); const n = u > 7 ? [-u / 2 + 0.9, -u / 2 + 2.2, u / 2 - 2.2, u / 2 - 0.9] : [-u / 2 + 0.9, u / 2 - 0.9];
   for (const z of n) for (const s of [-1, 1]) { teker(K, s * (w / 2 - 0.2), 0.56, z, 0.56, 0.36, 0x59604c, true); K.kutu(0.5, 0.06, 1.24, s * (w / 2 - 0.22), 1.2, z, 'saten', G2); }
   for (const z of [-u / 2 + 0.15, u / 2 - 0.15]) for (const s of [-1, 1]) { K.kutu(0.14, 0.14, 0.9, s * (w / 2 + 0.3), 0.95, z, 'metal', DM, { ry: PI / 2 }); K.cubuk([s * (w / 2 + 0.7), 0.95, z], [s * (w / 2 + 0.7), 0.1, z], 0.07, 'metal', 0xb9bcb6, { s: 9 }); K.silindir(0.24, 0.27, 0.08, s * (w / 2 + 0.7), 0.05, z, 'metal', DM, { s: 14 }); }
-  for (const s of [-1, 1]) { K.kutu(0.5, 0.5, 1.1, s * (w / 2 - 0.3), 0.78, 0, 'saten', G2); K.kutu(0.04, 0.03, 0.5, s * (w / 2 - 0.04), 0.8, 0, 'metal', 0x9a9c96); } K.kutu(0.16, 0.1, 0.03, -w / 2 + 0.2, 1.0, u / 2 + 0.01, 'isik', 0xff4a32); K.kutu(0.16, 0.1, 0.03, w / 2 - 0.2, 1.0, u / 2 + 0.01, 'isik', 0xff4a32);
+  for (const s of [-1, 1]) { yuzey(K, { x: s * w / 2, y: 1.1, z: 0, ry: s * PI / 2, g: u - 0.4, h: 0.12, tohum: u, yog: 0.3, renk: G1, kenar: G2 }); for (const q of [-1, 0, 1]) sandik(K, s * (w / 2 - 0.22), 0.74, q * Math.min(1.05, u * 0.12), Math.min(0.98, u * 0.115), 0.5, 0.46, { renk: G1, kenar: G2, ry: s * PI / 2 }); hortum(K, [s * 0.4, 0.9, -u * 0.3], [s * 0.4, 0.9, u * 0.3], { n: 3, sark: 0.12 }); K.kutu(0.5, 0.5, 1.1, s * (w / 2 - 0.3), 0.78, 0, 'saten', G2); K.kutu(0.04, 0.03, 0.5, s * (w / 2 - 0.04), 0.8, 0, 'metal', 0x9a9c96); } K.kutu(0.16, 0.1, 0.03, -w / 2 + 0.2, 1.0, u / 2 + 0.01, 'isik', 0xff4a32); K.kutu(0.16, 0.1, 0.03, w / 2 - 0.2, 1.0, u / 2 + 0.01, 'isik', 0xff4a32);
 }
-const beton = (K, g, d, dilim = 4) => { K.kutu(g, 0.4, d, 0, -0.06, 0, 'beton', 0xa39f93, { atla: 'alt' }); for (let q = -g / 2 + dilim; q < g / 2 - 0.1; q += dilim) K.kutu(0.05, 0.01, d, q, 0.141, 0, 'duz', 0x77746a); };
+/** Rampanın yanına giden boru, kablo kanalı, kumanda dolabı, aydınlatma, takoz ve boş kasalar. */
+function saha(K, g, d, t = 3) {
+  const x = g / 2 - 0.55, z = d / 2 - 0.6; for (const s of [-1, 1]) { K.kutu(0.28, 0.05, d - 1.2, s * (g / 2 - 0.35), 0.165, 0, 'metal', 0x6d716a); for (let q = -d / 2 + 1; q < d / 2 - 0.8; q += 0.5) K.kutu(0.24, 0.012, 0.02, s * (g / 2 - 0.35), 0.196, q, 'metal', DM); }
+  K.it(-x, 0.14, -z, 0); pahli(K, 0.9, 1.35, 0.45, 0, 0.68, 0, 'saten', G1, { pah: 0.03 }); K.it(0, 0.7, 0.225, 0); panel(K, -0.21, 0.02, 0.40, 1.2, 0, { renk: G1, kenar: G2 }); panel(K, 0.21, 0.02, 0.40, 1.2, 0, { renk: G1, kenar: G2 }); K.cek(); K.it(0.45, 0.7, 0, PI / 2); menfez(K, 0, 0.25, 0.3, 0.4, 0, { renk: G2 }); K.cek(); K.torna([[0.06, 0], [0.08, 0.02], [0.08, 0.1], [0.05, 0.12]], 0.3, 1.35, 0, 'isik', 0xffa030, { s: 14 }); K.cek();
+  hat(K2(K, -x + 0.7, 0.16, -z + 0.2), [[0, 0], [g * 0.5 - 1.3, 0], [g * 0.5 - 1.3, d * 0.3]], 0.05, 0.05, { renk: 0x6a5a34, ara: 0.9, vana: true }); K.cek(); hat(K2(K, -x + 0.7, 0.16, -z + 0.4), [[0, 0], [g * 0.5 - 1.1, 0], [g * 0.5 - 1.1, d * 0.26]], 0.03, 0.03, { renk: 0x8a1f18, ara: 0.9 }); K.cek();
+  /* direk lamba, megafon */ K.cubuk([x, 0.1, -z], [x, 3.6, -z], 0.055, 'metal', 0x6d736f, { r2: 0.04, s: 12 }); for (const s of [-1, 1]) { K.it(x + s * 0.22, 3.55, -z, 0, 0.6); pahli(K, 0.3, 0.2, 0.12, 0, 0, 0, 'saten', DM, { pah: 0.02 }); K.kutu(0.26, 0.16, 0.01, 0, 0, 0.064, 'isik', 0xfff0cf, { alfa: 0.4 }); K.cek(); } K.cubuk([x - 0.3, 3.55, -z], [x + 0.3, 3.55, -z], 0.025, 'metal', 0x6d736f); K.torna([[0.03, 0], [0.05, 0.12], [0.13, 0.3], [0.14, 0.31]], x, 2.9, -z, 'saten', 0x8d948f, { rx: PI / 2, s: 20 }); buat(K2(K, x, 1.5, -z), 0, 0, 0.05, 0.2, 0.28); K.cek();
+  /* sandıklar, takozlar, yangın tüpü, varil */ const r = zar(t); for (let i = 0; i < 3; i++) sandik(K, x - 0.2 - (i % 2) * 0.1, 0.14 + 0.2 + (i > 1 ? 0.42 : 0), z - 0.3 - (i % 2) * 1.05, 0.95, 0.4, 0.5, { renk: i % 2 ? 0x6b7050 : G1, kenar: G2, ry: PI / 2 + (r() - 0.5) * 0.2 }); for (const s of [0, 1]) K.profil([[0, 0], [0.34, 0], [0, 0.22]], 0.2, -x + s * 0.5, 0.14, z, 'saten', SARI, { ry: s * 0.4 }); K.torna([[0.08, 0], [0.09, 0.02], [0.09, 0.42], [0.05, 0.5], [0.025, 0.53], [0.025, 0.58]], -x + 0.1, 0.14, 0.4, 'parlak', 0xb3261c, { s: 18 }); K.boru([[-x + 0.1, 0.69, 0.4], [-x + 0.22, 0.6, 0.42], [-x + 0.21, 0.35, 0.44]], 0.012, 'duz', 0x17191a, { s: 6 }); bidon(K, -x + 0.05, 0.14, 0.95, { ry: 0.5, renk: 0x6a5a34 });
+}
+const K2 = (K, x, y, z) => { K.it(x, y, z, 0, -PI / 2); return K; };
+const beton = (K, g, d, dilim = 4) => { if (g >= 6) saha(K, g, d, g * d); K.kutu(g, 0.4, d, 0, -0.06, 0, 'beton', 0xa39f93, { atla: 'alt' }); for (let q = -g / 2 + dilim; q < g / 2 - 0.1; q += dilim) K.kutu(0.05, 0.01, d, q, 0.141, 0, 'duz', 0x77746a); };
 
 export const RAMPALAR = {
   dolu: { dinlen: 0.06, atis: 0.86, sure: 3.2, pivot: [0, 1.62, 1.5], ileri: 0.08, carp: [2.6, 3, 8.6],
@@ -179,10 +190,13 @@ function sirt(K, u, r, renk) {
   for (const z of [-u * 0.2, -u * 0.55, -u * 0.86]) { K.simit(r * 1.05, 0.05, 0, r + 0.24, z, 'metal', 0xd9a92e, { s: 26, yay: PI * 1.1, rz: PI * 0.95 }); K.kutu(0.3, 0.24, 0.2, 0, 0.1, z, 'metal', DM); }
   K.silindir(0.2, 0.2, r * 2.4, 0, 0, 0, 'metal', 0x9a9c96, { rz: PI / 2, s: 16 }); for (const s of [-1, 1]) piston(K, [s * r * 0.8, -0.1, -u * 0.34], [s * r * 0.8, -0.85, -0.6]);
 }
+/** Kolun ve tablanın iki yanına dizilen ayrıntılar: [genişlik yarısı, y, z orta, uzunluk, yükseklik] */
+const EK_KOL = { dolu: [0.955, 0.0, -0.9, 3.0, 0.12], sahbaz: [0.155, 0, -1.5, 4.4, 0.28], kesisleme: [0.68, 0.65, -2.8, 5.8, 1.1], alaz: [0.355, 0, -1.5, 5.0, 0.32], gokboru: [0.72, 0.28, -1.5, 3.7, 0.9] }, EK_TABLA = { dolu: [1.03, 1.62, 1.5, 0.8, 0.62], alaz: [0.72, 1.35, 0.5, 1.2, 0.7], gokboru: [1.10, 1.62, 0.1, 0.62, 0.85], kesisleme: [0.91, 1.5, 3.0, 0.7, 0.7] };
+const yanlar = (K, E, t) => { if (E) for (const s of [-1, 1]) yuzey(K, { x: s * E[0], y: E[1], z: E[2], ry: s * PI / 2, g: E[3], h: E[4], tohum: t + s * 3, yog: 1.25, renk: G1, kenar: G2 }); };
 /** Bir rampanın hareketli iskeleti. */
 export function rampaGrubu(k) {
   const T = RAMPALAR[k], F = FUZELER[k], kok = new THREE.Group(), tabla = new THREE.Group(), kol = new THREE.Group(); kok.name = 'rampa-' + k;
-  if (T.tabla) tabla.add(parca((K) => { K.it(-T.pivot[0], 0, -T.pivot[2]); T.tabla(K); K.cek(); }, { ad: 'rampa' })); tabla.position.set(T.pivot[0], 0, T.pivot[2]); kol.position.set(0, T.pivot[1], 0); kol.add(parca((K) => T.kol(K), { ad: 'rampa' })); tabla.add(kol); kok.add(tabla);
+  if (T.tabla) tabla.add(parca((K) => { K.it(-T.pivot[0], 0, -T.pivot[2]); T.tabla(K); yanlar(K, EK_TABLA[k], 31); K.cek(); }, { ad: 'rampa' })); tabla.position.set(T.pivot[0], 0, T.pivot[2]); kol.position.set(0, T.pivot[1], 0); kol.add(parca((K) => { T.kol(K); yanlar(K, EK_KOL[k], 17); if (k === 'dolu') for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = (i - 1.5) * 0.4, y = 0.24 + j * 0.36; K.simit(0.153, 0.012, x, y, 0.55, 'metal', 0x8b8d86, { s: 18, k: 6 }); K.boru([[x + 0.05, y - 0.1, 0.6], [x + 0.1, y - 0.16, 0.74], [x * 0.7, 0.05, 0.8]], 0.009, 'duz', 0x17191a, { s: 5, n: 12 }); } }, { ad: 'rampa' })); tabla.add(kol); kok.add(tabla);
   let kapak = null; if (T.kapak) { kapak = new THREE.Group(); kapak.position.set(...T.kapak.pivot); kapak.add(parca(T.kapak.ciz, { ad: 'rampa' })); kol.add(kapak); }
   const yuk = T.yuva.map(([x, y]) => { const f = fuzeGrubu(k); f.rotation.x = -PI / 2; f.position.set(x, y, T.dipZ ?? T.ileri); kol.add(f); return f; }); kol.rotation.x = T.dinlen; void F; return { kok, tabla, kol, kapak, yuk, T };
 }

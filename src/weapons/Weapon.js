@@ -745,7 +745,7 @@ export class Silah {
      Şarjör
      ------------------------------------------------------------ */
   sarjorDegistir() {
-    if (this.tanim.sarjorsuz) return false;
+    if (this.tanim.sarjorsuz || this.tanim.tur === 'kullanilir') return false;
     if (this.sarjorDegistiriyor || this.cekiliyor) return false;
     if (this.sarjorDolu || !this.yedekVar) return false;
     this.sarjorDegistiriyor = true;
@@ -1413,7 +1413,7 @@ export class Silah {
       ikon: this.tanim.ikon,
       takili: this.tanim.takviyeler ?? [],
       sarjor: this.tanim.sarjorsuz ? '∞' : this.sarjordaki,
-      yedek: this.tanim.sarjorsuz ? '—' : this.yedek,
+      yedek: this.tanim.sarjorsuz ? '—' : this.tanim.paket ? 'dal' : this.yedek,
       bos: !this.tanim.sarjorsuz && this.sarjordaki === 0,
       atisModu: ATIS_MODU[this.atisModu]?.ad ?? '',
       sarjorDegistiriyor: this.sarjorDegistiriyor,

@@ -501,7 +501,7 @@ export const SILAHLAR = {
   sigara: {
     ad: 'ZARLEMENT',
     tamAd: 'ZARLEMENT · 20\'LİK PAKET',
-    sinif: 'tutun', tur: 'kullanilir', yuva: 5, ikon: 'sigara', fiyat: 0,
+    sinif: 'tutun', tur: 'kullanilir', paket: true, yuva: 5, ikon: 'sigara', fiyat: 0,
     hasar: 0,
     atisHizi: 1, sarjor: 20, yedekSarjor: 0, enFazlaYedek: 350,
     reloadSure: { dolu: 0.9, bos: 0.9 },
@@ -511,7 +511,7 @@ export const SILAHLAR = {
     hareketCarpan: 1.0,
     geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
     sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
-    aciklama: 'Yirmilik paket. Sol tık basılı: içersin. Sağ tık basılı: atarsın. Fazla kaçırma.',
+    aciklama: 'Yirmilik paket. Sol tık basılı: içersin. Sağ tık: fiskeyle atarsın. Yirmisi bitince paket gider. Fazla kaçırma.',
     ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 1 },
     ses: 'yok'
   },

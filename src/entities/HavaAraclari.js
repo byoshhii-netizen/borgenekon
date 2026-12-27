@@ -11,6 +11,7 @@
    Eksen: +X burun, +Y yukarı, +Z sağ. Ölçüler metredir.
    ============================================================ */
 
+import { alevKur } from './UcakIzi.js';
 import * as THREE from 'three';
 import { Kurucu, kurucuMalzeme, renkAl } from '../core/Kurucu.js';
 
@@ -313,12 +314,8 @@ export function ucakYap() {
   const fren = [-1, 1].flatMap((y) => [1, -1].map((e) => { const g = yuzey('fren', -5.15, 0.06 + e * 0.07, y * 0.82, (q) => q.kutu(0.95, 0.03, 0.40, -0.47, 0, 0, 'boya', 0xb4b9b6)); g.userData.e = e; g.visible = false; return g; }));
 
   for (const y of [-1, 1]) yaziEkle(grup, 'TA-07', '#b4bcbf', 1.5, 0.27, -5.02, 1.55, y * 0.106, y > 0 ? 0 : Math.PI);
-  /* art yakıcı: iç içe iki alev */
-  const alev = new THREE.Group(); alev.position.set(-7.05, 0.05, 0);
-  for (const [r, b, renk, o] of [[0.40, 3.4, 0xff8a3a, 0.40], [0.26, 2.3, 0x9fd4ff, 0.75]]) {
-    const a = new THREE.Mesh(new THREE.ConeGeometry(r, b, 14, 1, true), new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    a.rotation.z = Math.PI / 2; a.position.x = -b / 2; alev.add(a);
-  }
+  /* şok elmaslı egzoz (UcakIzi.js) */
+  const alev = alevKur([[-6.95, 0.05, 0]], 0.46); alev.visible = false;
   grup.add(alev);
   lamba(grup, 0xff3322, 0.05, -0.75, 0.13, -4.60); lamba(grup, 0x33ff55, 0.05, -0.75, 0.13, 4.60); lamba(grup, 0xffffff, 0.05, -6.6, 3.12, 0);
   /** Yatay dümen ve hava freni: yunus/yat -1..1, f 0..1 */
@@ -467,7 +464,7 @@ export function dusmanJetiYap() {
   const dumen = [-1, 1].map((s) => yuzey('dumen', -5.75, 0.05, s * 1.78, (q) => q.kanat({ o: [1.45, 0, 0], c: 2.7, t: 0.10 }, { o: [-0.75, -0.05, s * 2.45], c: 0.95, t: 0.035 }, 'boya', (x, yy, z, nx, ny) => boya(x - 5.0, yy, z + s * 1.78, nx, ny), { n: 9 })));
   const fren = [-1, 1].map((s) => { const g = yuzey('fren', 0.55, 0.60, s * 0.30, (q) => q.kutu(1.5, 0.03, 0.42, -0.75, 0, 0, 'boya', 0x55666d)); g.visible = false; return g; });
   for (const s of [-1, 1]) { yaziEkle(grup, '31', '#d9d6cb', 0.95, 0.5, 5.0, 0.0, s * 0.985, s > 0 ? 0 : Math.PI); }
-  const alev = new THREE.Group(); for (const s of [-1, 1]) for (const [r, b, renk, o] of [[0.36, 3.8, 0xff6a22, 0.42], [0.22, 2.5, 0xffd9a0, 0.72]]) { const a = new THREE.Mesh(new THREE.ConeGeometry(r, b, 12, 1, true), new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); a.rotation.z = Math.PI / 2; a.position.set(-b / 2, 0, s * 1.22); alev.add(a); } alev.position.set(-7.1, 0, 0); grup.add(alev);
+  const alev = alevKur([[-7.0, 0, -1.22], [-7.0, 0, 1.22]], 0.40); alev.visible = false; grup.add(alev);
   lamba(grup, 0xff3322, 0.06, -2.4, 0.0, -6.4); lamba(grup, 0x33ff55, 0.06, -2.4, 0.0, 6.4); lamba(grup, 0xffffff, 0.05, -8.36, 0.05, 0);
   const yuzeyler = (yunus, yat, f) => { dumen.forEach((g, i) => { g.rotation.z = kis(yunus * 0.30 + (i ? 1 : -1) * yat * 0.20, 0.42); }); for (const g of fren) { g.visible = f > 0.03; g.rotation.z = -f * 0.85; } };
   return { grup, alev, yuzeyler, takim: inisTakimi(grup, M, { on: 5.1, ana: -1.3, yan: 1.55, kok: -0.72, yer: -2.0, r: 0.38 }), parasut: parasutYap(grup), teker: 2.0 };

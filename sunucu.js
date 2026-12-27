@@ -71,7 +71,8 @@ const sunucu = http.createServer((istek, cevap) => {
       govde = {
         yapi: new Date(t).toISOString(),
         damga: Math.floor(t / 1000).toString(36).toUpperCase(),
-        muzik
+        muzik,
+        kok: fs.readdirSync(KOK).filter((a) => /\.mp3$/i.test(a))
       };
     }
     cevap.writeHead(200, {
@@ -95,7 +96,15 @@ const sunucu = http.createServer((istek, cevap) => {
       return;
     }
     const uzanti = path.extname(tamYol).toLowerCase();
+    /* müzik aralıklı istenir: başa sarabilsin diye parça parça verilir */
+    const ar = /^bytes=(\d+)-(\d*)$/.exec(istek.headers.range ?? '');
+    if (ar && Number(ar[1]) < veri.length) {
+      const b = Number(ar[1]), e = Math.min(veri.length - 1, ar[2] ? Number(ar[2]) : veri.length - 1);
+      cevap.writeHead(206, { 'Content-Type': TURLER[uzanti] ?? 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${b}-${e}/${veri.length}`, 'Cache-Control': 'no-cache' });
+      cevap.end(veri.subarray(b, e + 1)); return;
+    }
     cevap.writeHead(200, {
+      'Accept-Ranges': 'bytes',
       'Content-Type': TURLER[uzanti] ?? 'application/octet-stream',
       'Cache-Control': 'no-cache'
     });

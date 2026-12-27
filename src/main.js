@@ -14,6 +14,7 @@ import * as THREE from 'three';
 
 import { ayarlar } from './core/Settings.js';
 import { ses } from './core/Audio.js';
+import './core/SesSahne.js';
 import { oyun, DURUM } from './core/GameState.js';
 import { Motor } from './core/Engine.js';
 import { Girdi } from './core/Input.js';
@@ -145,7 +146,7 @@ class Oyun {
       this.hikaye = new HikayeModu({
         diyalog: this.diyalog, hud: this.hud, cephe: this.cephe
       });
-      this.hileler = new Hileler(this);
+      this.hileler = new Hileler(this); this.cephe.takil.hileler = this.hileler;
       this.konsol = new OyunKonsolu({
         kullanilabilir: () => this.cephe?.aktif && !this.cephe.bitti
           && [DURUM.OYUN, DURUM.DURAKLATILDI].includes(oyun.durum),
@@ -372,7 +373,7 @@ class Oyun {
         case 'hikaye':
           this.hikayeBaslat();
           break;
-        case 'egitim': this.egitimBaslat(); break;
+        case 'takilma': this.takilmacaBaslat(); break;
         case 'hesap':
           if (!this.hesapMenusu.ac()) {
             this.anaMenu.yakindaBildir('HESAP SİSTEMİ KAPALI',
@@ -412,11 +413,6 @@ class Oyun {
     this.duraklatma.olaylar.eylem = (eylem) => {
       switch (eylem) {
         case 'devam': this.devamEt(); break;
-        case 'hikaye':
-          this.duraklatma.kapat();
-          this.cephe.bitirVeTemizle();
-          this.hikayeBaslat();
-          break;
         case 'ayarlar':
           this.duraklatma.kapat();
           oyun.durumaGec(DURUM.AYARLAR);
@@ -425,8 +421,8 @@ class Oyun {
         case 'yeniden':
           this.duraklatma.kapat();
           {
-            const bolum = this.cephe.bolum;
-            this.cephe.bitirVeTemizle();
+            const bolum = this.cephe.bolum, takil = this.cephe.serbestMod;
+            this.cephe.bitirVeTemizle(); if (takil) { this.takilmacaBaslat(); break; }
             if (bolum) {
               this.cephe.basla({ sinematik: false, hedef: bolum.hedef, mod: 'hikaye', bolum });
               break;
@@ -464,6 +460,7 @@ class Oyun {
     this.cephe.olaylar.bolumTamamlandi = (anahtar) => {
       this.hikaye.bolumTamamlandi(anahtar);
     };
+    this.cephe.olaylar.olumEylem = (eylem) => { this._sonSonuc = { basarili: false }; this.gorevSonu.olaylar.eylem(eylem); };
     this.gorevSonu.olaylar.eylem = (eylem) => {
       this.gorevSonu.kapat();
       const bolum = this.cephe.bolum;
@@ -591,7 +588,7 @@ class Oyun {
       göre seçer. Oyuncu elle bir şey değiştirdiyse dokunmaz. */
   _duraklatmaBilgisi() {
     const c = this.cephe, z = this.dunya.zaman, A = c.birlik?.askerler ?? [], o = oyun.oturum;
-    const mod = c.modAdi === 'egitim' ? 'Atış poligonu' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
+    const mod = c.serbestMod ? 'Takılmaca' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
     return {
       baslik: `${mod}, saat ${z.saatMetni ?? ''}`,
       hedef: c.hedefMetni?.() ?? '',
@@ -647,18 +644,13 @@ class Oyun {
     await this.cephe.basla({ sinematik, mod: 'cephe' });
   }
 
-  async hikayeBaslat() {
-    this._menuGizle();
-    await this.hikaye.menuAc();
-  }
+  /** Hikâye henüz açık değil: yalnız "yakında" ekranı gelir. */
+  hikayeBaslat() { this.anaMenu.hikayeYakinda(); }
 
-  async egitimBaslat() {
+  async takilmacaBaslat() {
     this._menuGizle();
     this._tamEkranSagla();
-    await this.cephe.basla({
-      sinematik: false, mod: 'egitim', dalgalarAcik: false,
-      baslik: 'ATIŞ POLİGONU'
-    });
+    await this.cephe.basla({ sinematik: false, mod: 'takilma', dalgalarAcik: false, baslik: 'TAKILMACA' });
   }
 
   duraklat() {
@@ -780,6 +772,7 @@ window.OYUN_DBG = oyun;
       const v = await c.json();
       /* Hangi müzik dosyaları var: olmayanı hiç istemeyiz. */
       if (Array.isArray(v.muzik)) globalThis.__BORGENEKON_MUZIK = v.muzik;
+      if (Array.isArray(v.kok)) globalThis.__BORGENEKON_KOK_MUZIK = [...v.kok, ...(v.muzik ?? []).map((a) => 'ses/' + a)];
       yaz(v.damga, v.yapi ?? 'sunucu');
       return;
     }

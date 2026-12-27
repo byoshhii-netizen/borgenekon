@@ -57,8 +57,11 @@ export class TelsizModeli {
     this._dokular = [];
     this._hedefKonum = new THREE.Vector3();
     this._hedefAci = new THREE.Euler();
-    sahne.add(this.grup);
+    sahne.add(this.grup); this._model(); this._elKur();
+  }
 
+  /** Cihazın kendisi. Radyasyon ölçer (OlcerModel.js) burayı değiştirir, eli ve duruşu paylaşır. */
+  _model() {
     /* ---------------- malzemeler ---------------- */
     const T = tufekMalzemeleri();
     const mal = (renk, puruz, metal, yuzey) => { const m = silahYuzeyi(new THREE.MeshStandardMaterial({ color: renk, roughness: puruz, metalness: metal }), yuzey); this._malzemeler.push(m); return m; };
@@ -121,6 +124,9 @@ export class TelsizModeli {
     grubuBirlestir(G, { geometrileriAt: false, golge: { castShadow: false, receiveShadow: false } });
     this.tasiyici.traverse((n) => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = false; } });
 
+  }
+
+  _elKur() {
     /* ---------------- el ----------------
        KUTU_ELDE kutunun el içindeki yeridir; tersi elin telsize
        göre yerini verir. Kutunun eksenleri ele göre (X parmaklara,

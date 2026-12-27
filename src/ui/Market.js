@@ -6,7 +6,7 @@
 
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
-import { $, el, katmanGoster, sayiBicim } from '../core/Utils.js';
+import { $, el, katmanGoster, sayiBicim, paraYaz } from '../core/Utils.js';
 import { SILAHLAR, TAKVIYELER, TAKVIYE_YUVALARI, ESYALAR, uyumluTakviyeler, silahiHesapla } from '../weapons/WeaponRegistry.js';
 import { vitrin } from './Vitrin.js';
 import { BicakKasasi } from './BicakKasasi.js';
@@ -82,7 +82,7 @@ export class Market {
 
   _rafAc(raf) {
     this.aktifSekme = raf; for (const d of $('#market-sekmeler').children) d.classList.toggle('aktif', d.dataset.raf === raf);
-    $('#market-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺'; this._satirlar = []; this.liste.replaceChildren(); $('#market-silahlar').replaceChildren();
+    $('#market-para').textContent = paraYaz(oyun.kunye.para); this._satirlar = []; this.liste.replaceChildren(); $('#market-silahlar').replaceChildren();
     ({ silah: () => this._silahRafi(), bicak: () => this._bicakRafi(), patlayici: () => this._patlayiciRafi(), takviye: () => this._parcaRafi(), cephane: () => this._esyaRafi((k, e) => e.tur === 'sarf' && !ERZAK.includes(k)), erzak: () => this._esyaRafi((k) => ERZAK.includes(k)), tecizhat: () => this._esyaRafi((k, e) => e.tur !== 'sarf') })[raf]();
     if (!this._satirlar.some((s) => s.id === this.secili[raf])) this.secili[raf] = this._satirlar[0]?.id; if (this.secili[raf]) this._sec(this.secili[raf]);
   }
@@ -105,20 +105,20 @@ export class Market {
 
   /* ---------------- bıçaklar ve kasa ---------------- */
   _bicakKusan(k) { oyun.kunye.bicak = k; oyun.kaydet(); const T = this.tecizhat; if (!T) return; if (!T.takviyeleriUygula('bicak', []) && !T.nerede('bicak')) T.ver('bicak'); this.olaylar.envanterDegisti?.(); }
-  _kasaAc() { if (!oyun.paraHarca(KASA.fiyat)) return false; $('#market-para').textContent = sayiBicim(oyun.kunye.para) + ' ₺'; this.kasa.ac(); return true; }
+  _kasaAc() { if (!oyun.paraHarca(KASA.fiyat)) return false; $('#market-para').textContent = paraYaz(oyun.kunye.para); this.kasa.ac(); return true; }
   _bicakRafi() {
-    this.liste.append(el('div', { class: 'ck-baslik', metin: 'Kasa' })); this._satir('kasa', { ad: KASA.ad, alt: `${sayiBicim(KASA.fiyat)} ₺, içinden bir bıçak çıkar`, durum: '', foto: ['kutu:bicakKasasi', [], { ...KUCUK_FOTO, aci: -0.4, egim: 0.2 }], ac: () => this._kasaGoster() }); let n = -1;
-    for (const k of [...BICAK_SIRASI].sort((a, b) => BICAKLAR[a].nadir - BICAKLAR[b].nadir)) { const b = BICAKLAR[k], sahip = oyun.bicakSahip(k); if (b.nadir !== n) { n = b.nadir; const h = el('div', { class: 'ck-baslik', metin: NADIRLIK[n].ad }); h.style.color = NADIRLIK[n].renk; this.liste.append(h); } this._satir(k, { ad: b.ad, alt: sahip ? 'Senin' : sayiBicim(b.fiyat) + ' ₺', durum: (oyun.kunye.bicak ?? 'sungu') === k ? 'Belinde' : '', foto: ['bicak:' + k, [], KUCUK_FOTO], ac: () => this._bicakGoster(k) }); }
+    this.liste.append(el('div', { class: 'ck-baslik', metin: 'Kasa' })); this._satir('kasa', { ad: KASA.ad, alt: `${paraYaz(KASA.fiyat)}, içinden bir bıçak çıkar`, durum: '', foto: ['kutu:bicakKasasi', [], { ...KUCUK_FOTO, aci: -0.4, egim: 0.2 }], ac: () => this._kasaGoster() }); let n = -1;
+    for (const k of [...BICAK_SIRASI].sort((a, b) => BICAKLAR[a].nadir - BICAKLAR[b].nadir)) { const b = BICAKLAR[k], sahip = oyun.bicakSahip(k); if (b.nadir !== n) { n = b.nadir; const h = el('div', { class: 'ck-baslik', metin: NADIRLIK[n].ad }); h.style.color = NADIRLIK[n].renk; this.liste.append(h); } this._satir(k, { ad: b.ad, alt: sahip ? 'Senin' : paraYaz(b.fiyat), durum: (oyun.kunye.bicak ?? 'sungu') === k ? 'Belinde' : '', foto: ['bicak:' + k, [], KUCUK_FOTO], ac: () => this._bicakGoster(k) }); }
   }
-  _kasaGoster() { this.vit.odakla(null); this.vit.koy('kutu:bicakKasasi'); const para = oyun.kunye.para >= KASA.fiyat; this._kunye({ ust: 'Kasa', ad: KASA.ad, aciklama: 'Kilitli çelik kutu. Açınca on bıçaktan biri çıkar. Çıkan bıçak sende varsa bedelinin üçte biri geri döner.', kunye: NADIRLIK.map((q) => [q.ad, `%${q.agirlik}`]), alt: 'Oyunda kazandığın parayla açılır', dugme: { metin: para ? `Kasayı aç, ${sayiBicim(KASA.fiyat)} ₺` : 'Paran yetmiyor', kapali: !para, sonuc: null, is: () => this._kasaAc() } }); }
+  _kasaGoster() { this.vit.odakla(null); this.vit.koy('kutu:bicakKasasi'); const para = oyun.kunye.para >= KASA.fiyat; this._kunye({ ust: 'Kasa', ad: KASA.ad, aciklama: 'Kilitli çelik kutu. Açınca on bıçaktan biri çıkar. Çıkan bıçak sende varsa bedelinin üçte biri geri döner.', kunye: NADIRLIK.map((q) => [q.ad, `%${q.agirlik}`]), alt: 'Oyunda kazandığın parayla açılır', dugme: { metin: para ? `Kasayı aç, ${paraYaz(KASA.fiyat)}` : 'Paran yetmiyor', kapali: !para, sonuc: null, is: () => this._kasaAc() } }); }
   _bicakGoster(k) {
     const b = BICAKLAR[k], s = SILAHLAR.bicak, sahip = oyun.bicakSahip(k), bel = (oyun.kunye.bicak ?? 'sungu') === k, para = oyun.kunye.para >= b.fiyat; this.vit.odakla(null); this.vit.koy('bicak:' + k); const hz = b.savurma ?? s.savurmaSuresi;
-    this._kunye({ ust: NADIRLIK[b.nadir].ad, ad: b.ad, aciklama: b.aciklama, kunye: [['Hasar', String(b.hasar ?? s.hasar)], ['Savurma', `${hz.toFixed(2).replace('.', ',')} sn`], ['Uzanma', `${(b.menzil ?? s.menzil).toFixed(2).replace('.', ',')} m`]], not: 'Elindeyken X ile çevirirsin.', alt: sahip ? 'Sende' : `Paran ${sayiBicim(oyun.kunye.para)} ₺`,
-      dugme: { metin: bel ? 'Belinde' : sahip ? 'Kuşan' : para ? `Satın al, ${sayiBicim(b.fiyat)} ₺` : 'Paran yetmiyor', kapali: bel || !sahip && !para, sonuc: `${b.ad} kuşanıldı`, is: () => { if (!sahip) { if (!oyun.paraHarca(b.fiyat)) return false; oyun.bicakAl(k); } this._bicakKusan(k); return true; } } });
+    this._kunye({ ust: NADIRLIK[b.nadir].ad, ad: b.ad, aciklama: b.aciklama, kunye: [['Hasar', String(b.hasar ?? s.hasar)], ['Savurma', `${hz.toFixed(2).replace('.', ',')} sn`], ['Uzanma', `${(b.menzil ?? s.menzil).toFixed(2).replace('.', ',')} m`]], not: 'Elindeyken X ile çevirirsin.', alt: sahip ? 'Sende' : `Paran ${paraYaz(oyun.kunye.para)}`,
+      dugme: { metin: bel ? 'Belinde' : sahip ? 'Kuşan' : para ? `Satın al, ${paraYaz(b.fiyat)}` : 'Paran yetmiyor', kapali: bel || !sahip && !para, sonuc: `${b.ad} kuşanıldı`, is: () => { if (!sahip) { if (!oyun.paraHarca(b.fiyat)) return false; oyun.bicakAl(k); } this._bicakKusan(k); return true; } } });
   }
   _patlayiciRafi() {
     for (const [k, f, n] of PATLAYICI) { const s = SILAHLAR[k], top = f * n, elde = () => { const y = this.tecizhat?.nerede(k); if (!y) return 0; const q = y.no ? this.tecizhat.yuvalar.get(y.no) : this.tecizhat.canta[y.i]; return (q.sarjordaki ?? 0) + (q.yedek ?? 0); };
-      this._satir(k, { ad: s.ad, alt: `${n} tanesi ${sayiBicim(top)} ₺`, durum: elde() ? `${elde()} tane` : '', foto: [k, [], { ...KUCUK_FOTO, aci: -0.5, egim: 0.1 }], ac: () => { const para = oyun.kunye.para >= top; this.vit.odakla(null); this.vit.koy(k); this._kunye({ ust: 'Patlayıcı', ad: s.ad, aciklama: s.aciklama, kunye: [['Çantanda', `${elde()} tane`]], alt: `Paran ${sayiBicim(oyun.kunye.para)} ₺`, dugme: { metin: para ? `${n} tane al, ${sayiBicim(top)} ₺` : 'Paran yetmiyor', kapali: !para, sonuc: `${n} ${s.ad.toLocaleLowerCase('tr-TR')} alındı`, is: () => { if (!oyun.paraHarca(top)) return false; this.tecizhat?.ver(k, { adet: n }); this.olaylar.envanterDegisti?.(); return true; } } }); } }); }
+      this._satir(k, { ad: s.ad, alt: `${n} tanesi ${paraYaz(top)}`, durum: elde() ? `${elde()} tane` : '', foto: [k, [], { ...KUCUK_FOTO, aci: -0.5, egim: 0.1 }], ac: () => { const para = oyun.kunye.para >= top; this.vit.odakla(null); this.vit.koy(k); this._kunye({ ust: 'Patlayıcı', ad: s.ad, aciklama: s.aciklama, kunye: [['Çantanda', `${elde()} tane`]], alt: `Paran ${paraYaz(oyun.kunye.para)}`, dugme: { metin: para ? `${n} tane al, ${paraYaz(top)}` : 'Paran yetmiyor', kapali: !para, sonuc: `${n} ${s.ad.toLocaleLowerCase('tr-TR')} alındı`, is: () => { if (!oyun.paraHarca(top)) return false; this.tecizhat?.ver(k, { adet: n }); this.olaylar.envanterDegisti?.(); return true; } } }); } }); }
   }
 
   /* ---------------- raflar ---------------- */

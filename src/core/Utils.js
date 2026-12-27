@@ -72,6 +72,9 @@ export function sureBicim(saniye) {
 }
 
 /** 12400 -> "12.400" */
+/** Takılmaca modunda para yoktur: fiyat yerine "Ücretsiz" yazılır. */
+export const SERBEST = { acik: false };
+export const paraYaz = (n) => SERBEST.acik ? 'Ücretsiz' : sayiBicim(n) + ' ₺';
 export function sayiBicim(n) {
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }

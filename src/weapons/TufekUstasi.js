@@ -611,8 +611,8 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
   } else if (opt || ayar.optik === 'durbun') {
     durbunVar = true;
     const b = opt || ayar.optikBuyutme || 4, buyuk = b >= 6;
-    const r = buyuk ? 0.0165 : 0.0145, y = T.rayY + r * 1.46 + (buyuk ? 0.016 : 0.013);
-    const d = durbunYap({ x: optX, y, boy: buyuk ? 0.185 : 0.13, r, buyutme: b, kaideYuksek: y - r - T.rayY + 0.004, artiGoster: true });
+    const r = buyuk ? 0.0165 : b < 2.2 ? 0.0225 : 0.0150, y = T.rayY + r * (b < 2.2 ? 1.2 : 1.46) + (buyuk ? 0.016 : 0.013);
+    const d = durbunYap({ x: optX, y, boy: buyuk ? 0.185 : b < 2.2 ? 0.05 : 0.13, r, buyutme: b, kaideYuksek: y - r - T.rayY + 0.004, artiGoster: true });
     nisanGrup.add(d.grup); durbunLensleri.push(...(d.lensler ?? [])); nisanY = d.merkezY;
   } else if (T.akGez) {
     const v = new Usta(nisanGrup), [gx, gy] = T.gez, [ax, ay] = T.arp;

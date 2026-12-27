@@ -26,6 +26,7 @@ export class DusmanFuze {
 
   /** Vurmak isteyecekleri yer. Kasabanın evleri hedef listesinde yoktur. */
   _hedef() {
+    if (this.zorla && this.c.serbestMod) return this.zorla.clone();
     const c = this.c, L = [[V(-46, 0, 80), 2], [V(150, 0, 160), 1.5], [V(-20, 0, 395), 1.2], [V(-38, 0, 104), 1]], A = (c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi); if (A.length) L.push([rastgeleSec(A).konum.clone(), 3.4]); const F = c.fuzeAraclari?.kurulular ?? []; if (F.length) L.push([rastgeleSec(F).p.clone(), 2.6]); const B = (c.ozSavunma?.L ?? []).filter((b) => b.can > 0); if (B.length) L.push([rastgeleSec(B).konum.clone(), 2.2]); const S = c.sanayi?.hedefler() ?? []; if (S.length) L.push([rastgeleSec(S).clone(), 2.4]);
     let t = Math.random() * L.reduce((x, y) => x + y[1], 0); for (const [p, w] of L) if ((t -= w) <= 0) return p; return L[0][0];
   }

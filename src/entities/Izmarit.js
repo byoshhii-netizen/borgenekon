@@ -3,7 +3,8 @@
 
    Fiskeyle fırlar, havada takla atar, yere vurunca kıvılcım
    saçıp seker, yuvarlanıp yatar. Közü bir süre yanar, ince ince
-   tüter, sonra söner; izmarit yerde kalır.
+   tüter, sonra söner; izmarit core/Dokuntu.js'e geçer ve hep
+   yerde kalır.
 
    Bütün izmaritler iki örnekli ağdadır (gövde, köz): kırk tanesi
    iki çizim. Malzemeleri ortaktır, atılınca bir şey yok edilmez.
@@ -25,19 +26,21 @@ export class Izmaritler {
   constructor(c) {
     const motor = c.motor; this.c = c; this.D = c.dunya; this.L = []; this.sira = 0;
     this.g = new THREE.InstancedMesh(govde(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), EN); this.k = new THREE.InstancedMesh(new THREE.SphereGeometry(R * 0.98, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 1.5, 0.22), toneMapped: false }), EN);
-    this.g.name = 'izmarit'; this.k.name = 'izmarit-koz'; for (const n of [this.g, this.k]) { n.frustumCulled = false; n.castShadow = false; n.receiveShadow = n === this.g; n.raycast = () => {}; M.compose(O, Q.identity(), YOK); for (let i = 0; i < EN; i++) n.setMatrixAt(i, M); motor.sahne.add(n); }
+    this.no = c.dokuntu.turEkle('izmarit', this.g.geometry, this.g.material, { olcek: new THREE.Vector3(1.02, 1.25, 1.25) }); this.g.name = 'izmarit'; this.k.name = 'izmarit-koz'; for (const n of [this.g, this.k]) { n.frustumCulled = false; n.castShadow = false; n.receiveShadow = n === this.g; n.raycast = () => {}; M.compose(O, Q.identity(), YOK); for (let i = 0; i < EN; i++) n.setMatrixAt(i, M); motor.sahne.add(n); }
   }
   get b() { return this.c.balistik; }
   /** p: çıktığı yer, v: hızı, boy 0.45-1: ne kadar içildiği, yanik: közü var mı */
   at(p, v, { boy = 0.8, yanik = true, takla = 1 } = {}) {
-    const i = this.sira; this.sira = (this.sira + 1) % EN; const yan = K.copy(v).setY(0).normalize().cross(YUK).negate(); const e = this.L[i] = { i, p: p.clone(), v: v.clone(), q: new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), v.clone().normalize()), ek: yan.clone().multiplyScalar(-1).add(V(isaretliRastgele(0.35), isaretliRastgele(0.35), isaretliRastgele(0.35))).normalize(), don: rastgele(17, 25) * takla, boy, yan: yanik ? YANMA * rastgele(0.8, 1.2) : 0, t: 0, yerde: false, duman: 0 };
+    const i = this.sira; this.sira = (this.sira + 1) % EN; if (this.L[i]) this._birak(this.L[i]); const yan = K.copy(v).setY(0).normalize().cross(YUK).negate(); const e = this.L[i] = { i, p: p.clone(), v: v.clone(), q: new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), v.clone().normalize()), ek: yan.clone().multiplyScalar(-1).add(V(isaretliRastgele(0.35), isaretliRastgele(0.35), isaretliRastgele(0.35))).normalize(), don: rastgele(17, 25) * takla, boy, yan: yanik ? YANMA * rastgele(0.8, 1.2) : 0, t: 0, yerde: false, duman: 0 };
     return e;
   }
+  /** Söndü: hesaptan çıkar, yerdeki kalıcı parçalara geçer. */
+  _birak(e) { K.set(1, 0, 0).applyQuaternion(e.son ?? e.q); this.c.dokuntu.ekle(this.no, e.p.x, e.p.y, e.p.z, Math.atan2(-K.z, K.x)); this.L[e.i] = null; M.compose(O.set(0, 0, 0), Q.identity(), YOK); this.g.setMatrixAt(e.i, M); this.k.setMatrixAt(e.i, M); }
   _kivilcim(p, n) { for (let i = 0; i < n; i++) this.b?.parcacikEkle({ konum: p.clone(), hiz: V(isaretliRastgele(1.1), rastgele(0.5, 1.7), isaretliRastgele(1.1)), renk: new THREE.Color(5, rastgele(1.2, 2.4), 0.3), boyut: rastgele(0.012, 0.026), sure: rastgele(0.18, 0.5), yercekimi: 0.7, surukleme: 0.6 }); }
   guncelle(dt, oyuncu) {
     if (!this.L.length) return; let yaz = false;
     for (const e of this.L) {
-      if (!e || (e.yerde && e.yan <= 0 && e.bitti)) continue; e.t += dt; yaz = true;
+      if (!e) continue; if (e.bitti) { this._birak(e); yaz = true; continue; } e.t += dt; yaz = true;
       if (!e.yerde) {
         const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let s = 0; s < n && !e.yerde; s++) {
           E.copy(e.p); e.v.y -= 9.8 * h; e.v.multiplyScalar(1 - 0.35 * h); e.p.addScaledVector(e.v, h); e.q.premultiply(Q.setFromAxisAngle(e.ek, e.don * h));

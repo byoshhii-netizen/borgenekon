@@ -580,7 +580,7 @@ export class Dusman {
     const fark = goruyor && ((on > 0.34 && mesafe < gorus) || mesafe < 4.5);
     /* Yakındaki hemen, uzaktaki bir an sonra fark edilir. */
     n.fark = fark ? n.fark + dt * (1.1 + 2.4 * (1 - mesafe / gorus)) : Math.max(0, n.fark - dt * 0.7);
-    if (n.fark > 0.75) { this.alarmVer(); return; }
+    if (n.fark > 0.75) { if (fark) this._alg = { f: 1.2, yer: o.clone(), t: 0, s: 0, u: 0, g: true, ara: 0, gor: 0.6 }; this.alarmVer(); return; }
 
     n.dur -= dt;
     const u = Math.hypot(this.hedefNokta.x - this.konum.x, this.hedefNokta.z - this.konum.z);
@@ -870,7 +870,7 @@ export class Dusman {
 
     const oyuncuKonum = oyuncu.konum;
     const mesafe = this.konum.distanceTo(oyuncuKonum);
-    this.oyuncuyuGoruyor = this._gorusVar(oyuncu, dt) && !(HILE.gorunmez && oyuncu === baglam.oyuncu);
+    this.oyuncuyuGoruyor = !oyuncu.hayal && this._gorusVar(oyuncu, dt) && !(HILE.gorunmez && oyuncu === baglam.oyuncu);
     if (this.nobet) {
       this._nobetGuncelle(dt, oyuncu, mesafe, this.oyuncuyuGoruyor,
         this.dunya.zaman?.karanlikMi);
@@ -884,7 +884,7 @@ export class Dusman {
     } else if (this.tur.intihar) {
       // bombacı: doğruca oyuncuya koşar
       this.durum = DURUM.SALDIRI;
-      this.hedefNokta.copy(oyuncuKonum);
+      if (!oyuncu.bos) this.hedefNokta.copy(oyuncuKonum); else if (this.konum.distanceTo(this.hedefNokta) < 3.2 || !this._yurB) { this._yurB = true; this._hedefSec(); }
       if (mesafe < this.tur.menzil) {
         this._patla(baglam);
         return;

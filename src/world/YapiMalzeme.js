@@ -58,7 +58,7 @@ function doku(kanal, srgb) {
    dokuda. ciz(g, en, boy, tuvalİşlevi) -> [u0, v0, u1, v1]
    ------------------------------------------------------------ */
 class Atlas {
-  constructor(n = 2048, m = 5120) {
+  constructor(n = 2048, m = 6144) {
     this.n = n; this.m = m; this.y = 0; this.raflar = []; this.bellek = new Map();
     this.tuval = document.createElement('canvas'); this.tuval.width = n; this.tuval.height = m;
     this.c = this.tuval.getContext('2d');
@@ -67,6 +67,8 @@ class Atlas {
     this.doku.colorSpace = THREE.SRGBColorSpace;
     this.doku.anisotropy = Math.min(8, Number(ayarlar.al('anizotropik')) || 2);
   }
+  /** Aynı hücreyi yeniden boyar: onu okuyan bütün yüzeyler değişir. */
+  yenidenCiz(anahtar, en, boy, isle) { const y = this.yerler?.get(anahtar); if (!y) return false; const { c } = this; c.save(); c.beginPath(); c.rect(y[0], y[1], en, boy); c.clip(); c.translate(...y); isle(c, en, boy); c.restore(); this.doku.needsUpdate = true; return true; }
   ciz(anahtar, en, boy, isle) {
     const v = this.bellek.get(anahtar);
     if (v) return v;
@@ -82,7 +84,7 @@ class Atlas {
     R.x += en;
     const p = 0.75, uv = [(px + p) / n, 1 - (py + boy - p) / m, (px + en - p) / n, 1 - (py + p) / m];
     this.bellek.set(anahtar, uv);
-    this.doku.needsUpdate = true;
+    this.doku.needsUpdate = true; (this.yerler ??= new Map()).set(anahtar, [px, py]);
     return uv;
   }
 }

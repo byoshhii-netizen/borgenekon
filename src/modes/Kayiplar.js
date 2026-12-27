@@ -70,7 +70,7 @@ export class Kayiplar {
    * Bir kişi burada ölür. Yakındaysa düştüğü görülür, uzaktaysa yerde bulunur.
    * @param {{yanik?:number, hemen?:boolean, iz?:boolean}} o iz:false → geriye bir şey kalmaz
    */
-  oldur(k, { yanik = 0, hemen = false, iz = true, yaw = null } = {}) {
+  oldur(k, { yanik = 0, hemen = false, iz = true, yaw = null, hizli = false } = {}) {
     if (!k?.kok || k._dusuyor) return false; const c = this.c, kam = this.D.motor?.kamera?.position ?? c.oyuncu.konum, asker = c.birlik?.askerler.includes(k), sivil = !!k.durumSivil, aday = !asker && c.birlik?.adaylar.includes(k), dusman = !asker && !sivil && !aday && k.taraf === 'dusman';
     if (sivil) { if (cocukMu(k)) { this._cocukKurtar(k); return false; } if (k.durumKodu === 'tedavide' || k.durumKodu === 'oldu') return false; if (k.esir) k.esirBirak(); k.konusmayiBitir?.(); }
     if (asker && (ayarlar.al('sehitSistemi') === false || HILE.birlik)) return false; if (k.durumKodu === 'aracta') { const f = k.arac?.f, a = k.arac; if (a?.koltuk) { if (a.koltuk.surucu === k) a.koltuk.surucu = null; const i = a.koltuk.arka.indexOf(k); if (i >= 0) a.koltuk.arka.splice(i, 1); } void f; k.aractanAl(); }
@@ -83,7 +83,7 @@ export class Kayiplar {
     k._doz = 0; if (sivil || !dusman) this.olu = (this.olu ?? 0) + 1; else this.oluD = (this.oluD ?? 0) + 1; this._sozT ??= 9;
     const gorunur = once && !hemen && ceset && k.kok.visible && p.distanceToSquared(kam) < 5600 && k.durumKodu !== 'tasiniyor' && !(k._yaralanmaZamani > 0 && asker && k._yerde);
     if (!gorunur) { this._bitir(k, ceset); return true; }
-    k._dusuyor = true; ceset.dusuyor = true; k.kok.visible = true; const d = new Dusus(k, ceset); d.asker = asker; d.dusman = dusman; this.dusen.push(d); if (k.silahTasiyici) d.silahAn = d.T[0] * 0.75; if (p.distanceToSquared(kam) < 900) ses.oksuruk?.(p); return true;
+    k._dusuyor = true; ceset.dusuyor = true; k.kok.visible = true; const d = new Dusus(k, ceset, hizli); d.asker = asker; d.dusman = dusman; this.dusen.push(d); if (k.silahTasiyici) d.silahAn = d.T[0] * 0.75; if (p.distanceToSquared(kam) < 900) ses.oksuruk?.(p); return true;
   }
   /** Canlı model kalkar, yerini duran ağ alır. */
   _bitir(k, ceset) { k._dusuyor = false; k.kok.visible = false; if (k.canli === false && k.taraf === 'dusman' && !k.durumSivil) k.olumZamani = 99; if (k.taraf === 'dost' && !k._ceset) k.yikim?.(); if (k.silahTasiyici) k.silahTasiyici.visible = true; for (const n of [k.govde]) { n.position.y = 0; n.quaternion.identity(); } if (ceset) ceset.dusuyor = false; this._golgeKirli = true; }

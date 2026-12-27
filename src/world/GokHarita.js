@@ -46,28 +46,40 @@ float yog(vec3 p, bool ince){
   float k = clamp((length(p + vec3(0., R0, 0.)) - R0 - A0) / (A1 - A0), 0., 1.); vec3 q = p + vec3(uAn * 11., 0., uAn * 5.);
   float iri = gn(q.xz * .0011) * .6 + gn(q.xz * .0031 + 9.) * .4;
   /* taban düz, tepe kabarık; kapalı havada katman yayılır */
-  float bic = smoothstep(0., .10, k) * smoothstep(1., mix(.22, .55, uBulutKoyu), k), n = textureLod(uHacim, q / 5200., 0.).r;
+  float bic = smoothstep(0., .10, k) * smoothstep(1., mix(.22, .55, uBulutKoyu), k), n = textureLod(uHacim, q * vec3(1., 1.25, 1.) / 6400., 0.).r * .60 + textureLod(uHacim, q.zyx / 2350. + .37, 0.).r * .26 + textureLod(uHacim, q / 1450. + .11, 0.).g * .16;
   float d = n * .72 + iri * .52 - ortuG; d = d * bic - (1. - bic) * .10; if (d <= 0.) return 0.;
-  if (ince){ float e = textureLod(uHacim, q / 1050. + vec3(0., uAn * .004, 0.), 0.).g; d -= (1. - e) * mix(.24, .08, min(1., d * 3.)); }
+  /* kenar iki kez oyulur: önce yumru, sonra pamuk; altta lif lif, üstte karnabahar */
+  if (ince){ vec3 o = q + vec3(0., uAn * 4., 0.); float e = textureLod(uHacim, o / 980., 0.).g, f = textureLod(uHacim, o / 372. + e * .05, 0.).g; e = e * .64 + f * .36; e = mix(e, 1. - e * .85, clamp(.22 - k, 0., .22) * 2.6); d -= (1. - e) * mix(.34, .12, min(1., d * 2.2)); }
   return max(d, 0.) * mix(5.6, 6., uBulutKoyu);
+}
+/* Atmosfer: Rayleigh + Mie + ozon, güneş ışını boyunca tek saçılım. Yer yuvarlak, hava yükseldikçe incelir. */
+const float YR = 6360e3, YA = 6430e3; const vec3 BR = vec3(5.8e-6, 13.5e-6, 33.1e-6), BO = vec3(.65e-6, 1.88e-6, .085e-6); const float BM = 5.5e-6;
+float cik(vec3 o, vec3 y, float R){ float b = dot(o, y), c = dot(o, o) - R * R; return -b + sqrt(max(b * b - c, 0.)); }
+vec3 atmosfer(vec3 y, vec3 s){
+  vec3 o = vec3(0., YR + 300., 0.); float T = cik(o, y, YA), dt = T / 18.; vec3 R = vec3(0.), M = vec3(0.), dO = vec3(0.); float m = dot(y, s), g = .78;
+  for (int i = 0; i < 18; i++){ /* yakında sık */ float a = (float(i) + .5) / 18., tt = T * a * a, h; dt = 2. * a * T / 18.; vec3 p = o + y * tt; h = length(p) - YR; vec3 yg = vec3(exp(-h / 8000.), exp(-h / 1250.), max(0., 1. - abs(h - 25000.) / 15000.)) * dt; dO += yg;
+    float b = dot(p, s), c = dot(p, p) - YR * YR, dk = b * b - c; float gol = b < 0. ? smoothstep(-2e10, 6e10, -dk) : 1.; if (gol <= 0.) continue; float L = cik(p, s, YA), dl = L / 5.; vec3 lO = vec3(0.); for (int j = 0; j < 5; j++){ float q = length(p + s * (float(j) + .5) * dl) - YR; lO += vec3(exp(-max(q, 0.) / 8000.), exp(-max(q, 0.) / 1250.), max(0., 1. - abs(q - 25000.) / 15000.)) * dl; }
+    vec3 t = exp(-(BR * (dO.x + lO.x) + BM * 1.1 * (dO.y + lO.y) + BO * (dO.z + lO.z))) * gol; R += t * yg.x; M += t * yg.y; }
+  float fr = .0597 * (1. + m * m), fm = .1194 * (1. - g * g) * (1. + m * m) / ((2. + g * g) * pow(1. + g * g - 2. * g * m, 1.5)); return (R * BR * fr + M * BM * min(fm, 2.2)) * 21.;
 }
 void main(){
   vec2 c = (vUv - .5) / .47; float r2 = dot(c, c); vec3 yon = vec3(2. * c.x, 1. - r2, 2. * c.y) / (1. + r2); if (yon.y < -.075) { gl_FragColor = vec4(uSisRenk, 1.); return; }
   vec3 gy = normalize(uGunesYon); float y = max(yon.y, 0.), gd = max(dot(yon, gy), 0.);
   /* gök: Rayleigh benzeri koyulaşma, güneş çevresinde Mie halesi, ufukta toz */
-  vec3 renk = mix(uUfukRenk, uTepeRenk, 1. - exp(-y * 3.4)); renk = mix(renk, uTepeRenk * .70, smoothstep(.45, 1., y) * .55); float pus = exp(-y * 9.); renk = mix(renk, uSisRenk, pus * .75);
+  vec3 renk = mix(uUfukRenk, uTepeRenk, 1. - exp(-y * 3.4)); renk = mix(renk, uTepeRenk * .70, smoothstep(.45, 1., y) * .55); float pus = exp(-y * 9.); { /* saatin paleti tonu, fizik ise geçişi verir */ float gun = smoothstep(-.10, .06, gy.y) * (1. - uBulutKoyu * .75); if (gun > .002){ vec3 F = atmosfer(normalize(vec3(yon.x, max(yon.y, .004), yon.z)), normalize(vec3(gy.x, max(gy.y, -.03), gy.z))); F = F / (1. + dot(F, vec3(.33)) * .30); float lp = dot(uTepeRenk + uUfukRenk, vec3(.106, .357, .036)) + .001; renk = mix(renk, F * mix(1., clamp(lp * 3.2, .55, 1.25), .6), gun * .72); } } renk = mix(renk, uSisRenk, pus * .62);
   float mie = .0085 / pow(max(1.0056 - .150 * gd * 1.0 - .85 * gd, .004), 1.15); renk += uGunesRenk * uGunesGuc * (min(mie, 1.5) * .15 + pow(gd, 6.) * .10 + pow(gd, 4.) * pus * .22);
   float gec = 1.;
   if (uBulut > .01 && yon.y > .004){
-    ortuG = mix(.785, .46, clamp(uBulut * .62 + uBulutKoyu * .50, 0., 1.)); vec3 isY = gy.y > .02 ? gy : normalize(uAyYon); float isG = gy.y > .02 ? uGunesGuc : uAyGuc * .06;
+    ortuG = mix(.762, .35, clamp(uBulut * .62 + uBulutKoyu * .50, 0., 1.)); vec3 isY = gy.y > .02 ? gy : normalize(uAyYon); float isG = gy.y > .02 ? uGunesGuc : uAyGuc * .06;
     float t0 = kabuk(yon, A0), t1 = min(kabuk(yon, A1), t0 + 9000.), ad = (t1 - t0) / float(ADIMS), t = t0 + ad * (.25 + .5 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))))); vec3 top = vec3(0.); float orU = 0., orW = 0.;
     float hg = mix(.72, .30 / pow(1.5625 - 1.5 * .75 * dot(yon, isY) * .92, 1.5) * .9, .62) + .55 * pow(gd, 24.);
     vec3 gok = mix(uTepeRenk * 1.15 + uSisRenk * .42, vec3(.20, .215, .24) * (.10 + uGunesGuc), uBulutKoyu), al = uSisRenk * .34 + uUfukRenk * .10, gun = uGunesRenk * isG * mix(2.7, .55, uBulutKoyu);
+    /* kapalı havanın bulutu sıcak değil, kurşunidir */ { float gr = dot(al, vec3(.30, .55, .15)); al = mix(al, vec3(.94, .98, 1.04) * gr, uBulutKoyu * .8); } gun = mix(gun, vec3(dot(gun, vec3(.3, .55, .15))), uBulutKoyu * .55);
     for (int i = 0; i < ADIMS; i++){
       vec3 p = yon * t; float d = yog(p, true);
       if (d > .001){
-        /* güneşe doğru üç örnek: bulutun kendi gölgesi */ float o = 0., ls = 70.; vec3 q = p; for (int j = 0; j < 3; j++){ q += isY * ls; o += yog(q, j < 1) * ls; ls *= 2.1; }
-        float k = clamp((length(p + vec3(0., R0, 0.)) - R0 - A0) / (A1 - A0), 0., 1.), od = o * .0105, is = max(exp(-od), exp(-od * .26) * .42), toz = 1. - exp(-d * 3.2);
+        /* güneşe doğru üç örnek: bulutun kendi gölgesi */ float o = 0., ls = 48.; vec3 q = p; for (int j = 0; j < 5; j++){ q += isY * ls; o += yog(q, j < 2) * ls; ls *= 1.75; }
+        float k = clamp((length(p + vec3(0., R0, 0.)) - R0 - A0) / (A1 - A0), 0., 1.), od = o * .0105, is = exp(-od) * .82 + exp(-od * .24) * .30 + exp(-od * .05) * .06, toz = 1. - exp(-d * 3.2);
         vec3 L = gun * is * hg * mix(.55, 1., toz) + mix(al, gok, .25 + k * .75) * (.34 + k * .30); float s = d * ad * .0078, g = exp(-s); top += gec * (1. - g) * L; orU += t * gec * (1. - g); orW += gec * (1. - g); gec *= g; if (gec < .012) { gec = 0.; break; }
       }
       t += ad;
@@ -82,12 +94,12 @@ const KUCULT = `varying vec2 vUv; uniform sampler2D tK; uniform float uP; void m
 
 export class GokHarita {
   constructor(motor, gok) {
-    this.m = motor; this.gok = gok; const n = this.n = MOBIL ? 512 : ayarlar.sade ? 1024 : 1536; this.dilim = MOBIL ? 8 : ayarlar.sade ? 10 : 20; this.y = 0; this.an = 0; this.k = 1; this.son = null; this.hazir = false;
+    this.m = motor; this.gok = gok; const n = this.n = MOBIL ? 512 : ayarlar.sade ? 1024 : 1536; this.dilim = MOBIL ? 8 : ayarlar.sade ? 8 : 12; this.y = 0; this.an = 0; this.k = 1; this.son = null; this.hazir = false;
     const rt = (g, ek = {}) => new THREE.WebGLRenderTarget(g, g, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...ek });
     this.A = rt(n); this.B = rt(n); this.C = rt(n); this.kucuk = rt(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const g = gok.u, M = (fs, u, d = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, defines: d, depthTest: false, depthWrite: false, toneMapped: false });
     this.D = {}; for (const a of ['uUfukRenk', 'uTepeRenk', 'uGunesRenk', 'uSisRenk']) this.D[a] = { value: new THREE.Color() }; for (const a of ['uGunesYon', 'uAyYon']) this.D[a] = { value: new THREE.Vector3() }; for (const a of ['uGunesGuc', 'uAyGuc', 'uBulut', 'uBulutKoyu', 'uAn']) this.D[a] = { value: 0 };
-    this.pis = M(PISIR, { ...this.D, uHacim: { value: hacimDokusu() }, uGur: ORTAM.uGur }, { ADIMS: MOBIL ? 14 : ayarlar.sade ? 22 : 34 }); this.kuc = M(KUCULT, { tK: { value: null }, uP: { value: 1 / 1024 } });
+    this.pis = M(PISIR, { ...this.D, uHacim: { value: hacimDokusu() }, uGur: ORTAM.uGur }, { ADIMS: MOBIL ? 14 : ayarlar.sade ? 24 : 48 }); this.kuc = M(KUCULT, { tK: { value: null }, uP: { value: 1 / 1024 } });
     this.sahne = new THREE.Scene(); this.kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.dort = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pis); this.dort.frustumCulled = false; this.sahne.add(this.dort); this.uni = g;
   }
   _al() { for (const a in this.D) { if (a === 'uAn') continue; const v = this.uni[a].value; this.D[a].value?.copy ? this.D[a].value.copy(v) : (this.D[a].value = v); } this.D.uAn.value = this.an; }

@@ -6,7 +6,7 @@
    gerçek bir işi var: görev verir, ikmal çıkarır, asker çağırır,
    bilgi satar, kurs açar (`yetkiliIsleri`). Konuşma dili gündelik.
    ============================================================ */
-import { rastgeleSec, sayiBicim } from '../core/Utils.js';
+import { rastgeleSec, sayiBicim, paraYaz } from '../core/Utils.js';
 import { oyun } from '../core/GameState.js';
 import { FUZELER, FUZE_SIRASI } from '../entities/FuzeModel.js';
 import { PARCALAR, PARCA_SIRASI } from '../world/Nukleer.js';
@@ -90,7 +90,7 @@ export const YETKILI_YERI = { nobetci: 'GARNİZON KOMUTANLIĞI', harekat: 'GARN�
    İşler: konuşma menüsünün başındaki işlevli seçenekler
    ------------------------------------------------------------ */
 const kucuk = (p) => PARCALAR[p].ad.toLocaleLowerCase('tr-TR'), basHarf = (m) => m[0].toLocaleUpperCase('tr-TR') + m.slice(1);
-const TL = (n) => sayiBicim(n) + ' ₺';
+const TL = (n) => paraYaz(n);
 const KESIM = (x) => (Math.abs(x) < 20 ? 'orta geçitten' : `${x < 0 ? 'batıdan' : 'doğudan'}${Math.abs(x) > 90 ? ', en uçtan' : ''}`);
 async function sor(g, soru, L) { if (soru && (await g.soyle(soru)) === 'atla') return null; const c = await g.d.cevapSor([...L, { metin: 'Vazgeçtim.', deger: null }]); return g.d._atlandi ? null : c; }
 

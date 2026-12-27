@@ -3,7 +3,7 @@
    Durum makinesi + kalıcı ilerleme (para, rütbe, envanter)
    ============================================================ */
 
-import { OlayYayici, derinBirlestir } from './Utils.js';
+import { OlayYayici, derinBirlestir, SERBEST } from './Utils.js';
 /* Hesap katmanı sonradan bağlanır (döngüsel içe aktarmayı
    önlemek için doğrudan import edilmez). */
 let _bulut = null;
@@ -95,6 +95,7 @@ class OyunDurumu extends OlayYayici {
 
   /* ---------------- para ---------------- */
   paraEkle(miktar, sebep = '') {
+    if (SERBEST.acik) return;
     this.kunye.para += miktar;
     this.oturum.para += miktar;
     this.yay('para', { miktar, toplam: this.kunye.para, sebep });
@@ -102,6 +103,7 @@ class OyunDurumu extends OlayYayici {
   }
 
   paraHarca(miktar) {
+    if (SERBEST.acik) return true;
     if (this.kunye.para < miktar) return false;
     this.kunye.para -= miktar;
     this.yay('para', { miktar: -miktar, toplam: this.kunye.para });
@@ -222,6 +224,7 @@ class OyunDurumu extends OlayYayici {
      Yerel kayıt her zaman yapılır; giriş yapılmışsa bulut
      kaydı ayrıca planlanır (gecikmeli, toplu). */
   kaydet() {
+    if (SERBEST.acik) return;      // takılmacada olan takılmacada kalır
     this._bekleyenKayit = false;
     try { localStorage.setItem(KAYIT, JSON.stringify(this.kunye)); }
     catch (e) { console.warn('Künye kaydedilemedi', e); }

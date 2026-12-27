@@ -275,7 +275,7 @@ export class Oyuncu {
     const oncekiY = this.konum.y;
     // küçük engelleri (kum torbası, sandık, duvar dibi) aşma
     const basamak = this.yerde && !this.egilmekIstiyor ? 0.68 : 0.22;
-    this.dunya.makineCoz?.(this.konum, YARICAP); this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
+    const ustu = this.dunya.makineCoz?.(this.konum, YARICAP, this.gozYuksekligi + 0.12) ?? -Infinity; this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
     if (this.konum.y < oncekiY - 0.001 && this.hiz.y > 0) this.hiz.y = 0;   // tavana çarptı
     if (this.konum.y > oncekiY + 0.02) {
       // ani sıçramayı görsel olarak yumuşat
@@ -286,7 +286,7 @@ export class Oyuncu {
     this.dunya.oyuncuSiniriUygula(this.konum);
     // çarpışma sonrası zemine otur
     const zemin2 = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
-    if (this.konum.y < zemin2) { this.konum.y = zemin2; this.hiz.y = 0; this.yerde = true; }
+    if (ustu > zemin2 && this.hiz.y <= 0.5 && this.konum.y < ustu + 0.08) { this.konum.y = ustu; this.hiz.y = 0; this.yerde = true; } else if (this.konum.y < zemin2) { this.konum.y = zemin2; this.hiz.y = 0; this.yerde = true; }
 
     /* --- basamak yumuşatma --- */
     this.basamakOfset = yaklas(this.basamakOfset ?? 0, 0, 11, dt);
@@ -461,7 +461,7 @@ export class Oyuncu {
 
     if (this.can <= 0 && !this.olu) {
       this.olu = true;
-      this.cokmeyeBasla(this._hasarYonu ? (this._hasarYonu.x > 0 ? -1 : 1) : null);
+      this.cokmeyeBasla(this._hasarYonu ? (this._hasarYonu.x > 0 ? -1 : 1) : null, tur === 'patlama' || tur === 'nukleer' || tur === 'carpma' ? 'patlama' : tur === 'radyasyon' || tur === 'yanma' ? 'zehir' : 'mermi');
       this.olayOldu?.();
     }
   }
@@ -536,87 +536,59 @@ export class Oyuncu {
   /* ------------------------------------------------------------
      Uyku duruşu — 1. şahıstan yatma / tavana bakma / kalkma
      ------------------------------------------------------------ */
-  uykuyaYat(konum, yonYaw) {
-    this.yanEgim = 0;
-    this.cokmeRoll = 0;
-    this.uyku = {
-      asama: 'yatiyor',          // yatiyor -> uyudu -> kalkiyor
-      t: 0,
-      baslangicGoz: this.gozYuksekligi,
-      baslangicPitch: this.bakis.pitch,
-      baslangicYaw: this.bakis.yaw,
-      hedefYaw: yonYaw ?? this.bakis.yaw
-    };
-    if (konum) this.konum.copy(konum);
-    this.hiz.set(0, 0, 0);
-    this.kosuyor = false;
-    this.yatiyor = false;
-    this.egilmekIstiyor = false;
+  /**
+   * Yatağa girer: kenarına oturur, yana devrilir, başını yastığa koyar.
+   * @param {object} y Esya.yataklar kaydı   @param {boolean} hemen doğrudan yatıyor
+   */
+  yatagaYat(y, hemen = false) {
+    const D = this.dunya, bas = y.bas, ayak = y.ayak, dx = ayak.x - bas.x, dz = ayak.z - bas.z, L = Math.hypot(dx, dz), ax = dx / L, az = dz / L, ayakYaw = Math.atan2(-ax, -az);
+    /* boş yan: duvara dayalı tarafa inilmez */ let yan = y.yan[0], en = -1e9; for (const q of y.yan) { const p = new THREE.Vector3(q.x, D.zemin(q.x, bas.y, q.z), q.z), k = p.clone(); D.carpismaCoz(k, 0.3, 1.7, 0.3); const n = -Math.hypot(k.x - q.x, k.z - q.z) * 6 - Math.abs(p.y - (bas.y - y.ust)) * 4 - (hemen ? 0 : p.distanceTo(this.konum) * 0.4); if (n > en) { en = n; yan = p.clone(); yan.cikis = k; } }
+    const yer = yan.y, sx = yan.x - y.orta.x, sz = yan.z - y.orta.z, m = Math.hypot(sx, sz) || 1, yx = sx / m, yz = sz / m, disYaw = Math.atan2(-yx, -yz), fark = (h, k) => { let f = (h - k) % (Math.PI * 2); if (f > Math.PI) f -= Math.PI * 2; if (f < -Math.PI) f += Math.PI * 2; return k + f; };
+    const kam = this.motor?.kamera?.position ?? this.kameraKonumu, y0 = this.bakis.yaw, y1 = fark(disYaw, y0), y2 = fark(ayakYaw, y1), don = Math.sign(y2 - y1) || 1, or = y.orta;
+    const N = [[0, kam.x, kam.y, kam.z, y0, this.bakis.pitch, 0], [0.8, yan.x, yer + 1.55, yan.z, y1, -0.35, 0], [1.4, or.x + yx * 0.30, bas.y + 0.66, or.z + yz * 0.30, y1, -0.22, 0], [2.05, (or.x + bas.x) / 2 + yx * 0.14, bas.y + 0.44, (or.z + bas.z) / 2 + yz * 0.14, y1 + (y2 - y1) * 0.55, 0.35, -don * 0.55], [2.7, bas.x, bas.y + 0.17, bas.z, y2, 1.12, 0]];
+    this.yanEgim = 0; this.cokmeRoll = 0; this.hiz.set(0, 0, 0); this.kosuyor = this.yatiyor = this.egilmekIstiyor = false; this.egilmeOrani = this.yatmaOrani = 0; this.uyku = { yol: N, t: hemen ? 9 : 0, asama: hemen ? 'uyudu' : 'yatiyor', yer, cikis: yan.cikis }; this._uykuGuncelle(0);
   }
-
+  /** Yatak yoksa olduğu yere uzanır. */
+  uykuyaYat(konum, yonYaw) {
+    if (konum) this.konum.copy(konum); const p = this.konum, g = yonYaw ?? this.bakis.yaw, yer = this.dunya.zemin(p.x, p.y + 0.3, p.z), y0 = this.bakis.yaw; this.yanEgim = this.cokmeRoll = 0; this.hiz.set(0, 0, 0); this.kosuyor = this.yatiyor = this.egilmekIstiyor = false;
+    this.uyku = { t: 0, asama: 'yatiyor', yer, cikis: p.clone(), yol: [[0, p.x, p.y + this.gozYuksekligi, p.z, y0, this.bakis.pitch, 0], [0.7, p.x, yer + 0.9, p.z, y0, -0.3, 0], [1.6, p.x, yer + 0.3, p.z, g, 1.1, 0]] };
+  }
   uykudanKalk() {
-    if (!this.uyku) return;
-    this.uyku.asama = 'kalkiyor';
-    this.uyku.t = 0;
+    const u = this.uyku; if (!u || u.asama === 'kalkiyor') return; const N = u.yol, son = N[N.length - 1], c = u.cikis; u.asama = 'kalkiyor'; u.t = 0;
+    const T = N.length > 3 ? [[0, ...son.slice(1)], [0.75, ...N[3].slice(1, 6), N[3][6] * 0.6], [1.35, ...N[2].slice(1)], [1.7, N[2][1], N[2][2] - 0.05, N[2][3], N[2][4], -0.5, 0], [2.45, c.x, u.yer + GOZ_YUKSEKLIK, c.z, N[2][4], 0, 0]] : [[0, ...son.slice(1)], [0.6, son[1], u.yer + 0.8, son[3], son[4], -0.2, 0.1], [1.15, c.x, u.yer + GOZ_YUKSEKLIK, c.z, son[4], 0, 0]]; u.yol = T;
   }
 
   get uykuda() { return !!this.uyku; }
 
-  _uykuGuncelle(dt) {
-    const u = this.uyku;
-    u.t += dt;
-    const YATIS = 1.25, KALKIS = 1.15;
+  _anahtarda(N, t, Q) { let i = 1; while (i < N.length - 1 && t > N[i][0]) i++; const a = N[i - 1], b = N[i], u = kistir((t - a[0]) / (b[0] - a[0]), 0, 1), e = b.duz ? u * u : u * u * (3 - 2 * u); for (let k = 1; k < a.length; k++) Q[k] = a[k] + (b[k] - a[k]) * e; return Q; }
 
-    if (u.asama === 'yatiyor' || u.asama === 'uyudu') {
-      const p = Math.min(1, u.t / YATIS);
-      const e = p * p * (3 - 2 * p);                    // yumuşak
-      this.gozYuksekligi = karistir(u.baslangicGoz, 0.52, e);
-      // tavana bak
-      this.bakis.pitch = karistir(u.baslangicPitch, 1.12, e);
-      const fark = ((u.hedefYaw - u.baslangicYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      this.bakis.yaw = u.baslangicYaw + fark * e;
-      if (p >= 1 && u.asama === 'yatiyor') u.asama = 'uyudu';
-    } else {
-      const p = Math.min(1, u.t / KALKIS);
-      const e = p * p * (3 - 2 * p);
-      this.gozYuksekligi = karistir(0.52, GOZ_YUKSEKLIK, e);
-      this.bakis.pitch = karistir(1.12, 0, e);
-      if (p >= 1) { this.uyku = null; this.gozYuksekligi = GOZ_YUKSEKLIK; }
-    }
-    // zemine otur
-    const zemin = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
-    this.konum.y = zemin;
+  _uykuGuncelle(dt) {
+    const u = this.uyku; u.t += dt; const Q = this._anahtarda(u.yol, u.t, this._uQ ??= []), soluk = u.asama === 'uyudu' ? Math.sin(performance.now() / 1000 * 1.3) * 0.006 : 0; this.konum.set(Q[1], u.yer, Q[3]); this.gozYuksekligi = Q[2] - u.yer + soluk; this.bakis.yaw = Q[4]; this.bakis.pitch = Q[5]; this.cokmeRoll = Q[6];
+    if (u.t >= u.yol[u.yol.length - 1][0]) { if (u.asama === 'yatiyor') u.asama = 'uyudu'; else if (u.asama === 'kalkiyor') { this.uyku = null; this.cokmeRoll = 0; this.gozYuksekligi = GOZ_YUKSEKLIK; this.konum.y = this.dunya.zemin(this.konum.x, u.yer + 0.3, this.konum.z); } }
   }
 
   /* ------------------------------------------------------------
-     Şehadet / bayılma — yere yığılma
+     Yere yığılma. Her satır: [an, göz yüksekliği, eğim, yatma, dönme, geri]
      ------------------------------------------------------------ */
-  cokmeyeBasla(yon = null) {
-    if (this.cokme) return;
-    this.cokme = {
-      t: 0,
-      baslangicGoz: this.gozYuksekligi,
-      baslangicPitch: this.bakis.pitch,
-      baslangicRoll: 0,
-      yanYon: yon ?? (Math.random() < 0.5 ? -1 : 1)
+  cokmeyeBasla(yon = null, tur = 'mermi') {
+    if (this.cokme) return; const s = yon ?? (Math.random() < 0.5 ? -1 : 1), g = this.gozYuksekligi, p = this.bakis.pitch, k = g / GOZ_YUKSEKLIK; const D = (...L) => { L.duz = true; return L; };
+    const YOL = {
+      mermi: [[0, g, p, 0, 0, 0], [0.14, g * 0.97, p + 0.13, 0.10 * s, 0.10 * s, 0.10], [0.42, g * 0.93, p * 0.5 - 0.22, -0.05 * s, 0.04 * s, 0.16], D(0.86, 0.88 * k, -0.62, 0.06 * s, 0, 0.10), [1.02, 0.82 * k, -0.74, 0.02 * s, 0, 0.08], [1.72, 0.86 * k, -0.50, -0.07 * s, -0.06 * s, 0.02], D(2.24, 0.22, -0.16, 1.20 * s, -0.22 * s, -0.42), [2.36, 0.27, -0.12, 1.12 * s, -0.24 * s, -0.44], [2.62, 0.155, -0.02, 1.36 * s, -0.28 * s, -0.46]],
+      patlama: [[0, g, p, 0, 0, 0], [0.16, g + 0.18, 0.42, 0.32 * s, 0.2 * s, 0.7], [0.46, g * 0.98, 0.86, 0.72 * s, 0.7 * s, 1.9], D(0.80, 0.22, 1.18, 0.42 * s, 1.0 * s, 2.7), [0.94, 0.34, 1.02, 0.30 * s, 1.05 * s, 2.9], [1.18, 0.16, 1.14, 0.36 * s, 1.08 * s, 3.0], [2.6, 0.155, 0.92, 0.50 * s, 1.16 * s, 3.0]],
+      bayilma: [[0, g, p, 0, 0, 0], [0.55, g * 0.93, -0.42, 0.12 * s, 0.05, 0], [1.05, g * 0.90, -0.16, -0.16 * s, -0.05, 0.05], D(1.52, 0.90, -0.55, 0.08 * s, 0, 0.05), [1.66, 0.84, -0.66, 0.04 * s, 0, 0.05], [2.3, 0.88, 0.05, -0.10 * s, 0, 0.12], D(2.86, 0.20, 0.86, 0.40 * s, 0.14 * s, 0.6), [2.98, 0.26, 0.78, 0.34 * s, 0.15 * s, 0.62], [3.3, 0.16, 0.92, 0.42 * s, 0.16 * s, 0.63]],
+      zehir: [[0, g, p, 0, 0, 0], [0.7, g * 0.86, -0.55, 0.14 * s, 0, 0], D(1.2, 0.86, -0.70, 0, 0, -0.1), [2.1, 0.62, -0.95, -0.10 * s, 0, -0.3], D(2.7, 0.18, -0.30, 1.05 * s, 0.1, -0.6), [2.95, 0.15, -0.12, 1.28 * s, 0.1, -0.62]]
     };
-    this.hiz.set(0, 0, 0);
-    this.kosuyor = false;
+    const N = YOL[tur] ?? YOL.mermi; this.cokme = { t: 0, N, tur, yaw: this.bakis.yaw, geri: 0, vur: N.filter((q) => q.duz).map((q) => q[0]) }; this.hiz.set(0, 0, 0); this.kosuyor = false; this.donuk = null;
   }
 
   _cokmeGuncelle(dt) {
-    const c = this.cokme;
-    c.t += dt;
-    const p = Math.min(1, c.t / 1.35);
-    // önce dizler çöker, sonra yan yatar
-    const dus = 1 - Math.pow(1 - p, 2.4);
-    this.gozYuksekligi = karistir(c.baslangicGoz, 0.26, dus);
-    this.bakis.pitch = karistir(c.baslangicPitch, -0.55, Math.min(1, p * 1.4));
-    this.cokmeRoll = c.yanYon * 1.15 * dus;
-    const zemin = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
-    this.konum.y = zemin;
-    c.bitti = p >= 1;
+    const c = this.cokme; c.t += dt; const N = c.N, Q = this._anahtarda(N, c.t, this._cQ ??= []), son = N[N.length - 1][0], r = Math.max(0, c.t - son), kal = r > 0 ? Math.exp(-r * 0.35) : 0; this.gozYuksekligi = Q[1] + (r > 0 ? Math.sin(r * 2.1) * 0.006 * kal : 0); this.bakis.pitch = Q[2] + (r > 0 ? Math.sin(r * 2.1 + 0.6) * 0.012 * kal : 0); this.cokmeRoll = Q[3]; this.bakis.yaw = c.yaw + Q[4];
+    const d = Q[5] - c.geri; if (Math.abs(d) > 1e-4) { c.geri = Q[5]; this.konum.x += Math.sin(this.bakis.yaw) * d; this.konum.z += Math.cos(this.bakis.yaw) * d; this.dunya.carpismaCoz(this.konum, 0.34, 0.9, 0.3); }
+    if (c.vur.length && c.t >= c.vur[0]) { c.vur.shift(); const yer = !c.vur.length; this.sarsintiEkle(yer ? 0.9 : 0.4); ses.yereYigil?.(yer ? 1 : 0.55); }
+    const z = this.dunya.zemin(this.konum.x, this.konum.y + 0.2, this.konum.z); this.konum.y = this.konum.y - z > 0.6 ? Math.max(z, this.konum.y - (c.dv = (c.dv ?? 0) + 9.8 * dt) * dt) : z; c.bitti = c.t >= son;
   }
+  /** Donakalır: bakışı ağır ağır verilen noktaya kayar. */
+  _donukGuncelle(dt) { const d = this.donuk, h = d.hedef; d.t += dt; this.hiz.set(0, 0, 0); const k = this.kameraKonumu, dx = h.x - k.x, dy = h.y - k.y, dz = h.z - k.z, u = Math.hypot(dx, dz); let f = (Math.atan2(-dx, -dz) - this.bakis.yaw) % (Math.PI * 2); if (f > Math.PI) f -= Math.PI * 2; if (f < -Math.PI) f += Math.PI * 2; const e = 1 - Math.exp(-dt * 1.9); this.bakis.yaw += f * e; this.bakis.pitch += (kistir(Math.atan2(dy, Math.max(u, 0.6)), -0.95, 0.5) + Math.sin(d.t * 3.4) * 0.012 - this.bakis.pitch) * e; this.gozYuksekligi = yaklas(this.gozYuksekligi, GOZ_YUKSEKLIK * 0.93 + Math.sin(d.t * 3.1) * 0.012, 2, dt); this.cokmeRoll = Math.sin(d.t * 1.7) * 0.02; const z = this.dunya.zemin(this.konum.x, this.konum.y + 0.3, this.konum.z); this.konum.y = z; }
 
   guncelle(dt, zaman) {
     if (this.cokme) {
@@ -624,6 +596,7 @@ export class Oyuncu {
       this.kameraGuncelle(dt, zaman);
       return;
     }
+    if (this.donuk) { this._donukGuncelle(dt); this.kameraGuncelle(dt, zaman); return; }
     if (this.uyku) {
       this._uykuGuncelle(dt);
       this.kameraGuncelle(dt, zaman);

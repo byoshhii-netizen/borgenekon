@@ -31,7 +31,7 @@ const c_isit = (c) => setTimeout(() => c.kayip?.isit(), 900);
 /** Oyun dakikası: dört günde biter, her 1,3 günde üçte birine iner. */
 const OMUR = 5760, YARI = 1870;
 export class Serpinti {
-  constructor(c) { this.c = c; this.L = []; this.kutu = el('div', { id: 'radyasyon' }, el('i'), this.y = el('b'), this.s = el('span')); $('#hud').append(this.kutu); this.perde = el('div', { id: 'radyasyon-perde' }); document.body.append(this.perde); }
+constructor(c) { this.c = c; this.L = []; /** oyuncunun yerindeki etkin doz; radyasyon ölçer okur */ this.burada = 0; this.perde = el('div', { id: 'radyasyon-perde' }); document.body.append(this.perde); }
   get etkin() { return this.L.length > 0; }
   ekle(x, z) { this.L.push({ x, z, R: 110, guc: 1, t: 0 }); const a = rastgele(0, 6.28); this.ruz = [Math.sin(a) * 0.5, 0.22 + Math.abs(Math.cos(a)) * 0.35]; }
   _gucu(t) { return Math.exp(-t / YARI) * kistir((OMUR - t) / 1000, 0, 1); }
@@ -45,12 +45,12 @@ export class Serpinti {
   static sureYaz(dk) { const g = Math.floor(dk / 1440), s = Math.max(1, Math.round((dk % 1440) / 60)); return g ? `${g} gün${s > 1 && s < 24 ? ` ${s} saat` : ''}` : `${s} saat`; }
   ilerlet() { /* saat kendisi ilerler: uyku ve oyunlar zamanı geçirince serpinti de geçer */ }
   guncelle(dt) {
-    const c = this.c; if (!this.L.length) { if (this._acik) { this._acik = this._otoH = this._otoA = false; this._an = null; this.kutu.classList.remove('acik'); this.perde.style.opacity = 0; } return; }
+    const c = this.c; if (!this.L.length) { if (this._acik) { this._acik = this._otoH = this._otoA = false; this._an = null; this.perde.style.opacity = 0; } this.burada = 0; ses.parcaCal?.('nukleer', 0, 9); return; }
     const Z = c.dunya.zaman, an = Z.gun * 1440 + Z.saat * 60, dk = this._an == null ? 0 : kistir(an - this._an, 0, 2880); this._an = an;
     for (const b of [...this.L]) { const suz = Math.max(0, Math.min(dk, 126 - b.t)) / 0.3; b.t += dk; b.R = 110 + 230 * (1 - Math.exp(-b.t / 21)); b.guc = this._gucu(b.t); b.x += this.ruz[0] * suz; b.z += this.ruz[1] * suz; if (b.t >= OMUR) this.L.splice(this.L.indexOf(b), 1); }
     if (!this.L.length) { c.hud.bildirim('RADYASYON DAĞILDI', 'Dışarı çıkmak güvenli', 'basari', 7000, 'rad'); for (const [k, f] of [['halk', 'halkCik'], ['asker', 'askerCik']]) if (c.siginma?.[k] === 'iceride') c.hud.birlikSesi?.('Telsiz', k === 'halk' ? 'Halk sığınakta emrinizi bekliyor komutanım.' : 'Birlik sığınakta, çık emrini bekliyor.'), void f; return; }
-    const o = c.oyuncu, d = this.doz(o.konum.x, o.konum.z), g = this.gecirgen(o.konum, c.filo?.binili || c.pilot?.binili), giysi = o.tulum > 0, e = d * g * (giysi && g > 0 ? 0.06 : 1); if (giysi && d * g > 0.05) { o.tulum -= dt / 900 * kistir(d * 2.5, 0.5, 1.6); if (o.tulum <= 0) { o.tulum = 0; c._filtreBitti = c.zaman; c.tulumCikar?.('Filtre doldu, giysi artık korumuyor.'); } } this._acik = true; this.kutu.classList.toggle('acik', d > 0.04 || g === 0); this.kutu.classList.toggle('kotu', e > 0.08); if ((this._y = (this._y ?? 0) - dt) <= 0) { this._y = 0.5; const k = this.temizlenme(o.konum); this.y.textContent = g === 0 ? 'Korunuyorsun' : giysi ? `Giysi koruyor, filtre %${Math.ceil(o.tulum * 100)}` : e > 0.45 ? 'Radyasyon çok yüksek' : e > 0.18 ? 'Radyasyon yüksek' : e > 0.05 ? 'Radyasyon var' : 'Radyasyon düşük'; this.s.textContent = g === 0 ? (k ? `Dışarısı yaklaşık ${Serpinti.sureYaz(k)} sonra temiz` : 'Dışarısı temiz') : giysi || e > 0.05 ? `Buranın temizlenmesi ${Serpinti.sureYaz(k)} sürer` : ''; }
-    this.perde.style.opacity = kistir(e * 0.9, 0, 0.55); if (e > 0.02 && Math.random() < dt * (4 + e * 42)) ses._kisa?.(null, 3200 + Math.random() * 900, 6, 0.012, 0.05 + e * 0.12, 1, 'bandpass');
+    const o = c.oyuncu, d = this.doz(o.konum.x, o.konum.z), g = this.gecirgen(o.konum, c.filo?.binili || c.pilot?.binili), giysi = o.tulum > 0, e = d * g * (giysi && g > 0 ? 0.06 : 1); if (giysi && d * g > 0.05) { o.tulum -= dt / 900 * kistir(d * 2.5, 0.5, 1.6); if (o.tulum <= 0) { o.tulum = 0; c._filtreBitti = c.zaman; c.tulumCikar?.('Filtre doldu, giysi artık korumuyor.'); } } this._acik = true; this.burada = d * g; /* müzik her yerde duyulur; yer altında daha da uzaktan */ if ((this._mz = (this._mz ?? 0) - dt) <= 0) { this._mz = 2; ses.parcaCal?.('nukleer', g === 0 ? 0.45 : 0.65 + Math.min(0.35, d), 6); }
+    this.perde.style.opacity = kistir((e - 0.12) * 0.7, 0, 0.42); 
     if (e > 0.05 && o.can > 0) { this._b = (this._b ?? 0) + e * dt * 3.4; if (this._b > 2) { o.hasarAl(this._b, null, 'radyasyon'); this._b = 0; } }
     /* kül */ if (d * g > 0.05 && g === 1) for (let i = 0; i < 2; i++) if (Math.random() < d * 1.4) c.balistik.parcacikEkle({ konum: V(o.konum.x + isaretliRastgele(14), o.konum.y + rastgele(3, 8), o.konum.z + isaretliRastgele(14)), hiz: V(0.5, -0.7, 0.2), renk: new THREE.Color(0x8d8a82), boyut: rastgele(0.03, 0.09), sure: 6, yercekimi: 0, surukleme: 0.2 });
     if ((this._c = (this._c ?? 2) - dt) > 0) return; this._c = 2; const G = c.siginma;
@@ -101,7 +101,7 @@ export class Nukleer {
 
   /* ---------------- akış ---------------- */
   guncelle(dt) {
-    const c = this.c; if (c.modAdi !== 'cephe') return; this.serpinti.guncelle(dt); this._general(dt); this.bulut.guncelle(dt, this.D.zaman); this.sars = Math.max(0, (this.sars ?? 0) - dt * 0.3); if (!this.bulut.etkin && !this.is && this._far && !this.kam) this._uzakKapa();
+    const c = this.c; if (c.modAdi !== 'cephe' && !c.serbestMod) return; this.serpinti.guncelle(dt); this._general(dt); this.bulut.guncelle(dt, this.D.zaman); this.sars = Math.max(0, (this.sars ?? 0) - dt * 0.3); if (!this.bulut.etkin && !this.is && this._far && !this.kam) this._uzakKapa();
     for (const q of [...this.ani]) if ((q.s -= dt) <= 0) { this.ani.splice(this.ani.indexOf(q), 1); q.f(); }
     if (this.uretim > 0 && (this.uretim -= dt * (HILE.fuzeSinirsiz ? 20 : 1)) <= 0) { this.uretim = 0; this.stok++; this.A.tufan.visible = true; this.A.baslik.visible = true; this.A.baslik.position.copy(this.A.baslikYeri); c.hud.bildirim('TUFAN RAMPADA', 'Emrinizi bekliyor', 'uyari', 7000, 'atom'); c._oturumKaydet?.(); }
     const S = this.is; if (!S) return; S.t += dt; const D = c.fuzeler.duman, P = this.fuze.position;

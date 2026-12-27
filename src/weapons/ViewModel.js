@@ -4,6 +4,7 @@
    Hiçbir harici model dosyası kullanılmaz.
    ============================================================ */
 
+import { durbunYap } from './Durbun.js';
 import * as THREE from 'three';
 import { pahliKutu, torna } from './Shapes.js';
 import { tufekKur, tabancaKur } from './TufekUstasi.js';
@@ -78,207 +79,6 @@ const acikSilindir = (ustR, altR, y, mal, segment = 18) =>
   new THREE.Mesh(new THREE.CylinderGeometry(ustR, altR, y, segment, 1, true), mal);
 
 /** Dürbün artı teli (merkezi saydam, çizgileri koyu). */
-let ARTI_DOKU = null;
-function durbunArtiDokusu() {
-  if (ARTI_DOKU) return ARTI_DOKU;
-  const b = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = b;
-  const g = c.getContext('2d');
-  const m = b / 2;
-  g.clearRect(0, 0, b, b);
-
-  // dış halka (cam kenarı kararması)
-  const grad = g.createRadialGradient(m, m, b * 0.3, m, m, m * 0.98);
-  grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(0.72, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(6,8,8,0.92)');
-  g.fillStyle = grad;
-  g.beginPath(); g.arc(m, m, m, 0, Math.PI * 2); g.fill();
-
-  // artı tel
-  g.strokeStyle = 'rgba(12,14,12,.95)';
-  g.lineWidth = 4;
-  g.beginPath(); g.moveTo(m, b * 0.08); g.lineTo(m, m - 16); g.stroke();
-  g.beginPath(); g.moveTo(m, m + 16); g.lineTo(m, b * 0.92); g.stroke();
-  g.beginPath(); g.moveTo(b * 0.08, m); g.lineTo(m - 16, m); g.stroke();
-  g.beginPath(); g.moveTo(m + 16, m); g.lineTo(b * 0.92, m); g.stroke();
-
-  // mil çentikleri
-  g.lineWidth = 3;
-  for (let i = 1; i <= 4; i++) {
-    const y = m + i * 20;
-    const w = i % 2 === 0 ? 14 : 8;
-    g.beginPath(); g.moveTo(m - w, y); g.lineTo(m + w, y); g.stroke();
-  }
-  // merkez nokta
-  g.fillStyle = 'rgba(190,40,24,.95)';
-  g.beginPath(); g.arc(m, m, 3.4, 0, Math.PI * 2); g.fill();
-
-  ARTI_DOKU = new THREE.CanvasTexture(c);
-  ARTI_DOKU.colorSpace = THREE.SRGBColorSpace;
-  return ARTI_DOKU;
-}
-
-
-/* ============================================================
-   DÜRBÜN — ortak yapıcı
-   Eksen +X. Çanlar, tamburlar, montaj halkaları ve lastik göz
-   siperiyle silüeti belirgindir; eskiden tüp silahla aynı koyu
-   renkte düz bir boru olduğu için uzaktan hiç seçilmiyordu.
-   ============================================================ */
-function durbunYap({
-  x = 0, y = 0.112, boy = 0.17, r = 0.019,
-  buyutme = 4, kaideYuksek = 0.018, artiGoster = true
-} = {}) {
-  const M = malzemeler();
-  const g = new THREE.Group();
-  const lensler = [];
-  const on = x + boy / 2;        // objektif tarafı (+X, namlu yönü)
-  const arka = x - boy / 2;      // okülar tarafı (göz)
-  const rObj = r * 1.46;
-  const rOk = r * 1.30;
-
-  /* --- ana tüp --- */
-  const tup = acikSilindir(r, r, boy, M.durbunGovde, 24);
-  tup.rotation.z = Math.PI / 2;
-  tup.position.set(x, y, 0);
-  g.add(tup);
-
-  /* iç astar: tüpün içi delik görünmesin */
-  const astar = acikSilindir(r * 0.94, r * 0.94, boy * 0.99,
-    new THREE.MeshBasicMaterial({ color: 0x06080a, side: THREE.BackSide }), 20);
-  astar.rotation.z = Math.PI / 2;
-  astar.position.set(x, y, 0);
-  g.add(astar);
-
-  /* --- gövde üzerinde açık renk bilezik: siyah üstünde okunur --- */
-  const bilezik = silindir(r * 1.06, r * 1.06, 0.012, M.durbunHalka, 20);
-  bilezik.rotation.z = Math.PI / 2;
-  bilezik.position.set(x + boy * 0.06, y, 0);
-  g.add(bilezik);
-
-  /* --- objektif çanı --- */
-  const canOn = silindir(rObj, r, 0.046, M.durbunGovde, 22);
-  canOn.rotation.z = -Math.PI / 2;
-  canOn.position.set(on + 0.023, y, 0);
-  g.add(canOn);
-  const objHalka = new THREE.Mesh(new THREE.TorusGeometry(rObj * 0.98, 0.0035, 7, 22), M.durbunHalka);
-  objHalka.rotation.y = Math.PI / 2;
-  objHalka.position.set(on + 0.046, y, 0);
-  g.add(objHalka);
-  /* güneşlik */
-  const gunes = acikSilindir(rObj * 0.99, rObj * 0.99, 0.028, M.durbunGovde, 22);
-  gunes.rotation.z = Math.PI / 2;
-  gunes.position.set(on + 0.060, y, 0);
-  g.add(gunes);
-
-  /* --- okülar çanı + lastik göz siperi --- */
-  const canArka = silindir(rOk, r, 0.04, M.durbunGovde, 20);
-  canArka.rotation.z = Math.PI / 2;
-  canArka.position.set(arka - 0.020, y, 0);
-  g.add(canArka);
-  const siper = acikSilindir(rOk * 1.05, rOk * 1.14, 0.03, M.durbunKaucuk, 20);
-  siper.rotation.z = Math.PI / 2;
-  siper.position.set(arka - 0.052, y, 0);
-  g.add(siper);
-  const siperDudak = new THREE.Mesh(
-    new THREE.TorusGeometry(rOk * 1.14, 0.0042, 7, 20), M.durbunKaucuk);
-  siperDudak.rotation.y = Math.PI / 2;
-  siperDudak.position.set(arka - 0.067, y, 0);
-  g.add(siperDudak);
-
-  /* --- büyütme halkası (tırtıklı) --- */
-  const buyutmeHalka = silindir(r * 1.16, r * 1.16, 0.016, M.durbunHalka, 22);
-  buyutmeHalka.rotation.z = Math.PI / 2;
-  buyutmeHalka.position.set(arka + 0.004, y, 0);
-  g.add(buyutmeHalka);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    g.add(kutu(0.014, 0.0022, 0.0022, M.durbunGovde,
-      arka + 0.004, y + Math.cos(a) * r * 1.17, Math.sin(a) * r * 1.17));
-  }
-
-  /* --- tamburlar: yükseliş (üst), rüzgâr (yan), paralaks (karşı) --- */
-  const tambur = (yon) => {
-    const tg = new THREE.Group();
-    const govde = silindir(r * 0.62, r * 0.68, 0.014, M.durbunGovde, 14);
-    tg.add(govde);
-    const kapak = silindir(r * 0.56, r * 0.60, 0.016, M.durbunHalka, 14);
-    kapak.position.y = 0.014;
-    tg.add(kapak);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      tg.add(kutu(0.0018, 0.014, 0.0018, M.durbunGovde,
-        Math.cos(a) * r * 0.58, 0.014, Math.sin(a) * r * 0.58));
-    }
-    const ust = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.40, r * 0.40, 0.004, 12),
-      M.durbunKaucuk);
-    ust.position.y = 0.023;
-    tg.add(ust);
-    tg.position.set(x + 0.004, y, 0);
-    if (yon === 'ust') { /* varsayılan */ }
-    else if (yon === 'sag') { tg.rotation.x = Math.PI / 2; }
-    else { tg.rotation.x = -Math.PI / 2; }
-    return tg;
-  };
-  g.add(tambur('ust'));
-  g.add(tambur('sag'));
-  if (buyutme >= 6) g.add(tambur('sol'));
-
-  /* --- montaj halkaları ve kaide --- */
-  for (const dx of [-boy * 0.26, boy * 0.26]) {
-    const halka = new THREE.Mesh(new THREE.TorusGeometry(r * 1.10, 0.005, 7, 20), M.durbunHalka);
-    halka.rotation.y = Math.PI / 2;
-    halka.position.set(x + dx, y, 0);
-    g.add(halka);
-    /* iki yarım halkayı birleştiren cıvatalar */
-    for (const dz of [-1, 1]) {
-      const civata = silindir(0.0026, 0.0026, 0.012, M.durbunHalka, 8);
-      civata.rotation.x = Math.PI / 2;
-      civata.position.set(x + dx, y - r * 0.9, dz * r * 1.02);
-      g.add(civata);
-    }
-    /* ayak */
-    g.add(kutu(0.020, kaideYuksek, r * 1.5, M.durbunGovde,
-      x + dx, y - r - kaideYuksek / 2 + 0.004, 0));
-  }
-
-  /* --- camlar --- */
-  const camMal = new THREE.MeshBasicMaterial({
-    color: 0x9fd4f0, transparent: true, opacity: 0.16,
-    depthWrite: false, side: THREE.DoubleSide, toneMapped: false
-  });
-  const onLens = new THREE.Mesh(new THREE.CircleGeometry(rObj * 0.9, 22), camMal);
-  onLens.rotation.y = Math.PI / 2;
-  onLens.position.set(on + 0.044, y, 0);
-  onLens.renderOrder = 1;
-  g.add(onLens); lensler.push(onLens);
-
-  const arkaLens = new THREE.Mesh(new THREE.CircleGeometry(rOk * 0.88, 22), camMal);
-  arkaLens.rotation.y = -Math.PI / 2;
-  arkaLens.position.set(arka - 0.038, y, 0);
-  arkaLens.renderOrder = 1;
-  g.add(arkaLens); lensler.push(arkaLens);
-
-  /* --- artı tel --- */
-  if (artiGoster) {
-    const arti = new THREE.Mesh(
-      new THREE.CircleGeometry(r * 0.92, 24),
-      new THREE.MeshBasicMaterial({
-        map: durbunArtiDokusu(), transparent: true,
-        depthWrite: false, side: THREE.DoubleSide, toneMapped: false
-      })
-    );
-    arti.rotation.y = -Math.PI / 2;
-    arti.position.set(x - boy * 0.1, y, 0);
-    arti.renderOrder = 2;
-    g.add(arti);
-  }
-
-  return { grup: g, lensler, merkezY: y, ustY: y + r * 1.2 + 0.022 };
-}
-
 /* ============================================================
    M416
    ============================================================ */
@@ -331,7 +131,7 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
 export const TUFEK_VARYANTLARI = {
   mpt76: {}, sar109t: {}, akm: {}, pompali: {}, mp5: {}, vektor: {}, scarH: {}, g3a7: {},
   m24: { optik: 'durbun', optikBuyutme: 8, bipod: true },
-  aug: { optik: 'durbun', optikBuyutme: 2 },
+  aug: { optik: 'durbun', optikBuyutme: 1.5 },
   m249: { bipod: true }, pkm: { bipod: true },
   barrett: { optik: 'durbun', optikBuyutme: 10, bipod: true },
   knt76: { optik: 'durbun', optikBuyutme: 6 }

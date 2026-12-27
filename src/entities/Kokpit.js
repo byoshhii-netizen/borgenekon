@@ -9,6 +9,7 @@
    Ölçüler sürücü gözüne göredir (E). Burun +Z, sürücü +X'te.
    ============================================================ */
 import * as THREE from 'three';
+import { elYap } from '../weapons/El.js';
 import { Kurucu } from '../core/Kurucu.js';
 import { KATMAN, yapiMalzemeleri, atlasCiz } from '../world/YapiMalzeme.js';
 
@@ -27,7 +28,7 @@ export const KOKPITLER = {
   minibus: { E: [0.48, 1.62, 1.18], w: 1.62, on: 0.56, cam: 0.92, alt: 0.40, ust: [1.70, 2.0], dir: [0.42, 0.47, 0.215, 0.95], kaput: null, yer: 0.72, kol: 'sivil', kisa: true },
   kamyon: { E: [0.48, 2.13, 1.60], w: 1.94, on: 0.50, cam: 0.68, alt: 0.40, ust: [2.17, 2.46], dir: [0.42, 0.46, 0.225, 0.86], kaput: [2.32, 1.67, 3.18, 1.565, 2.06], yer: 1.2, kol: 'asker', ordu: true },
   tir: { E: [0.55, 2.62, 1.92], w: 2.26, on: 0.62, cam: 1.30, alt: 0.46, ust: [2.78, 3.0], dir: [0.46, 0.50, 0.235, 0.92], kaput: null, yer: 1.4, kol: 'asker', ordu: true },
-  cip: { E: [0.33, 1.60, -0.16], w: 1.26, on: 0.60, cam: 0.62, alt: 0.45, ust: null, dir: [0.42, 0.41, 0.185, 0.72], kaput: null, yer: 0.7, kol: 'asker', ordu: true, acik: true }
+  cip: { E: [0.33, 1.60, -0.16], w: 1.30, on: 0.60, cam: 0.80, alt: 0.40, ust: [0.36, 1.90], dir: [0.43, 0.40, 0.19, 0.60], kaput: [0.70, 1.16, 1.98, 1.03, 1.36], yer: 0.62, kol: 'asker', ordu: true }
 };
 /* füze araçları tırın kabinini 1,9 m ileride taşır */
 for (const [k, z] of [['gokperde', 1.9], ['yildiran', 1.9], ['saganak', 1.0]]) { const t = KOKPITLER.tir; KOKPITLER[k] = { ...t, E: [t.E[0], t.E[1], t.E[2] + z], ust: [t.ust[0] + z, t.ust[1]], komuta: true }; }
@@ -74,7 +75,7 @@ function ic(K, t, renk) {
     for (const s of [-1, 1]) { const x = s * (h2 + 0.035), pa = Y + 0.02; K.kutu(0.05, pa - t.yer, t.on + 1.0, x, (pa + t.yer) / 2, ez + t.on * 0.5 - 0.42, 'saten', t.ordu ? sac : 0x4a4640); K.kutu(0.085, 0.03, t.on + 1.0, x, pa, ez + t.on * 0.5 - 0.42, 'saten', PL); K.kutu(0.07, 0.05, 0.42, s * (h2 - 0.02), pa - 0.24, ez + 0.05, 'kumas', PL2); K.kutu(0.02, 0.02, 0.1, s * (h2 - 0.005), pa - 0.13, ez + 0.3, 'metal', 0xaeb3ae); K.silindir(0.03, 0.03, 0.02, s * (h2 - 0.005), pa - 0.33, ez + 0.36, 'saten', KA, { rz: PI / 2, s: 12 }); K.cubuk([s * (h2 - 0.03), pa - 0.33, ez + 0.36], [s * (h2 - 0.03), pa - 0.27, ez + 0.3], 0.008, 'metal', 0x8b908c, { s: 6 }); K.kutu(0.05, uy - pa, 0.1, x, (uy + pa) / 2, ez - 0.36, 'saten', t.ordu ? sac : PL2); K.cubuk([s * (h2 + 0.02), uy + 0.0, uz], [s * (h2 + 0.02), uy + 0.0, ez - 0.9], 0.03, 'saten', PL2, { s: 8 }); if (t.kisa || t.ordu) { K.cubuk([s * (h2 + 0.06), uy - 0.12, uz + 0.1], [s * (h2 + 0.3), uy - 0.16, uz + 0.2], 0.011, 'metal', KA, { s: 6 }); K.kutu(0.17, 0.34, 0.06, s * (h2 + 0.33), uy - 0.3, uz + 0.22, 'duz', KA); K.kutu(0.145, 0.30, 0.006, s * (h2 + 0.33), uy - 0.3, uz + 0.187, 'parlak', 0x93a9b4); } }
     /* arka duvar */ K.kutu(w + 0.1, uy - t.yer, 0.04, 0, (uy + t.yer) / 2, ez - 0.92, 'saten', t.ordu ? sac : PL2); K.kutu(w * 0.62, 0.24, 0.01, 0, uy - 0.2, ez - 0.895, 'parlak', 0x7d97a3);
   }
-  /* taban, diz duvarı ve koltuklar */ K.kutu(w + 0.1, 0.03, t.on + 1.3, 0, t.yer, ez + t.on * 0.5 - 0.3, 'duz', 0x24282a); K.kutu(w + 0.1, Y - 0.4 - t.yer, 0.04, 0, (Y - 0.4 + t.yer) / 2, D + 0.27, 'duz', 0x24282a); if (!t.acik) for (const s of [-1, 1]) { const k = t.ordu ? 0x3f4633 : 0x5a5348; K.kutu(0.46, 0.13, 0.48, s * ex, ey - 0.66, ez - 0.12, 'kumas', k, { rx: -0.08 }); K.kutu(0.46, 0.62, 0.12, s * ex, ey - 0.36, ez - 0.42, 'kumas', k, { rx: -0.14 }); K.kutu(0.24, 0.16, 0.08, s * ex, ey + 0.03, ez - 0.49, 'kumas', k, { rx: -0.14 }); for (const q of [-1, 1]) K.kutu(0.05, 0.5, 0.05, s * ex + q * 0.215, ey - 0.38, ez - 0.35, 'kumas', PL, { rx: -0.14 }); }
+  /* taban, diz duvarı ve koltuklar */ K.kutu(w + 0.1, 0.03, t.on + 1.3, 0, t.yer, ez + t.on * 0.5 - 0.3, 'duz', 0x24282a); K.kutu(w + 0.1, Y - 0.03 - t.yer, 0.04, 0, (Y - 0.03 + t.yer) / 2, D + 0.27, 'duz', 0x24282a); if (!t.acik) for (const s of [-1, 1]) { const k = t.ordu ? 0x3f4633 : 0x5a5348; K.kutu(0.46, 0.13, 0.48, s * ex, ey - 0.66, ez - 0.12, 'kumas', k, { rx: -0.08 }); K.kutu(0.46, 0.62, 0.12, s * ex, ey - 0.36, ez - 0.42, 'kumas', k, { rx: -0.14 }); K.kutu(0.24, 0.16, 0.08, s * ex, ey + 0.03, ez - 0.49, 'kumas', k, { rx: -0.14 }); for (const q of [-1, 1]) K.kutu(0.05, 0.5, 0.05, s * ex + q * 0.215, ey - 0.38, ez - 0.35, 'kumas', PL, { rx: -0.14 }); }
   for (const [x, u] of [[0.1, 0.05], [-0.02, 0.06], [-0.13, 0.06]]) K.kutu(u, 0.075, 0.012, ex + x, t.yer + 0.16, D + 0.12, 'metal', 0x4b504e, { rx: 0.5 });
   /* camın önünde kaput */ if (t.kaput) { const [z0, y0, z1, y1, g] = t.kaput; kesit(K, [[z0, y0], [z0 + 0.12, y0 + 0.012], [z1 - 0.2, y1 + 0.03], [z1, y1 - 0.05], [z1, y1 - 0.3], [z0, y0 - 0.3]], g, 0, t.ordu ? 'saten' : 'parlak', renk); for (const s of [-1, 1]) kesit(K, [[z0 + 0.05, y0 + 0.012], [z1 - 0.25, y1 + 0.04], [z1 - 0.25, y1 + 0.02], [z0 + 0.05, y0 - 0.01]], 0.03, s * g * 0.33, t.ordu ? 'saten' : 'parlak', renk); if (t.ordu) for (const s of [-1, 1]) { K.cubuk([s * g * 0.49, y1 - 0.1, z1 - 0.05], [s * g * 0.5, y1 + 0.32, z1 - 0.02], 0.007, 'saten', KA, { s: 5 }); K.kure(0.02, s * g * 0.5, y1 + 0.33, z1 - 0.02, 'saten', 0xd9b23a, { s: 8 }); } }
 }
@@ -83,28 +84,29 @@ function simit(K, r, ordu) {
   K.simit(r, 0.0135, 0, 0, 0, 'saten', KA, { s: 40, k: 10 }); for (const a of [0, PI / 2, PI, PI * 1.5]) K.simit(r, 0.0148, 0, 0, 0, 'kumas', 0x24282a, { rz: a - 0.24, s: 12, k: 10, yay: 0.48 }); K.silindir(0.052, 0.06, 0.03, 0, 0, 0.004, 'saten', 0x1a1d1f, { rx: PI / 2, s: 24 }); K.simit(0.045, 0.003, 0, 0, -0.012, 'metal', 0x8b908d, { s: 24, k: 5 }); K.kutu(0.026, 0.026, 0.004, 0, 0, -0.013, 'metal', ordu ? 0xc9b86a : 0xb9bdb9, { rz: PI / 4 });
   for (const a of [PI * 0.04, PI * 0.96, PI * 1.5]) { const x = Math.cos(a), y = Math.sin(a); for (const q of [-1, 1]) K.cubuk([x * 0.045 - y * q * 0.012, y * 0.045 + x * q * 0.012, 0.0], [x * (r - 0.006) - y * q * 0.017, y * (r - 0.006) + x * q * 0.017, 0], 0.0075, 'metal', 0x565b5a, { s: 7 }); K.kutu(r - 0.05, 0.026, 0.008, x * r * 0.55, y * r * 0.55, -0.001, 'saten', 0x202426, { rz: a }); }
 }
-/** Direksiyonu tutan iki el: eldivenli parmaklar simidi kavrar, kol dirsekten gelir. */
-function eller(K, r, kol, eg) {
-  const E = kol === 'asker' ? 0x33372a : 0x33372a, B = 0x59633f, B2 = 0x464f32;
-  for (const s of [-1, 1]) {
-    const a = s > 0 ? 0.30 : PI - 0.30, cx = Math.cos(a) * r, cy = Math.sin(a) * r; K.it(cx, cy, 0, 0, 0, a - PI / 2);
-    /* yerelde: simit teğeti X, dışarı Y, sürücü −Z */
-    K.kure(0.038, -s * 0.0, 0.004, -0.030, 'kumas', E, { o: [1.12, 0.98, 0.62], s: 14 }); K.kure(0.03, s * 0.012, -0.012, -0.036, 'kumas', 0x2a2d22, { o: [0.95, 0.9, 0.5], s: 12 });
-    for (let i = 0; i < 4; i++) { const x = -0.033 + i * 0.0215, u = [0.9, 1.05, 1, 0.86][i]; K.boru([[x, 0.012, -0.036], [x, 0.036 * u, -0.018], [x, 0.037 * u, 0.010], [x, 0.016, 0.024], [x, -0.004, 0.019]], 0.0096, 'kumas', i % 2 ? E : 0x2f3327, { s: 7, n: 12 }); K.kure(0.0108, x, 0.036 * u, -0.017, 'kumas', E, { s: 8 }); }
-    K.boru([[-s * 0.030, -0.006, -0.036], [-s * 0.046, -0.018, -0.024], [-s * 0.060, -0.012, -0.012]], 0.0112, 'kumas', E, { s: 8, n: 10 }); K.cek();
-    /* bilek ve kol */
-    const bx = cx + s * 0.012, by = cy - 0.026, Vy = cy * Math.cos(eg) - 0.27, Vz = cy * Math.sin(eg) - 0.50, d = [cx + s * 0.10, Vy * Math.cos(eg) + Vz * Math.sin(eg), -Vy * Math.sin(eg) + Vz * Math.cos(eg)]; K.cubuk([bx, by, -0.045], [bx + s * 0.02, by - 0.05, -0.095], 0.027, 'kumas', 0x24271e, { s: 12, r2: 0.030 }); K.cubuk([bx + s * 0.016, by - 0.04, -0.085], d, 0.033, 'kumas', B, { s: 14, r2: 0.046 }); K.simit(0.032, 0.006, bx + s * 0.02, by - 0.052, -0.1, 'kumas', B2, { rx: 0.7, s: 14, k: 6 }); for (const q of [0.35, 0.62]) K.kure(0.041, bx + (d[0] - bx) * q, by + (d[1] - by) * q, -0.09 + (d[2] + 0.09) * q, 'kumas', q < 0.5 ? B : B2, { o: [0.92, 0.92, 0.7], s: 12 });
+/* Direksiyonu tutan eller: silahtaki eldivenli elin aynısı (weapons/El.js).
+   Duruş, simidin çemberine göre arandı: parmaklar dıştan dolanıp
+   arkaya kapanır, başparmak önde simit boyunca uzanır, deri simide
+   gömülmez. Çerçeve: X teğet (yukarı), Y dışarı, Z surücüden öteye. */
+const TUT = { k: [-0.002, -0.002, -0.042], a: [-1.079, -1.501, -0.315], p: [[0.825, 1.214, 0.907, 0.082], [0.937, 1.414, 0.719, 0.009], [0.911, 1.216, 1.005, -0.094], [0.711, 1.126, 0.372, -0.152]], b: [0.054, -0.005, -0.472, 0.983] };
+export class SurucuElleri {
+  constructor(sahne) { this.kok = new THREE.Group(); this.kok.name = 'surucu-eller'; this.kok.visible = false; sahne.add(this.kok); this.sahne = sahne; this.el = {}; for (const t of ['sag', 'sol']) { const e = this.el[t] = elYap(t); e.parmaklariAyarla(TUT.p, TUT.b); e.grup.matrixAutoUpdate = false; this.kok.add(e.grup); } this.F = new THREE.Matrix4().compose(new THREE.Vector3(...TUT.k), new THREE.Quaternion().setFromEuler(new THREE.Euler(...TUT.a)), new THREE.Vector3(1, 1, 1)); this.B = new THREE.Matrix4(); this.S1 = new THREE.Matrix4().makeScale(-1, 1, 1); this.S2 = new THREE.Matrix4().makeScale(1, 1, -1); this.w = new THREE.Vector3(); this.t = { sag: 1, sol: 1 }; }
+  /** ic: kokpitGuncelle'nin nesnesi; gor: {sag, sol} hangi el direksiyonda; dt */
+  guncelle(arac, ic, gor, dt) {
+    if (this.kok.parent !== ic.kolon) ic.kolon.add(this.kok); this.kok.visible = true; const h = ic.dir.rotation.z, kay = 0.85 * Math.tanh(h / 1.05), r = ic.r, E = ic.E; ic.kolon.updateWorldMatrix(true, false);
+    for (const t of ['sag', 'sol']) { const e = this.el[t], hd = gor[t] ? 1 : 0; this.t[t] += (hd - this.t[t]) * Math.min(1, dt * 9); const u = this.t[t]; e.grup.visible = u > 0.03; if (!e.grup.visible) continue; const a = (t === 'sag' ? PI - 0.36 + kay : PI - 0.36 - kay), c = Math.cos(a), s = Math.sin(a), cek = (1 - u) * 0.34; this.B.set(s, c, 0, c * r + c * cek * 0.3, -c, s, 0, s * r - cek * 0.9, 0, 0, 1, -cek * 0.5, 0, 0, 0, 1); const M = e.grup.matrix.multiplyMatrices(this.B, this.F); if (t === 'sol') M.premultiply(this.S1).multiply(this.S2); e.grup.matrix.decompose(e.grup.position, e.grup.quaternion, e.grup.scale); e.grup.updateMatrixWorld(true); const yan = t === 'sag' ? -1 : 1; e.kolBagla(arac.dunya(E[0] + yan * 0.29, E[1] - 0.50, E[2] + 0.06, this.w)); e.grup.updateMatrixWorld(true); }
   }
+  kapat() { this.kok.visible = false; this.t.sag = this.t.sol = 1; this.sahne.add(this.kok); }
 }
 const ibre = (K) => { K.kutu(0.0042, 0.052, 0.002, 0, 0.02, 0, 'isik', 0xff5b32); K.silindir(0.0075, 0.0075, 0.006, 0, 0, 0, 'saten', KA, { rx: PI / 2, s: 12 }); };
 
-/** @returns {{kokpit, dir, el, ibreler}} hepsi `kokpit` altında */
+/** @returns {{kokpit, kolon, dir, r, E, ibreler}} hepsi `kokpit` altında */
 export function kokpitKur(tip, renk) {
   const t = KOKPITLER[tip]; if (!t) return null; const [ex, ey, ez] = t.E, [f, a, r, eg] = t.dir, D = ez + t.on, Y = ey - t.alt; const kokpit = parca((K) => ic(K, { ...t, hizli: tip === 'araba' ? 180 : 120 }, renk ?? 0x59633f), 'arac-kokpit');
-  const kolon = new THREE.Group(); kolon.position.set(ex, ey - a, ez + f); kolon.rotation.x = eg; const dir = parca((K) => simit(K, r, t.ordu), 'direksiyon'), el = parca((K) => eller(K, r, t.kol, eg), 'direksiyon-el'); kolon.add(dir, el); kokpit.add(kolon);
-  const ibreler = [-1, 1].map((s) => { const g = parca(ibre, 'ibre'); g.position.set(ex - s * 0.1053, Y + 0.020, D + 0.018); g.rotation.order = 'XYZ'; kokpit.add(g); return g; }); kokpit.visible = false; return { kokpit, dir, el, ibreler, enHiz: tip === 'araba' ? 180 : 120 };
+  const kolon = new THREE.Group(); kolon.position.set(ex, ey - a, ez + f); kolon.rotation.x = eg; const dir = parca((K) => simit(K, r, t.ordu), 'direksiyon'); kolon.add(dir); kokpit.add(kolon);
+  const ibreler = [-1, 1].map((s) => { const g = parca(ibre, 'ibre'); g.position.set(ex - s * 0.1053, Y + 0.020, D + 0.018); g.rotation.order = 'XYZ'; kokpit.add(g); return g; }); kokpit.visible = false; return { kokpit, kolon, dir, r, E: t.E, ibreler, enHiz: tip === 'araba' ? 180 : 120 };
 }
 /** Direksiyon, eller ve ibreler. don: ön teker açısı, v: m/sn */
 export function kokpitGuncelle(k, don, v, gaz) {
-  const h = -don * 4.2; k.dir.rotation.z = h; k.el.rotation.z = Math.max(-0.62, Math.min(0.62, h * 0.55)); const aci = (u) => PI * 0.75 - Math.min(1, u) * PI * 1.5, hz = Math.abs(v) * 3.6; k.ibreler[0].rotation.z = -aci(hz / k.enHiz); const dv = 0.14 + Math.min(0.72, (hz % 34) / 34 * 0.42 + Math.abs(gaz) * 0.24); k.dv = (k.dv ?? dv) + (dv - (k.dv ?? dv)) * 0.08; k.ibreler[1].rotation.z = -aci(k.dv);
+  const h = -don * 4.2; k.dir.rotation.z = h; const aci = (u) => PI * 0.75 - Math.min(1, u) * PI * 1.5, hz = Math.abs(v) * 3.6; k.ibreler[0].rotation.z = -aci(hz / k.enHiz); const dv = 0.14 + Math.min(0.72, (hz % 34) / 34 * 0.42 + Math.abs(gaz) * 0.24); k.dv = (k.dv ?? dv) + (dv - (k.dv ?? dv)) * 0.08; k.ibreler[1].rotation.z = -aci(k.dv);
 }

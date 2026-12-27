@@ -17,6 +17,14 @@ const ah = 0x9a7046, ahK = 0x6b4c2e, demir = 0x3c3f40, krom = 0xb9b9b2;
 const koy = (b, x, z, ry, o, f) => { const K = o?.K ?? b.i; K.it(x, o?.y ?? 0, z, ry); f(K, (px, py, pz, g, h, d, ek) => { if (o?.eng !== false) b.carp(px, py, pz, g, h, d, { esya: true, ...ek }, K); }); K.cek(); };
 
 /* ---------------- yatma ---------------- */
+/** Kurulan bütün yataklar: yastığın yeri, ayak ucu, iki yanındaki zemin. */
+export const yataklar = [];
+const yatakYaz = (b, K, ust, L, g) => { const d = (x, y, z) => b.dunya(x, y, z, K); yataklar.push({ bas: d(0, ust, -L / 2 + 0.34), ayak: d(0, ust, L / 2), orta: d(0, ust, 0.1), yan: [-1, 1].map((s) => d(s * (g / 2 + 0.42), 0, 0.1)), ust }); };
+/** Noktaya en yakın yatak. siginak: yalnız yer altındakiler. */
+export function yatakBul(p, siginak = false) {
+  let en = null, u = siginak ? 1e9 : 20; for (const y of yataklar) { if (siginak && !yatakBul.siginakta?.(y.bas)) continue; const m = y.bas.distanceToSquared(p) + Math.abs(y.yan[0].y - p.y) * (siginak ? 0 : 6); if (m < u) { u = m; en = y; } } return en;
+}
+
 export function karyola(b, x, z, ry = 0, o = {}) {
   /* baş ucu -Z */
   const g = o.cift ? 1.5 : 0.95, L = 2.0, r = o.renk ?? 0x7c3b34;
@@ -29,7 +37,7 @@ export function karyola(b, x, z, ry = 0, o = {}) {
     for (const s of [-1, 1]) K.kutu(0.02, 0.24, L * 0.66, s * (g / 2 + 0.035), 0.42, L * 0.15, 'kumas', r, { dip: 0.8 });
     K.kutu(g + 0.03, 0.035, 0.28, 0, 0.575, -L * 0.14, 'kumas', 0xf2eee4);
     for (const s of o.cift ? [-0.36, 0.36] : [0]) K.kure(1, s, 0.59, -L / 2 + 0.28, 'kumas', 0xf6f3ea, { o: [0.3, 0.085, 0.19], s: 10 });
-    C(0, 0.32, 0, g, 0.64, L); esyaYaz(b, K, 'yat', [0, 0.6, 0], { boy: 0.55 });
+    C(0, 0.32, 0, g, 0.64, L); esyaYaz(b, K, 'yat', [0, 0.6, 0], { boy: 0.55 }); yatakYaz(b, K, 0.6, L, g);
   });
 }
 export function ranza(b, x, z, ry = 0, o = {}) {
@@ -50,7 +58,7 @@ export function ranza(b, x, z, ry = 0, o = {}) {
     if (o.sandik !== false) { K.kutu(0.62, 0.34, 0.4, 0, 0.17, L / 2 + 0.3, 'cila', 0x55603f); K.kutu(0.64, 0.03, 0.42, 0, 0.345, L / 2 + 0.3, 'cila', 0x485236); K.kutu(0.05, 0.07, 0.02, 0, 0.3, L / 2 + 0.51, 'metal', krom); C(0, 0.18, L / 2 + 0.3, 0.62, 0.36, 0.4); }
     /* yatak altı postal */
     for (const s of [-1, 1]) { K.kutu(0.09, 0.09, 0.26, s * 0.07, 0.045, L / 2 - 0.35, 'saten', 0x1d1a17); K.kutu(0.09, 0.16, 0.11, s * 0.07, 0.17, L / 2 - 0.43, 'saten', 0x1d1a17); }
-    C(0, 0.93, 0, g, 1.86, L);
+    C(0, 0.93, 0, g, 1.86, L); yatakYaz(b, K, 0.6, L, g);
   });
 }
 export function hastaYatagi(b, x, z, ry = 0, o = {}) {

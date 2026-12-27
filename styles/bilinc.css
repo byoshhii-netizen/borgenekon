@@ -1,0 +1,53 @@
+/* ============================================================
+   bilinc.css — göz kapağı, iç ses, ölüm ve baygınlık ekranı,
+   uyku saati
+   ============================================================ */
+#goz{position:fixed;inset:0;z-index:150;pointer-events:none;visibility:hidden;overflow:hidden;--k:0%;}
+#goz i{position:absolute;left:-30vw;right:-30vw;height:92vh;background:#040202;filter:blur(16px);will-change:transform;}
+#goz i:first-child{top:-22vh;border-radius:0 0 50% 50%/0 0 24% 24%;transform:translateY(calc(var(--k) - 100%));}
+#goz i:last-child{bottom:-24vh;border-radius:50% 50% 0 0/21% 21% 0 0;transform:translateY(calc(100% - var(--k)));}
+
+#ic-ses{position:fixed;left:50%;top:56%;z-index:172;transform:translate(-50%,-50%);max-width:min(80vw,760px);text-align:center;pointer-events:none;color:#e9e1d3;font:500 clamp(24px,3vw,40px)/1.25 Georgia,"Times New Roman",serif;font-style:italic;text-shadow:0 0 22px #000,0 0 6px #000;opacity:0;}
+#ic-ses.acik{animation:icSes 2.6s ease both;}
+@keyframes icSes{0%{opacity:0;filter:blur(7px);transform:translate(-50%,-46%);}22%,72%{opacity:1;filter:none;transform:translate(-50%,-50%);}100%{opacity:0;filter:blur(5px);transform:translate(-50%,-52%);}}
+
+#olum{position:fixed;inset:0;z-index:180;display:grid;place-items:center;background:#040303;color:#d9d2c4;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 0s linear 1.1s;overflow:hidden;}
+#olum.acik{opacity:1;visibility:visible;transition:opacity 1.1s ease,visibility 0s;}
+/* sedyede taşınırken kapalı gözün üstünden geçen tavan lambaları */
+.ol-isik{position:absolute;inset:-30% -10%;background:radial-gradient(46% 20% at 50% 50%,rgba(150,58,34,.42),rgba(90,26,16,.16) 55%,transparent 78%);opacity:0;filter:blur(18px);}
+#olum.acik .ol-isik{animation:olLamba 1.9s linear 2.2s infinite;}
+@keyframes olLamba{0%{transform:translateY(-62%);opacity:0;}28%{opacity:.75;}50%{opacity:.95;}76%{opacity:.55;}100%{transform:translateY(62%);opacity:0;}}
+#olum.baygin .ol-isik{background:radial-gradient(46% 20% at 50% 50%,rgba(132,120,96,.30),rgba(70,62,48,.12) 55%,transparent 78%);}
+.ol-ic{position:relative;width:min(88vw,860px);display:grid;justify-items:center;text-align:center;}
+.ol-ust{font:500 15px/1 var(--f-govde);color:#8d8577;font-variant-numeric:tabular-nums;}
+#olum h1{margin:20px 0 0;font:700 clamp(46px,8.4vw,118px)/.92 var(--f-baslik);color:#efe8da;letter-spacing:-.005em;text-wrap:balance;}
+.ol-cizgi{width:min(300px,50vw);height:2px;margin:26px 0 24px;background:#8f2a1c;transform-origin:50% 50%;}
+#olum.baygin .ol-cizgi{background:#7d745f;}
+.ol-neden,.ol-son{margin:0;font:400 clamp(17px,1.7vw,22px)/1.45 var(--f-govde);max-width:34em;text-wrap:balance;}
+.ol-son{color:#978f80;}
+.ol-sayi{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 46px;margin:44px 0 0;}
+.ol-sayi:empty{display:none;}
+.ol-sayi div{display:grid;gap:5px;justify-items:center;}
+.ol-sayi dt{order:2;font:400 14px/1 var(--f-govde);color:#7d7567;}
+.ol-sayi dd{margin:0;font:600 30px/1 var(--f-baslik);font-variant-numeric:tabular-nums;color:#d9d2c4;}
+.ol-tus{display:flex;gap:12px;margin-top:48px;opacity:0;pointer-events:none;transition:opacity .7s ease;}
+.ol-tus[hidden]{display:none;}
+.ol-tus.acik{opacity:1;pointer-events:auto;}
+.ol-tus button{min-height:50px;padding:0 28px;border:0;border-radius:3px;background:#d9d2c4;color:#14110d;font:600 17px/1 var(--f-govde);cursor:pointer;transition:background .15s;}
+.ol-tus button:hover{background:#fffaf0;}
+.ol-tus button.ikincil{background:transparent;color:#a79f90;box-shadow:inset 0 0 0 1px #3b352c;}
+.ol-tus button.ikincil:hover{color:#efe8da;box-shadow:inset 0 0 0 1px #6b6251;}
+.ol-tus button:focus-visible{outline:2px solid #e2a64a;outline-offset:3px;}
+#olum.acik .ol-ust,#olum.acik h1,#olum.acik .ol-neden,#olum.acik .ol-son,#olum.acik .ol-sayi{animation:olGel 1.5s cubic-bezier(.2,.7,.2,1) both;}
+#olum.acik .ol-ust{animation-delay:.5s;}#olum.acik h1{animation-delay:.75s;animation-duration:2.1s;}#olum.acik .ol-neden{animation-delay:1.5s;}#olum.acik .ol-son{animation-delay:1.9s;}#olum.acik .ol-sayi{animation-delay:2.4s;}
+#olum.acik .ol-cizgi{animation:olCizgi 1.6s cubic-bezier(.3,.7,.2,1) 1.1s both;}
+@keyframes olGel{from{opacity:0;filter:blur(9px);transform:translateY(8px);}to{opacity:1;filter:none;transform:none;}}
+@keyframes olCizgi{from{transform:scaleX(0);}to{transform:scaleX(1);}}
+
+.uyku-perde{position:fixed;inset:0;z-index:160;display:grid;place-items:center;background:#030405;opacity:0;pointer-events:none;transition:opacity .7s ease;}
+.uyku-perde.aktif{opacity:1;pointer-events:auto;}
+.uyku-metin{display:grid;justify-items:center;gap:10px;text-align:center;color:#cfd3d2;}
+.uyku-metin b{font:300 clamp(72px,12vw,168px)/.9 var(--f-baslik);font-variant-numeric:tabular-nums;color:#e8ebe8;}
+.uyku-metin span{font:500 clamp(18px,1.8vw,24px)/1.3 var(--f-govde);}
+.uyku-metin small{min-height:1.3em;font:400 16px/1.3 var(--f-govde);color:#7f8786;}
+@media (prefers-reduced-motion:reduce){#olum *,#ic-ses.acik{animation-duration:.01s!important;animation-delay:0s!important;}.ol-isik{display:none;}#ic-ses.acik{opacity:1;}}

@@ -58,7 +58,8 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
 | `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
-| `J` | Genelkurmay masası: mektuplar, ülke, füze geliştirme, Tufan, emirler |
+| `J` | Genelkurmay masası: genel durum, emirler, mektuplar, ülke, füze geliştirme, Tufan |
+| `7`, sonra `N` | Radyasyon ölçeri eline al, ekranın köşesine tuttur |
 | Kışla önünde `Sağ tık` / `F` | Askeri doğrudan hatta yolla / nereye gideceğini sor |
 | `F` (evde) | Televizyon, lamba, musluk, ocak, dolap, koltuk, yatak ve öbür eşyalar |
 | `F` (aracın yanında) | Bin, in |
@@ -117,15 +118,13 @@ Hücre Sorumlusu. Hepsi benzer ama birbirinden ayrışan model, renk, başlık v
 davranışa sahip.
 
 ### Hikâye Modu
-Harekât günlüğü. Dört bölüm sırayla açılır: **İlk Nöbet**, **Meskûn Mahal**,
-**Gece Baskını**, **Hücre Sorumlusu**. Hedefler ekranda işaretlenir; vurulunca
-son kontrol noktasından devam edilir. Çömelmek, bıçak ve ses bastırıcı
-nöbetteki düşmanlara fark ettirmeden yaklaşmayı sağlar.
+Şimdilik kapalı: seçilince "Yakında" ekranı gelir.
 
-### Atış Poligonu
-Düşman doğmadan serbest atış; silah tanıma ve nişan alma pratiği.
-
----
+### Takılmaca
+Asker, halk, düşman, para ve görev yoktur. Bütün silahlar, parçalar, araçlar, rampalar, bombalar ve
+Tufan açıktır. **J** masasındaki sayfadan ışınlanır, önüne araç getirir, uçağa biner, saati ve havayı
+değiştirir, Volkarya'nın hava savunmasını, uçağını, helikopterini ve füzesini yönetirsin. Burada
+yaptıkların asıl kayda yazılmaz (`modes/Takilmaca.js`).
 
 ## Proje yapısı
 
@@ -265,7 +264,7 @@ Borgenekon/
         ├── ZirhliOrdu.js   Düşman zırhlı kolları ve kasaba hücumu
         ├── Karargah.js     Enerji, havan, telsiz dinleme, tel engeli, kadro
         ├── UzakSavunma.js  Sen yokken hattın durumu ve telsiz raporları
-        ├── Story.js        Hikâye bölümleri (adım listeleri)
+        ├── Story.js        Hikâye bölümleri (şimdilik kapalı)
         └── Senaryo.js      Bölüm adımlarını yürüten akış motoru
 ```
 
@@ -453,6 +452,21 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.8.0** — Dolu bir dünya, yeni masa, Takılmaca.
+
+- **Ülkeler dolduruldu**: tarla, bahçe, ağıl, çiftlik, sera, harabe, konteyner sahası, trafo, boru istasyonu, yarım inşaat, hurdalık, siper hattı, tank engeli, korugan, ağaçlık ve yüksek gerilim hattı kurallı bir üreteçle yerleşir (`world/Dolgu.js`). Bütün duvarlarda klima, boru, sayaç, kablo, lamba (`world/DuvarUstu.js`, `world/Greeble.js`). Füze araçları, rampalar ve bataryalar baştan ayrıntılandı.
+- **Gökyüzü**: atmosfer saçılımı, hacimli bulut, havaya bağlı hacimli sis, her yerde ot; uçakta kanat ucu girdabı ve egzozda şok elmasları. Ton eşleme ACES.
+- **J masası** yeniden tasarlandı: genel durum sayfası, solda bölümler, iki renk.
+- **Ana menü**: alacakaranlık, varil ateşi, kül. İçinde saklı bir şey var.
+- **Takılmaca** modu atış poligonunun yerine geldi. Hikâye "Yakında".
+- **Araçlar** baştan yazıldı: süspansiyon, direksiyonu tutan eller, sürerken tek elle sigara. Tank topu, kanat ve pervaneler katı; insanlar ezilir, içlerinden geçilmez.
+- **Ölüm, bayılma, uyku**: yeni sahne ve ses, sıhhiyeciler, yatakta yatıp yatakta kalkma. Kendi askerini ya da vatandaşını öldürürsen bayılır, sığınakta uyanırsın.
+- **Düşman algısı**: seni ancak görür, duyar ya da ateşinden anlarsa bulur (`entities/Algi.js`).
+- **Bayrak ve anıt**: saraydaki bayrak inince ötekiler de birkaç dakikada değişir. Dikilitaş yıkılır, yerine üç Korhartu anıtından biri yaptırılır. Şehir boş kalırsa ülke yeniden kurulur, anıtını indirir (`modes/Direnis.js`, `modes/Anit.js`).
+- **Radyasyon ölçer**: envanterde, **7** ile ele alınır, **N** ile ekranın köşesine tutturulur. Eski uyarı kalktı.
+- **Müzik**: `müziknükleer.mp3` (serpinti sürerken) ve `mainmüzik.mp3` (ana menü) oyunun klasöründen okunur; Ayarlar'ın Müzikler bölümünden tek tek kapatılır.
+- Dürbünler yeniden yapıldı. Sigara paketleri ayrı ayrı durur, biten paket gider. İzmarit ve kovan yerde kalır. Hayvanlar kaldırıldı.
 
 **s2.7.0** — Maden, petrol ve gerçek bir savaş.
 

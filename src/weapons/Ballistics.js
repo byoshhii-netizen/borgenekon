@@ -164,6 +164,9 @@ export class Balistik {
       }
     }
 
+    // --- düşman olmayanlar: mermi taraf seçmez (modes/Canlar.js) ---
+    for (const d of this.canlilar?.(baslangic, yon, menzil) ?? []) { const vurus = d.isinKesisimi(this.isin, baslangic); if (vurus && (!enYakin || vurus.mesafe < enYakin.mesafe)) enYakin = { tur: 'dusman', ...vurus, dusman: d, canli: true }; }
+
     // --- dünya ---
     const hedefler = this.isin.intersectObjects(this.dunya.isinHedefleri, false);
     if (hedefler.length) {

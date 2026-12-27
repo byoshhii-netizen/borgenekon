@@ -113,7 +113,7 @@ export class Ucus {
         if (this.p.y < this.dunya.yukseklik(this.p.x, this.p.z) + 0.6) { this.dustu = true; this.nesne.visible = false; this.yenilemeSure = 240; this._ses?.(); this._ses = null; this.olaylar.carpti?.(this, this.p.clone()); return; } break;
     }
     if (this.havada && this.can < this.enCan * 0.5) this._yangin(baglam, 1);
-    if (this.alev) { this.alev.visible = this.guc > 0.62; this.alev.scale.set((0.5 + this.guc * 0.6) * (0.92 + Math.random() * 0.16), 0.9 + this.guc * 0.2, 0.9 + this.guc * 0.2); }
+    if (this.alev) { this.alev.visible = this.guc > 0.3; this.alev.userData.ayar?.(this.guc, this.guc > 0.86 ? 1 : 0); }
     this._ses?.(this.p, this.guc); this._yaz();
   }
   _girisSec() { const h = this.g.hedefler[0], dx = h.x - this.p.x, dz = h.z - this.p.z, u = Math.hypot(dx, dz) || 1, gx = this.g.yon?.x ?? dx / u, gz = this.g.yon?.z ?? dz / u, L = u < 330 ? 330 : 260; this.giriste = false; this.giris = u > 300 && !this.g.yon ? new THREE.Vector3(h.x - gx * L, 0, h.z - gz * L) : new THREE.Vector3(kistir(h.x - gx * L, -420, 420), 0, h.z - gz * L); if (u > 300 && !this.g.yon) this.giriste = Math.abs(sar(yawOf(dx, dz) - this.yaw)) < 0.5; }

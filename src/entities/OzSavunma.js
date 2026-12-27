@@ -58,7 +58,7 @@ export class OzSavunma {
   alan(p, R, h) { for (const b of this.L) { if (b.can <= 0) continue; const u = Math.hypot(p.x - b.x, p.z - b.z); if (u > R + 4) continue; b.can -= h * 2.1 * (1 - u / (R + 6)); if (b.can <= 0) { b.can = 0; b.onarim = 210; b.kalan = 0; this._gorunus(b); this.c.havaDestegi._patlamaEfekti(b.konum, 8); this.c.hud.bildirim(`${b.ad} SUSTU`, 'Ekip onarıyor, birkaç dakika bu yan açık', 'tehlike', 5200, 'batarya'); } } }
 
   guncelle(dt) {
-    if (this.c.modAdi !== 'cephe') return; const H = this.H = this._tehdit(); for (const b of this.L) if (H.length || b.can <= 0 || b.kalan < b.T.adet || this.D.ozBatarya.nesne.visible) this._batarya(b, dt, H);
+    if (this.c.modAdi !== 'cephe' && !(this.c.serbestMod && this.c.takil.bizSav)) return; const H = this.H = this._tehdit(); for (const b of this.L) if (H.length || b.can <= 0 || b.kalan < b.T.adet || this.D.ozBatarya.nesne.visible) this._batarya(b, dt, H);
     /* göğümüzden çıkan uçağın sayacı sıfırlanır: her akın yeni bir akındır */ for (const a of this.c.maresal.havaAraclari) if (a._ozN && !a.havada) a._ozN = 0;
     /* parktaki GÖKPERDE'nin mürettebatı alarmda kendisi kurar */
     if (H.length && (this._k = (this._k ?? 0) - dt) <= 0) { this._k = 2; const Y = this.c.fuzeAraclari; if (this.c.kuvvet.acik('fuzearac')) for (const a of Y.liste) { const f = Y.hal(a); if (a.T.fuze.k === 'gokboru' && f.u <= 0 && !f.is && !a.koltuk.surucu && this.c.filo.binili !== a && Math.abs(a.v) < 0.2) Y.kur(a); } }

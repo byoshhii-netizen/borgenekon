@@ -625,7 +625,7 @@ export class Motor {
         if (this._bolSayac < bol && simdi - this._sonKare < this._hedefKareSuresi * 1000 - 1) return;
         this._bolSayac = 0;
       }
-      const dt = Math.min((simdi - this._sonKare) / 1000, 0.1);
+      const dt = Math.max(0, Math.min((simdi - this._sonKare) / 1000, 0.1));      // ilk karede saat geri gidebilir
       this._sonKare = simdi;
       this.kare(dt, simdi / 1000);
     };
@@ -646,7 +646,7 @@ export class Motor {
 
     const u = this.sonIslemMalzemesi.uniforms;
     u.uZaman.value = zaman % 1000;
-    u.uKanDurumu.value = this._kanDurumu;
+    u.uKanDurumu.value = this._kanDurumu; u.uBaygin.value = this.bayginlik ?? 0;
     this._cizDt = dt; this._saatBasla(); this.ciz(null); this._saatBitir();
     this._islemci = (this._islemci ?? 8) * 0.95 + Math.min(60, performance.now() - bas) * 0.05;
 

@@ -67,6 +67,8 @@ export class Tecizhat {
   ver(a, { adet = null, kusan = false } = {}) {
     if (a === 'el') return { ad: '', adet: 0 }; const t = SILAHLAR[a];
     if (!t) { let k = this.canta.find((x) => x.anahtar === a); if (k) k.adet += adet ?? 1; else this.canta.push(k = { tur: 'esya', anahtar: a, adet: adet ?? 1 }); return { i: this.canta.indexOf(k), ad: cantaTanim(a)?.ad ?? a, adet: k.adet }; }
+    /* paket: her biri ayrı durur, üst üste eklenmez */
+    if (t.paket) { let y = null, n = adet ?? t.sarjor; for (; n > 0; n -= t.sarjor) { this.canta.push({ tur: 'silah', anahtar: a, sarjordaki: Math.min(n, t.sarjor), yedek: 0 }); y ??= { i: this.canta.length - 1 }; if (!this.yuvalar.has(t.yuva)) { this.yuvayaKoy(t.yuva, this.canta.length - 1); y = { no: t.yuva }; } } if (kusan) { if (!y.no) { this.yuvayaKoy(t.yuva, y.i); y = { no: t.yuva }; } this.gec(y.no, true); } return { ...y, ad: t.ad, adet: t.sarjor }; }
     let y = this.nerede(a); const sarf = t.tur === 'kullanilir';
     if (y && sarf && adet) { const k = y.no ? this.yuvalar.get(y.no) : this.canta[y.i], n = (k.sarjordaki ?? 0) + (k.yedek ?? 0) + adet; k.sarjordaki = Math.min(t.sarjor, n); k.yedek = n - k.sarjordaki; }
     if (!y) { this.canta.push(this._yeniKayit(a, adet)); y = { i: this.canta.length - 1 }; if (!this.yuvalar.has(t.yuva)) { this.yuvayaKoy(t.yuva, y.i); y = this.nerede(a); } }
@@ -104,6 +106,7 @@ export class Tecizhat {
     for (const no of [...this.yuvalar.keys()]) if (!silahlar[no] || !SILAHLAR[silahlar[no].anahtar]) { this.yuvalar.get(no).yikim(); this.yuvalar.delete(no); }
     for (const [n, v] of Object.entries(silahlar)) { const no = Number(n); if (!SILAHLAR[v.anahtar]) continue; if (this.yuvalar.get(no)?.anahtar !== v.anahtar) this._kayittanKur(no, v); else { const s = this.yuvalar.get(no); if (Number.isFinite(v.sarjordaki)) s.sarjordaki = v.sarjordaki; if (Number.isFinite(v.yedek)) s.yedek = v.yedek; } }
     this.canta = (Array.isArray(canta) ? canta : []).filter((k) => k && (k.tur === 'esya' ? cantaTanim(k.anahtar) : SILAHLAR[k.anahtar])).map((k) => ({ ...k }));
+    /* eski kayıtta paketler tek kutuda yığılıydı: ayrılır */ for (const k of [...this.yuvalar.values(), ...this.canta]) { const t = SILAHLAR[k.anahtar]; if (!t?.paket || !(k.yedek > 0)) continue; let n = k.yedek; k.yedek = 0; for (; n > 0; n -= t.sarjor) this.canta.push({ tur: 'silah', anahtar: k.anahtar, sarjordaki: Math.min(n, t.sarjor), yedek: 0 }); }
     /* çantadan önceki kayıtlarda sahip olunan silahlar yalnız cephanelikteydi */
     if (!Array.isArray(canta)) for (const a of oyun.kunye.sahipSilahlar) if (a !== 'el' && !this.nerede(a) && SILAHLAR[a]) this.canta.push(this._yeniKayit(a));
     for (const s of this.yuvalar.values()) s.kaldir(); this._ciplak?.kaldir(); this.aktif = null; this.aktifYuva = YUVA_SIRASI.includes(aktifYuva) ? aktifYuva : this.doluYuvalar[0] ?? 1; this._bosEl();
@@ -163,7 +166,7 @@ export class Tecizhat {
       sıradaki erzağı (çay, sargı, sigara…) aynı yuvaya getirir. */
   sarfDongusu() {
     const no = this.aktifYuva; if (this.yuvalar.get(no)?.tanim.tur !== 'kullanilir') return false;
-    const i = this.canta.findIndex((k) => SILAHLAR[k.anahtar]?.tur === 'kullanilir'); if (i < 0) return false;
+    /* biten paketin yerine önce aynısı gelir */ const s0 = this.yuvalar.get(no), bitik = (s0.sarjordaki ?? 0) + (s0.yedek ?? 0) <= 0; let i = bitik ? this.canta.findIndex((k) => k.anahtar === s0.anahtar) : -1; if (i < 0) i = this.canta.findIndex((k) => SILAHLAR[k.anahtar]?.tur === 'kullanilir'); if (i < 0) return false;
     const k = this.canta.splice(i, 1)[0]; this.canta.push(this._kaydaCevir(this.yuvalar.get(no))); this._kayittanKur(no, k); return this.gec(no, true);
   }
 

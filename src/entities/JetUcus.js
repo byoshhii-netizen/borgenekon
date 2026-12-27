@@ -74,7 +74,7 @@ export class JetUcus {
     M4.makeBasis(f, A.crossVectors(this.sag, f), this.sag); u.nesne.quaternion.setFromRotationMatrix(M4); if (a.yerde && !this.govde) u.nesne.rotateZ(kistir((a.v - 40) / 90, 0, 0.13));
     pl.by = Math.atan2(-f.z, f.x); a.yaw = pl.by + PI / 2; pl.hz.copy(f).multiplyScalar(a.v); u.p.copy(a.p); pl.gaz = this.gaz; u.takim?.uygula(this.tekerOr); u.yuzeyler?.(kistir((this.dik ?? 0) * 0.8, -1, 1), kistir(this.rr / 3, -1, 1), this.frenOr);
     if (u.parasut) { const ac = !!(a.yerde && this.indi && this.fren && a.v > 9 && !this.govde); if (ac !== u.parasut.visible) u.parasut.visible = ac; }
-    if (u.alev) { u.alev.visible = this.gaz > 0.25; const s = 0.55 + this.gaz * 0.4 + (this.yakici ? 0.35 : 0) + Math.random() * 0.08; u.alev.scale.set(s * (this.yakici ? 1.75 : 1), s, s); } pl._ses?.(a.p, 0.15 + this.gaz * 0.6 + (this.yakici ? 0.3 : 0));
+    if (u.alev) { u.alev.visible = this.gaz > 0.12; u.alev.userData.ayar?.(this.gaz, this.yakici ? 1 : 0); } pl._ses?.(a.p, 0.15 + this.gaz * 0.6 + (this.yakici ? 0.3 : 0));
     if (a.yerde && !this.govde && a.v < 1 && pl._pist(a.p.x, a.p.z, 0) && (pl._ik = (pl._ik ?? 0) + dt) > 0.3) { pl._ik = 0; for (const y of YUKLER) a.yuk[y.k] = Math.min(y.adet, a.yuk[y.k] + Math.ceil(y.adet / 12)); a.mermi = Math.min(a.T.mermi, a.mermi + 150); a.can = Math.min(a.enCan, a.can + 30); this.isildak = Math.min(ISILDAK, this.isildak + 2); }
   }
 

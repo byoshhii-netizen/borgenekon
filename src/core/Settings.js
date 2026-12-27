@@ -136,12 +136,6 @@ export const SEMA = {
             min: 0, max: 2, adim: 0.1, varsayilan: 0.8, birim: 'x', perf: 'orta',
             aciklama: 'Toz, kıvılcım, namlu alevi ve isabet efektlerinin miktarı.'
           },
-          kovanSayisi: {
-            etiket: 'Yerde kalan kovan', tur: 'secim',
-            secenekler: [[0, 'KAPALI'], [40, 'AZ'], [120, 'ORTA'], [300, 'ÇOK']],
-            varsayilan: 40, perf: 'orta',
-            aciklama: 'Ateş ettikçe yere düşen boş kovanların en fazla kaç tanesinin sahnede tutulacağı.'
-          },
           izBirakma: {
             etiket: 'Mermi izi', tur: 'anahtar', varsayilan: true, perf: 'dusuk',
             aciklama: 'Merminin havada bıraktığı ince ışık izi.'
@@ -190,6 +184,10 @@ export const SEMA = {
           isikHuzmesi: {
             etiket: 'Işık hüzmesi', tur: 'anahtar', varsayilan: true, perf: 'orta',
             aciklama: 'Ağaçların ve binaların arasından süzülen güneş, gece lambaların altındaki ışık havada görünür.'
+          },
+          hacimliSis: {
+            etiket: 'Hacimli sis', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Sisli, yağmurlu havada ve sabah serininde yerde öbek öbek sürüklenen, güneşi içinden geçiren sis. Açık havada hiç çalışmaz.'
           },
           duzlemselYansima: {
             etiket: 'Su birikintisi yansıması', tur: 'anahtar', varsayilan: true, perf: 'yuksek',
@@ -292,6 +290,14 @@ export const SEMA = {
           muzikSesi: { etiket: 'Müzik', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.45, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü ve harekât müziği.' },
           arayuzSesi: { etiket: 'Arayüz', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.7, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü tıklama, geçiş ve bildirim sesleri.' },
           diyalogSesi: { etiket: 'Diyalog', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 1, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'General ve telsiz konuşmaları.' }
+        }
+      },
+      {
+        ad: 'Müzikler',
+        ayarlar: {
+          menuMuzigi: { etiket: 'Ana menü müziği', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Başlat menüsünde alttan alttan çalan müzik. Dosyası: mainmüzik.mp3' },
+          nukleerMuzigi: { etiket: 'Nükleer müziği', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Nükleer patlamadan sonra radyasyon yayıldığı sürece, nereden geldiği belli olmayan kısık müzik. Dosyası: müziknükleer.mp3' },
+          vicdanSesi: { etiket: 'Ölüm ve baygınlık ambiyansı', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Vurulunca ve bayılınca duyulan karanlık uğultu, kalp atışı ve kulak çınlaması. Kapatınca yalnız darbe sesi kalır.' }
         }
       },
       {
@@ -472,6 +478,8 @@ export const SEMA = {
           havaDestegi: { etiket: 'Helikopter desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
           ucakDestegi: { etiket: 'Taarruz uçağı çağır', tur: 'tus', varsayilan: 'KeyU' },
           telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' },
+          olcer: { etiket: 'Radyasyon ölçer', tur: 'tus', varsayilan: 'Digit7' },
+          olcerKose: { etiket: 'Ölçeri köşeye sabitle', tur: 'tus', varsayilan: 'KeyN' },
           makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
           canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' }
         }
@@ -495,7 +503,7 @@ export const HAZIR_AYARLAR = {
   mobil: {
     yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 40, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
     kenarYumusatma: 'kapali', gorusMesafesi: 420, bitkiYogunlugu: 0.15, ortamYansimasi: false,
-    parcacikYogunlugu: 0.4, isabetIzleri: true, kovanSayisi: 0,
+    parcacikYogunlugu: 0.4, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.9
   },
   /* 2-4 GB'lık kartlar: görüntünün taşıyıcısı (gölge, parlama, doku)
@@ -503,31 +511,31 @@ export const HAZIR_AYARLAR = {
   akici: {
     yuzeyAyrintisi: 'sade', golgeKalitesi: 'orta', golgeMesafesi: 64, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
     kenarYumusatma: 'fxaa', gorusMesafesi: 480, bitkiYogunlugu: 0.25, ortamYansimasi: true,
-    parcacikYogunlugu: 0.6, isabetIzleri: true, kovanSayisi: 40,
+    parcacikYogunlugu: 0.6, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.75
   },
   dusuk: {
     yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
     kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3, ortamYansimasi: false,
-    parcacikYogunlugu: 0.4, isabetIzleri: false, kovanSayisi: 40,
+    parcacikYogunlugu: 0.4, isabetIzleri: false,
     izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.75
   },
   orta: {
     yuzeyAyrintisi: 'tam', golgeKalitesi: 'orta', golgeMesafesi: 90, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 4,
     kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6, ortamYansimasi: true,
-    parcacikYogunlugu: 0.8, isabetIzleri: true, kovanSayisi: 40,
+    parcacikYogunlugu: 0.8, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 0.9
   },
   yuksek: {
     yuzeyAyrintisi: 'tam', golgeKalitesi: 'yuksek', golgeMesafesi: 120, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 8,
     kenarYumusatma: 'fxaa', gorusMesafesi: 750, bitkiYogunlugu: 0.9, ortamYansimasi: true,
-    parcacikYogunlugu: 1, isabetIzleri: true, kovanSayisi: 120,
+    parcacikYogunlugu: 1, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1
   },
   ultra: {
     yuzeyAyrintisi: 'tam', golgeKalitesi: 'ultra', golgeMesafesi: 170, koseGolgesi: true, isikParlamasi: true, ortamYansimasi: true, dokuKalitesi: 'yuksek', anizotropik: 16,
     kenarYumusatma: 'msaa4', gorusMesafesi: 1100, bitkiYogunlugu: 1.3,
-    parcacikYogunlugu: 1.6, isabetIzleri: true, kovanSayisi: 300,
+    parcacikYogunlugu: 1.6, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1.25
   }
 };

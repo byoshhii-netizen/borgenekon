@@ -149,7 +149,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D tKaynak;
 uniform vec2 uPiksel;
-uniform float uOran, uZaman, uTanecik, uVinyet, uFxaa, uKanDurumu, uKeskin;
+uniform float uOran, uZaman, uTanecik, uVinyet, uFxaa, uKanDurumu, uKeskin, uBaygin;
 float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 oku(vec2 u){ return texture2D(tKaynak, min(u, vec2(uOran) - uPiksel * 0.5)).rgb; }
 void main(){
@@ -176,6 +176,11 @@ void main(){
     vec3 k = M + (4.0 * M - N - S - E - W) * uKeskin;
     vec3 en = min(M, min(min(N, S), min(E, W))), cok = max(M, max(max(N, S), max(E, W)));
     c = clamp(k, en - 0.02, cok + 0.02);
+  }
+  if (uBaygin > 0.002){
+    /* baygınlık: görüntü ikiye ayrılır, bulanır, rengi çekilir, kenardan kararır */
+    vec2 k = vec2(sin(uZaman * 0.9), cos(uZaman * 0.7) * 0.6) * 0.016 * uBaygin, b = uPiksel * 9.0 * uBaygin; vec3 t = oku(u + k) + oku(u - k); for (int i = 0; i < 8; i++){ float a = float(i) * 0.7854; vec2 y = vec2(cos(a), sin(a)); t += oku(u + k * 0.5 + y * b) + oku(u - k * 0.5 + y * b * 2.1); }
+    c = mix(c, t / 18.0, min(1.0, uBaygin * 1.4)); c = mix(c, vec3(lum(c)) * vec3(0.96, 0.98, 1.04), uBaygin * 0.72); c *= 1.0 - uBaygin * 0.75 * smoothstep(0.18, 0.75, distance(vUv, vec2(0.5)));
   }
   if (uKanDurumu > 0.001){
     float d = distance(vUv, vec2(0.5)), gri = lum(c);
@@ -225,7 +230,7 @@ export class SonIslem {
     this.mPi = M(PAR_IN, { tK: F(null), uP: V(1, 1), uOran: this.oran, uIlk: F(0), uPozlama: this.poz });
     this.mPc = M(PAR_CIK, { tK: F(null), uP: V(1, 1), uOran: this.oran }, { blending: THREE.AdditiveBlending, transparent: true });
     this.mBir = M(BIRLESTIR, { tKaynak: F(this.hedef.texture), tParlama: F(this.par[0].h.texture), uOran: this.oran, uParlama: F(0.5), uParlaklik: F(1), uKontrast: F(1), uPozlama: this.poz, uGece: F(0), tHiz: F(null), tDerin: F(this.hedef.depthTexture), uPx: V(1, 1), uHiz: F(0), uSilah: F(1), uKal: { value: new THREE.Vector3() }, uGama: { value: new THREE.Vector3(1, 1, 1) }, uKaz: { value: new THREE.Vector3(1, 1, 1) }, uDoy: F(1) });
-    this.malzeme = M(EKRAN, { tKaynak: F(this.ldr.texture), uPiksel: V(1 / 1920, 1 / 1080), uOran: this.oran, uZaman: F(0), uTanecik: F(0.03), uVinyet: F(0.32), uFxaa: F(1), uKanDurumu: F(0), uKeskin: F(0.16) });
+    this.malzeme = M(EKRAN, { tKaynak: F(this.ldr.texture), uPiksel: V(1 / 1920, 1 / 1080), uOran: this.oran, uZaman: F(0), uTanecik: F(0.03), uVinyet: F(0.32), uFxaa: F(1), uKanDurumu: F(0), uBaygin: F(0), uKeskin: F(0.16) });
 
     this.sahne = new THREE.Scene(); this.kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.malzeme); this.dortlu.frustumCulled = false; this.sahne.add(this.dortlu);

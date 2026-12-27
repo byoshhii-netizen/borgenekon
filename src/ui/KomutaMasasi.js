@@ -13,7 +13,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
-import { $, el, kistir, sayiBicim } from '../core/Utils.js';
+import { $, el, kistir, sayiBicim, paraYaz } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { cekim, kameraMalzemesi } from '../core/Cekim.js';
@@ -266,6 +266,6 @@ export class KomutaMasasi {
     const al = (t, ad, ek) => dugme(ad, () => { k.ikmalAl(t) ? ses.arayuz('satin') : ses.arayuz('hata'); y(); }, 'genis', ek);
     g.append(el('section', {}, [el('h3', { metin: 'Jeneratör' }), el('p', { class: 'km-not', metin: `${k.guc} birim kullanılıyor, jeneratör ${k.kapasite} birim verebiliyor. Hepsine birden yetmez.` }), yak, el('div', { class: 'km-sira' }, [el('span', { metin: `Yakıt %${Math.round(k.yakit)}, ${k.bidon} bidon var` }), dugme('Bidon boşalt', () => { k.yakitDok() ? ses.arayuz('sec') : (k.not('Dolu bidon kalmadı.', 'kotu'), ses.arayuz('hata')); y(); })]), guc]),
       el('section', {}, [el('h3', { metin: 'Tel engeli' }), el('p', { class: 'km-not', metin: `${k.malzeme} top tel var. Tel düşmanı ateş altında bekletir, geçen her düşman biraz bozar.` }), tel]),
-      el('section', {}, [el('h3', { metin: 'İkmal' }), el('p', { class: 'km-not', metin: `Paran ${sayiBicim(oyun.kunye.para)} ₺. Her sabah az miktarda ücretsiz ikmal gelir.` }), al('mermi', '6 havan mermisi, 900 ₺', `Elinde ${k.mermi} var`), al('malzeme', '4 top jiletli tel, 500 ₺', `Elinde ${k.malzeme} var`), al('bidon', '2 bidon mazot, 350 ₺', `Elinde ${k.bidon} var`)]));
+      el('section', {}, [el('h3', { metin: 'İkmal' }), el('p', { class: 'km-not', metin: `Paran ${paraYaz(oyun.kunye.para)}. Her sabah az miktarda ücretsiz ikmal gelir.` }), al('mermi', '6 havan mermisi, 900 ₺', `Elinde ${k.mermi} var`), al('malzeme', '4 top jiletli tel, 500 ₺', `Elinde ${k.malzeme} var`), al('bidon', '2 bidon mazot, 350 ₺', `Elinde ${k.bidon} var`)]));
   }
 }

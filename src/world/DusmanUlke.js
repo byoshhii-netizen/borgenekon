@@ -28,6 +28,7 @@ import { gecitX } from './Terrain.js';
 import { volkAtomKur } from './Nukleer.js';
 import * as E from './Esya.js';
 import * as A from './Araclar.js';
+import { anitKutulari } from './AnitYeri.js';
 import { dusmanCevreKur, CEVRE_DUZLUK } from './DusmanCevre.js';
 
 const PI = Math.PI, Y0 = 3, KAL = 0.24;
@@ -37,6 +38,9 @@ export const ULKE = { ad: 'Volkarya', baskent: 'Drenova', xMin: -250, xMax: 250,
 export const MEYDAN_Z = -470, SARAY = { x: 0, z: -566 };
 const pen = (m, g = 1.2, ek = {}) => ({ tur: 'pencere', m, g, alt: 0.95, ust: 2.35, cerceve: 0x2f363a, sove: 0xb4b6b0, isikli: true, alfa: 0.34, ...ek });
 const kapi = (m, g = 1.2, ek = {}) => ({ tur: 'kapi', m, g, ust: 2.4, kanat: 'demir', renk: 0x33454e, kasaRenk: 0x2a373e, ...ek });
+
+/** Dikey flama. */
+export const volkFlamaCiz = (c, w, q) => { c.fillStyle = '#15303d'; c.fillRect(0, 0, w, q); c.fillStyle = '#d9691e'; c.fillRect(6, 0, 6, q); c.fillRect(w - 12, 0, 6, q); c.save(); c.beginPath(); c.arc(48, 120, 34, 0, 7); c.fillStyle = '#ece7da'; c.fill(); c.translate(48, 120); c.fillStyle = '#d9691e'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 2, r = i % 2 ? 8 : 31; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); c.restore(); };
 
 export class DusmanUlke {
   constructor(arazi) {
@@ -73,7 +77,7 @@ export class DusmanUlke {
   _lamba(x, z, s, ry = null) { donatim(this, x, z, (b, K) => { K.kutu(0.5, 0.4, 0.5, 0, 0.15, 0, 'beton', BETK); K.boru([[0, 0.2, 0], [0, 4.6, 0], [0.4, 5.6, 0], [1.8, 6.0, 0]], 0.075, 'metal', 0x4a5256, { s: 7 }); K.kutu(0.8, 0.12, 0.3, 2.0, 5.97, 0, 'saten', 0x3a4044); K.kutu(0.66, 0.03, 0.22, 2.0, 5.9, 0, 'isik', 0xcfe4ff); b.carp(0, 2, 0, 0.35, 4, 0.35); if ((Math.round(x + z) & 1) === 0) b.isik(1.9, 5.4, 0, { guc: 22, menzil: 20, dis: true, renk: 0xcfe0ff }); }, { aci: ry ?? (s > 0 ? 0 : PI), ad: 'lamba' }); }
   _direkBayrak(x, z, h = 7, aci = 0) { donatim(this, x, z, (b, K) => { K.kutu(0.6, 0.4, 0.6, 0, 0.15, 0, 'beton', BETK); K.cubuk([0, 0, 0], [0, h, 0], 0.055, 'metal', 0xb9bdbc, { r2: 0.035, s: 9 }); K.kure(0.08, 0, h + 0.05, 0, 'metal', TUR, { s: 8 }); bayrakKumas(K, 0.05, h - 0.75, 0, 2.0, 1.33, 0.2, 0.08, true); b.carp(0, 1.5, 0, 0.3, 3, 0.3, { sert: true }); }, { aci, ad: 'bayrak' }); }
   /** Duvardan sarkan dikey flama. */
-  _flama(K, x, y, z, g = 1.6, h = 6) { const uv = atlasCiz('volkflama', 96, 360, (c, w, q) => { c.fillStyle = '#15303d'; c.fillRect(0, 0, w, q); c.fillStyle = '#d9691e'; c.fillRect(6, 0, 6, q); c.fillRect(w - 12, 0, 6, q); c.save(); c.beginPath(); c.arc(48, 120, 34, 0, 7); c.fillStyle = '#ece7da'; c.fill(); c.translate(48, 120); c.fillStyle = '#d9691e'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 2, r = i % 2 ? 8 : 31; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); c.restore(); }); K.yaprak(g, h, x, y, z, 'atlas', 0xffffff, { uv }); K.cubuk([x - g / 2 - 0.1, y + h / 2, z], [x + g / 2 + 0.1, y + h / 2, z], 0.04, 'metal', 0x8b9092); }
+  _flama(K, x, y, z, g = 1.6, h = 6) { const uv = atlasCiz('volkflama', 96, 360, volkFlamaCiz); K.yaprak(g, h, x, y, z, 'atlas', 0xffffff, { uv }); K.cubuk([x - g / 2 - 0.1, y + h / 2, z], [x + g / 2 + 0.1, y + h / 2, z], 0.04, 'metal', 0x8b9092); }
 
   /* ---------------- sur ve sınır kapısı ---------------- */
   _surVeKapi() {
@@ -98,7 +102,7 @@ export class DusmanUlke {
       K.profil([[-1.0, 0], [1.0, 0], [0.55, 14], [0, 15.4], [-0.55, 14]], 1.6, 0, 4.8, 0, 'mermer', 0x565e61); K.kutu(0.2, 12, 1.7, 0, 11, 0, 'metal', TUR); K.torna([[0, 1.2], [0.2, 0.2], [1.2, 0], [0.2, -0.2], [0, -1.2]], 0, 21.4, 0, 'metal', 0xb0742a, { s: 4 });
       b.carp(0, 1, 0, 9, 2, 9); b.carp(0, 8, 0, 3, 16, 3); this.siperler.push({ konum: b.dunya(0, 0, 5.4), yuksek: 2 }, { konum: b.dunya(0, 0, -5.4), yuksek: 2 });
       for (const s of [-1, 1]) for (const q of [-1, 1]) { K.kutu(5, 0.7, 2.2, s * 13, 0.4, q * 11, 'beton', BETK); K.kutu(4.7, 0.1, 1.9, s * 13, 0.75, q * 11, 'duz', 0x3a3226); for (let i = 0; i < 9; i++) K.kure(0.3, s * 13 - 2 + i * 0.5, 0.95, q * 11 + (i % 2 - 0.5) * 0.6, 'yaprak', 0x33502f, { s: 7 }); b.carp(s * 13, 0.5, q * 11, 5, 1, 2.2); K.kutu(3, 0.12, 0.6, s * 13, 0.55, q * 8.6, 'beton', BET); for (const e of [-1.2, 1.2]) K.kutu(0.2, 0.45, 0.5, s * 13 + e, 0.3, q * 8.6, 'beton', BETK); b.carp(s * 13, 0.4, q * 8.6, 3, 0.6, 0.6); }
-    }, { y: Y0 + 0.1, ad: 'anit' });
+    }, { y: Y0 + 0.1, ad: 'anit', yik: [9, 9, 900] }); this.anitKutu = anitKutulari(this);
     for (const s of [-1, 1]) for (const q of [-1, 1]) this._direkBayrak(s * 20, z + q * 15, 9);
     this.noktalar.meydan = new THREE.Vector3(0, Y0, z + 9);
   }

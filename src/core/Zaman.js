@@ -180,6 +180,8 @@ export class ZamanSistemi extends OlayYayici {
     this.havaAyarla(yeni);
   }
 
+  /** Hacimli sis: sisli havada her yanı kaplar, yağmurda ince bir perdedir, sabahın serininde çukurda durur. 0..1 */
+  hacimSisi() { const h = this.aktifHava ?? {}, s = this.saat, sc = kistir(((h.sisCarpan ?? 1) - 1.05) / 3.35, 0, 1), sabah = Math.max(0, 1 - Math.abs(s - 6.4) / 2.3), aksam = Math.max(0, 1 - Math.abs(s - 20.6) / 2.2) * 0.5; return kistir(sc ** 0.9 + (sabah * 0.30 + aksam * 0.22) * (1 - (h.ruzgar ?? 0.3) * 0.7), 0, 1); }
   get havaBilgisi() {
     return HAVA_DURUMLARI[this.hedefHava] ?? HAVA_DURUMLARI.acik;
   }
@@ -303,7 +305,7 @@ export class ZamanSistemi extends OlayYayici {
     if (hava.bulutKoyu > 0.01) g.lerp(g2.setHex(0x6b7278), hava.bulutKoyu * 0.5);
     m.sis.color.copy(g);
     this._temelSis = karistir(a.sisCarpan, b.sisCarpan, t) * hava.sisCarpan;
-    m.sis.density = 0.0015 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1);
+    m.hacimSis = this.hacimSisi(); m.sis.density = 0.0015 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1);
 
     /* --- hava perspektifi ve gök: ufuk pusla aynı renge oturur --- */
     const iy = this._isikYon, sg = kistir(etkinGunes / 3, 0, 1);

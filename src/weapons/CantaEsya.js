@@ -14,5 +14,8 @@ const yelek = (anahtar) => ({
 
 const atom = (k) => ({ ad: PARCALAR[k].ad, sinif: 'Görev eşyası', aciklama: PARCALAR[k].tanim + ' Atom Araştırma Merkezi\'ndeki yuvasına takılacak.', model: 'parca:' + k, dugme: 'Yuvasına götür', gorev: true });
 
-export const CANTA_ESYA = { zirh_hafif: yelek('zirh_hafif'), zirh_agir: yelek('zirh_agir'), ...Object.fromEntries(PARCA_SIRASI.map((k) => ['atom_' + k, atom(k)])) };
+/** Ele alınan aletler: çantadan da kısayoldan da çıkar, harcanmaz, bırakılmaz. */
+const olcer = { ad: 'RADYASYON ÖLÇER', sinif: 'Teçhizat', aciklama: 'Bulunduğun yerdeki radyasyonu gösterir. 7 ile eline al; elindeyken N ile göstergesini ekranın köşesine sabitle.', model: 'olcer', dugme: 'Eline al', gorev: true, kullan(c) { c.canta.kapat(); setTimeout(() => c._telsizEldeAyarla('olcer'), 30); return null; } };
+
+export const CANTA_ESYA = { olcer, zirh_hafif: yelek('zirh_hafif'), zirh_agir: yelek('zirh_agir'), ...Object.fromEntries(PARCA_SIRASI.map((k) => ['atom_' + k, atom(k)])) };
 export const cantaTanim = (a) => CANTA_ESYA[a] ?? null;

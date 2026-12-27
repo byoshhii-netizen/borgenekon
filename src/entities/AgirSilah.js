@@ -140,7 +140,7 @@ export class AgirSilahlar {
   }
   /** Ortak patlama: görüntü, düşman, dost, oyuncu, araç, yapı. */
   patla(p, R, h, ad, ben = true, { zemin = 'toprak', yikim = 420 } = {}) {
-    const c = this.c; c.havaDestegi._patlamaEfekti(p, R, { zemin }); c._patlama(p); c.yikim?.vur(p, yikim); if (p.z < -300) c.maresal.vurus(p, R, h); const v = c.dalgalar.alanHasari(p, R, h, {}); let olen = 0; for (const q of v) if (q.sonuc?.oldurdu) { olen++; if (ben) c._dusmanOldu(q.dusman, ad, false); else c.dalgalar.oldurmeKaydet(q.dusman); } if (ben && v.length) c.hud.isabetIsareti(olen > 0, false);
+    const c = this.c; if (ben) c._benAttim = c.zaman; c.havaDestegi._patlamaEfekti(p, R, { zemin }); c._patlama(p); c.yikim?.vur(p, yikim); if (p.z < -300) c.maresal.vurus(p, R, h); const v = c.dalgalar.alanHasari(p, R, h, {}); let olen = 0; for (const q of v) if (q.sonuc?.oldurdu) { olen++; if (ben) c._dusmanOldu(q.dusman, ad, false); else c.dalgalar.oldurmeKaydet(q.dusman); } if (ben && v.length) c.hud.isabetIsareti(olen > 0, false);
     for (const s of c.birlik?.askerler ?? []) if (s.canli && s.durumKodu === 'gorevde' && !s.siginakIzni) { const u = s.konum.distanceTo(p); if (u < R * 0.75) s._vuran?.(h * 0.55 * (1 - u / R), p, 'patlama'); }
     const u = c.oyuncu.konum.distanceTo(p); if (u < 60) c.oyuncu.sarsintiEkle(kistir(1.3 - u / 50, 0.05, 1.2)); if (u < R) c.oyuncu.hasarAl(h * 0.55 * (1 - u / R), p.clone(), 'patlama'); return olen;
   }

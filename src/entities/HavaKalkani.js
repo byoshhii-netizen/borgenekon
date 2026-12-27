@@ -55,7 +55,7 @@ export class HavaKalkani {
   }
   get H() { return HALLER[this.hal] ?? HALLER.olagan; }
   get radar() { return this.c.maresal.ayakta('radar') && !this.H.kor && this.susS <= 0; }
-  get acik() { const M = this.c.maresal; return this.c.modAdi === 'cephe' && !this.c.devlet?.yonetimde && !(M.ateskes > 100); }
+  get acik() { const M = this.c.maresal; if (this.c.serbestMod) return this.c.takil.volkSav !== 'kapali'; return this.c.modAdi === 'cephe' && !this.c.devlet?.yonetimde && !(M.ateskes > 100); }
   /** Vurulan bataryanın yerine yedeği gelir: savunma günlerce boş kalmaz. */
   _yedekle(dt) { const M = this.c.maresal; for (const b of this.L) if (b.tesis.can <= 0 && b.yedek > 0 && M.muhimmat > 14 && M.vekil <= 0 && (b.yedek -= dt) <= 0) { b.tesis.can = b.tesis.enCan; b.tesis.onarim = 0; this.u.yaraKapat(b.tesis); M.muhimmat -= 8; if (this.c.devlet?.istihbarat) this.c.hud.birlikSesi?.('Dinleme odası', `${b.T.ad} bataryasının yerine yenisi geldi.`); } }
   calisir(b) { return b.tesis.can > 0 && !b.kapali && this.susS <= 0; }
@@ -121,7 +121,7 @@ export class HavaKalkani {
   }
 
   guncelle(dt) {
-    if (this.c.modAdi !== 'cephe') return; const g = this.c.takvim?.gun ?? 1; if (g !== this.halGun) { this.halGun = g; this.yeniGun(); } this.susS = Math.max(0, this.susS - dt); if (this._acildi) { this._acildi -= dt; if (this._acildi <= 0) this._acildi = 0; }
+    if (this.c.modAdi !== 'cephe' && !this.c.serbestMod) return; const g = this.c.takvim?.gun ?? 1; if (g !== this.halGun && !this.c.serbestMod) { this.halGun = g; this.yeniGun(); } this.susS = Math.max(0, this.susS - dt); if (this._acildi) { this._acildi -= dt; if (this._acildi <= 0) this._acildi = 0; }
     for (const m of this.c.fuzeler.ucan) if (m.p && !m.bitti) { if (m._po) m._hiz = m._po.distanceTo(m.p) / Math.max(dt, 1e-3); (m._po ??= V()).copy(m.p); }
     this._yedekle(dt); this._tara(); const var_ = this.tehdit.length > 0; this.tehditVar = this.acik && this.tehdit.some((t) => t.m); if (this.acik) for (const b of this.L) if (var_ || b.hazir <= 0 || this.u.nesne.visible) this._batarya(b, dt); for (const o of [...this.onlem]) this._ucur(o, dt);
     const s = this._son; if (s && (s.t -= dt) <= 0) { this._son = null; this.c.fuzeler.not(`${s.ad}: ${s.n > 1 ? `${s.n} füze` : 'füze'} havada vuruldu.`, 'kotu'); this.c.hud.birlikSesi?.('Atış salonu', s.n > 1 ? `${s.n} füzemizi havada vurdular.` : rastgeleSec(DUSTU)); if (!this._ip || this.c.zaman - this._ip > 120) { this._ip = this.c.zaman; setTimeout(() => this.c.aktif && this.c.hud.birlikSesi?.('Atış salonu', rastgeleSec(IPUCU)), 4200); } }

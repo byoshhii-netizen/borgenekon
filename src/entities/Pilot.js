@@ -77,8 +77,7 @@ export class Pilot {
   }
   /** Yerde duran makinelerin gövde kutuları: içinden geçilmesin. */
   _yerdekiler() {
-    const L = this._yrd ??= [], ek = (n, y, gx, gz, h, dy = 0) => L.push({ x: n.position.x, y: n.position.y - dy, z: n.position.z, yaw: n.rotation.y, gx, gz, h }); L.length = 0; const H = this.H, h = this._kz; if (H.helikopter?.visible) ek(H.helikopter, 0, 2.3, 0.95, 2.6); if (h?.nesne?.visible && !h.dustu) ek(h.nesne, 0, 2.6, 1.05, 3, 0.5);
-    for (const u of [H.ucus, ...(this.c.maresal?.jetler ?? [])]) if (u?.nesne?.visible && !u.havada) ek(u.nesne, 0, 6.2, 0.7, 2.4, 2); return L;
+    const L = this._yrd ??= [], H = this.H; L.length = 0; if (H.helikopter?.visible) L.push(H.helikopter); for (const h of this.c.maresal?.heliler ?? []) if (h.nesne?.visible && !h.dustu) L.push(h.nesne); for (const u of [H.ucus, ...(this.c.maresal?.jetler ?? [])]) if (u?.nesne?.visible && !u.havada) L.push(u.nesne); for (const n of this.D.havalimani?.duranUcaklar ?? []) L.push(n); return L;
   }
   perde() { const p = this._perde ??= el('div', { class: 'ucus-perde' }); document.body.append(p); p.classList.remove('cik'); void p.offsetWidth; p.classList.add('cik'); setTimeout(() => p.remove(), 900); }
   _gorus(ac) { const m = this.c.motor, k = m.kamera; if (m.dugumler) m.dugumler.acele = 8; if (ac && this.dis.nesne.visible) { k.near = this.binili ? 0.5 : 0.08; } else if (ac) { this._k0 = { near: k.near, far: k.far }; k.near = 0.5; k.far = 1900; m.sisKat = 0.5; this.dis.kur(); this.dis.nesne.visible = true; } else { k.near = this._k0?.near ?? 0.06; k.far = this._k0?.far ?? 520; m.sisKat = 1; this.dis.nesne.visible = false; } k.updateProjectionMatrix(); }

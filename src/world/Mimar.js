@@ -553,10 +553,10 @@ export function yatir(b, K, g, d, pay = 0.02) { const h = (x, z) => b.arazi(x, z
 export function donatim(S, x, z, f, { aci = 0, y = null, ad = 'donatim', yik = null } = {}) {
   const b = new Yapi(S, { x, z, aci, g: 1, d: 1, y: y ?? S.arazi.yukseklik(x, z), ad, cukur: 0 });
   STATIK.acik = []; f(b, b.d, b.i); for (const s of STATIK.acik) { const m = s.M.premultiply(b.grup.matrixWorld).elements; STATIK.liste.push({ tip: s.tip, renk: s.renk, no: s.no, ek: s.ek, x: m[12], y: m[13], z: m[14], yaw: Math.atan2(m[8], m[10]) }); } STATIK.acik = null; if (yik) yapiKaydi.push({ ad, x, z, aci, g: yik[0], d: yik[1], y: b.y0, can: yik[2], merdivenler: [] });
-  const kx = Math.round(x / KARO), kz = Math.round(z / KARO), an = kx + ',' + kz;
+  const KR = S.karo ?? KARO, kx = Math.round(x / KR), kz = Math.round(z / KR), an = kx + ',' + kz;
   S._karolar ??= new Map();
   let k = S._karolar.get(an);
-  if (!k) S._karolar.set(an, k = { x: kx * KARO, z: kz * KARO, y: b.y0, d: new Kurucu(KATMAN), i: new Kurucu(KATMAN) });
+  if (!k) S._karolar.set(an, k = { x: kx * KR, z: kz * KR, y: b.y0, d: new Kurucu(KATMAN), i: new Kurucu(KATMAN) });
   const M = new THREE.Matrix4().makeTranslation(-k.x, -k.y, -k.z).multiply(b.grup.matrixWorld);
   b.d.aktar(k.d, M); b.i.aktar(k.i, M);
   return b;
@@ -567,7 +567,7 @@ export function donatimBitir(S, { ad = 'donatim', gorus = 34 } = {}) {
     const g = new THREE.Group(); g.position.set(k.x, k.y, k.z); g.name = ad;
     for (const n of k.d.bitir(g, M, { ad, golgesiz: ['atlas', 'isik', 'cam'] })) n.userData.sabit = true;
     const ic = new THREE.Group(); k.i.bitir(ic, M, { ad: ad + '-ic', golge: false });
-    if (ic.children.length) { g.add(ic); icMekanlar.liste.push({ ic, konum: g.position.clone(), r: gorus + KARO * 0.7 }); }
+    if (ic.children.length) { g.add(ic); icMekanlar.liste.push({ ic, konum: g.position.clone(), r: gorus + (S.karo ?? KARO) * 0.7 }); }
     g.matrixAutoUpdate = false; g.updateMatrix(); S.nesne.add(g);
   }
   S._karolar = null;
