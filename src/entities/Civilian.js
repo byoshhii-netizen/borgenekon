@@ -398,7 +398,7 @@ export class Halk {
   _gunlukHayat(dt, baglam) {
     for (const s of this.siviller) if (s.siginiyor && (s.panikSure -= dt) <= 0) { s.siginiyor = null; if (s.oturak) { s.konum.copy(s.oturak.konum); } }
     this._hayat = (this._hayat ?? 0) - dt; if (this._hayat > 0) return; this._hayat = 0.5; const saat = this.dunya.zaman?.saat ?? 12, gece = saat > 22.3 || saat < 5.8, evler = this.kasaba.gezinmeYolu ?? [];
-    const Y = this.siviller.filter((s) => !s.durumKodu && s.yol?.length && !s.yer && !s.oturak && !s.esir && !s.tahliye);
+    const Y = this.siviller.filter((s) => !s.durumKodu && !s.tesisIsci && s.yol?.length && !s.yer && !s.oturak && !s.esir && !s.tahliye);
     for (const [i, s] of Y.entries()) { if (gece && !s.evde && s.konusmaKilidi <= 0) { let e = null, m = 1e9; for (let q = i % 3; q < evler.length; q += 3) { const u = evler[q].distanceToSquared(s.konum); if (u < m) { m = u; e = evler[q]; } } s.evde = e?.clone() ?? null; } else if (!gece && s.evde) { s.evde = null; s.icerde = false; } }
     for (let i = 0; i < Y.length; i++) for (let j = i + 1; j < Y.length; j++) { const a = Y[i], b = Y[j]; if (a.evde || b.evde || a.siginiyor || b.siginiyor || a.sohbetSure > 0 || b.sohbetSure > 0) continue; const u = a.konum.distanceToSquared(b.konum); if (u < 5 && u > 0.5 && (a._sonSohbet ?? 0) < baglam.zaman && (b._sonSohbet ?? 0) < baglam.zaman && Math.random() < 0.6) { const t = rastgele(6, 16); a.sohbetSure = b.sohbetSure = t; a.sohbetEs = b; b.sohbetEs = a; a._sonSohbet = b._sonSohbet = baglam.zaman + t + rastgele(30, 80); } }
   }

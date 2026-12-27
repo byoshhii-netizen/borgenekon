@@ -139,7 +139,7 @@ export class JetUcus {
   /** Füze başlığının gördüğü hedef: en ortadaki. */
   _kilitBul(k, dt) {
     const c = this.c, hava = this.sec === 'hava', a = this.p.binili, L = []; if (!hava && this.sec !== 'gudumlu') { this.kilit = null; return; }
-    if (hava) { for (const h of [...c.maresal.jetler, c.maresal.heli]) if (h.havada && h.canli) L.push([h, h.p, 0.36, 1500]); }
+    if (hava) { for (const h of c.maresal.havaAraclari) if (h.havada && h.canli) L.push([h, h.p, 0.36, 1500]); }
     else { for (const h of c.filo.liste) if (h.volk && h.canli && !h.yok) L.push([h, h.p, 0.11, 1100]); for (const m of c.dunya.ulke?.ucaksavarlar ?? []) if (m.canli) L.push([m, m.konum, 0.09, 1100]); for (const t of c.dunya.ulke?.tesisler ?? []) if (t.can > 0 && t.can < 1e8) L.push([t, t.konum, 0.06, 1100]); for (const d of c.dalgalar.aktifDusmanlar) if (d.canli) L.push([d, d.konum, 0.05, 900]); }
     let en = null, u = 1e9; for (const [h, p, aci, men] of L) { A.copy(p).sub(a.p); const d = A.length(); if (d > men || d < 20) continue; const n = A.angleTo(k); if (n > aci) continue; const s = n / aci + (h === this.kilit?.h ? -0.35 : 0); if (s < u) { u = s; en = { h, p }; } }
     if (!en || en.h !== this.kilit?.h) { if (en) this.kilitT = 0; this.kilit = en; } else { const o = this.kilitT; this.kilitT += dt; if (o < 0.45 && this.kilitT >= 0.45) ses.arayuz('sec'); }

@@ -104,29 +104,29 @@ export const DUSMAN_TURLERI = {
   /* ---- Volkarya düzenli ordusu: sızıcı değil, tabur tabur gelir ---- */
   piyade: {
     ad: 'VOLKARYA PİYADESİ', ordu: true,
-    can: 112, hiz: 3.6, odul: 210,
-    atisAraligi: [0.9, 1.6], hasar: 10, menzil: 58, isabet: 1.06,
+    can: 128, hiz: 3.8, odul: 210,
+    atisAraligi: [0.75, 1.35], hasar: 11, menzil: 64, isabet: 1.14,
     renkler: { ust: '#4a5a64', alt: '#36444d', yelek: '#232f37', bas: '#6b6352' },
     baslik: 'kask', yelek: true, olcek: 1.0, silah: 'vk9'
   },
   komando: {
     ad: 'DAĞ KOMANDOSU', ordu: true,
-    can: 124, hiz: 5.0, odul: 330,
-    atisAraligi: [0.55, 1.1], hasar: 8, menzil: 40, isabet: 1.12,
+    can: 138, hiz: 5.1, odul: 330,
+    atisAraligi: [0.5, 1.0], hasar: 9, menzil: 46, isabet: 1.2,
     renkler: { ust: '#6d7a80', alt: '#4e5b62', yelek: '#1f2a31', bas: '#5f5a49' },
     baslik: 'bere', yelek: true, olcek: 1.0, silah: 'vk3'
   },
   roketci: {
     ad: 'ROKETÇİ', ordu: true,
     can: 110, hiz: 3.0, odul: 420,
-    atisAraligi: [5.5, 8.5], hasar: 40, menzil: 74, isabet: 1.0,
+    atisAraligi: [4.8, 7.4], hasar: 44, menzil: 82, isabet: 1.0,
     renkler: { ust: '#4a5a64', alt: '#36444d', yelek: '#5a3a22', bas: '#5b4336' },
     baslik: 'kask', yelek: true, olcek: 1.04, silah: 'roketatar', roket: true
   },
   zirhli: {
     ad: 'ZIRHLI HÜCUM ERİ', ordu: true,
     can: 330, hiz: 2.5, odul: 560,
-    atisAraligi: [0.8, 1.5], hasar: 12, menzil: 56, isabet: 0.95,
+    atisAraligi: [0.7, 1.3], hasar: 13, menzil: 60, isabet: 1.02,
     renkler: { ust: '#26323a', alt: '#1f2a31', yelek: '#11181d', bas: '#44483c' },
     baslik: 'kask', yelek: true, olcek: 1.14, silah: 'vk60'
   },
@@ -536,7 +536,7 @@ export class Dusman {
     this._tikanma = 0; this._zorlaGecis = false; this._sonZ = konum.z; this._ilerlemeSayac = 0;
     this._cikisRota = null; this._yersiz = 0; this._denemeNo = 0; this._izX = undefined;
     this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this.olay = null; this._kusatmaHedefi = null;
-    this.gecit = undefined; this.garnizon = null; this.ustHedef = null; this.isgalci = false; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
+    this.gecit = undefined; this.garnizon = null; this.gorevYeri = null; this.ustHedef = null; this.isgalci = false; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
     this.kok.visible = true;
     this.kok.rotation.set(0, 0, 0);
     this.yaw = Math.PI;  // kuzeye (bizim tarafa) bakıyor
@@ -670,8 +670,9 @@ export class Dusman {
   _hedefSec() {
     /* Kendi ülkesini koruyan birlik sınıra koşmaz: gördüğünü sarar,
        kimse kalmadıysa yerine döner. */
-    if (this.garnizon) {
-      const t = this._kisi?.konum; if (t && t.distanceTo(this.garnizon) < 95 && this.konum.distanceTo(t) < 120) { this._kusatmaPlani({ konum: t }); this.hedefNokta.copy(this._kusatmaHedefi); } else this.hedefNokta.copy(this.garnizon); return;
+    const yer = this.garnizon ?? this.gorevYeri;      // baskıncı da belli bir yere gider (maden, konvoy, senaryo)
+    if (yer) {
+      const t = this._kisi?.konum; if (t && t.distanceTo(yer) < 95 && this.konum.distanceTo(t) < 120) { this._kusatmaPlani({ konum: t }); this.hedefNokta.copy(this._kusatmaHedefi); } else this.hedefNokta.copy(yer); return;
     }
     /* hattı geçen ya da savunma çözülünce: doğruca gönder */
     if (this.ustHedef && this.konum.z > SINIR_Z - 2 && !this._kusatmaHedefi) { this.hedefNokta.copy(this.ustHedef); return; }
@@ -928,7 +929,7 @@ export class Dusman {
     this.comelHedef = nobette ? 0 : this.durum === DURUM.SIPERDE && hizDur(this) ? (bastirilmis || this.sarjorDegistiriyor > 0 || !this.oyuncuyuGoruyor ? 1 : 0.15) : this.durum === DURUM.ATES && mesafe > 24 && this.hizCarpan > 1 ? 0.85 : 0;
 
     /* ---- kuşatma: sınırı geçtiyse oyuncuyu yandan sar ---- */
-    if (!nobette && !this.geriCekil && (this.garnizon || this.konum.z > SINIR_Z - 1) && !this._zorlaGecis && this.tur.silah !== 'yok' && mesafe < 62) {
+    if (!nobette && !this.geriCekil && (this.garnizon || this.gorevYeri || this.konum.z > SINIR_Z - 1) && !this._zorlaGecis && this.tur.silah !== 'yok' && mesafe < 62) {
       this._kusatmaSayac = (this._kusatmaSayac ?? 0) - dt;
       if (this._kusatmaSayac <= 0) {
         this._kusatmaSayac = rastgele(1.2, 2.4);

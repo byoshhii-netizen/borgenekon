@@ -1,8 +1,8 @@
 /* ============================================================
    Makam.js — GENELKURMAY MASASI (J)
 
-   Yedi bölüm: gelen mektuplar, yeni mektup, ülkenin durumu,
-   Drenova'nın yönetimi, füze geliştirme, Tufan, emirler.
+   Bölümler: gelen mektuplar, yeni mektup, ülkenin durumu,
+   maden ve petrol,   Drenova'nın yönetimi, füze geliştirme, Tufan, emirler.
    Kutu içinde kutu yoktur; mektup kâğıttır, gerisi masadır.
    Oyun arkada akar.
    ============================================================ */
@@ -16,6 +16,7 @@ import { DALLAR, YENILER, PARCALAR_T, OTO } from '../entities/FuzeArge.js';
 import { NUKLEER_HEDEFLER, YARICAP, URETIM_FIYAT } from '../modes/Nukleer.js';
 import { vitrin } from './Vitrin.js';
 import { KUVVETLER } from '../modes/Kuvvet.js';
+import { TESISLER, UCRET, VARDIYA, BUYUTME, MUHAFIZ, MUHAFIZ_EN } from '../modes/Sanayi.js';
 
 const D = (metin, f, sinif = '', ek = {}) => el('button', { type: 'button', class: sinif, onClick: f, ...ek }, metin), TL = (n) => sayiBicim(Math.round(n)) + ' ₺', P = (m, s = '') => el('p', { class: s, metin: m });
 const cubuk = (ad, v, renk, not = '') => el('div', { class: 'mk-olcu' }, el('span', { metin: ad }), el('i', {}, el('u', { stil: { width: kistir(v, 0, 100) + '%', background: renk } })), el('b', { metin: not || Math.round(v) }));
@@ -30,7 +31,7 @@ export class Makam {
   kapat() { if (!this.acik) return; this.acik = false; this.d.degisti = null; this.c.fuzeler.degisti = null; katmanGoster(this.kok, false); window.removeEventListener('keydown', this._tus, true); document.activeElement?.blur?.(); ses.arayuz('geri'); const c = this.c; if (c.aktif && !c.bitti && oyun.durum === DURUM.OYUN && !this._sahne) c.girdi.kilitle(); this._sahne = false; }
 
   _yaz() {
-    if (!this.acik) return; const d = this.d, S = [['gelen', 'Mektuplar', d.okunmamis], ['yazma', 'Mektup yaz'], ['kuvvet', 'Kuvvet'], ['ulke', 'Korhartu'], ['volk', d.yonetimde ? 'Drenova' : 'Volkarya'], ['arge', 'Füze geliştirme', this.c.fuzeler.arge.is ? '…' : 0], ['tufan', 'Tufan'], ['emir', 'Emirler']]; const kay = this.govde?.scrollTop ?? 0, ayni = this._son === this.sekme; this._son = this.sekme;
+    if (!this.acik) return; const d = this.d, S = [['gelen', 'Mektuplar', d.okunmamis], ['yazma', 'Mektup yaz'], ['kuvvet', 'Kuvvet'], ['ulke', 'Korhartu'], ['sanayi', 'Maden ve petrol', this.c.sanayi.yagma ? '!' : 0], ['volk', d.yonetimde ? 'Drenova' : 'Volkarya'], ['arge', 'Füze geliştirme', this.c.fuzeler.arge.is ? '…' : 0], ['tufan', 'Tufan'], ['emir', 'Emirler']]; const kay = this.govde?.scrollTop ?? 0, ayni = this._son === this.sekme; this._son = this.sekme;
     this.govde = el('main', { class: 'mk-' + this.sekme }, ...this['_' + this.sekme]()); this.kok.replaceChildren(el('header', {}, el('div', {}, el('span', { metin: 'KORHARTU CUMHURİYETİ' }), el('h2', { metin: 'Genelkurmay Başkanlığı' })), el('nav', {}, ...S.map(([k, ad, n]) => el('button', { type: 'button', class: this.sekme === k ? 'aktif' : '', onClick: () => { this.sekme = k; this.onay = null; ses.arayuz('gez'); this._yaz(); } }, ad, n ? el('i', { metin: String(n) }) : null))), el('div', { class: 'mk-kasa' }, el('b', { metin: TL(oyun.kunye.para) }), D('Kapat', () => this.kapat(), 'mk-kapat'))), this.govde); if (ayni) this.govde.scrollTop = kay; if (this.sekme === 'tufan') this._haritaKur();
   }
   _hata(m) { if (!m) return false; ses.arayuz('hata'); this.not = m; clearTimeout(this._nt); this._nt = setTimeout(() => { this.not = ''; this._yaz(); }, 3200); this._yaz(); return true; }
@@ -58,6 +59,17 @@ export class Makam {
     return [el('section', { class: 'mk-sutun' }, el('h3', { metin: 'Korhartu' }), P('Büyük savaştan sonra ayakta kalan iki ülkeden biri. Halkı, ordusu, bütçesi sana bağlı.', 'mk-giris'), cubuk('Halkın güveni', d.halk, '#d9b05a', d.halk > 75 ? 'Seviliyorsun' : d.halk > 50 ? 'Güveniyorlar' : d.halk > 30 ? 'Homurdanıyorlar' : 'Kızgınlar'), cubuk('Ordu mevcudu', b.length * 2.5, '#8fc27a', `${b.length} asker${ya ? `, ${ya} yaralı` : ''}`), cubuk('Füze gücü', FUZE_SIRASI.filter((q) => c.fuzeler.rampa[q].durum === 'hazir').length / 7 * 100, '#7ab3d9', `${FUZE_SIRASI.filter((q) => c.fuzeler.rampa[q].durum === 'hazir').length} rampa hazır`)),
       el('section', { class: 'mk-sutun' }, el('h3', { metin: 'Kasa' }), el('div', { class: 'mk-buyuk' }, el('b', { metin: TL(k) }), el('span', { metin: 'generalin elinde bekliyor' })), P(d.gelir ? `Anlaşmalardan her dakika yaklaşık ${TL(d.gelir / 4)} geliyor.` : 'Hattaki her başarı kasaya yazılır. Ticaret anlaşması yaparsan düzenli gelir de olur.'), D('Ödeneğime aktarılsın', () => { const s = d.kasaAktar(); ses.arayuz(s.toplam ? 'satinAlma' : 'hata'); this._yaz(); }, 'dugme birincil', { disabled: k <= 0 })),
       el('section', { class: 'mk-sutun' }, el('h3', { metin: 'Volkarya ile' }), cubuk('İlişki', (d.iliski + 100) / 2, d.iliski > 15 ? '#8fc27a' : d.iliski > -30 ? '#d9b05a' : '#d9553a', d.iliskiAd), cubuk('Bizden korkuları', d.korku, '#b48ad9'), cubuk('Sözümüzün ağırlığı', (d.guven + 8) / 16 * 100, '#7ab3d9', d.guven > 3 ? 'Sözüne güvenirler' : d.guven > -1 ? 'Emin değiller' : 'İnanmıyorlar'), P(d.durum === 'baris' ? 'Barış var. Geçit boş, dere ortak.' : d.yonetimde ? 'Drenova bizim yönetimimizde.' : c.maresal.ateskes > 0 ? 'Ateşkes sürüyor.' : 'Savaş hâlindeyiz.'))];
+  }
+  /* ---------------- maden ve petrol ---------------- */
+  _sanayi() {
+    const I = this.c.sanayi, d = this.d, kon = (f) => { const h = f(); if (!this._hata(h)) this._yaz(); }, hiz = (v) => `${v < 0 ? '−' : '+'}${TL(Math.abs(v))}`; clearInterval(this._sn); this._sn = setInterval(() => { if (this.acik && this.sekme === 'sanayi') { if (!this.kok.querySelector('.mk-sanayi button:active')) this._yaz(); } else clearInterval(this._sn); }, 5000);
+    const say = (k) => { const t = I.T[k], T = TESISLER[k], g = I.gerek(k), m = I.muhafizlar(k).length, on = I.onarFiyat(k), by = BUYUTME[t.kat], Y = I.yagma?.k === k, dt = t.durum;
+      return el('section', { class: 'mk-sutun mk-tesis' }, el('h3', { metin: T.ad }), P(Y ? `Yağmacılar içeride, ${I.kalan} kişi. Tesis yarım çalışıyor.` : t.kapali ? 'Kapalı. İşçi bekliyor, para gelmiyor.' : t.korku > 0 ? 'İşçiler korkmuş, servis boş dönüyor. Biraz sakinlik lazım.' : dt < 35 ? 'Makineler dökülüyor.' : m < 2 ? 'Çalışıyor ama kapıda kimse yok.' : 'Düzenli çalışıyor.', Y || dt < 35 || m < 1 ? 'mk-giris mk-kotu' : 'mk-giris'),
+        el('div', { class: 'mk-buyuk' }, el('b', { metin: hiz(I.net(k)) }), el('span', { metin: `dakikada, ${TL(I.gider(k))} işçi ücreti çıktıktan sonra` })),
+        cubuk('İşçi', t.isci / g * 100, '#8fc27a', `${t.isci} / ${g}`), cubuk('Makinelerin hâli', dt, dt > 60 ? '#7ab3d9' : dt > 35 ? '#d9b05a' : '#d9553a', `%${Math.round(dt)}`), cubuk('Muhafız', m / MUHAFIZ_EN * 100, m > 2 ? '#8fc27a' : m ? '#d9b05a' : '#d9553a', `${m} asker`),
+        el('div', { class: 'mk-dizi' }, D(on > 0 ? `Bakım yaptır, ${TL(on)}` : 'Bakıma gerek yok', () => kon(() => I.onar(k)), 'dugme' + (dt < 60 ? ' birincil' : ''), { disabled: on <= 0 || oyun.kunye.para < on }), D(m >= MUHAFIZ_EN ? 'Muhafız tamam' : `Muhafız tut, ${TL(MUHAFIZ)}`, () => kon(() => I.muhafizAl(k)), 'dugme' + (m < 2 ? ' birincil' : ''), { disabled: m >= MUHAFIZ_EN || oyun.kunye.para < MUHAFIZ }), D('Kışladan asker yolla', () => kon(() => I.kisladan(k)), 'dugme'), D(by ? `Büyüt, ${TL(by)}` : 'En büyük hâli', () => kon(() => I.buyut(k)), 'dugme', { disabled: !by || oyun.kunye.para < by, title: by ? `${t.kat + 1}. seviye: gelir artar, ${8} işçi daha gerekir` : '' })),
+        ...[['ucret', 'İşçi ücreti', UCRET.map((u, i) => [i, u[0], u[2]])], ['vardiya', 'Çalışma', VARDIYA.map((u, i) => [i, u[0], u[3]])], ['kapali', 'Kapı', [[false, 'Açık', 'Üretim sürer'], [true, 'Kapalı', 'Üretim durur']]]].map(([ne, ad, L]) => el('div', { class: 'mk-pol' }, el('span', { metin: ad }), el('div', {}, ...L.map(([v, a, n]) => el('button', { type: 'button', class: t[ne] === v ? 'aktif' : '', onClick: () => { I.sec(k, ne, v); ses.arayuz('sec'); this._yaz(); } }, el('b', { metin: a }), el('small', { metin: n }))))))); };
+    return [say('bor'), say('petrol'), el('section', { class: 'mk-sutun' }, el('h3', { metin: 'Defter' }), el('div', { class: 'mk-buyuk' }, el('b', { metin: hiz(I.dakikalik) }), el('span', { metin: 'her dakika cebine giriyor' })), ...[['Bugüne kadar gelen', TL(I.toplam)], ['Önlenen yağma', String(I.onlenen)], ['Volkarya\'nın ocakları', d.yonetimde ? hiz(I.disGelir) : 'Onlara çalışıyor']].map(([a, b]) => el('div', { class: 'mk-satir' }, el('span', { metin: a }), el('b', { metin: b }))), P('İşçiyi kasabadan servis getirir. Yağma görürse ya da ücreti azsa gelmez.'), P('Yağmacı gelince tesisteki her asker çarpışır. Kendin de gidebilirsin, haritada işaretlenir.'), P(d.yonetimde ? 'Drenova bizde. Demir dökümhanesi ve petrol sahası da bize çalışıyor.' : 'Volkarya\'nın demir dökümhanesi ve petrol sahası hava üssünün kuzeyinde. Vurulursa mermi ve yakıt bulamazlar.'), this._notY())];
   }
   /* ---------------- volkarya / drenova ---------------- */
   _volk() {

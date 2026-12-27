@@ -534,10 +534,10 @@ export const HAZIR_AYARLAR = {
 
 /* Zorluk katsayıları */
 export const ZORLUK_TABLOSU = {
-  er:       { ad: 'ER',            dusmanHasar: 0.55, dusmanIsabet: 0.42, dusmanCan: 0.8,  spawnCarpan: 0.75, sizmaSiniri: 44, oduCarpan: 0.85, canYenilenmeHiz: 1.4 },
-  onbasi:   { ad: 'ONBAŞI',        dusmanHasar: 0.95, dusmanIsabet: 0.66, dusmanCan: 1.0,  spawnCarpan: 1.0,  sizmaSiniri: 10, oduCarpan: 1.0,  canYenilenmeHiz: 1.0 },
-  uzman:    { ad: 'UZMAN ÇAVUŞ',   dusmanHasar: 1.15, dusmanIsabet: 0.72, dusmanCan: 1.25, spawnCarpan: 1.3,  sizmaSiniri: 7, oduCarpan: 1.25, canYenilenmeHiz: 0.6 },
-  komando:  { ad: 'KOMANDO',       dusmanHasar: 1.6,  dusmanIsabet: 0.86, dusmanCan: 1.55, spawnCarpan: 1.65, sizmaSiniri: 1, oduCarpan: 1.6,  canYenilenmeHiz: 0.25 }
+  er:       { ad: 'ER',            dusmanHasar: 0.55, dusmanIsabet: 0.5, dusmanCan: 0.8,  spawnCarpan: 0.75, sizmaSiniri: 44, oduCarpan: 0.85, canYenilenmeHiz: 1.4 },
+  onbasi:   { ad: 'ONBAŞI',        dusmanHasar: 1.0, dusmanIsabet: 0.76, dusmanCan: 1.0,  spawnCarpan: 1.0,  sizmaSiniri: 10, oduCarpan: 1.0,  canYenilenmeHiz: 1.0 },
+  uzman:    { ad: 'UZMAN ÇAVUŞ',   dusmanHasar: 1.15, dusmanIsabet: 0.86, dusmanCan: 1.25, spawnCarpan: 1.3,  sizmaSiniri: 7, oduCarpan: 1.25, canYenilenmeHiz: 0.6 },
+  komando:  { ad: 'KOMANDO',       dusmanHasar: 1.6,  dusmanIsabet: 0.96, dusmanCan: 1.55, spawnCarpan: 1.65, sizmaSiniri: 1, oduCarpan: 1.6,  canYenilenmeHiz: 0.25 }
 };
 
 /* Gölge haritası çözünürlükleri */

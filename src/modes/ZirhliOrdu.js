@@ -38,7 +38,7 @@ export class ZirhliOrdu {
   /** Baskın başladığında: kaç araç, hangi görevle? */
   basladi(dalga, plan) {
     const c = this.c, M = c.maresal; if (c.modAdi !== 'cephe' || c.isgal.surer) return; if (dalga < 2 || !M.ayakta('yakit') || M.yakit < 12) return;
-    const guc = kistir(M.yakit / 80, 0.4, 1), uslup = plan?.uslup, sehir = dalga >= 5 && dalga - (this.sonSehir ?? 0) >= 3 && Math.random() < 0.55 && !c.isgal.bayrakYok; let tank = dalga < 3 ? 0 : dalga < 6 ? 1 : dalga < 10 ? 2 : 3, kam = dalga < 4 ? 1 : 2, cip = dalga < 4 ? 1 : 2; if (uslup === 'sizma') { tank = Math.min(tank, 1); cip++; } if (uslup === 'yigin') tank = Math.min(3, tank + (dalga > 3 ? 1 : 0)); if (sehir) { tank = Math.max(2, tank); kam = 3; this.sonSehir = dalga; }
+    const guc = kistir(M.yakit / 80, 0.4, 1), uslup = plan?.uslup, sehir = dalga >= 5 && dalga - (this.sonSehir ?? 0) >= 3 && Math.random() < 0.55 && !c.isgal.bayrakYok; let tank = dalga < 3 ? 1 : dalga < 5 ? 2 : dalga < 9 ? 3 : 4, kam = dalga < 4 ? 1 : 2, cip = dalga < 4 ? 1 : 2; if (plan?.buyuk) { tank++; kam++; } if (uslup === 'sizma') { tank = Math.min(tank, 1); cip++; } if (uslup === 'yigin') tank = Math.min(5, tank + (dalga > 3 ? 1 : 0)); if (sehir) { tank = Math.max(2, tank); kam = 3; this.sonSehir = dalga; }
     this.kolKur({ tank: Math.round(tank * guc), kamyon: Math.max(sehir ? 2 : 0, Math.round(kam * guc)), cip: Math.round(cip * guc), sehir, x: plan?.baskin?.asil ?? 0 }); M.yakit -= 6 + tank * 4 + kam * 2;
   }
   kolKur({ tank = 1, kamyon = 1, cip = 1, sehir = false, x = 0 } = {}) {
@@ -51,7 +51,7 @@ export class ZirhliOrdu {
   }
   /** Aracın hattaki yeri. */
   _yer(a) {
-    const n = a.z.no, x = this.asil * 0.55; if (a.T.tur === 'tank') { const k = this.ayakta.filter((q) => q.T.tur === 'tank').indexOf(a), y = [[0, -74], [-20, -66], [21, -70]][Math.max(0, k) % 3]; this._git(a, x + y[0], y[1], 0.85); } else if (a.tip === 'cip') this._git(a, x + (n % 2 ? 30 : -30), -58, 1); else if (this.sehir) this._git(a, 6 - n * 4, -96, 0.9); else this._git(a, x + (n % 2 ? 17 : -15), -88 - (n % 3) * 6, 0.9);
+    const n = a.z.no, x = this.asil * 0.55; if (a.T.tur === 'tank') { const k = this.ayakta.filter((q) => q.T.tur === 'tank').indexOf(a), y = [[0, -74], [-20, -66], [21, -70], [-40, -80], [42, -82]][Math.max(0, k) % 5]; this._git(a, x + y[0], y[1], 0.85); } else if (a.tip === 'cip') this._git(a, x + (n % 2 ? 30 : -30), -58, 1); else if (this.sehir) this._git(a, 6 - n * 4, -96, 0.9); else this._git(a, x + (n % 2 ? 17 : -15), -88 - (n % 3) * 6, 0.9);
   }
   _git(a, x, z, hiz = 1, hal = 'yol', bitti = null) { a.z.hal = hal; a.z.vardi = false; this.F.git(a, x, z, { hiz, bitti: (ok) => { if (!a.canli) return; a.z.vardi = true; a.z.ok = ok; bitti?.(ok); } }); }
 

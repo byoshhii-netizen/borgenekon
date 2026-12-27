@@ -119,7 +119,17 @@ export class Arazi {
       if (uzaklik >= alan.gecis) continue;
       y = karistir(y, alan.y, yumusat(1 - uzaklik / alan.gecis));
     }
+    for (const o of this.ocaklar ?? []) y -= this.ocakDerin(x, z, o);
     return y;
+  }
+
+  /** Basamaklı açık ocak: yarı eksenler rx, rz; doğudan inen düz rampa. */
+  ocakAc(o) { (this.ocaklar ??= []).push(o); this._agiTazele(o.x - o.rx - 4, o.x + o.rx + 4, o.z - o.rz - 4, o.z + o.rz + 4); }
+  ocakDerin(x, z, o) {
+    const dx = (x - o.x) / o.rx, dz = (z - o.z) / o.rz, d = Math.hypot(dx, dz); if (d >= 1) return 0;
+    const t = Math.min(1, (1 - d) / 0.72) * o.kat, k = Math.floor(t), u = t >= o.kat ? 1 : (k + yumusat((t - k - 0.35) / 0.5)) / o.kat; let h = u * o.derin;
+    /* kamyon rampası */ const yan = Math.abs(z - o.z), g = yumusat((11 - yan) / 4.5); if (o.yol * dx > -0.25 && g > 0) { const r = kistir((1 - o.yol * dx) / 0.98, 0, 1) * o.derin; h = karistir(h, r, g); }
+    return h;
   }
 
   /** Yapı ayak izleri için araziyi düzleştirir ve mevcut heightfield'ı günceller. */
@@ -150,7 +160,8 @@ export class Arazi {
     for (const m of this.parcalar) {
       const k = m.userData.kapsam; if (k[0] > b + 3 || k[1] < a - 3 || k[2] > d + 3 || k[3] < c - 3) continue;
       const p = m.geometry.attributes.position; let n = 0;
-      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x > a - 3 && x < b + 3 && z > c - 3 && z < d + 3) { p.setY(i, this.yukseklikHam(x, z)); n++; } }
+      /* ocağın içinde kaba ağ aşağı çekilir: orada ince kabuk görünür */
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x > a - 3 && x < b + 3 && z > c - 3 && z < d + 3) { let y = this.yukseklikHam(x, z); for (const o of this.ocaklar ?? []) if (Math.hypot((x - o.x) / o.rx, (z - o.z) / o.rz) < 0.965) y -= 3.4; p.setY(i, y); n++; } }
       if (!n) continue;
       p.needsUpdate = true; m.userData.eski = true;
       if (this.kuruldu) this._normalle(m);

@@ -81,7 +81,7 @@ export const LISTE = [
   { grup: 'Ordular' },
   { kod: 'maresalnedusunur', ad: 'Düşman karargâhını dinle', not: 'Mareşalin er, mühimmat, yakıt, moral durumu ve sıradaki planı', is: (h) => h.c.maresal.rapor().map((r) => r.join(': ')).join(', ') },
   { kod: 'baskomutan', ek: 'sayı', ad: 'Kıta takviyesi', not: 'baskomutan 12: hatta yeni asker, mangalara paylaştırılır', is: (h, a) => { const n = kistir(Math.round(Number(a[0]) || 12), 1, 40), r = h.takviye(n); h.c.ordu.mangala(); return r; } },
-  { kod: 'havalarbizim', ad: 'Düşman hava araçlarını düşür', is: (h) => { let n = 0; for (const u of [...h.c.maresal.jetler, h.c.maresal.heli]) if (u.havada) { u.hasarAl(1e5); n++; } return n ? n + ' hava aracı düştü' : 'Havada düşman yok'; } },
+  { kod: 'havalarbizim', ad: 'Düşman hava araçlarını düşür', is: (h) => { let n = 0; for (const u of h.c.maresal.havaAraclari) if (u.havada) { u.hasarAl(1e5); n++; } return n ? n + ' hava aracı düştü' : 'Havada düşman yok'; } },
   { kod: 'jetgelsin', ad: 'Düşman uçağı kaldır', is: (h) => { h.c.maresal.yakit = 90; return h.c.maresal._jetKaldir(0) === false ? 'Uçak hazır değil' : 'Volkarya uçağı kalkışa gidiyor'; } },
   { kod: 'kuzgungelsin', ad: 'Düşman helikopteri çağır', not: 'kuzgungelsin indir: geriye komando bırakır', is: (h, a) => { h.c.maresal.yakit = 90; return h.c.maresal._kuzgun(0, a[0] === 'indir') ? 'Kuzgun kalkıyor' : 'Helikopter hazır değil'; } },
   { kod: 'baristayiz', ek: 'gün', ad: 'Ateşkes', is: (h, a) => { h.c.maresal.ateskes = kistir(Math.round(Number(a[0]) || 3), 0, 99); return h.c.maresal.ateskes + ' gün ateşkes'; } },

@@ -15,11 +15,11 @@ const R = (k, ad, fiyat, gun, not) => ({ k, ad, fiyat, gun, not, grup: 'Füze ü
 export const KUVVETLER = [
   { k: 'cip', ad: 'Silahlı cip', fiyat: 2500, gun: 1, grup: 'Kara', not: 'Üstünde makineli olan arazi aracı.' },
   { k: 'zirhli', ad: 'Zırhlı bölük', fiyat: 24000, gun: 2, grup: 'Kara', not: 'Tank ve tırlar. Şoför verebilir, kendin de sürebilirsin.' },
-  { k: 'fuzearac', ad: 'Füze ve hava savunma araçları', fiyat: 19000, gun: 3, grup: 'Kara', not: 'Sürüp istediğin yere kurduğun rampalı kamyonlar.' },
+  { k: 'fuzearac', ad: 'Füze ve hava savunma araçları', fiyat: 19000, gun: 3, grup: 'Kara', not: 'Sürüp istediğin yere kurduğun rampalı kamyonlar. Parktaki GÖKPERDE alarmda kendi kurulur.' },
   { k: 'heli', ad: 'Helikopter filosu', fiyat: 14000, gun: 2, grup: 'Hava', not: 'Destek çağır, seni alsın ya da kumandasına kendin geç.' },
   { k: 'ucak', ad: 'Taarruz uçağı', fiyat: 22000, gun: 2, grup: 'Hava', not: 'Telsizle çağırırsın, gösterdiğin yeri vurup döner.' },
   { k: 'pilot', ad: 'F-16 uçuş eğitimi', fiyat: 28000, gun: 3, grup: 'Hava', once: 'ucak', not: 'Uçağı hangardan alıp kendin kaldırırsın.' },
-  R('dolu', 'Dolu rampası', 6500, 1, 'On iki roketlik kamyon rampası. Geçidi döver.'), R('gokboru', 'Gökbörü rampası', 15000, 2, 'Gelen uçağı ve füzeyi havada vurur.'), R('sahbaz', 'Şahbaz rampası', 12000, 2, 'Nokta hedefe iki güdümlü füze.'), R('alaz', 'Alaz rampası', 17000, 3, 'Düştüğü yeri yakar.'), R('kesisleme', 'Keşişleme rampası', 21000, 3, 'Alçaktan uçar, Drenova\'ya ulaşır.'), R('zelzele', 'Zelzele rampası', 30000, 4, 'Betonu deler, sığınağa işler.'), R('tulpar', 'Tulpar rampası', 42000, 5, 'En ağır balistik füze.'),
+  R('dolu', 'Dolu rampası', 6500, 1, 'On iki roketlik kamyon rampası. Geçidi döver.'), R('gokboru', 'Gökbörü rampası', 15000, 2, 'Gelen uçağı ve füzeyi kendisi havada vurur.'), R('sahbaz', 'Şahbaz rampası', 12000, 2, 'Nokta hedefe iki güdümlü füze.'), R('alaz', 'Alaz rampası', 17000, 3, 'Düştüğü yeri yakar.'), R('kesisleme', 'Keşişleme rampası', 21000, 3, 'Alçaktan uçar, Drenova\'ya ulaşır.'), R('zelzele', 'Zelzele rampası', 30000, 4, 'Betonu deler, sığınağa işler.'), R('tulpar', 'Tulpar rampası', 42000, 5, 'En ağır balistik füze.'),
   { k: 'tufan', ad: 'Atom programı', fiyat: 75000, gun: 6, grup: 'Atom merkezi', not: 'Atom merkezine başlık yaptırma yetkisi.' }
 ];
 const BUL = Object.fromEntries(KUVVETLER.map((q) => [q.k, q])), TL = (n) => n.toLocaleString('tr-TR') + ' ₺';

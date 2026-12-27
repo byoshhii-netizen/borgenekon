@@ -10,6 +10,8 @@ import { KoyYolu, asinmaHaritasi } from './KoyYolu.js';
 import { ayarlar } from '../core/Settings.js';
 import { agacSifirla, agaclariKur, karsiCalilar, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
+import { BizimBatarya } from './BizimBatarya.js';
+import { KorhartuSanayi } from './SanayiAlani.js';
 import { EsyaEtki } from './EsyaEtki.js';
 import { Arazi, DUNYA, gecitX } from './Terrain.js';
 import { telleriKur, telSifirla } from './Teller.js';
@@ -205,7 +207,7 @@ export class Dunya {
     /* Hattın iki uçaksavarı */
     { const S = { arazi: this.arazi, nesne: new THREE.Group(), carpisanlar: [], siperler: [], icZeminler: [], etkilesimler: [] }; this.ucaksavarlar = [ucaksavarKur(S, { x: -84, z: 24 }), ucaksavarKur(S, { x: 88, z: 30 })]; donatimBitir(S, { ad: 'usavar' }); this.savunmaS = S; }
     /* Devlet yapıları: garnizon caddesi, füze üssü, atom tesisi */
-    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.devlet = [this.fuzeUssu, this.atom, this.garnizon, this.aracParki];
+    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.devlet = [this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
@@ -583,7 +585,7 @@ export class Dunya {
   carpisanlariYenile() {
     // görüş hattını gerçekten kesen (yeterince yüksek ve geniş) kutular
     this._gorusKutulari = this.carpisanlar.filter(
-      (k) => !k.cam && !k.korkuluk && !k.temel && (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
+      (k) => !k.cam && !k.korkuluk && !k.temel && !k.mermiGecer /* tel örgünün arkası görünür, mermi de geçer */ && (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
     );
     /* çarpışma ve görüş hattı ayrı tamponlar kullanır, böylece
        bir sorgu diğerinin sonucunu bozmaz */
@@ -937,6 +939,7 @@ export class Dunya {
     this.kasaba.guncelle(dt, this.zaman?.saat ?? null);
     this.fuzeUssu.guncelle(dt);
     this.havalimani.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6);
+    this.sanayi.guncelle(dt, this.sanayi.guc);
     this.ulke.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6, this.zaman?.geceOrani ?? 0);
     this._bolgeleriSec(dt, kameraKonumu); Kumas.goz = kameraKonumu; this.motor.dugumler?.ufaklariGizle(this.motor.kamera, this.motor.hedef.height, (ayarlar.sade ? 4 : 2.2) * (this.motor.sisKat < 1 ? 3.6 : 1));      /* havadan bütün harita görünür: birkaç piksellik eşya çizilmez */
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
@@ -958,7 +961,7 @@ export class Dunya {
     this.havalimani.nesne.visible = yuksek || k.z > 60 || k.z > 268 - sis * 0.5;
     this.kasaba.nesne.visible = yuksek || k.z > -210;
     this.ulke.nesne.visible = yuksek || k.z < -196;
-    for (const s of this.devlet) s.nesne.visible = yuksek || k.z > -150;
+    for (const s of this.devlet) s.nesne.visible = yuksek || k.z > (s === this.sanayi ? 215 : -150);
   }
 
   /** Kare sonu: hiçbir NPC duvardan geçmiş ya da sığınağa sızmış olamaz. */

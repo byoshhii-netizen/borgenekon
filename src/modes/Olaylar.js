@@ -68,7 +68,7 @@ export class Olaylar {
     let q = p; if (mod === 'hucum') { for (let i = 0; i < 12; i++) { const kuz = p.z < 62 && p.z > -300, a = kuz ? -PI / 2 + isaretliRastgele(0.8) : rastgele(0, 2 * PI), u = rastgele(52, 74), y = this._acik(p.x + Math.cos(a) * u, p.z + Math.sin(a) * u, 14); if (y && y.distanceTo(o) > 34 && y.distanceTo(p) > 26) { q = y; break; } } if (q === p) q = this._acik(p.x, p.z - 60, 30) ?? p; }
     L.forEach((tur, i) => this.sira.push({ t: 0.3 + i * 0.22, tur, q, p: p.clone(), mod, O })); O.bekD = L.length;
   }
-  _dogur(s) { const d = this.c.dalgalar, y = this._acik(s.q.x + isaretliRastgele(s.mod === 'bekler' ? 9 : 7), s.q.z + isaretliRastgele(s.mod === 'bekler' ? 9 : 7), 9) ?? s.q.clone(), g = d.dogurTur(s.tur, y, s.mod === 'bekler' ? { nobet: true, gorus: 32 } : {}); g.olay = true; g.sizmaz = true; if (s.mod !== 'bekler') g._kusatmaHedefi = V(s.p.x + isaretliRastgele(5), s.p.y, s.p.z + isaretliRastgele(5)); s.O.D.push(g); s.O.bekD--; }
+  _dogur(s) { const d = this.c.dalgalar, y = this._acik(s.q.x + isaretliRastgele(s.mod === 'bekler' ? 9 : 7), s.q.z + isaretliRastgele(s.mod === 'bekler' ? 9 : 7), 9) ?? s.q.clone(), g = d.dogurTur(s.tur, y, s.mod === 'bekler' ? { nobet: true, gorus: 32 } : {}); g.olay = true; g.sizmaz = true; if (s.mod !== 'bekler') { g.gorevYeri = V(s.p.x + isaretliRastgele(5), s.p.y, s.p.z + isaretliRastgele(5)); g._hedefSec(); } s.O.D.push(g); s.O.bekD--; }
   get kalan() { const O = this.O; return O ? O.D.filter((d) => d.canli && d.olay).length + (O.bekD > 0 ? O.bekD : 0) : 0; }
 
   /* ---------------- adımlar ---------------- */
@@ -91,6 +91,8 @@ export class Olaylar {
       if (t === 'jet') { M.yakit = Math.max(M.yakit, 20); for (let i = 0; i < x; i++) M._jetKaldir(isaretliRastgele(50)); continue; }
       if (t === 'kuzgun') { M.yakit = Math.max(M.yakit, 16); M._kuzgun(isaretliRastgele(50), !!x); continue; }
       if (t === 'zirh') { c.zirhli.kolKur({ ...x, x: rastgeleSec([-58, 0, 58]) }); continue; }
+      if (t === 'yagma') { const I = c.sanayi; if (!I.yagma && !I.yagmaBaslat(x, y)) { this._kacti(); return; } O.is = { t, n: I.onlenen }; O.isY = false; this._baslik(O.S.ad); return; }
+      if (t === 'eskort') { if (!c.sanayi.eskortBaslat(x)) { this._kacti(); return; } O.is = { t, n: c.sanayi.ulasan }; O.isY = false; this._baslik(O.S.ad); return; }
       if (t === 'zirhbitti') { O.is = { t, s: 330 }; O.isY = false; this._baslik(O.S.ad); return; }
       if (t === 'hava') { this.D.zaman.havaAyarla?.(x); continue; }
       if (t === 'hal') { c.kalkan?.halSec(x, true); continue; } if (t === 'sustur') { c.kalkan?.sustur(x); continue; }
@@ -115,10 +117,12 @@ export class Olaylar {
     else if (a.t === 'kur') { if (!a.surer) return; if (u > 4.4) { a.surer = false; a.s = 0; this._baslik(a.ad); return; } a.s += dt; if (((a.s * 1.6) | 0) !== a._v) { a._v = (a.s * 1.6) | 0; if (a._v % 2) ses.isabet?.('metal', O.p); } this._baslik(`${a.ad} · %${Math.min(100, Math.floor(a.s / a.sn * 100))}`); if (a.s >= a.sn) { ses.arayuz('satin'); this._ileri(); } }
     else if (a.t === 'bekle') { if ((a.s -= dt) <= 0) this._ileri(); }
     else if (a.t === 'zirhbitti') { if ((a.s -= dt) <= 0 || (!c.zirhli.sira.length && !c.zirhli.ayakta.length)) this._ileri(); }
+    else if (a.t === 'yagma') { const I = c.sanayi; if (I.yagma && !I.yagma.kacti) this._baslik(`${O.S.ad} · ${I.kalan} kişi`); else if (I.onlenen > a.n) this._ileri(); else this._kacti(); }
+    else if (a.t === 'eskort') { const I = c.sanayi, E = I.eskort; if (E) this._baslik(E.durum === 'bekle' ? 'Kamyonun yanına git' : `${O.S.ad} · araç %${Math.ceil(E.can)}`); else if (I.ulasan > a.n) this._ileri(); else this._kacti(); }
     else if (a.t === 'vur') { if (a.L.some((q) => q.can <= 0)) this._ileri(); }
     else if (a.t === 'sec') { if (!a.sorulur && !kalan && !c.hizliSecim.acik && !c.filo.binili && !c._telsizElde) this._sor(a); }
   }
-  _kapat() { const O = this.O, S = O.S; for (const d of O.D) d.olay = null; this._topla(); this.sira.length = 0; this.O = null; this._b = ''; this.son.push(S.k); while (this.son.length > Math.min(34, SENARYOLAR.length * 0.4)) this.son.shift(); this.c.gorevler._yaz(); return S; }
+  _kapat() { const O = this.O, S = O.S; if (O.is?.t === 'eskort') this.c.sanayi.eskortBitir(); for (const d of O.D) d.olay = null; this._topla(); this.sira.length = 0; this.O = null; this._b = ''; this.son.push(S.k); while (this.son.length > Math.min(34, SENARYOLAR.length * 0.4)) this.son.shift(); this.c.gorevler._yaz(); return S; }
   _bitti() { const S = this._kapat(), c = this.c; this.toplam++; this.iz.add(S.k); if (S.e) c.devlet.etki(S.e); if (S.odul) { oyun.paraEkle(S.odul, 'senaryo'); c.hud.bildirim(S.ad.toLocaleUpperCase('tr-TR'), `+${S.odul.toLocaleString('tr-TR')} ₺`, 'basari', 4600, 'olay'); } ses.arayuz('bildirim'); if (S.son) setTimeout(() => c.aktif && this._soz(S.kim, S.son), 1300); c._oturumKaydet?.(); }
   _kacti() { const S = this._kapat(), c = this.c; if (S.kayipHal) c.kalkan?.halSec(S.kayipHal, true); if (S.kayip) { c.devlet.etki(S.kayip); this._soz(S.kim, rastgeleSec(GEC)); } }
 

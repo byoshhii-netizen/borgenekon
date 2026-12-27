@@ -389,11 +389,14 @@ export function sigaraYap() {
         parmakBukumu: [[0.20, 0.42, 0.26, 0.050], [0.34, 0.46, 0.30, -0.050], [0.66, 0.78, 0.46, -0.03], [0.84, 0.80, 0.46, -0.08]],
         basparmakBukumu: [0.10, 0.10, 0.26, 0.22]
       },
+      /* Paket avucun içinde: dört parmak arkadan dolanıp sol kenara
+         oturur, başparmak ön yüzün sağından bastırır. Açılar elle
+         değil, el ağının köşeleri pakete girmeyecek biçimde arandı. */
       paket: {
-        konum: V(0.0275, -0.020, 0.014),
-        aci: elYonu([0.05, 0.80, -0.60], [1, 0.02, 0.10]),
-        parmakBukumu: [[0.42, 0.78, 0.50, 0.02], [0.44, 0.82, 0.52, 0], [0.48, 0.84, 0.52, 0], [0.56, 0.84, 0.52, 0]],
-        basparmakBukumu: [0.34, 0.10, 0.44, 0.30]
+        konum: V(0.032, -0.021, 0.035),
+        aci: new THREE.Euler(1.989, 0.306, -1.563),
+        parmakBukumu: [[0.192, 0.861, 1.174, -0.120], [0.274, 1.197, 1.213, -0.099], [0.286, 1.348, 0.433, 0.048], [0.502, 0.608, 0.737, 0.116]],
+        basparmakBukumu: [0.291, -0.331, 0.855, 0.166]
       }
     },
     nisanYuksekligi: 0.05

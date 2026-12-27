@@ -48,7 +48,7 @@ export class HavaAvi {
 
   /** Kuzgun: helikopterin ya da aracın peşine. */
   kuzgunKaldir(bul) {
-    const h = this.M.heli; if (this.engel(10) || !h.hazir) return false; const yer = V(), ilk = bul(); if (!ilk) return false; yer.copy(ilk.p); const ok = h.gorevVer({ tur: 'saldiri', avci: true, yer, sure: 75, hedef: () => { const a = bul(); if (!a) { this._kk = (this._kk ?? 0) + 1; if (this._kk > 180) { h.durum = 'donus'; h.t = 0; } return null; } this._kk = 0; yer.copy(a.p); return a.p.distanceTo(h.p) < 210 ? a.p : null; }, ates: () => {
+    const h = this.M.heliler.find((q) => q.hazir); if (this.engel(10) || !h) return false; const yer = V(), ilk = bul(); if (!ilk) return false; yer.copy(ilk.p); const ok = h.gorevVer({ tur: 'saldiri', avci: true, yer, sure: 75, hedef: () => { const a = bul(); if (!a) { this._kk = (this._kk ?? 0) + 1; if (this._kk > 180) { h.durum = 'donus'; h.t = 0; } return null; } this._kk = 0; yer.copy(a.p); return a.p.distanceTo(h.p) < 210 ? a.p : null; }, ates: () => {
       const a = bul(); if (!a) return; const n = h.p.clone().setY(h.p.y - 1), u = n.distanceTo(a.p), hava = a.havadaMi; if (!this.D.gorusAcikMi(n, a.p.clone().setY(a.p.y + 1.4))) return; if (h._seri === 8 && !hava && Math.random() < 0.5) { this.M.roket.at(n, a.p.clone(), { hiz: 66, R: 5, hasar: 54, sac: 4.5, onPatla: (p, R, q) => { this.M.patla(p, R, q); for (const w of this.c.filo.liste) if (!w.volk && w.canli && w.p.distanceTo(p) < R + 1.5) w.hasarAl(150, 'patlama'); } }); h._seri = 0; return; }
       this._mermi(n, a, u * 0.04, 0.17 * kistir(1.2 - u / 210, 0.25, 1), hava ? 13 : 16); } }); if (ok) this.M.yakit -= 9; return ok;
   }
@@ -61,5 +61,5 @@ export class HavaAvi {
     /* sınırın ötesinde araç */ const w = c.filo?.binili; if (w && w.p.z < -90 && !w.volk) { this.arac -= dt; if (this.arac <= 0) { this.arac = rastgele(110, 190); if (this.kuzgunKaldir(() => { const q = c.filo.binili; return q && q.p.z < -20 ? q : null; })) c.hud.birlikSesi?.('Gözcü', rastgeleSec(KUZGUN)); } } else this.arac = Math.min(60, this.arac + dt * 0.2);
   }
   /** Şu an peşinde olan var mı? */
-  get havadaki() { return this.M.jetler.some((j) => j.havada && j.g?.avci) || (this.M.heli.havada && this.M.heli.g?.avci); }
+  get havadaki() { return this.M.jetler.some((j) => j.havada && j.g?.avci) || this.M.heliler.some((h) => h.havada && h.g?.avci); }
 }

@@ -30,9 +30,11 @@ export function yolla(n, hedef, dt) {
   }
   if (y.b > 0) return y.kapali > 0 ? (n._yerinde ??= p.clone()).copy(p) : hedef;   // gidilecek yer kalmadı: duvara yürüme, dur
   if (A.duzMu(p.x, p.z, hedef.x, hedef.z)) { y.b = 0.3 + Math.random() * 0.15; y.kapali = 0; return hedef; }
-  const r = D.yolBul(p, hedef);
+  const sm = performance.now(), gn = (y.kapali > 0 || y.genis > sm) && sm - (D._genisT ?? 0) > 350; if (gn) D._genisT = sm;
+  const r = D.yolBul(p, hedef, { pay: gn ? 100 : 34 });      // yakında geçit yoksa (uzun tel örgü) uzaktaki kapı aranır
   if (r === undefined) { y.b = 0.05 + Math.random() * 0.1; return hedef; }        // bu karenin rota hakkı doldu
   y.x = hedef.x; y.z = hedef.z; y.b = 0.8;
+  if (r && y.kapali > 0) y.genis = performance.now() + 15000;
   if (!r) { y.b = 1.2 + Math.random(); y.kapali++; return hedef; }
   y.r = r; y.i = 0; y.kapali = 0; return r[0];
 }

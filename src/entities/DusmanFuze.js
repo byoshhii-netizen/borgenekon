@@ -4,8 +4,8 @@
    Karşı tarafın rampası Drenova'nın gerisindedir. Arada bir ya da
    baskın sürerken bir iki füze atar: hat, araç parkı, havalimanı,
    füze üssü, kışla. Kalkışta siren çalar, düşeceği yer haritada
-   görünür. Kurulu GÖKPERDE ve başında teknisyen olan GÖKBÖRÜ
-   bunları havada vurur.
+   görünür. Sabit bataryalarımız (OzSavunma.js), kurulu GÖKPERDE
+   ve GÖKBÖRÜ bunları havada karşılar.
 
    Cephaneliği uçurulmuşsa, ateşkes varsa ya da mareşalleri
    öldüyse atamazlar.
@@ -20,13 +20,13 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), YUKARI = V(0, 1, 
 const GELIYOR = ['Füze kaldırdılar! Kapalı bir yere girin!', 'Havada füze var, herkes yere!', 'Drenova\'dan kalkış gördük, bize geliyor!'];
 
 export class DusmanFuze {
-  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.ucan = []; this.havuz = []; this.bekle = rastgele(330, 480); this.sira = []; }
-  sifirla() { for (const m of [...this.ucan]) this._sil(m); this.sira.length = 0; this.bekle = rastgele(330, 480); }
+  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.ucan = []; this.havuz = []; this.bekle = rastgele(210, 330); this.sira = []; }
+  sifirla() { for (const m of [...this.ucan]) this._sil(m); this.sira.length = 0; this.bekle = rastgele(210, 330); }
   get atabilir() { const m = this.c.maresal; return this.c.modAdi === 'cephe' && !HILE.dalgaYok && m && m.ateskes <= 0 && m.vekil <= 0 && m.ayakta('cephane') && m.muhimmat > 12; }
 
   /** Vurmak isteyecekleri yer. Kasabanın evleri hedef listesinde yoktur. */
   _hedef() {
-    const c = this.c, L = [[V(-46, 0, 80), 2], [V(150, 0, 160), 1.5], [V(-20, 0, 395), 1.2], [V(-38, 0, 104), 1]], A = (c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi); if (A.length) L.push([rastgeleSec(A).konum.clone(), 3.4]); const F = c.fuzeAraclari?.kurulular ?? []; if (F.length) L.push([rastgeleSec(F).p.clone(), 2.6]);
+    const c = this.c, L = [[V(-46, 0, 80), 2], [V(150, 0, 160), 1.5], [V(-20, 0, 395), 1.2], [V(-38, 0, 104), 1]], A = (c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi); if (A.length) L.push([rastgeleSec(A).konum.clone(), 3.4]); const F = c.fuzeAraclari?.kurulular ?? []; if (F.length) L.push([rastgeleSec(F).p.clone(), 2.6]); const B = (c.ozSavunma?.L ?? []).filter((b) => b.can > 0); if (B.length) L.push([rastgeleSec(B).konum.clone(), 2.2]); const S = c.sanayi?.hedefler() ?? []; if (S.length) L.push([rastgeleSec(S).clone(), 2.4]);
     let t = Math.random() * L.reduce((x, y) => x + y[1], 0); for (const [p, w] of L) if ((t -= w) <= 0) return p; return L[0][0];
   }
   /** n füze sıraya girer. */
@@ -42,7 +42,7 @@ export class DusmanFuze {
   _vuruldu(m) { if (!m.canli) return; this._sil(m); const D = this.c.fuzeler.duman; for (let i = 0; i < 22; i++) D.ekle(m.p.x, m.p.y, m.p.z, isaretliRastgele(11) + m.hizV.x * 0.12, isaretliRastgele(9), isaretliRastgele(11) + m.hizV.z * 0.12, rastgele(2, 6), rastgele(1.5, 4.5), i % 4 ? 0.12 : 1); this.dusurulen = (this.dusurulen ?? 0) + 1; }
 
   guncelle(dt) {
-    const c = this.c; if (this.atabilir) { const baskin = c.dalgalar.aktifSayi > 0; this.bekle -= dt * (baskin ? 1.35 : 0.8); if (this.bekle <= 0) { this.bekle = rastgele(330, 560); const g = c.takvim?.gun ?? 1; this.salvo(1 + (g > 2 ? 1 : 0) + (g > 5 && Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0)); } }
+    const c = this.c; if (this.atabilir) { const baskin = c.dalgalar.aktifSayi > 0; this.bekle -= dt * (baskin ? 1.35 : 0.8); if (this.bekle <= 0) { this.bekle = rastgele(230, 400); const g = c.takvim?.gun ?? 1; this.salvo(2 + (g > 2 ? 1 : 0) + (g > 5 && Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0)); } }
     for (let i = this.sira.length - 1; i >= 0; i--) if ((this.sira[i] -= dt) <= 0) { this.sira.splice(i, 1); this._kaldir(); }
     for (const m of [...this.ucan]) {
       m.t += dt; const u = kistir(m.t / m.T, 0, 1) ** 1.45, p = m.f(u, this._p ??= V()); const d = V().copy(p).sub(m.p), L = d.length(); if (L > 1e-4) { m.hizV.copy(d).divideScalar(Math.max(dt, 1e-3)); m.yon.copy(d).divideScalar(L); m.nesne.quaternion.setFromUnitVectors(YUKARI, m.yon); } m.p.copy(p); m.nesne.position.copy(p);

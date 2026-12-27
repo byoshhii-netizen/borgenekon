@@ -24,7 +24,7 @@ const TUR_KILIDI = {
 function turAgirliklari(dalga) {
   const a = {};
   /* düzenli ordu: sızıcıların ardından tabur tabur gelir */
-  if (dalga >= 2) a.piyade = 1.5 + dalga * 0.75; if (dalga >= 4) a.komando = 0.5 + dalga * 0.22; if (dalga >= 5) a.roketci = 0.4 + dalga * 0.13; if (dalga >= 7) a.zirhli = 0.4 + dalga * 0.14;
+  a.piyade = 4.5 + dalga * 0.9; if (dalga >= 2) a.komando = 0.8 + dalga * 0.26; if (dalga >= 3) a.roketci = 0.6 + dalga * 0.16; if (dalga >= 4) a.zirhli = 0.6 + dalga * 0.18;
   if (dalga >= TUR_KILIDI.sizici) a.sizici = Math.max(0.6, 10 - dalga * 0.62);
   if (dalga >= TUR_KILIDI.kesif) a.kesif = 3 + dalga * 0.24;
   if (dalga >= TUR_KILIDI.agirSilah) a.agirSilah = 1.4 + dalga * 0.38;
@@ -58,7 +58,7 @@ export class DalgaYoneticisi {
     this.dalgaToplam = 0;
     this.oldurulen = 0;
     this.sizan = 0;
-    this.aktifSinir = 26;           // aynı anda sahnede en fazla düşman
+    this.aktifSinir = 32;           // aynı anda sahnede en fazla düşman
     this.olaylar = {};
     this.toplamDogan = 0;
     this.duraklatildi = false;
@@ -70,12 +70,12 @@ export class DalgaYoneticisi {
      ------------------------------------------------------------ */
   dalgaPlani(dalga) {
     const z = ayarlar.zorluk;
-    const temel = 6 + Math.floor(dalga * 2.4) + Math.floor(Math.pow(dalga, 1.45) * 0.65);
+    const temel = 11 + Math.floor(dalga * 2.8) + Math.floor(Math.pow(dalga, 1.45) * 0.7);
     const adet = Math.max(5, Math.round(temel * z.spawnCarpan));
     /* Dalga arası sessizlik RASTGELEDİR ve hiçbir yerde yazmaz:
        baskın bir dakika sonra da gelebilir, yedi dakika sonra da.
        Oyuncunun kasabada, üste, karşı ülkede yapacak işi vardır. */
-    const r = Math.random(), araSure = r < 0.42 ? rastgele(45, 120) : r < 0.78 ? rastgele(120, 260) : rastgele(260, 460);
+    const r = Math.random(), araSure = r < 0.45 ? rastgele(50, 110) : r < 0.82 ? rastgele(110, 210) : rastgele(210, 330);
     const dogmaAraligi = kistir(2.4 - dalga * 0.105, 0.28, 2.4);
     /* Zorluk tırmanışı artık CAN ÜZERİNDEN DEĞİL.
        Düşmanların canı her dalgada aynı kalır (ilk dalga değeri);
@@ -197,9 +197,10 @@ export class DalgaYoneticisi {
       console.warn('[havuz] malzeme ön ısıtması yapılamadı', e);
     }
 
-    await this.motor?.onDerle?.(koklar);
-    isitmaGrubu.parent?.remove(isitmaGrubu);
-    isitmaGrubu.traverse((n) => { if (n.isMesh) n.geometry?.dispose?.(); });
+    try { await this.motor?.onDerle?.(koklar); } finally {
+      isitmaGrubu.removeFromParent();
+      isitmaGrubu.traverse((n) => { if (n.isMesh) n.geometry?.dispose?.(); });
+    }
   }
 
   _dusmanDogur() {
@@ -215,8 +216,9 @@ export class DalgaYoneticisi {
         dalga: this.dalga
       });
     }
-    if (!this.komutan?.dogmaNoktasi(this._gecici)) this.dunya.dogmaNoktasi(this._gecici);
-    d.dogur(this._gecici);
+    const G = this._gecici; if (this._manga) { G.copy(this._manga.p); const n = ++this._manga.n; G.x += ((n % 3) - 1) * 2.4 + rastgele(-0.5, 0.5); G.z -= Math.floor(n / 3) * 2.6 + rastgele(0, 0.6); G.y = this.dunya.yukseklik(G.x, G.z); this.dunya.carpismaCoz?.(G, 0.5, 1.7, 0.4); }
+    else { if (!this.komutan?.dogmaNoktasi(G)) this.dunya.dogmaNoktasi(G); this._manga = { p: G.clone(), n: 0 }; }
+    d.dogur(G);
     this._goreviVer(d);
     this.dusmanlar.push(d);
     this.toplamDogan++;
@@ -237,7 +239,7 @@ export class DalgaYoneticisi {
     const b = this.plan?.baskin; if (!b || d.tur.intihar) { if (b) d.gecit = b.asil; return; }
     const r = Math.random(); d.gecit = r < b.oran ? b.asil : r < b.oran + 0.24 ? b.oyalama : undefined; const x = d.gecit ?? d.konum.x;
     /* dörderli gruplar geçidin önünde toplanır */
-    const G = this._gruplar ??= new Map(), a = d.gecit ?? 'serbest'; let g = G.get(a); if (!g || g.sayi >= g.gerek || g.dalga !== this.dalga || g.yuklen) G.set(a, g = { sayi: 0, gerek: 3 + ((Math.random() * 3) | 0), dalga: this.dalga, yuklen: false, x: x + rastgele(-10, 10), z: rastgele(-46, -30) });
+    const G = this._gruplar ??= new Map(), a = d.gecit ?? 'serbest'; let g = G.get(a); if (!g || g.sayi >= g.gerek || g.dalga !== this.dalga || g.yuklen) G.set(a, g = { sayi: 0, gerek: 5 + ((Math.random() * 4) | 0), dalga: this.dalga, yuklen: false, x: x + rastgele(-10, 10), z: rastgele(-46, -30) });
     g.sayi++; const yer = new THREE.Vector3(g.x + rastgele(-6, 6), 0, g.z + rastgele(-4, 4)); yer.y = this.dunya.yukseklik(yer.x, yer.z); this.dunya.carpismaCoz?.(yer, 0.5, 1.7, 0.4); if (d.tur.silah !== 'nisanci') d.toplan = { grup: g, yer, bekliyor: false, bitti: false, sure: 0 }; d._hedefSec();
   }
 
@@ -312,11 +314,11 @@ export class DalgaYoneticisi {
         this.dogmaSayaci -= dt;
         if (this.dogmaSayaci <= 0 && this.aktifSayi < this.aktifSinir) {
           // küçük gruplar hâlinde doğsun
-          const grup = Math.min(this.dogacakKalan, 1 + (Math.random() < 0.38 ? 1 : 0)
-            + (this.dalga > 8 && Math.random() < 0.25 ? 1 : 0));
+          /* ordu tek tek damlamaz: manga manga, beş ile sekiz kişi bir arada gelir */
+          const grup = Math.min(this.dogacakKalan, 5 + ((Math.random() * 4) | 0), this.aktifSinir - this.aktifSayi); this._manga = null;
           /* hepsi aynı karede kurulmaz: her biri ayrı karede doğar */
           this._sirada = grup;
-          this.dogmaSayaci = this.plan.dogmaAraligi * rastgele(0.7, 1.3);
+          this.dogmaSayaci = this.plan.dogmaAraligi * grup * 0.72 * rastgele(0.7, 1.3);
         }
         if (this._sirada > 0 && (this._siraKare = !this._siraKare)) { this._sirada--; if (this.dogacakKalan > 0) { this._dusmanDogur(); this.dogacakKalan--; } }
       } else if (this.aktifSayi === 0) {

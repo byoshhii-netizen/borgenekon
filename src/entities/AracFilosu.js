@@ -128,7 +128,7 @@ export class AracFilosu {
     for (let i = this.mermiler.length - 1; i >= 0; i--) {
       const m = this.mermiler[i], u = m.v.length() * dt, y = A.copy(m.v).normalize().clone(); m.t += dt; let v = this._isin(m.p, y, u + 0.4, m.a); if (!v) { const r = this.c.balistik.isin; r.set(m.p, y); r.far = u + 0.4; const h = r.intersectObjects(this.D.isinHedefleri, false)[0]; if (h) v = { nokta: h.point.clone(), u: h.distance }; }
       if (!v) { const L = m.a.volk ? [...(this.c.birlik?.askerler ?? []).filter((s) => s.canli && s.durumKodu === 'gorevde'), this.c.oyuncu] : this.c.dalgalar.aktifDusmanlar; for (const d of L) { const e = B.copy(d.konum).setY(d.konum.y + 1).sub(m.p), t = e.dot(y); if (t > 0 && t < u && e.addScaledVector(y, -t).lengthSq() < 0.6 && !(d === this.c.oyuncu && this.binili)) { v = { nokta: m.p.clone().addScaledVector(y, t) }; break; } } }
-      if (!v) { const h = this.c.maresal, L = m.a.volk ? [] : [...h.jetler, h.heli]; for (const j of L) if (j.havada && j.canli && j.p.distanceTo(m.p) < 6) { v = { nokta: m.p.clone(), jet: j }; break; } }
+      if (!v) { const h = this.c.maresal, L = m.a.volk ? [] : h.havaAraclari; for (const j of L) if (j.havada && j.canli && j.p.distanceTo(m.p) < 6) { v = { nokta: m.p.clone(), jet: j }; break; } }
       m.v.y -= 2.2 * dt; if (!v) { m.p.addScaledVector(y, u); if (m.t > 4 || m.p.y < -30) this.mermiler.splice(i, 1); else this._mermiCiz(m); continue; }
       this.mermiler.splice(i, 1); m.n && (m.n.visible = false); this._vurus(m, v);
     }

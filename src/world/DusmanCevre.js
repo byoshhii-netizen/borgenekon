@@ -76,7 +76,7 @@ function yanik(S, x, z, aci, tur) {
 let rn = rnd();
 
 export function dusmanCevreKur(S, Y0) {
-  rn = rnd(); const ar = S.arazi, agac = (x, z, o, t) => { if (ar.egim(x, z) > 0.62 || gecitte(x, z, 3.2)) return; const y = ar.yukseklik(x, z); agacEkle(x, y - 0.12 - ar.egim(x, z) * 0.35, z, o, t, rn() * 6.28); S.carpisanlar.push(new THREE.Box3(new THREE.Vector3(x - 0.3, y - 1, z - 0.3), new THREE.Vector3(x + 0.3, y + 4, z + 0.3))); };
+  rn = rnd(); const ar = S.arazi, agac = (x, z, o, t) => { if (z < -797 && Math.abs(x) < 214 /* maden ve petrol sahası */ || ar.egim(x, z) > 0.62 || gecitte(x, z, 3.2)) return; const y = ar.yukseklik(x, z); agacEkle(x, y - 0.12 - ar.egim(x, z) * 0.35, z, o, t, rn() * 6.28); S.carpisanlar.push(new THREE.Box3(new THREE.Vector3(x - 0.3, y - 1, z - 0.3), new THREE.Vector3(x + 0.3, y + 4, z + 0.3))); };
   const orman = (cx, cz, g, d, n, t = [3, 3, 1]) => { for (let i = 0; i < n; i++) agac(cx + (rn() - 0.5) * g, cz + (rn() - 0.5) * d, 0.8 + rn() * 0.75, t[(rn() * t.length) | 0]); };
 
   /* ---------- geçit boyunca telgraf hattı ---------- */

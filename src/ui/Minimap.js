@@ -103,6 +103,7 @@ export class Harita {
     ek(d.depo.etkilesimKonumu, 'Cephanelik', 'ikmal', 0); ek(d.pist?.konum, 'Helikopter pisti', 'pist'); ek(d.dukkan?.konum, 'Bakkal', 'dukkan', 2); ek(d.tesisler?.kislaKapisi, 'Kışla', 'kisla', 0); ek(d.tesisler?.hastaneKapisi, 'Sahra hastanesi', 'hastane', 0); ek(SEHIR_MERKEZ, 'Közlüpınar', 'kasaba', 0);
     ek({ x: 0, z: 400 }, 'Hudut Havalimanı', 'kasaba', 0); ek({ x: 0, z: -470 }, 'DRENOVA', 'kasaba', 0); ek({ x: 0, z: -372 }, 'Drenova kapısı', 'vk', 1); for (const t of d.ulke?.tesisler ?? []) ek(t.konum, t.ad.toLocaleLowerCase('tr-TR').replace(/^./, (h) => h.toLocaleUpperCase('tr-TR')), 'vk', 1); ek({ x: 0, z: -768 }, 'Hava üssü', 'vk', 1);
     ek({ x: FUZE_USSU.x, z: FUZE_USSU.z }, 'Bozkır Füze Üssü', 'fuze', 0); ek({ x: ATOM_TESISI.x, z: ATOM_TESISI.z }, 'Atom Araştırma Merkezi', 'atom', 0); for (const b of RESMI_LISTESI) ek({ x: b.x, z: GARNIZON_Z }, { istihbarat: 'İstihbarat', garnizon: 'Garnizon Komutanlığı', askerlik: 'Askerlik Şubesi', jandarma: 'Jandarma' }[b.k], 'resmi', 1); ek({ x: 207, z: -640 }, 'Drenova Atom Enstitüsü', 'vk', 1);
+    ek({ x: -128, z: 470 }, 'Kızıltepe Bor Madeni', 'resmi', 0); ek({ x: 124, z: 470 }, 'Karadere Petrol Sahası', 'resmi', 0); for (const b of d.ozBatarya?.L ?? []) ek(b.konum, b.ad.replace('SİPER', 'Siper bataryası').replace('GÖKPERDE', 'Gökperde bataryası'), 'fuze', 1);
     KARAKOL_LISTESI.forEach((k, i) => ek(k, i ? 'Doğu gözetleme' : 'Batı gözetleme', 'kule', 1));
   }
 

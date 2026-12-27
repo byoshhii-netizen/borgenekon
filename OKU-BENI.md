@@ -454,6 +454,19 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s2.7.0** — Maden, petrol ve gerçek bir savaş.
+
+- **Kızıltepe Bor Madeni ve Karadere Petrol Sahası** (pistin güneyi, kasabadan yolla gidilir): basamaklı ocak, kırıcı, bantlar, fabrika, döner fırın, silolar; pompalar, sondaj kulesi, rafineri, tank sahası. Oyun başladığı andan itibaren para getirir (başta dakikada yaklaşık 740 ₺). İşçi, bakım, muhafız, ücret, vardiya ve büyütme: J, "Maden ve petrol" ya da tesisteki müdürün masası.
+- Yağmacılar gelir. Tesisteki askerlerin çarpışır; kimse yoksa kasayı alırlar, işçi kaçar.
+- Volkarya'nın demir dökümhanesi ve petrol sahası hava üssünün kuzeyinde. Vurulursa mermi ve yakıt üretemez.
+- Volkarya mangalar hâlinde, topçu, uçak ve Kuzgun desteğiyle gelir; her üçüncü baskın büyük taarruzdur. Baskın dışında da hava akını yapar.
+- İki tarafın hava savunması çalışır. Bizde dört sabit batarya (SİPER, GÖKPERDE) oyun başından beri kendiliğinden ateş eder.
+- Görevler baştan yazıldı; 42 anlamsız senaryo kalktı. Yeni adımlar: `yagma`, `eskort`.
+- Sigara: paket doğru tutulur, dal fiskeyle takla atarak gider, izmarit yerde tüter.
+- "Cannot read properties of undefined (reading 'isReady')" hatası giderildi (`core/Engine.js`, `onDerle`).
+
+Dosyalar: `world/SanayiAlani.js`, `world/SanayiParca.js`, `world/BizimBatarya.js`, `modes/Sanayi.js`, `entities/OzSavunma.js`, `entities/Izmarit.js`.
+
 **s2.6.1** — Samsun, Murmansk ve deniz kaldırıldı; dünya eski sınırlarına döndü, oyun yine hiç internet istemez.
 · **Çakmak**: kapağında Korhartu bayrağının kazınmış silüeti, gövdesinde bayrağın arması; iki yüzünde de (`src/weapons/Cakmak.js`).
 

@@ -516,19 +516,33 @@ export class Motor {
     const eski = this.render.getRenderTarget();
     const derle = async () => {
       this.render.setRenderTarget(this.hedef);
-      const isler = this.render.compileAsync
-        ? [this.render.compileAsync(this.sahne, this.kamera), this.render.compileAsync(this.silahSahnesi, this.silahKamerasi)]
-        : (this.render.compile(this.sahne, this.kamera), this.render.compile(this.silahSahnesi, this.silahKamerasi), []);
-      this.render.setRenderTarget(eski);
-      await Promise.all(isler);
+      const M = [];
+      try { for (const [s, k] of [[this.sahne, this.kamera], [this.silahSahnesi, this.silahKamerasi]]) M.push(...(this.render.compile(s, k) ?? [])); }
+      finally { this.render.setRenderTarget(eski); }
+      await this._programBekle(new Set(M));
     };
     try {
       await derle();
       this._isinmaKaresi();
     } catch (e) {
       console.warn('[motor] ön derleme yapılamadı', e);
+    } finally { for (const n of gizlenecek) n.visible = false; }
+  }
+
+  /**
+   * Programlar bağlanana kadar bekler. three.js'in compileAsync'i burada
+   * kullanılmaz: beklerken bir malzeme atılırsa (biten patlama, değişen
+   * silah) "reading 'isReady'" hatasıyla ölüyor, sözü hiç tutulmuyordu.
+   * O zaman geçici olarak açılan düşman modelleri sahnede açık kalıyor,
+   * sonraki türler de hiç derlenmediği için çatışmada oyun takılıyordu.
+   */
+  async _programBekle(M, enCok = 9000) {
+    const P = this.render.properties, son = performance.now() + enCok;
+    for (;;) {
+      for (const m of M) { const p = P.get(m).currentProgram; if (!p || p.isReady()) M.delete(m); }
+      if (!M.size || performance.now() > son) return;
+      await new Promise((c) => setTimeout(c, 12));
     }
-    for (const n of gizlenecek) n.visible = false;
   }
 
   /**

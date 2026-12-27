@@ -118,7 +118,7 @@ export class FuzeAraclari {
 
   /* ---------------- hava nöbeti ---------------- */
   _nobet(a, f, T, dt) {
-    if ((f.t -= dt) > 0) return; f.t = 0.25; if (f.kalan <= 0) return; const F = this.c.fuzeler, U = F.ucan, p = a.p; let en = null, u = T.menzil; const L = [...(this.c.dusmanFuze?.ucan ?? []), ...(this.c.maresal?.jetler ?? []), this.c.maresal?.heli];
+    if ((f.t -= dt) > 0) return; f.t = 0.25; if (f.kalan <= 0) return; const F = this.c.fuzeler, U = F.ucan, p = a.p; let en = null, u = T.menzil; const L = [...(this.c.dusmanFuze?.ucan ?? []), ...(this.c.maresal?.havaAraclari ?? [])];
     for (const h of L) { if (!h?.canli || !h.havada || (h.fuze && h.t < h.T * 0.34) || U.some((m) => m.ucak === h)) continue; const d = h.p.distanceTo(p); if (d < u) { u = d; en = h; } } if (!en) return;
     a.nesne.updateWorldMatrix(true, true); const no = T.adet - f.kalan; F._firlat({ k: T.k, T: { dik: true }, yer: { konum: a.p }, yuk: a.m.fir.yuk, hedef: en.p.clone(), kaynak: 'oto', ucak: en, vuruldu: () => { if (Math.random() < 0.6 && this.c.oyuncu.konum.distanceTo(a.p) < 160) this.c.hud.altyazi(`${a.T.ad}: ${rastgeleSec(VURDUK)}`, 1900); } }, no); f.kalan--; f.t = T.ara; a.sars = 1;
   }
