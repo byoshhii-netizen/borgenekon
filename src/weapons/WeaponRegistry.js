@@ -869,6 +869,21 @@ export const ESYALAR = {
     aciklama: '100 puan zırh ve sırt plakası. Hareket hızını %4 düşürür.',
     etki: { zirh: 100, hareketCarpan: -0.04 }
   },
+  rad_giysi: {
+    ad: 'RADYASYON GİYSİSİ', ikon: 'zirh', fiyat: 1200, tur: 'koruyucu',
+    aciklama: 'Kauçuk kaplı sarı tulum, lastik eldiven ve çizme. Serpintiyi tenden uzak tutar. Tam koruma için gaz maskesiyle birlikte giyilir.',
+    etki: { koruyucu: 'giysi' }
+  },
+  rad_maske: {
+    ad: 'GAZ MASKESİ', ikon: 'zirh', fiyat: 650, tur: 'koruyucu',
+    aciklama: 'Geniş vizörlü tam yüz maskesi. Zehirli havayı süzer, görüşünü biraz daraltır. M ile takar, M ile çıkarırsın.',
+    etki: { koruyucu: 'maske' }
+  },
+  rad_filtre: {
+    ad: 'MASKE FİLTRESİ (2 ADET)', ikon: 'zirh', fiyat: 220, tur: 'koruyucu',
+    aciklama: 'Yedek filtre. Takılı olan dolunca kendiliğinden değişir. Biri serpintide yaklaşık on beş, ağırında dokuz dakika dayanır.',
+    etki: { koruyucu: 'filtre' }
+  }
   /* HAVA DESTEĞİ artık satılmaz: cephede kendi kendine dolan bir
      bekleme süresiyle gelir, süre dolunca G ile çağrılır. */
 };

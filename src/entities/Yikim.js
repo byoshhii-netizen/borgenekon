@@ -24,9 +24,13 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, saray: 30 };
 const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', saray: 'Mareşallik', anit: 'Dikilitaş' };
 
+/* Köşe sonuçları için ortak tampon: her sökmede yüz binlik dizi ayrılıp çöpe gitmez. S[i] === t ise D[i] bu sökmenindir. */
+const TMP = { n: 0, t: 0, D: null, S: null, W: null };
+export function damga(n) { if (n > TMP.n) { TMP.n = Math.ceil(n * 1.3); TMP.D = new Int8Array(TMP.n); TMP.S = new Uint32Array(TMP.n); TMP.W = new Float32Array(TMP.n * 3); TMP.t = 0; } TMP.t++; return TMP; }
+
 export class Yikim {
   constructor(cephe) {
-    this.c = cephe; this.D = cephe.dunya; this.cokenler = []; this.liste = yapiKaydi.filter((k) => DAYANIM[k.ad] || k.can || (k.ad === 'siperhangar' && k.z < -300)).map((k) => (k.ad === 'siperhangar' ? { ...k, can: 1500 } : k)).map((k, no) => { const can = k.can ?? 160 + k.g * k.d * DAYANIM[k.ad]; return { ...k, no, can, enCan: can, c: Math.cos(k.aci), s: Math.sin(k.aci), yikik: false }; });
+    this.c = cephe; this.D = cephe.dunya; this.cokenler = []; this.sira = []; this.liste = yapiKaydi.filter((k) => DAYANIM[k.ad] || k.can || (k.ad === 'siperhangar' && k.z < -300)).map((k) => (k.ad === 'siperhangar' ? { ...k, can: 1500 } : k)).map((k, no) => { const can = k.can ?? 160 + k.g * k.d * DAYANIM[k.ad]; return { ...k, no, can, enCan: can, c: Math.cos(k.aci), s: Math.sin(k.aci), yikik: false }; });
   }
   /** Noktanın yapı tabanına yatay uzaklığı. */
   _u(b, x, z) { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.g / 2), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.d / 2)); }
@@ -38,7 +42,7 @@ export class Yikim {
   alan(p, R) { for (const b of this.liste) { if (b.yikik) continue; const u = this._u(b, p.x, p.z); if (u < R * 0.6 && p.y > b.y - 3 && p.y < b.y + 24) this._hasar(b, Math.max(R * 26, R * R * 4.4) * (1 - u / (R * 0.75)), p); } }
   _hasar(b, h, p) {
     /* mareşallik betonla kaplıdır: küçük patlama sıvasını döker, o kadar */ if (b.ad === 'saray' && h < 900) h *= 0.12;
-    b.can -= h; const c = this.c; if (b.can <= 0) { this.yik(b, p); return; } const u = c.motor.kamera.position.distanceTo(p); if (u < 260) for (let i = 0; i < 4; i++) c.patlama.toz(p.x + isaretliRastgele(1.5), p.y + rastgele(0, 1.6), p.z + isaretliRastgele(1.5), rastgele(2, 4), 'beton', { sure: 2.2, hy: -0.2, t: 0.6 });
+    b.can -= h; const c = this.c; if (b.can <= 0) { /* bir patlamada beş bina: karede biri çöker, hepsi aynı kareye yığılmaz */ if (!b._sira && !b.yikik) { b._sira = true; this.sira.push([b, p.clone()]); } return; } const u = c.motor.kamera.position.distanceTo(p); if (u < 260) for (let i = 0; i < 4; i++) c.patlama.toz(p.x + isaretliRastgele(1.5), p.y + rastgele(0, 1.6), p.z + isaretliRastgele(1.5), rastgele(2, 4), 'beton', { sure: 2.2, hy: -0.2, t: 0.6 });
   }
   /** Tank gövdesiyle yüklenince. @returns {boolean} yol açıldı mı */
   tankCarpti(a, nx, nz) {
@@ -60,8 +64,8 @@ export class Yikim {
   _sok(b, pay, alt, ust, topla = null) {
     const r = Math.hypot(b.g, b.d) / 2 + pay, KY = [], M = new THREE.Matrix4().compose(V(b.x, b.y, b.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), b.aci), V(1, 1, 1)).invert(), T = new THREE.Matrix4(), yg = b.g / 2 + pay, yd = b.d / 2 + pay; b.tepe = 0;
     for (const { n, kutu } of this._aglar()) {
-      if (kutu.max.x < b.x - r || kutu.min.x > b.x + r || kutu.max.z < b.z - r || kutu.min.z > b.z + r || kutu.max.y < b.y) continue; const g = n.geometry, P = g.attributes.position.array, I = g.index.array, e = T.multiplyMatrices(M, n.matrixWorld).elements, sil = [], is = g.attributes.position.itemSize; const D = new Int8Array(g.attributes.position.count).fill(-1);
-      const icinde = (i) => { if (D[i] >= 0) return D[i]; const o = i * is, x = P[o], y = P[o + 1], z = P[o + 2], X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14]; const yk = Y > 3 ? 0.7 : 0; if (X < -yg - yk || X > yg + yk || Z < -yd - yk || Z > yd + yk || Y > ust || Y < -1.2) return (D[i] = 0); if (Y > b.tepe) b.tepe = Y; return (D[i] = Y > alt ? 2 : 1); };
+      if (kutu.max.x < b.x - r || kutu.min.x > b.x + r || kutu.max.z < b.z - r || kutu.min.z > b.z + r || kutu.max.y < b.y) continue; const g = n.geometry, P = g.attributes.position.array, I = g.index.array, e = T.multiplyMatrices(M, n.matrixWorld).elements, sil = [], is = g.attributes.position.itemSize; const N = g.attributes.position.count, { D, S, t } = damga(N);
+      const icinde = (i) => { if (S[i] === t) return D[i]; S[i] = t; const o = i * is, x = P[o], y = P[o + 1], z = P[o + 2], X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14]; const yk = Y > 3 ? 0.7 : 0; if (X < -yg - yk || X > yg + yk || Z < -yd - yk || Z > yd + yk || Y > ust || Y < -1.2) return (D[i] = 0); if (Y > b.tepe) b.tepe = Y; return (D[i] = Y > alt ? 2 : 1); };
       for (let i = 0; i < I.length; i += 3) { const a = icinde(I[i]); if (!a) continue; const q = icinde(I[i + 1]), w = icinde(I[i + 2]); if (q && w && (a === 2 || q === 2 || w === 2)) sil.push(i, I[i], I[i + 1], I[i + 2]); }
       if (!sil.length) continue; topla?.(n, sil); for (let i = 0; i < sil.length; i += 4) I[sil[i]] = I[sil[i] + 1] = I[sil[i] + 2] = 0; g.index.needsUpdate = true; KY.push({ n, sil });
     } return KY;
@@ -73,8 +77,8 @@ export class Yikim {
     if (b.yikik) return; b.yikik = true; b.can = 0; if (!sessiz) this.yikildi?.(b); const c = this.c, D = this.D, uzak = c.motor.kamera.position.distanceTo(V(b.x, b.y, b.z)), gor = !sessiz && uzak < 340, grup = gor ? new THREE.Group() : null, R = [0, 0, 0, 0];
     /* sökülen üçgenler: çöken gövde */
     b.kayit = this._sok(b, 1.15, 0.14, 60, (n, sil) => {
-      const G = n.geometry, ren = G.attributes.color, say = new Map(), ID = []; for (let i = 0; i < sil.length; i += 4) for (let q = 1; q < 4; q++) { const v = sil[i + q]; let k = say.get(v); if (k === undefined) say.set(v, k = say.size); ID.push(k); if (ren && (i & 28) === 0 && /yuzey/.test(n.name)) { R[0] += ren.getX(v); R[1] += ren.getY(v); R[2] += ren.getZ(v); R[3]++; } }
-      if (!grup) return; const g = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(G.attributes)) { const s = a.itemSize, H = new a.array.constructor(say.size * s); for (const [v, k] of say) for (let q = 0; q < s; q++) H[k * s + q] = a.array[v * s + q]; g.setAttribute(ad, new THREE.BufferAttribute(H, s, a.normalized)); } g.setIndex(ID); const m = new THREE.Mesh(g, n.material); m.matrixAutoUpdate = false; m.matrix.copy(n.matrixWorld); m.frustumCulled = false; m.castShadow = false; m.raycast = () => {}; grup.add(m);
+      const G = n.geometry, ren = G.attributes.color, KO = new Int32Array(G.attributes.position.count), say = [], ID = new Uint32Array(sil.length / 4 * 3); let z = 0; for (let i = 0; i < sil.length; i += 4) for (let q = 1; q < 4; q++) { const v = sil[i + q]; let k = KO[v] - 1; if (k < 0) { k = say.length; say.push(v); KO[v] = k + 1; } ID[z++] = k; if (ren && (i & 28) === 0 && /yuzey/.test(n.name)) { R[0] += ren.getX(v); R[1] += ren.getY(v); R[2] += ren.getZ(v); R[3]++; } }
+      if (!grup) return; const g = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(G.attributes)) { const s = a.itemSize, H = new a.array.constructor(say.length * s), E = a.array; for (let k = 0; k < say.length; k++) { const v = say[k] * s; for (let q = 0; q < s; q++) H[k * s + q] = E[v + q]; } g.setAttribute(ad, new THREE.BufferAttribute(H, s, a.normalized)); } g.setIndex(new THREE.BufferAttribute(ID, 1)); const m = new THREE.Mesh(g, n.material); m.matrixAutoUpdate = false; m.matrix.copy(n.matrixWorld); m.frustumCulled = false; m.castShadow = false; m.raycast = () => {}; grup.add(m);
     });
     b.renk = R[3] ? [R[0] / R[3], R[1] / R[3], R[2] / R[3]] : [0.5, 0.46, 0.4]; b.ust = kistir(b.tepe, 2.4, 40);
     /* engeller, içeri, kapılar */
@@ -111,9 +115,10 @@ export class Yikim {
   }
   /** Yeni gün: dünden beri yıkık duranlar toparlanır. */
   yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && b.ad !== 'anit' && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
-  hepsiniOnar() { for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; } }
+  hepsiniOnar() { for (const [b] of this.sira.splice(0)) b._sira = false; for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; } }
   _cokBit(i) { const q = this.cokenler[i]; this.cokenler.splice(i, 1); q.grup.removeFromParent(); q.grup.traverse((n) => n.geometry?.dispose?.()); q.b.moloz && (q.b.moloz.position.y = q.y0); }
   guncelle(dt) {
+    if (this.sira.length) { const [b, p] = this.sira.shift(); b._sira = false; this.yik(b, p); }
     for (const b of this.liste) if (b.yikik && b.gun === undefined) b.gun = this.c.takvim?.gun ?? 1;
     for (let i = this.cokenler.length - 1; i >= 0; i--) { const q = this.cokenler[i], b = q.b; q.t += dt; const u = q.t / q.sure; if (u >= 1) { this._cokBit(i); this._toz(b, 0.5); continue; } const e = u * u * (1.6 - 0.6 * u), M = this._m ??= new THREE.Matrix4(), T1 = this._t1 ??= new THREE.Matrix4(), s = Math.max(0, 1 - q.t * 2) * 0.05;
       /* taban etrafında eğilerek yere iner */ M.makeTranslation(b.x + q.yon.x * e * 1.2 + isaretliRastgele(s), b.y - e * (b.ust + 0.6), b.z + q.yon.z * e * 1.2 + isaretliRastgele(s)); T1.makeRotationFromEuler((this._e ??= new THREE.Euler()).set(q.egX * e + q.yon.z * e * 0.12, 0, q.egZ * e - q.yon.x * e * 0.12)); M.multiply(T1).multiply(T1.makeTranslation(-b.x, -b.y, -b.z)); q.grup.matrixAutoUpdate = false; q.grup.matrix.copy(M); q.grup.matrixWorldNeedsUpdate = true; b.moloz.position.y = q.y0 - 0.8 * (1 - u); if ((q.tz = (q.tz ?? 0) - dt) <= 0) { q.tz = 0.3; this._toz(b, 0.35); } }

@@ -18,6 +18,7 @@
    sökülür, düşen parçanın kendisi olur. Yeni günde yerine konur.
    ============================================================ */
 import * as THREE from 'three';
+import { damga } from './Yikim.js';
 import { ses } from '../core/Audio.js';
 import { STATIK } from '../world/Araclar.js';
 import { telKopar, telOnar } from '../world/Teller.js';
@@ -102,11 +103,11 @@ export class Ezme {
   _kopar(k, t, o, y0, kayit) {
     const [mx, mz, yx, yz, aci] = orta(k), ince = t === 'devril', c = Math.cos(aci), s = Math.sin(aci), R = ince ? 2.7 : 0, pay = t === 'araba' ? 0.35 : 0.22, ust = k.max.y + (ince ? 5 : t === 'araba' ? 0.9 : 0.7), alt = y0 - 1.4, Q = [], T = V();
     for (const { n, kutu } of this.y._aglar()) {
-      const r = ince ? R : Math.hypot(yx, yz) + pay; if (kutu.max.x < mx - r || kutu.min.x > mx + r || kutu.max.z < mz - r || kutu.min.z > mz + r) continue; const G = n.geometry, P = G.attributes.position, I = G.index.array, N = P.count, D = new Int8Array(N).fill(-1), W = new Float32Array(N * 3), ana = new Map(), dis = new Set();
-      const ic = (i) => { if (D[i] >= 0) return D[i]; T.fromBufferAttribute(P, i).applyMatrix4(n.matrixWorld); W.set([T.x, T.y, T.z], i * 3); const dx = T.x - mx, dz = T.z - mz; return (D[i] = T.y < ust && T.y > alt && (ince ? dx * dx + dz * dz < R * R : Math.abs(c * dx - s * dz) < yx + pay && Math.abs(s * dx + c * dz) < yz + pay) ? 1 : 0); };
+      const r = ince ? R : Math.hypot(yx, yz) + pay; if (kutu.max.x < mx - r || kutu.min.x > mx + r || kutu.max.z < mz - r || kutu.min.z > mz + r) continue; const G = n.geometry, P = G.attributes.position, I = G.index.array, N = P.count, { D, S: DS, W, t: dt } = damga(N), ana = new Map(), dis = new Set();
+      const ic = (i) => { if (DS[i] === dt) return D[i]; DS[i] = dt; T.fromBufferAttribute(P, i).applyMatrix4(n.matrixWorld); W[i * 3] = T.x; W[i * 3 + 1] = T.y; W[i * 3 + 2] = T.z; const dx = T.x - mx, dz = T.z - mz; return (D[i] = T.y < ust && T.y > alt && (ince ? dx * dx + dz * dz < R * R : Math.abs(c * dx - s * dz) < yx + pay && Math.abs(s * dx + c * dz) < yz + pay) ? 1 : 0); };
       const bul = (i) => { let q = i; while (ana.get(q) !== q) q = ana.get(q); while (ana.get(i) !== q) { const w = ana.get(i); ana.set(i, q); i = w; } return q; }, UC = [];
       for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], d = I[i + 2]; if (a === b) continue; const u = ic(a) + ic(b) + ic(d); if (!u) continue; for (const q of [a, b, d]) if (!ana.has(q)) ana.set(q, q); const ra = bul(a); ana.set(bul(b), ra); ana.set(bul(d), ra); if (u < 3) dis.add(a); UC.push(i); }
-      const kotu = new Set([...dis].map(bul)), K = new Map(); for (const i of UC) { const r2 = bul(I[i]); if (kotu.has(r2)) continue; let q = K.get(r2); if (!q) K.set(r2, q = { n, T: [], a: [1e9, 1e9, 1e9], b: [-1e9, -1e9, -1e9], W }); q.T.push(i); for (let e = 0; e < 3; e++) for (let f = 0; f < 3; f++) { const v = W[I[i + e] * 3 + f]; if (v < q.a[f]) q.a[f] = v; if (v > q.b[f]) q.b[f] = v; } }
+      const kotu = new Set([...dis].map(bul)), K = new Map(); for (const i of UC) { const r2 = bul(I[i]); if (kotu.has(r2)) continue; let q = K.get(r2); if (!q) K.set(r2, q = { n, T: [], a: [1e9, 1e9, 1e9], b: [-1e9, -1e9, -1e9] }); q.T.push(i); for (let e = 0; e < 3; e++) for (let f = 0; f < 3; f++) { const v = W[I[i + e] * 3 + f]; if (v < q.a[f]) q.a[f] = v; if (v > q.b[f]) q.b[f] = v; } }
       for (const q of K.values()) if (q.b[1] > y0 + 0.16) Q.push(q);
     }
     let S = Q; if (ince) {

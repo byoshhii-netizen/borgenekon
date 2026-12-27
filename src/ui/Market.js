@@ -22,7 +22,7 @@ const SATILIK = ['m416', 'mpt76', 'akm', 'scarH', 'g3a7', 'sar109t', 'aug', 'mp5
 /* Eşyanın vitrindeki üç boyutlu karşılığı */
 const MODEL = {
   cephane_tufek: 'fisek:standart', cephane_tabanca: 'fisek:tabanca', cephane_762: 'fisek:agirMermi', cephane_pdw: 'fisek:sessizMermi', cephane_50: 'fisek:zirhDelici', cephane_fisek: 'fisek:sacma', cephane_tam: 'kutu:cephane',
-  cay_bardagi: 'cay', kahve_fincani: 'kahve', sihhiye_paketi: 'sargi', sigara_paket: 'sigara', saglik_paketi: 'kutu:saglik', zirh_hafif: 'kutu:zirh', zirh_agir: 'kutu:zirhAgir'
+  cay_bardagi: 'cay', kahve_fincani: 'kahve', sihhiye_paketi: 'sargi', sigara_paket: 'sigara', saglik_paketi: 'kutu:saglik', zirh_hafif: 'kutu:zirh', zirh_agir: 'kutu:zirhAgir', rad_giysi: 'kutu:giysi', rad_maske: 'kutu:maske', rad_filtre: 'kutu:filtre'
 };
 const ERZAK = ['cay_bardagi', 'kahve_fincani', 'sihhiye_paketi', 'sigara_paket', 'saglik_paketi'];
 const KUCUK_FOTO = { en: 300, boy: 130 };
@@ -101,7 +101,7 @@ export class Market {
     if (not) k.append(el('p', { class: 'kn-not', metin: not }));
     k.append(el('div', { class: 'kn-alt' }, el('button', { class: 'dugme birincil', id: 'market-al', type: 'button', metin: dugme.metin, disabled: !!dugme.kapali, onClick: () => { if (dugme.is() === false) { ses.arayuz('hata'); return; } ses.arayuz('satin'); this.olaylar.satinAlindi?.(ad); if (dugme.sonuc !== null) this._alindi(dugme.sonuc ?? 'Alındı'); this._rafAc(this.aktifSekme); } }), el('span', { metin: alt })));
   }
-  _alindi(m) { const n = $('#market-bildirim'); n.textContent = m; n.classList.remove('goster'); void n.offsetWidth; n.classList.add('goster'); }
+  _alindi(m) { if (!m) return; const n = $('#market-bildirim'); n.textContent = m; n.classList.remove('goster'); void n.offsetWidth; n.classList.add('goster'); }
 
   /* ---------------- bıçaklar ve kasa ---------------- */
   _bicakKusan(k) { oyun.kunye.bicak = k; oyun.kaydet(); const T = this.tecizhat; if (!T) return; if (!T.takviyeleriUygula('bicak', []) && !T.nerede('bicak')) T.ver('bicak'); this.olaylar.envanterDegisti?.(); }
@@ -161,18 +161,19 @@ export class Market {
 
   _esyaRafi(sec) {
     for (const [k, e] of Object.entries(ESYALAR)) {
-      if (!sec(k, e)) continue; const m = MODEL[k] ?? 'kutu:cephane';
-      this._satir(k, { ad: e.ad, alt: e.tur === 'zirh' ? 'Koruma' : ERZAK.includes(k) ? 'Erzak' : 'Cephane', durum: '', foto: [m, [], { ...KUCUK_FOTO, aci: -0.4, egim: 0.18 }], ac: () => { this.vit.odakla(null); this.vit.koy(m); this._kunye({ ust: e.tur === 'zirh' ? 'Koruma' : ERZAK.includes(k) ? 'Sağlık ve erzak' : 'Cephane', ad: e.ad, aciklama: e.aciklama, kunye: this._esyaKunyesi(e), dugme: { metin: 'Al', sonuc: `${e.ad} alındı`, is: () => this._esyaUygula(e) } }); } });
+      if (!sec(k, e)) continue; const Kr = this.olaylar.koruyucu, m = MODEL[k] ?? 'kutu:cephane';
+      this._satir(k, { ad: e.ad, alt: e.tur !== 'sarf' ? 'Koruma' : ERZAK.includes(k) ? 'Erzak' : 'Cephane', durum: '', foto: [m, [], { ...KUCUK_FOTO, aci: -0.4, egim: 0.18 }], ac: () => { this.vit.odakla(null); this.vit.koy(m); this._kunye({ ust: e.tur !== 'sarf' ? 'Koruma' : ERZAK.includes(k) ? 'Sağlık ve erzak' : 'Cephane', ad: e.ad, aciklama: e.aciklama, kunye: this._esyaKunyesi(e), dugme: { metin: Kr && e.etki.koruyucu ? Kr.marketDugme(e.etki.koruyucu) : 'Al', sonuc: Kr && e.etki.koruyucu && e.etki.koruyucu !== 'filtre' ? '' : `${e.ad} alındı`, is: () => this._esyaUygula(e) } }); } });
     }
   }
   _esyaKunyesi(e) {
-    const t = e.etki ?? {}, Y = this.tecizhat?.yuvalar, L = [];
+    const t = e.etki ?? {}, Y = this.tecizhat?.yuvalar, L = [], Kr = this.olaylar.koruyucu, hal = { yok: 'Sende yok', cantada: 'Çantanda', ustte: 'Üstünde' }; if (t.koruyucu && Kr) return t.koruyucu === 'giysi' ? [['Durumu', hal[Kr.giysi]], ['Tek başına', '%40 korur'], ['Maskeyle', '%94 korur']] : t.koruyucu === 'maske' ? [['Durumu', hal[Kr.maske]], ['Filtresi', `%${Math.ceil(Kr.filtre * 100)}`], ['Tek başına', '%65 korur'], ['Giysiyle', '%94 korur']] : [['Yanındaki yedek', `${Kr.yedek} filtre`], ['Takılı olan', Kr.maske === 'yok' ? 'Maske yok' : `%${Math.ceil(Kr.filtre * 100)}`]];
     if (t.cephane) for (const [a, n] of Object.entries(t.cephane)) { const s = [...(Y?.values() ?? [])].find((x) => x.anahtar === a); L.push([SILAHLAR[a]?.ad ?? a, s ? `${s.sarjordaki + s.yedek} fişeğin var, +${n}` : `+${n}`]); }
     if (t.can && this.oyuncu) L.push(['Canın', `${Math.round(this.oyuncu.can)} / ${this.oyuncu.enFazlaCan ?? 100}`]); if (t.zirh && this.oyuncu) L.push(['Üstündeki zırh', String(Math.round(this.oyuncu.zirh ?? 0))], ['Verdiği', `${t.zirh} puan`]); return L.slice(0, 6);
   }
   /* ---------------- etki uygulama ---------------- */
   _esyaUygula(esya) {
     const e = esya.etki ?? {};
+    if (e.koruyucu) { this.olaylar.koruyucu?.market(e.koruyucu); return; }
     if (e.cephaneTam) this.tecizhat?.cephaneyiTamamla();
     if (e.cephane) {
       for (const [silah, miktar] of Object.entries(e.cephane)) {

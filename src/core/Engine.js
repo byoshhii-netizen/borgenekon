@@ -12,6 +12,7 @@ import { golgelendiricileriHafiflet } from './Hafif.js';
 import { SonIslem } from './SonIslem.js';
 import { GolgeOnbellek } from './Golge.js';
 import { DugumYoneticisi } from './Dugum.js';
+import { AYRINTI_ORANI } from './Birlestir.js';
 import { MOBIL } from './Donanim.js';
 
 golgelendiricileriHafiflet();
@@ -503,7 +504,9 @@ export class Motor {
      Görünmez nesneler derlenmez, bu yüzden havuzdaki düşmanlar
      derleme süresince geçici olarak görünür yapılır.
      ------------------------------------------------------------ */
-  async onDerle(geciciGorunur = []) {
+  /** yalniz: yalnız verilen kökler derlenir ve ısıtılır. Oyun akarken çağrılınca bütün dünyayı
+      baştan sona çizdirmek (budama kapalı, milyonlarca üçgen) başlı başına bir takılmaydı. */
+  async onDerle(geciciGorunur = [], yalniz = false) {
     const gizlenecek = [];
     for (const n of geciciGorunur) {
       if (n && n.visible === false) { n.visible = true; gizlenecek.push(n); }
@@ -517,13 +520,13 @@ export class Motor {
     const derle = async () => {
       this.render.setRenderTarget(this.hedef);
       const M = [];
-      try { for (const [s, k] of [[this.sahne, this.kamera], [this.silahSahnesi, this.silahKamerasi]]) M.push(...(this.render.compile(s, k) ?? [])); }
+      try { if (yalniz) for (const n of geciciGorunur) M.push(...(this.render.compile(n, this.kamera, this.sahne) ?? [])); else for (const [s, k] of [[this.sahne, this.kamera], [this.silahSahnesi, this.silahKamerasi]]) M.push(...(this.render.compile(s, k) ?? [])); }
       finally { this.render.setRenderTarget(eski); }
       await this._programBekle(new Set(M));
     };
     try {
       await derle();
-      this._isinmaKaresi();
+      this._isinmaKaresi(yalniz ? geciciGorunur : null);
     } catch (e) {
       console.warn('[motor] ön derleme yapılamadı', e);
     } finally { for (const n of gizlenecek) n.visible = false; }
@@ -551,16 +554,17 @@ export class Motor {
    * yüklenir, gölge programları da derlenir. Köşeyi ilk dönüşte
    * yaşanan takılmalar yükleme ekranının arkasında kalır.
    */
-  _isinmaKaresi() {
-    const kirpilan = [], R = this.render;
-    this.sahne.traverse((n) => { if (n.frustumCulled) { n.frustumCulled = false; kirpilan.push(n); } });
+  _isinmaKaresi(kokler = null) {
+    const kirpilan = [], R = this.render, KAT9 = 9, maske = this.kamera.layers.mask;
+    if (kokler) { for (const k of kokler) k?.traverse((n) => { n.layers.enable(KAT9); if (n.frustumCulled) { n.frustumCulled = false; kirpilan.push(n); } }); this.sahne.traverse((n) => { if (n.isLight) n.layers.enable(KAT9); }); this.kamera.layers.set(KAT9); }
+    else this.sahne.traverse((n) => { if (n.frustumCulled) { n.frustumCulled = false; kirpilan.push(n); } });
     const eski = R.getRenderTarget(), _ = 0;
     this.hedef.viewport.set(0, 0, this.hedef.width, this.hedef.height);
     this.hedef.scissorTest = true;
     this.hedef.scissor.set(0, 0, 8, 8);
     R.setRenderTarget(this.hedef);
     R.render(this.sahne, this.kamera);
-    R.render(this.silahSahnesi, this.silahKamerasi);
+    if (kokler) { this.kamera.layers.mask = maske; for (const k of kokler) k?.traverse((n) => n.layers.disable(KAT9)); this.sahne.traverse((n) => { if (n.isLight) n.layers.disable(KAT9); }); } else R.render(this.silahSahnesi, this.silahKamerasi);
     this.hedef.scissorTest = false;
     R.setRenderTarget(eski);
     for (const n of kirpilan) n.frustumCulled = true;
@@ -836,6 +840,7 @@ export class Motor {
     if (kademe === eski) return;
     this._okKademe = kademe;
     this.sonIslem.kis = kademe;          // köşe gölgesi ve parlama kademeyle kısılır
+    AYRINTI_ORANI.k = [1, 0.82, 0.66, 0.52, 0.42][kademe] ?? 1;      // uzaktaki ufak üçgenler ve ot telleri de
     // kademeler: 0 = dokunma, 4 = en hafif
     const golgeDus = [0, 0, 1, 2, 3][kademe] ?? 0;
     const sira = ['kapali', 'dusuk', 'orta', 'yuksek', 'ultra'];

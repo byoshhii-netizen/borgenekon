@@ -29,6 +29,7 @@ import { Pilot } from '../entities/Pilot.js';
 import { AgirSilahlar } from '../entities/AgirSilah.js';
 import { Patlayicilar } from '../entities/Patlayici.js';
 import * as THREE from 'three';
+import { bedenGeometrisi } from '../entities/Beden.js';
 import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
@@ -51,6 +52,7 @@ import { Nukleer } from './Nukleer.js';
 import { Devlet } from './Devlet.js';
 import { Makam } from '../ui/Makam.js';
 import { Takilmaca } from './Takilmaca.js';
+import { Koruyucu } from './Koruyucu.js';
 import { SIGINAK_LAF } from '../diyalog/Siginak.js';
 import { SiginakOyunu } from '../ui/SiginakOyunu.js';
 import { EmirCarki } from '../ui/OrderWheel.js';
@@ -180,7 +182,7 @@ export class CepheModu {
     this.senaryo = new Senaryo(this);
     this.hedefIsareti = new HedefIsareti(motor, hud.kok);
     /* Tufan, diplomasi, yönetim ve genelkurmay masası */
-    this.nukleer = new Nukleer(this); this.devlet = new Devlet(this); this.anit = new Anit(this); this.direnis = new Direnis(this); this.takil = new Takilmaca(this); this.kalkan = new HavaKalkani(this); this.ozSavunma = new OzSavunma(this); this.sanayi = new Sanayi(this); this.izmaritler = new Izmaritler(this); this.havaAvi = new HavaAvi(this); this.enkaz = new Enkaz(this); this.kayip = new Kayiplar(this); this.kuvvet = new Kuvvet(this); this.olaylar = new Olaylar(this); this.makam = new Makam(this); this.siginakOyunu = new SiginakOyunu(this);
+    this.nukleer = new Nukleer(this); this.devlet = new Devlet(this); this.anit = new Anit(this); this.direnis = new Direnis(this); this.takil = new Takilmaca(this); this.koruyucu = new Koruyucu(this); this.kalkan = new HavaKalkani(this); this.ozSavunma = new OzSavunma(this); this.sanayi = new Sanayi(this); this.izmaritler = new Izmaritler(this); this.havaAvi = new HavaAvi(this); this.enkaz = new Enkaz(this); this.kayip = new Kayiplar(this); this.kuvvet = new Kuvvet(this); this.olaylar = new Olaylar(this); this.makam = new Makam(this); this.siginakOyunu = new SiginakOyunu(this);
     this._telsizElde = false;
     this._havaRadyoKomutu = null;
     this._silahUyanisBekliyor = false;
@@ -363,6 +365,7 @@ export class CepheModu {
         this.girdi.kilitle();
       }
     };
+    this.market.olaylar.koruyucu = this.koruyucu;
     this.market.olaylar.etkiUygulandi = (esya) => {
       this.hud.bildirim('SATIN ALINDI', esya.ad, 'basari');
     };
@@ -440,7 +443,7 @@ export class CepheModu {
 
     /* Bir önceki harekâttan kalan izler temizlenir. */
     this.dunya.depo?.bayragiGeriCek?.();
-    this.ordu?.durumuYukle(null); this.pilot.sifirla(); this.agir.sifirla(); this.patlayici.sifirla(); this.canlar.sifirla(); this.anit.sifirla(); this.direnis.sifirla(); this.bilinc.sifirla(); this.algi.sifirla(); this.yikim.hepsiniOnar(); this.filo.sifirla(); this.zirhli.sifirla(); this.maresal.sifirla(); this.kalkan?.sifirla(); this.ozSavunma?.sifirla(); this.sanayi?.sifirla(); this.izmaritler?.temizle(); this.dokuntu.temizle(); this.havaAvi?.sifirla(); this.enkaz?.sifirla(); this.kayip?.sifirla(); this.oyuncu.tulum = 0; this._tulumYaz(); this.fuzeler.sifirla(); this.kuvvet?.sifirla(); this.olaylar?.sifirla(); this.dusmanFuze.sifirla(); this.elBombalari.sifirla(); this.isgal.sifirla(); this.atomGorevi.sifirla(); this.gorevler.durumuYukle(null); this.yetkili = {}; this.dalgalar.isgalde = false;
+    this.ordu?.durumuYukle(null); this.pilot.sifirla(); this.agir.sifirla(); this.patlayici.sifirla(); this.canlar.sifirla(); this.anit.sifirla(); this.direnis.sifirla(); this.bilinc.sifirla(); this.algi.sifirla(); this.yikim.hepsiniOnar(); this.filo.sifirla(); this.zirhli.sifirla(); this.maresal.sifirla(); this.kalkan?.sifirla(); this.ozSavunma?.sifirla(); this.sanayi?.sifirla(); this.izmaritler?.temizle(); this.dokuntu.temizle(); this.havaAvi?.sifirla(); this.enkaz?.sifirla(); this.kayip?.sifirla(); this.koruyucu.sifirla(); this.fuzeler.sifirla(); this.kuvvet?.sifirla(); this.olaylar?.sifirla(); this.dusmanFuze.sifirla(); this.elBombalari.sifirla(); this.isgal.sifirla(); this.atomGorevi.sifirla(); this.gorevler.durumuYukle(null); this.yetkili = {}; this.dalgalar.isgalde = false;
     this._sonDusmanSure = 0;
     this.senaryo.durdur();
     this.dalgalar.takvim = this.takvim;
@@ -504,8 +507,8 @@ export class CepheModu {
     /* Düşman havuzunu brifingin arkasında ön ısıt: ilk temasta
        model kurulumu yüzünden oluşan donma kalkıyor. */
     this.dalgalar.onIsit(['sizici'], 8)
-      .then(() => this.dalgalar.onIsit(['kesif', 'agirSilah'], 2))
-      .then(() => this.dalgalar.onIsit(['bombaci', 'keskinNisanci', 'piyade', 'komando', 'roketci', 'zirhli', 'subay'], 1))
+      .then(() => this.dalgalar.onIsit(['kesif', 'agirSilah'], 2, true))
+      .then(() => this.dalgalar.onIsit(['bombaci', 'keskinNisanci', 'piyade', 'komando', 'roketci', 'zirhli', 'subay'], 1, true))
       .catch((e) => console.error('Düşman havuzu ön ısıtılamadı:', e));
 
     /* İlk karede yapılınca yarım saniye donduran hazırlıklar: çanta
@@ -529,6 +532,7 @@ export class CepheModu {
       if (!this.aktif) return;   // sinematik sırasında çıkıldı
     }
 
+    this._perdeArkasi();
     this.hud.goster(true);
     oyun.durumaGec(DURUM.OYUN);
     await this.girdi.kilitle();
@@ -568,7 +572,14 @@ export class CepheModu {
     }
   }
 
+  /** İlk yaklaşmada kurulacak modeller (halkın ve askerin üç uzaklık gövdesi, park etmiş araçlar) burada kurulur. */
+  _perdeArkasi() {
+    const son = performance.now() + 2500; this.filo.hepsiniUyut();
+    for (const k of [...(this.birlik?.askerler ?? []), ...(this.halk?.siviller ?? [])]) { if (!k.gorunum || performance.now() > son) continue; for (let l = 0; l < 3; l++) bedenGeometrisi(k.gorunum, l); }
+  }
+
   async _yataktanUyan() {
+    /* sıhhiyeciler üstünü çıkarmıştır; yedekler yanında kalır */ this.koruyucu.giysi = this.koruyucu.maske = 'yok'; this.koruyucu._uygula(true);
     this.oyuncu.cokme = null; this.oyuncu.olu = false; this.uyuyor = this._uyuyor = this._uykuKesildi = false; this._telsizEldeAyarla(false); this.tecizhat.aktif?.kaldir();
     if (!this.bolum?.adimlar) this.dunya.zaman.uyu(8); await this.bilinc.uyan(undefined, this._yatak);
     if (this.aktif && !this.bitti) this.hud.birlikSesi('Sıhhiyeci', rastgeleSec(['Kendinize geldiniz komutanım. Yavaş kalkın, dikişler taze.', 'Sizi sedyeyle indirdik. Bir gece uyudunuz, nabzınız düzgün.', 'Kanamayı durdurduk komutanım. Kalkabilirsiniz ama koşmayın.']));
@@ -620,7 +631,7 @@ export class CepheModu {
       karargah: this.karargah?.durumuVer() ?? null,
       maresal: this.maresal.durumuVer(),
       fuzeler: this.fuzeler.durumuVer(), araclar: this.filo.kayit(), hava: this.pilot.kayit(), yikik: this.yikim.kayit(), zirhli: this.zirhli.kayit(),
-      yetkili: this.yetkili, atom: this.atomGorevi.durumuVer(), gorev: this.gorevler.durumuVer(), isgal: this.isgal.durumuVer(), siginma: this.siginma.durumuVer(), nukleer: this.nukleer.durumuVer(), kalkan: this.kalkan.durumuVer(), ozs: this.ozSavunma.durumuVer(), san: this.sanayi.durumuVer(), dok: this.dokuntu.durumuVer(), enkaz: this.enkaz.durumuVer(), kayip: this.kayip.durumuVer(), kuvvet: this.kuvvet.durumuVer(), olaylar: this.olaylar.durumuVer(), tulum: this.oyuncu.tulum || undefined, olk: this.olcerModeli.kose ? 1 : 0, devlet: this.devlet.durumuVer(), anit: this.anit.durumuVer(), direnis: this.direnis.durumuVer(),
+      yetkili: this.yetkili, atom: this.atomGorevi.durumuVer(), gorev: this.gorevler.durumuVer(), isgal: this.isgal.durumuVer(), siginma: this.siginma.durumuVer(), nukleer: this.nukleer.durumuVer(), kalkan: this.kalkan.durumuVer(), ozs: this.ozSavunma.durumuVer(), san: this.sanayi.durumuVer(), dok: this.dokuntu.durumuVer(), enkaz: this.enkaz.durumuVer(), kayip: this.kayip.durumuVer(), kuvvet: this.kuvvet.durumuVer(), olaylar: this.olaylar.durumuVer(), koru: this.koruyucu.durumuVer(), olk: this.olcerModeli.kose ? 1 : 0, devlet: this.devlet.durumuVer(), anit: this.anit.durumuVer(), direnis: this.direnis.durumuVer(),
       oyuncu: {
         x: this.oyuncu.konum.x, y: this.pilot.binili || this.oyuncu.parasut ? this.dunya.yukseklik(this.oyuncu.konum.x, this.oyuncu.konum.z) : this.oyuncu.konum.y, z: this.oyuncu.konum.z,
         yaw: this.oyuncu.bakis.yaw, pitch: this.oyuncu.bakis.pitch,
@@ -692,7 +703,7 @@ export class CepheModu {
         for (const [no, v] of Object.entries(k.silahlar)) S[cevir(Number(no))] = v;
         this.tecizhat.kayittan(S, k.canta, cevir(k.aktifYuva ?? 2));
       }
-      this.atomGorevi.durumuYukle(k.atom); this.gorevler.durumuYukle(k.gorev); this.yetkili = { ...(k.yetkili ?? {}) }; this.isgal.durumuYukle(k.isgal); this.siginma.durumuYukle(k.siginma); this.nukleer.durumuYukle(k.nukleer); this.kalkan.durumuYukle(k.kalkan); this.ozSavunma.durumuYukle(k.ozs); this.sanayi.durumuYukle(k.san); this.dokuntu.durumuYukle(k.dok); this.enkaz.durumuYukle(k.enkaz); this.kayip.durumuYukle(k.kayip); this.kuvvet.durumuYukle(k.kuvvet); this.olaylar.durumuYukle(k.olaylar); this.oyuncu.tulum = k.tulum ?? 0; this._tulumYaz(); this.olcerModeli.kosede(!!k.olk); this.devlet.durumuYukle(k.devlet); this.direnis.durumuYukle(k.direnis); this.anit.durumuYukle(k.anit); if (gece) this.dalgalar.yeniGun();
+      this.atomGorevi.durumuYukle(k.atom); this.gorevler.durumuYukle(k.gorev); this.yetkili = { ...(k.yetkili ?? {}) }; this.isgal.durumuYukle(k.isgal); this.siginma.durumuYukle(k.siginma); this.nukleer.durumuYukle(k.nukleer); this.kalkan.durumuYukle(k.kalkan); this.ozSavunma.durumuYukle(k.ozs); this.sanayi.durumuYukle(k.san); this.dokuntu.durumuYukle(k.dok); this.enkaz.durumuYukle(k.enkaz); this.kayip.durumuYukle(k.kayip); this.kuvvet.durumuYukle(k.kuvvet); this.olaylar.durumuYukle(k.olaylar); this.koruyucu.durumuYukle(k.koru, k.tulum ?? 0); this.olcerModeli.kosede(!!k.olk); this.devlet.durumuYukle(k.devlet); this.direnis.durumuYukle(k.direnis); this.anit.durumuYukle(k.anit); if (gece) this.dalgalar.yeniGun();
       // saat / hava
       if (k.zaman && !k.olum) this.dunya.zaman.kayittanYukle?.(k.zaman);
       // oturum istatistikleri
@@ -808,6 +819,7 @@ export class CepheModu {
       if (this.bagirCarki.acik) { if (g.bubasildi.has('Mouse2')) this.bagirCarki.kapat(false); else { this.bagirCarki.isle(dt, g); return; } }
     } else if (this.bagirCarki.acik) { this.bagirCarki.kapat(true); return; }
 
+    if (g.eylemBasildi('maske') && !this.harita.buyukAcik && !this.pilot.binili) { this.koruyucu.maskeTus(); return; }
     if (this.filo.binili && !this.harita.buyukAcik) { this.filo.girdi(g); if (this.filo.sigara) this._sigaraIsle(dt, g); return; }
     if (this.pilot.binili && !this.harita.buyukAcik) { this.pilot.girdi(g); return; }
     if (this.agir.basinda && !this.harita.buyukAcik) { this.agir.girdi(g); return; }
@@ -917,6 +929,7 @@ export class CepheModu {
 
     /* --- ÇAY / KAHVE: sağ tık basılı tutarak yudumla --- */
     if (silah?.tanim?.sinif === 'icecek') {
+      if (this.koruyucu.agizKapali(g.bubasildi.has('Mouse2') || g.bubasildi.has('Mouse0'))) return;
       const bg = this.oyuncu.silahBaglami(this.zaman, {
         ...this._baglamEk(),
         nisanBasili: g.fareTusu(2),
@@ -990,7 +1003,7 @@ export class CepheModu {
      ------------------------------------------------------------ */
   /** Ayakta da direksiyonda da aynı sigara. */
   _sigaraIsle(dt, g) {
-    const silah = this.tecizhat.aktif; if (!silah?.model?.sigara) { this.filo.sigaraBitir(); return; }
+    const silah = this.tecizhat.aktif; if (!silah?.model?.sigara) { this.filo.sigaraBitir(); return; } if (this.koruyucu.agizKapali(g.bubasildi.has('Mouse2') || g.bubasildi.has('Mouse0'))) return;
     const olay = silah.sigaraGuncelle(dt, this.oyuncu.silahBaglami(this.zaman, { ...this._baglamEk(), girdi: g, atesBasili: g.fareTusu(0), nisanBasili: g.fareTusu(2), atesTetik: g.bubasildi.has('Mouse0') })); if (olay) this._sigaraOlayi(olay);
   }
   _sigaraOlayi(olay) {
@@ -1318,7 +1331,7 @@ export class CepheModu {
     /* --- cephane sandığı ve diğer dünya etkileşimleri (öncelikli) --- */
     const et = this.dunya.etkilesimBul?.(this.oyuncu, this.oyuncu.bakis?.yaw ?? null);
     if (et) {
-      this._etkilesimMetni = et.metin;
+      this._etkilesimMetni = et.tur === 'tulum' ? this.koruyucu.askiMetni() : et.metin;
       this._etkilesimEylem = et;
       this._askerBekleme = 0;
       return;
@@ -1383,10 +1396,6 @@ export class CepheModu {
     this._etkilesimEylem = { tur: 'asker', asker };
   }
 
-  /** Sığınaktaki dolap: giyilir, filtresi yenilenir ya da çıkarılır. */
-  _tulum() { const o = this.oyuncu; if (o.tulum > 0.98) { this.tulumCikar('Giysiyi dolaba astın.'); return; } o.tulum = 1; ses.arayuz('satin'); this.hud.altyazi('Koruyucu giysiyi giydin. Filtre on beş dakika kadar dayanır, buradan yenilersin.', 4200); this._tulumYaz(); }
-  tulumCikar(m) { this.oyuncu.tulum = 0; this._tulumYaz(); if (m) this.hud.altyazi(m, 3200); }
-  _tulumYaz() { document.body.classList.toggle('tulumlu', this.oyuncu.tulum > 0); }
   _etkilesimUygula(eylem) {
     switch (eylem.tur) {
       case 'market': this._marketAc(); break;
@@ -1396,7 +1405,7 @@ export class CepheModu {
       case 'komutan': this._komutanaRapor(); break;
       case 'enkaz': this.enkaz.yardim(); break;
       case 'olay': this.olaylar.kullan(); break;
-      case 'tulum': this._tulum(); break;
+      case 'tulum': this.koruyucu.aski(); break;
       case 'yatak': this._uyu(eylem); break;
       case 'asker': this._emirCarkiniAc(eylem.asker); break;
       case 'askerSohbet': this._askerleKonus(eylem.asker); break;
@@ -2380,7 +2389,7 @@ export class CepheModu {
     }
     if ((this._ortamT = (this._ortamT ?? 0) - dt) <= 0) { this._ortamT = 0.5; const p = this.pilot.binili, D = this.dunya; ses.ortam({ gece: D.zaman.geceOrani ?? 0, ruzgar: D.zaman.aktifHava?.ruzgar ?? 0.3, yagmur: D.zaman.aktifHava?.yagmur ?? 0, yuksek: p?.havadaMi ? 0.6 : 0 }); }
     this.kayip.guncelle(dt); this.sanayi.guncelle(dt); this.zirhli.guncelle(dt); this.filo.guncelle(dt); this.tahliye.guncelle(dt); this.pilot.guncelle(dt); this.agir.guncelle(dt); this.patlayici.guncelle(dt); this.yikim.guncelle(dt); this.dunya.esyaEtki?.guncelle(dt, this); this.ordu.guncelle(dt); this.telsiz.guncelle(dt); this.bagirCarki.isaret.guncelle(dt); this.fuzeler.guncelle(dt); this.fuzeMasasi.guncelle(dt); this.fuzeAraclari.guncelle(dt); this.dusmanFuze.guncelle(dt); this.elBombalari.guncelle(dt); this.aracAtis.guncelle(dt); this.siginma.guncelle(dt); this.kalkan.guncelle(dt); this.ozSavunma.guncelle(dt); this.havaAvi.guncelle(dt); this.nukleer.guncelle(dt); this.enkaz.guncelle(dt); this.olaylar.guncelle(dt); this.devlet.guncelle(dt); this.makam.guncelle(dt); this.siginakOyunu.guncelle(dt); this.fuzeler.kameraUygula(dt); this.nukleer.kameraUygula(dt);
-    this.takil.guncelle(dt);
+    this.takil.guncelle(dt); this.koruyucu.guncelle(dt);
     if (!this.serbestMod) this.birlik?.guncelle(dt, {
       oyuncu: this.oyuncu,
       halk: this.halk, dusmanlar: this.dalgalar.aktifDusmanlar, kislaKapali: this.isgal.surer,

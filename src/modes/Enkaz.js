@@ -22,7 +22,7 @@ import { yapiKaydi } from '../world/Mimar.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UST = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V(), P = V();
 const uret = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const MAKINE_FIYAT = 15000, ISCI = 7;
-export const TULUM = { kalip: 'hafif', baslik: 'basortu', yuz: 0, ozellik: 'maske balistik', desen: 'tam', renkler: { ust: '#a59f78', alt: '#9a946f', yelek: '#8b8663', bas: '#8a6a50', ortu: '#a8a27c', maske: '#17181a', eldiven: '#1c1d1c', bot: '#161615', kayis: '#3a372c' } };
+export const TULUM = { kalip: 'hafif', baslik: 'basortu', yuz: 0, ozellik: 'maske balistik', desen: 'tam', renkler: { ust: '#c29a24', alt: '#b58f20', yelek: '#9c7a18', bas: '#8a6a50', ortu: '#c29a24', maske: '#17181a', eldiven: '#1c1d1c', bot: '#161615', kayis: '#3a372c' } };
 
 /* ---------------- yığın biçimleri ---------------- */
 const tas = (K, r, x, y, z, w, renk, mal = 'beton') => K.kutu(w, w * (0.45 + r() * 0.35), w * (0.6 + r() * 0.5), x, y, z, mal, renk, { ry: r() * 6, rx: (r() - 0.5) * 0.9, rz: (r() - 0.5) * 0.9, dip: 0.8 });

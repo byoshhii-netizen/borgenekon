@@ -25,7 +25,7 @@ const cocukMu = (s) => s.turAnahtari === 'cocuk' || s.kisi?.tur === 'cocuk', SIV
 const DALGA = (p) => ({ p, v: 9, yaw: 0, T: { tur: 'tank', g: 1, d: 1, h: 4 }, f: { uzaklik: () => 0 } });
 
 export class Canlar {
-  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.bekleyen = []; this.yanan = []; }
+  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.dalga = []; this.bekleyen = []; this.yanan = []; }
 
   /** Bizden mi? */
   bizden(k) { return k.taraf === 'dost' || (!!k.durumSivil && !k.volk && !this._volk?.has(k)); }
@@ -95,8 +95,8 @@ export class Canlar {
     for (const k of [...(this.D._izgara?.yakindakiler(p.x, p.z, r) ?? [])]) {
       if (n >= 7 || k.pasif || !k.min) continue; const x = k.mx ?? (k.min.x + k.max.x) / 2, z = k.mz ?? (k.min.z + k.max.z) / 2, yx = k.yx ?? (k.max.x - k.min.x) / 2, yz = k.yz ?? (k.max.z - k.min.z) / 2, u = Math.hypot(x - p.x, z - p.z); if (u - Math.min(yx, yz) > r) continue;
       const t = E._tur(k, a); if (!['devril', 'duvar', 'ez', 'araba', 'torba'].includes(t)) continue; const w = Math.min(yx, yz) * 2, U = Math.max(yx, yz) * 2, m = u || 1, zor = t === 'devril' ? 5 + w * 5 : t === 'araba' ? 5 : t === 'torba' ? 6 : 4 + w * 8; if (R * (1.15 - u / (r * 1.8)) < zor) continue;
-      E._uygula(a, k, t, { x, z, yx, yz, w, U, hz: 9, g: 3, dx: (x - p.x) / m, dz: (z - p.z) / m }); a.v = 9; n++;
-      if (t === 'araba') { const q = V(x, this.D.yukseklik(x, z) + 0.6, z); setTimeout(() => { this.c.patlama?.yanma?.(q.x, q.y, q.z, 1.6, true); }, 120); }
+      n++; this.dalga.push(() => { if (k.pasif) return; E._uygula(a, k, t, { x, z, yx, yz, w, U, hz: 9, g: 3, dx: (x - p.x) / m, dz: (z - p.z) / m }); a.v = 9;
+      if (t === 'araba') { const q = V(x, this.D.yukseklik(x, z) + 0.6, z); setTimeout(() => { this.c.patlama?.yanma?.(q.x, q.y, q.z, 1.6, true); }, 120); } });
     }
   }
 
@@ -139,6 +139,7 @@ export class Canlar {
   }
 
   guncelle(dt) {
+    /* dalganın devirdikleri karede bir: patlama anı takılmaz */ if (this.dalga.length) this.dalga.shift()();
     if (this.bekleyen.length) for (const b of this.bekleyen.splice(0)) this._patla(b);
     for (let i = this.yanan.length - 1; i >= 0; i--) {
       const e = this.yanan[i]; e.t += dt; const t = kistir(e.t / 0.8, 0, 1), k = t * t * (3 - 2 * t); e.n.position.y = e.y - e.dus * k; e.n.quaternion.copy(e.q).multiply(B4.setFromAxisAngle(EKS, e.yan * k)); e.n.updateMatrixWorld(true);
@@ -146,6 +147,6 @@ export class Canlar {
       if (e.t > 75 && this.c.oyuncu.konum.distanceToSquared(e.n.position) > 3600 || e.t > 260) { this.yanan.splice(i, 1); this._enkazGeri(e); }
     }
   }
-  sifirla() { for (const e of this.yanan.splice(0)) this._enkazGeri(e); this.bekleyen.length = 0; for (const s of this.c.halk?.siviller ?? []) s._siv = undefined; }
+  sifirla() { for (const e of this.yanan.splice(0)) this._enkazGeri(e); this.bekleyen.length = this.dalga.length = 0; for (const s of this.c.halk?.siviller ?? []) s._siv = undefined; }
 }
 const B4 = new THREE.Quaternion(), EKS = V(0, 0, 1); void HILE; void rastgeleSec;

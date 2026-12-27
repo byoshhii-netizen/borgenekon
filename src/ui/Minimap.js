@@ -269,7 +269,7 @@ export class Harita {
     const Z = (this._kz ??= { c: el('canvas', { width: 760, height: 760 }) }), pay = (760 / 2 - m * 1.02) / o;
     if (Z.x === undefined || Z.o !== o || Math.abs(p.x - Z.x) > pay || Math.abs(p.z - Z.z) > pay) { const q = Z.c.getContext('2d', { alpha: false }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#10140f'; q.fillRect(0, 0, 760, 760); q.imageSmoothingQuality = 'high'; q.translate(380 - p.x * o, 380 - p.z * o); this._zeminBas(q, o); this._hatCiz(q, o, 1.7, false); Object.assign(Z, { x: p.x, z: p.z, o }); }
     g.translate(m, m); if (don) g.rotate(yaw); g.translate(-p.x * o, -p.z * o); g.imageSmoothingQuality = 'low'; g.drawImage(Z.c, Z.x * o - 380, Z.z * o - 380);
-    for (const y of this.yerler) if (y.oncelik < 2) this._yerCiz(g, y, o, 1.45, don ? -yaw : 0, false);
+    for (const y of this.yerler) if (y.oncelik < 2) this._yerBas(g, y, o, 1.45, don ? -yaw : 0);
     for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, 1.15, don ? -yaw : 0, false); this._aracCiz(g, o, 1.3, don ? -yaw : 0);
     this._dusmanCiz(g, o, dusmanlar, 1.5, don ? -yaw : 0); this._isaretCiz(g, o, 1.5, false, don ? -yaw : 0); this._gorevCiz(g, o, 1.7, this.kucukMenzil * 0.9);
     g.restore();
@@ -347,6 +347,13 @@ export class Harita {
   }
   _yaz(g, t, x, y, k, renk, hiza = 'center', boy = 14) { g.font = `600 ${boy * k}px ${YAZI}`; g.textAlign = hiza; g.textBaseline = 'middle'; g.lineWidth = 3.6 * k; g.strokeStyle = 'rgba(6,9,7,.82)'; g.strokeText(t, x, y); g.fillStyle = renk; g.fillText(t, x, y); }
 
+  /** Küçük haritadaki işaret: türü başına bir kez çizilir, sonra resim olarak basılır. */
+  _yerBas(g, y, o, k, don) {
+    if (y.tur === 'kasaba') return; const x = y.x * o, z = y.z * o, u = this.kucukTuval.width / 2 + 40, px = x - this.oyuncu.konum.x * o, pz = z - this.oyuncu.konum.z * o; if (px * px + pz * pz > u * u) return;
+    const B = 64, an = y.tur + (y.tur === 'siginak' || y.tur === 'resmi' ? y.ad[0] : ''), M = (this._yerRes ??= new Map()); let c = M.get(an);
+    if (!c) { c = document.createElement('canvas'); c.width = c.height = B; const q = c.getContext('2d'); q.translate(B / 2, B / 2); this._yerCiz(q, { ...y, x: 0, z: 0 }, 1, k, 0, false); if (document.fonts?.status !== 'loading') M.set(an, c); }
+    g.save(); g.translate(x, z); if (don) g.rotate(don); g.drawImage(c, -B / 2, -B / 2); g.restore();
+  }
   /** Yer işaretleri: dost tesis çerçevesi içinde askerî simge. */
   _yerCiz(g, y, o, k, don, yazi) {
     g.save(); g.translate(y.x * o, y.z * o); if (don) g.rotate(don); const w = 11 * k, h = 8 * k; g.lineWidth = 1.6 * k;

@@ -167,10 +167,6 @@ export const SEMA = {
             min: 0, max: 2, adim: 0.1, varsayilan: 1, birim: 'x', perf: 'dusuk',
             aciklama: 'Ateş etme, patlama ve hasar anlarında kameranın sarsılma şiddeti.'
           },
-          hareketBulanikligi: {
-            etiket: 'Hareket bulanıklığı', tur: 'anahtar', varsayilan: false, perf: 'orta',
-            aciklama: 'Hızlı kamera hareketlerinde hafif bulanıklık. Akıcılık hissini artırır, bazı oyuncularda baş dönmesi yapabilir.'
-          },
           renkHavasi: {
             etiket: 'Renk ayarı', tur: 'secim',
             secenekler: [['fragman', 'FRAGMAN'], ['dogal', 'DOĞAL'], ['soguk', 'SOĞUK'], ['sicak', 'SICAK'], ['solgun', 'SOLGUN']],
@@ -480,6 +476,7 @@ export const SEMA = {
           telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' },
           olcer: { etiket: 'Radyasyon ölçer', tur: 'tus', varsayilan: 'Digit7' },
           olcerKose: { etiket: 'Ölçeri köşeye sabitle', tur: 'tus', varsayilan: 'KeyN' },
+          maske: { etiket: 'Gaz maskesini tak / çıkar', tur: 'tus', varsayilan: 'KeyM' },
           makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
           canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' }
         }
@@ -588,6 +585,16 @@ export class Ayarlar extends OlayYayici {
     }
   }
 
+  /** Eski kayıttaki değer bugünkü türe uymayabilir (aç/kapa iken
+      kaydırıcı olan ayar gibi): uymayan değer çevrilir ya da varsayılana döner. */
+  _uydur(k, v) {
+    const t = this.tanim(k);
+    if (t.tur === 'kaydirici') { const n = v === true || v === null || v === '' ? NaN : Number(v); return Number.isFinite(n) ? kistir(n, t.min, t.max) : t.varsayilan; }
+    if (t.tur === 'anahtar') return typeof v === 'boolean' ? v : t.varsayilan;
+    if (t.tur === 'secim') { const s = t.secenekler?.find(([d]) => String(d) === String(v)); return s ? s[0] : t.varsayilan; }
+    return v;
+  }
+
   tanim(anahtar) { return this._duzBakis.get(anahtar)?.tanim; }
   bolumu(anahtar) { return this._duzBakis.get(anahtar)?.bolum; }
 
@@ -657,7 +664,7 @@ export class Ayarlar extends OlayYayici {
   bulutuUygula(veri) {
     if (!veri || typeof veri !== 'object') return;
     for (const [k, v] of Object.entries(veri)) {
-      if (this._duzBakis.has(k)) this.deger[k] = v;
+      if (this._duzBakis.has(k)) this.deger[k] = this._uydur(k, v);
     }
     if (HAZIR_AYARLAR[this.deger.hazirAyar]) Object.assign(this.deger, HAZIR_AYARLAR[this.deger.hazirAyar]);   // buluttaki eski içerik yenisini ezmesin
     try { localStorage.setItem(KAYIT_ANAHTARI, JSON.stringify(this.deger)); }
@@ -675,7 +682,7 @@ export class Ayarlar extends OlayYayici {
       const kayit = JSON.parse(ham);
       // Sadece bilinen anahtarları al (eski sürüm kalıntıları gelmesin)
       for (const [k, v] of Object.entries(kayit)) {
-        if (this._duzBakis.has(k)) this.deger[k] = v;
+        if (this._duzBakis.has(k)) this.deger[k] = this._uydur(k, v);
       }
       /* 1.4 (s2.4.0): hazır ayarların içeriği değişti; hazır ayar kullanan
          oyuncu yeni içeriğini alır, elle ayarlayana dokunulmaz. */

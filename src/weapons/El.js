@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { S, yont, parca, yumusak, sik } from '../core/Yontu.js';
+import { ayarlar } from '../core/Settings.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -68,7 +69,7 @@ function dinlenmeMatrisleri() {
    Renk ve doku gölgelendiricide, dinlenme duruşundaki konumdan
    piksel piksel kurulur (bkz. elYuzeyi); burada yalnız hangi
    parçanın hangi malzemeden olduğu yazılır. */
-const B = { orme: 0, deri: 1, ped: 2, kayis: 3, yen: 4, manset: 5, saat: 6, ekran: 7, kadran: 8, cirt: 9, cam: 10 };
+const B = { orme: 0, deri: 1, ped: 2, kayis: 3, yen: 4, manset: 5, saat: 6, ekran: 7, kadran: 8, cirt: 9, cam: 10, kaucuk: 11, tulum: 12, bant: 13 };
 
 /* ---------------- yontma ---------------- */
 function avucParcalari() {
@@ -147,8 +148,19 @@ function kolParcalari() {
   ];
 }
 
+/** Koruyucu giysi: kauçuklu bol yen, üstüne geçen uzun eldiven koncu, birleşme yerinde bant. */
+function giysiKolParcalari() {
+  const g = S.kapsul(-0.112, 0, 0, -0.44, -0.004, 0.002, 0.0428, 0.0640), yen = (x, y, z) => { const d = g(x, y, z); if (d > 0.022 || d < -0.022) return d; const a = Math.atan2(z, y), u = yumusak(-0.30, -0.19, x), k = Math.sin(x * 58 + Math.sin(a * 2 + 0.6) * 1.5 + Math.sin(a * 3 - x * 20) * 0.7), q = Math.sin(x * 24 + a * 1.4); return d - Math.max(0, k) ** 2 * (0.0034 + u * 0.0030) - Math.max(0, q) ** 3 * 0.0040 + 0.0026; };
+  const halka = (x, r, h, t, b, on) => ({ f: S.don(S.bant(x, 0, 0, r, r + 0.0016, h, t), x, 0, 0, 0, Math.PI / 2), k: 0.0025, b, on });
+  return [{ f: yen, k: 0.006, b: B.tulum }, { f: S.kapsul(-0.062, 0, 0, -0.138, 0, 0, 0.0314, 0.0436), k: 0.004, b: B.tulum }, halka(-0.140, 0.0448, 0.0036, 0.0034, B.tulum, 0.0006), halka(-0.161, 0.0462, 0.0125, 0.0016, B.tulum, 0.0010), { f: S.kapsul(-0.055, 0, 0, -0.080, 0, 0, 0.0268, 0.0290), k: 0.003, b: B.tulum }];
+}
+/** Kumaş eldivenin parçalarından lastik eldiven: ped, kayış, cırt yok; her yer kauçuk. */
+const kaucukYap = (L) => L.filter((p) => ![B.ped, B.kayis, B.cirt].includes(p.b)).map((p) => ({ ...p, b: B.kaucuk, on: 0 }));
+
 /* ---------------- birleştirme ve kemik ağırlığı ---------------- */
-let ORTAK = null;       // {sag, sol} geometriler
+/* ağ gözü: bundan incesi ekranda bir pikselin altında kalır, karta boşuna yüktür */ const IRI = ayarlar.sade ? 1.45 : 1.2;
+let ORTAK = {};         // normal | giysi -> {sag, sol} geometriler
+let GIYSI = false; const AGLAR = new Set();
 let MALZEME = null;
 
 function agirlikVer(m, tur, i) {
@@ -225,18 +237,18 @@ function topla(L, ayna) {
   return g;
 }
 
-function geometriler() {
-  if (ORTAK) return ORTAK;
+function geometriler(giysi = GIYSI) {
+  const ad = giysi ? 'giysi' : 'normal'; if (ORTAK[ad]) return ORTAK[ad]; const C = giysi ? kaucukYap : (L) => L;
   const L = [], ekle = (m, tur, i, boy) => L.push(agirlikVer(isaretle(m, boy), tur, i));
-  ekle(yont(avucParcalari(), [-0.128, -0.031, -0.060, 0.052, 0.029, 0.043], 0.0025), 'avuc');
+  ekle(yont(C(avucParcalari()), [-0.128, -0.031, -0.060, 0.052, 0.029, 0.043], 0.0025 * IRI), 'avuc');
   PARMAK.forEach((f, i) => {
     const u = f.b[0] + f.b[1] + f.b[2] + 0.004, z1 = f.k.z - Math.sin(f.a) * u, e = f.r * 1.5 + 0.002, [a, b] = f.b;
-    ekle(yont(parmakParcalari(i), [f.k.x - 0.024, f.k.y - e, Math.min(f.k.z, z1) - e, f.k.x + u, f.k.y + e, Math.max(f.k.z, z1) + e], 0.00185), 'parmak', i,
+    ekle(yont(C(parmakParcalari(i)), [f.k.x - 0.024, f.k.y - e, Math.min(f.k.z, z1) - e, f.k.x + u, f.k.y + e, Math.max(f.k.z, z1) + e], 0.00185 * IRI), 'parmak', i,
       /* 0 kök, 1 birinci eklem, 2 ikinci eklem, 3 uç */ (x, y, z) => { const t = (x - f.k.x) * Math.cos(f.a) - (z - f.k.z) * Math.sin(f.a); return t < a ? Math.max(0, t / a) : t < a + b ? 1 + (t - a) / b : 2 + Math.min(1, (t - a - b) / f.b[2]); });
   });
-  { const o = V(0, 0, 0), q = [0, 1, 2].map((k) => V(0, 0, 0).subVectors(BAS[k + 1], BAS[k])); ekle(yont(basParcalari(), [-0.024, -0.030, -0.082, 0.066, 0.011, -0.016], 0.0021), 'bas', 0, (x, y, z) => { let t = 0; for (let k = 0; k < 3; k++) { const u = sik(o.set(x, y, z).sub(BAS[k]).dot(q[k]) / q[k].lengthSq(), 0, 1); if (u > 0) t = k + u; } return t; }); }
-  ekle(yont(kolParcalari(), [-0.50, -0.066, -0.066, -0.072, 0.066, 0.066], 0.0044, 0.3), 'kol');
-  const sag = topla(L, false);
+  { const o = V(0, 0, 0), q = [0, 1, 2].map((k) => V(0, 0, 0).subVectors(BAS[k + 1], BAS[k])); ekle(yont(C(basParcalari()), [-0.024, -0.030, -0.082, 0.066, 0.011, -0.016], 0.0021 * IRI), 'bas', 0, (x, y, z) => { let t = 0; for (let k = 0; k < 3; k++) { const u = sik(o.set(x, y, z).sub(BAS[k]).dot(q[k]) / q[k].lengthSq(), 0, 1); if (u > 0) t = k + u; } return t; }); }
+  ekle(giysi ? yont(giysiKolParcalari(), [-0.52, -0.080, -0.080, -0.058, 0.080, 0.080], 0.0046 * IRI, 0.3) : yont(kolParcalari(), [-0.50, -0.066, -0.066, -0.072, 0.066, 0.066], 0.0044 * IRI, 0.3), 'kol');
+  const sag = topla(L, false); if (giysi) return (ORTAK.giysi = { sag, sol: topla(L, true) });      // saat giysinin altında kalır
   /* Kol saati yalnız solda ve İÇE DÖNÜK: kadran bileğin iç yüzünde
      durur, güneşte parlayıp yer belli etmez; tüfek omuzdayken de
      kolu çevirmeden okunur. Bütün parçalar kol ekseni (X)
@@ -261,7 +273,7 @@ function geometriler() {
   /* kayışı tutan kulaklar */
   for (const q of [1, -1]) for (const w of [1, -1]) s(new THREE.BoxGeometry(0.0032, 0.0034, 0.0078), B.saat, X + w * 0.0092, Y - 0.0036, q * 0.0190, q * 0.52);
   const sol = topla([...L, ...saat], true);
-  return (ORTAK = { sag, sol });
+  return (ORTAK.normal = { sag, sol });
 }
 
 /* ------------------------------------------------------------
@@ -276,8 +288,10 @@ float eh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 
 float en3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(eh(i), eh(i + vec3(1,0,0)), f.x), mix(eh(i + vec3(0,1,0)), eh(i + vec3(1,1,0)), f.x), f.y), mix(mix(eh(i + vec3(0,0,1)), eh(i + vec3(1,0,1)), f.x), mix(eh(i + vec3(0,1,1)), eh(i + vec3(1,1,1)), f.x), f.y), f.z); }
 /* dikiş: çizgiye uzaklık d (m), çizgi boyunca s (m) -> ip kabarıklığı */
 float dikis(float d, float s){ float k = fract(s * 330.); return smoothstep(.00062, .00022, abs(d)) * smoothstep(.0, .16, k) * smoothstep(.78, .62, k); }
+/* giysi kolu tek parçadır: lastik konç, bant ve kumaş kol boyunca sınırdan ayrılır */
+int eKol(vec3 p, int b){ return b != ${B.tulum} ? b : p.x > -.1435 ? ${B.kaucuk} : p.x > -.1740 && p.x < -.1480 + sin(atan(p.z, p.y) * 3.) * .0006 ? ${B.bant} : b; }
 /* yükseklik (metre) */
-float ey(vec3 p, int b, float ny, float t){
+float ey(vec3 p, int b, float ny, float t){ b = eKol(p, b);
   if (b == ${B.yen} || b == ${B.manset}) {
     float a = atan(p.z, p.y) * .046, tw = sin((p.x + a) * 5200.) * .5 + .5, h = tw * .000030; vec2 g = abs(fract(vec2(p.x, a) * 172.) - .5); h += (smoothstep(.44, .49, g.x) + smoothstep(.44, .49, g.y)) * .000055; h += en3(p * vec3(150., 90., 90.)) * .00034 + en3(p * 420.) * .00010;
     float dk = p.y * .35 + p.z + .0300; if (p.y < 0. && b == ${B.yen}) { h -= smoothstep(.0011, .0, abs(dk)) * .00050; h += (dikis(dk - .0026, p.x) + dikis(dk + .0026, p.x)) * .00022; }
@@ -293,8 +307,11 @@ float ey(vec3 p, int b, float ny, float t){
   if (b == ${B.ped}) return en3(p * 1700.) * .000040 + smoothstep(.38, .46, abs(fract(p.x * 210.) - .5)) * -.00016 * step(t, .0) ;
   if (b == ${B.kayis}) { vec2 q = vec2(p.x * 900., atan(p.z, p.y) * 34.); return (step(.5, fract(q.x * .5 + floor(q.y) * .5)) * .6 + abs(sin(q.y * 3.14))) * .00009; }
   if (b == ${B.cirt}) return en3(p * 2300.) * .00022;
+  if (b == ${B.kaucuk}) { float h = en3(p * 1500.) * .000030 + en3(p * 260.) * .00016; if (t >= 0.) { float e = min(abs(t - 1.), abs(t - 2.)); h += sin(t * 44.) * .00022 * smoothstep(.36, .06, e); } if (p.x < -.058) h += sin(p.x * 900.) * .00012 * smoothstep(-.08, -.12, p.x); /* parmak içi tutuş dokusu */ if (ny < -.35 && p.x > -.02) { vec2 g = abs(fract(vec2(p.x + p.z, p.x - p.z) * 300.) - .5); h += smoothstep(.12, .30, min(g.x, g.y)) * .00016; } return h; }
+  if (b == ${B.tulum}) { float a = atan(p.z, p.y) * .055; vec2 g = abs(fract(vec2(p.x, a) * 950.) - .5); float h = (g.x + g.y) * .000022 + en3(p * vec3(70., 55., 55.)) * .00085 + en3(p * 210.) * .00020; float dk = p.y * .3 + p.z + .036; if (p.y < 0.) h += smoothstep(.0085, .0070, abs(dk)) * .00034; return h; }
+  if (b == ${B.bant}) { float a = atan(p.z, p.y) * .049; return en3(vec3(p.x * 240., a * 60., 3.)) * .00034 + en3(p * 900.) * .00004 + smoothstep(.0008, .0, abs(p.x + .1612 + a * .04)) * .00022; }
   return 0.; }
-void eBoya(vec3 p, int b, float ny, float t){
+void eBoya(vec3 p, int b, float ny, float t){ b = eKol(p, b);
   float n1 = en3(p * 34.), n2 = en3(p * 130. + 7.), n3 = en3(p * 520.); eP = .92;
   if (b == ${B.yen} || b == ${B.manset}) {
     /* dört tonlu kamuflaj: eğri kenarlı iri lekeler, içlerinde dal gibi ince kollar */
@@ -307,6 +324,9 @@ void eBoya(vec3 p, int b, float ny, float t){
     eR = mix(sr, dr, avuc); eP = mix(.94, .62 - n2 * .10, avuc); float bi = smoothstep(.050, .012, abs(ny + .17)); eR *= 1. - bi * .55; eR = mix(eR, vec3(.20, .18, .125), dikis((ny + .27) * .0062, p.x) * .7); if (p.x < -.078) { eR = vec3(.050, .052, .042) * (.7 + n3 * .5); eP = .96; } if (t > .0) eR *= 1. - smoothstep(.10, .0, min(abs(t - 1.), abs(t - 2.))) * .18; eR = mix(eR, vec3(.21, .165, .11), smoothstep(.62, .86, n1) * .22); return; }
   if (b == ${B.deri}) { eR = vec3(.150, .098, .056) * (.62 + n2 * .42 + n3 * .30); eR *= 1. - smoothstep(.5, .8, n1) * .34; eP = .50; return; }
   if (b == ${B.ped}) { eR = vec3(.028, .029, .027) * (.8 + n3 * .5) + smoothstep(.62, .9, n2) * .020; eP = .46 + n2 * .16; return; }
+  if (b == ${B.kaucuk}) { eR = vec3(.0165, .0170, .0165) * (.75 + n3 * .4) + smoothstep(.60, .85, n1 * .5 + n2 * .5) * vec3(.030, .028, .022); eP = .36 + n2 * .20 + smoothstep(.6, .85, n1) * .22; return; }
+  if (b == ${B.tulum}) { float a = atan(p.z, p.y) * .055, dk = p.y * .3 + p.z + .036; vec3 r = vec3(.560, .375, .050) * (.86 + n1 * .20 + n3 * .06); if (p.y < 0.) r = mix(r, r * vec3(.78, .74, .70), smoothstep(.0085, .0070, abs(dk))); r = mix(r, vec3(.16, .115, .055), smoothstep(.56, .84, n1 * .55 + n2 * .45) * .42); r *= .92 + .08 * sin(a * 2600.) * sin(p.x * 2600.); eR = r; eP = .50 + n2 * .16; return; }
+  if (b == ${B.bant}) { eR = vec3(.270, .278, .280) * (.80 + n2 * .28 + n3 * .10); eR = mix(eR, vec3(.09, .08, .06), smoothstep(.62, .85, n1) * .5); eP = .40 + n2 * .18; return; }
   if (b == ${B.kayis}) { eR = vec3(.040, .042, .034) * (.7 + n3 * .6); eP = .86; return; }
   if (b == ${B.cirt}) { eR = vec3(.052, .054, .042) * (.55 + n3 * .9); eP = .97; return; }
   if (b == ${B.saat}) { eR = vec3(.060, .062, .064); eP = .34 + n2 * .12; return; }
@@ -326,12 +346,14 @@ function elYuzeyi() {
       .replace('#include <opaque_fragment>', /* glsl */`{ /* kumaşın kenarında tüy parlaması */ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), tuy = eP > .8 ? pow(1. - nv, 3.) : 0.; outgoingLight += diffuseColor.rgb * tuy * reflectedLight.indirectDiffuse * 2.2; if (eB == ${B.ekran}) outgoingLight += vec3(.05, .16, .09); }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'el-yuzey'; return m;
+  m.customProgramCacheKey = () => 'el-yuzey2'; return m;
 }
 function malzeme() { return (MALZEME ??= elYuzeyi()); }
 
 /** Yükleme ekranında çağrılır: ilk silah çekişinde donma olmasın. */
-export function elleriHazirla() { geometriler(); }
+export function elleriHazirla() { geometriler(false); geometriler(true); }
+/** Koruyucu giysi giyildi mi? Bütün eller (silah, telsiz, direksiyon) aynı anda değişir. */
+export function elGiysisi(acik) { if (GIYSI === acik) return; GIYSI = acik; const G = geometriler(acik); for (const r of AGLAR) { const ag = r.deref(); if (!ag) AGLAR.delete(r); else ag.geometry = G[ag.userData.taraf]; } }
 
 /* ---------------- dirsekler (kamera uzayı) ---------------- */
 const DIRSEK = { sag: V(0.33, -0.47, 0.06), sol: V(-0.27, -0.50, 0.00) };
@@ -369,7 +391,7 @@ export function elYap(taraf = 'sag') {
 
   const ag = new THREE.SkinnedMesh(geometriler()[taraf], malzeme());
   ag.frustumCulled = false; ag.castShadow = false; ag.receiveShadow = false;
-  ag.name = 'el-ag';
+  ag.name = 'el-ag'; ag.userData.taraf = taraf; AGLAR.add(new WeakRef(ag));
   /* Ağ kökte durur; kemik tersleri dinlenme duruşundan. */
   kok.add(ag);
   ag.bind(new THREE.Skeleton(kemik, D.map((m) => m.clone().invert())), new THREE.Matrix4());

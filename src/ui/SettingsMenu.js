@@ -172,7 +172,7 @@ export class AyarMenusu {
     const bicimle = (v) => {
       if (tanim.yuzde) return Math.round(v * 100) + '%';
       const ondalik = tanim.adim < 1 ? (tanim.adim < 0.1 ? 2 : 2) : 0;
-      return v.toFixed(ondalik).replace(/\.00$/, '') + (tanim.birim ?? '');
+      return Number(v).toFixed(ondalik).replace(/\.00$/, '') + (tanim.birim ?? '');
     };
     const girdi = el('input', {
       type: 'range', min: tanim.min, max: tanim.max, step: tanim.adim,

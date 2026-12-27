@@ -105,6 +105,7 @@ export function siginakKur(S, t) {
   const zD = oD / 2;
   E.telsizMasasi(b, x0 + 1.6, zD - 0.45, PI); E.sandalye(b, x0 + 1.6, zD - 1.15, 0); E.haritaPanosu(I, x0 + 2.75, 1.85, zD - 0.004, PI, 0.9);
   E.tufekRafi(b, x0 + 1.15, -zD + 0.27, 0, 7); E.cephaneSandigi(b, x0 + 2.6, -zD + 0.32, 0, { kat: 2 });
+  /* girişte hemen sağda: serpintiye çıkarken giyilen giysiler */ E.giysiAskisi(b, x1 - 3.4, -zD + 0.24, 0);
   /* arka: dinlenme köşesi, soba, gözetleme yarığı */
   E.soba(b, x1 - 1.0, -zD + 0.7, oY - 0.35, { ry: 0, renk: 0x3c3f36 }); I.kutu(0.06, 0.5, 2.3, x1 - 0.02, 1.7, 0.6, 'saten', 0x474e4a); I.kutu(0.07, 0.24, 2.0, x1 - 0.03, 1.7, 0.6, 'isik', 0x6f8fa6); for (let i = 0; i < 4; i++) I.kutu(0.09, 0.26, 0.04, x1 - 0.03, 1.7, -0.1 + i * 0.46, 'metal', 0x2c2f2c);
   E.kumTorbasi(I, x1 - 0.42, 0, 0.6, PI / 2, 4, 5); b.carp(x1 - 0.42, 0.4, 0.6, 0.36, 0.8, 2.2);

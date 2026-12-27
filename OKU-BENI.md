@@ -59,6 +59,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
 | `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
 | `J` | Genelkurmay masası: genel durum, emirler, mektuplar, ülke, füze geliştirme, Tufan |
+| `M` | Gaz maskesini tak / çıkar |
 | `7`, sonra `N` | Radyasyon ölçeri eline al, ekranın köşesine tuttur |
 | Kışla önünde `Sağ tık` / `F` | Askeri doğrudan hatta yolla / nereye gideceğini sor |
 | `F` (evde) | Televizyon, lamba, musluk, ocak, dolap, koltuk, yatak ve öbür eşyalar |
@@ -453,15 +454,30 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s2.8.2** — Akıcılık.
+
+- **Hata**: eski kayıttaki ayarın türü değişince ayarlar sayfası "toFixed" hatasıyla yarıda kalıyordu. Uymayan değer artık kendiliğinden düzelir.
+- **Çim** karolara bölündü: arkada kalan çizilmez, yürürken yalnız değişen parça karta gider (`world/Cimen.js`). Kasaba daha küçük parçalara ayrıldı, uzaktaki ufak ayrıntı her büyük modelde kırpılır (`core/Birlestir.js`).
+- **Takılmalar**: ısınma karesi bütün dünyayı değil yalnız yeni modeli çizer; araçlar ve insan gövdeleri yükleme ekranında hazırlanır; aynı patlamada yıkılanlar karelere dağıtılır; arayüz her karede sayfayı yeniden dizdirmez.
+- **Kendi insanını vurmak**: göz kapanır, "Ben ne yaptım? O bizdendi." der, aynı yerde açılır. Üç buçuk saniye.
+- Hurdalıklar kaldırıldı.
+
+**s2.8.1** — Radyasyon giysisi ve gaz maskesi.
+
+- **Askı**: bütün sığınaklarda iki sarı tulum, maskeler ve filtreler durur. `F` ile giyilir, yeniden `F` ile asılır. İkmal marketinde de "Koruma" rafındadır.
+- **Maske**: `M` ile takılır, çıkarılır. Ekran vizörün içinden görünür: lastik çerçeve, nefesle buğu, yağmurda damla, boğuk ses (`ui/MaskeCami.js`).
+- **Kollar**: giysi üstündeyken kamuflajın yerini sarı kol, bant ve siyah lastik eldiven alır (`weapons/El.js`).
+- **Koruma**: giysi %40, maske %65, ikisi birlikte %94. Filtre serpintide 15, ağır serpintide 9 dakika dayanır; yedek varsa kendiliğinden değişir (`modes/Koruyucu.js`).
+
 **s2.8.0** — Dolu bir dünya, yeni masa, Takılmaca.
 
-- **Ülkeler dolduruldu**: tarla, bahçe, ağıl, çiftlik, sera, harabe, konteyner sahası, trafo, boru istasyonu, yarım inşaat, hurdalık, siper hattı, tank engeli, korugan, ağaçlık ve yüksek gerilim hattı kurallı bir üreteçle yerleşir (`world/Dolgu.js`). Bütün duvarlarda klima, boru, sayaç, kablo, lamba (`world/DuvarUstu.js`, `world/Greeble.js`). Füze araçları, rampalar ve bataryalar baştan ayrıntılandı.
+- **Ülkeler dolduruldu**: tarla, bahçe, ağıl, çiftlik, sera, harabe, konteyner sahası, trafo, boru istasyonu, yarım inşaat, siper hattı, tank engeli, korugan, ağaçlık ve yüksek gerilim hattı kurallı bir üreteçle yerleşir (`world/Dolgu.js`). Bütün duvarlarda klima, boru, sayaç, kablo, lamba (`world/DuvarUstu.js`, `world/Greeble.js`). Füze araçları, rampalar ve bataryalar baştan ayrıntılandı.
 - **Gökyüzü**: atmosfer saçılımı, hacimli bulut, havaya bağlı hacimli sis, her yerde ot; uçakta kanat ucu girdabı ve egzozda şok elmasları. Ton eşleme ACES.
 - **J masası** yeniden tasarlandı: genel durum sayfası, solda bölümler, iki renk.
 - **Ana menü**: alacakaranlık, varil ateşi, kül. İçinde saklı bir şey var.
 - **Takılmaca** modu atış poligonunun yerine geldi. Hikâye "Yakında".
 - **Araçlar** baştan yazıldı: süspansiyon, direksiyonu tutan eller, sürerken tek elle sigara. Tank topu, kanat ve pervaneler katı; insanlar ezilir, içlerinden geçilmez.
-- **Ölüm, bayılma, uyku**: yeni sahne ve ses, sıhhiyeciler, yatakta yatıp yatakta kalkma. Kendi askerini ya da vatandaşını öldürürsen bayılır, sığınakta uyanırsın.
+- **Ölüm, bayılma, uyku**: yeni sahne ve ses, sıhhiyeciler, yatakta yatıp yatakta kalkma.
 - **Düşman algısı**: seni ancak görür, duyar ya da ateşinden anlarsa bulur (`entities/Algi.js`).
 - **Bayrak ve anıt**: saraydaki bayrak inince ötekiler de birkaç dakikada değişir. Dikilitaş yıkılır, yerine üç Korhartu anıtından biri yaptırılır. Şehir boş kalırsa ülke yeniden kurulur, anıtını indirir (`modes/Direnis.js`, `modes/Anit.js`).
 - **Radyasyon ölçer**: envanterde, **7** ile ele alınır, **N** ile ekranın köşesine tutturulur. Eski uyarı kalktı.

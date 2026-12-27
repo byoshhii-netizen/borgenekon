@@ -247,10 +247,10 @@ export function ornekliAg(geo, malzeme, ogeler, { golgeVer = true, golgeAl = tru
  * hiç kıpırdamayan ağlar) tek çağrıya iner. İç eşyalar uzaklığa göre
  * gizlendiği, kapılar döndüğü için dokunulmaz.
  */
-export function yigin(kok, { karo = 62 } = {}) {
+export function yigin(kok, { karo = 34 } = {}) {
   kok.updateMatrixWorld(true); const K = new Map(), v = new THREE.Vector3(), ters = new THREE.Matrix4().copy(kok.matrixWorld).invert(); let once = 0;
   kok.traverse((n) => {
-    if (!n.isMesh || !n.userData.sabit) return; const g = n.geometry, s = g.boundingSphere; if (!s || s.radius > karo * 0.9) return;
+    if (!n.isMesh || !n.userData.sabit) return; const g = n.geometry, s = g.boundingSphere; if (!s || s.radius > 56) return;
     v.copy(s.center).applyMatrix4(n.matrixWorld); const an = [n.material.uuid, Math.floor(v.x / karo), Math.floor(v.z / karo), +n.castShadow, +n.receiveShadow, n.layers.mask, n.renderOrder, Object.keys(g.attributes).sort()].join('|');
     let k = K.get(an); if (!k) K.set(an, k = []); k.push(n); once++;
   });
@@ -285,7 +285,9 @@ export function yigin(kok, { karo = 62 } = {}) {
  * ufaktır: ekran kartı görünmeyen parçaya çalışır. Model değişmez,
  * yalnız ekranda yer tutmayan üçgenler o karede çizilmez.
  */
-const BOYLAR = [1.2, 0.45, 0.2, 0.1], UZAKLIK = [430, 175, 78, 40];
+const BOYLAR = [1.2, 0.45, 0.2, 0.1], UZAKLIK = [360, 145, 64, 32];
+/** Otomatik kalite kademesi yükselince uzaklıklar buradan kısalır (bkz. Engine._okKademeUygula). */
+export const AYRINTI_ORANI = { k: 1 };
 /**
  * Kavisli sac (araç gövdesi, teker) küçük üçgenlerden örülüdür ama bütünü büyüktür: kırpılırsa uzaktan delik
  * deşik görünür. Birbirine bağlı sık örgüler bulunur, bütün olarak değerlendirilir.
@@ -307,9 +309,18 @@ export function ayrintiSirala(n, hazir = false, kat = 1) {
   }
   const bas = [0, 0, 0, 0, 0]; for (let k = 1; k < 5; k++) bas[k] = bas[k - 1] + say[k - 1]; const son = bas.map((q, k) => (q + say[k]) * 3), O = new A.constructor(A.length);
   for (let i = 0; i < N; i++) { const q = bas[kova[i]]++ * 3; O[q] = A[i * 3]; O[q + 1] = A[i * 3 + 1]; O[q + 2] = A[i * 3 + 2]; } A.set(O); I.needsUpdate = true;
-  if (!g.boundingSphere) g.computeBoundingSphere(); const mer = g.boundingSphere.center.clone().applyMatrix4(n.matrixWorld), r = g.boundingSphere.radius * s, hep = () => { g.setDrawRange(0, Infinity); };
-  n._ayrinti = true; n.onBeforeRender = (R, sahne, kam) => { const e = kam.matrixWorld.elements, u = Math.hypot(mer.x - e[12], mer.y - e[13], mer.z - e[14]) - r, f = kam.isPerspectiveCamera ? u * Math.min(1, kam.fov / 70) : 0; let k = 4; for (let i = 0; i < 4; i++) if (f > UZAKLIK[i] * kat) { k = i; break; } if (k < 4) g.setDrawRange(0, son[k]); };
+  g.userData.son = son; ayrintiBagla(n, kat);
+}
+const _O = new THREE.Vector3();
+/** Sıralı geometriyi paylaşan her ağa kırpma bağlanır; yer her çizimde sorulur, nesne gezebilir. */
+function ayrintiBagla(n, kat) {
+  const g = n.geometry, son = g.userData.son; if (n._ayrinti || !son) return; if (!g.boundingSphere) g.computeBoundingSphere(); const S = g.boundingSphere, hep = () => { g.setDrawRange(0, Infinity); }, on = n.onBeforeRender;
+  n._ayrinti = true; n.onBeforeRender = function (R, sahne, kam) { if (on !== THREE.Object3D.prototype.onBeforeRender) on.apply(this, arguments); const e = kam.matrixWorld.elements, M = n.matrixWorld, r = S.radius * M.getMaxScaleOnAxis(); _O.copy(S.center).applyMatrix4(M); const u = Math.hypot(_O.x - e[12], _O.y - e[13], _O.z - e[14]) - r, f = kam.isPerspectiveCamera ? u * Math.min(1, kam.fov / 70) : 0, o = kat * AYRINTI_ORANI.k; let k = 4; for (let i = 0; i < 4; i++) if (f > UZAKLIK[i] * o) { k = i; break; } if (k < 4) g.setDrawRange(0, son[k]); };
   n.onAfterRender = hep; n.onBeforeShadow = () => { g.setDrawRange(0, son[2]); }; n.onAfterShadow = hep;
+}
+/** Dünya kurulunca: birleştirmeye girmemiş büyük ağlar (donatım, duvar üstü, iç mekân, duran araçlar) da kırpılır. */
+export function hepsiniSirala(kok) {
+  let n = 0; kok.traverse((m) => { if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m._ayrinti || Array.isArray(m.material) || m.onAfterRender !== THREE.Object3D.prototype.onAfterRender || !m.geometry?.index || m.geometry.index.count < 2400 || /arazi|kumas|bayrak/.test(m.name)) return; const kat = /arac|vj|kuzgun|ucak/.test(m.name) ? 0.55 : 1; if (m.geometry.userData.son) ayrintiBagla(m, kat); else ayrintiSirala(m, false, kat); if (m._ayrinti) n++; }); return n;
 }
 
 /**

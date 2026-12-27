@@ -97,6 +97,15 @@ export function sancakDokusu(boy = 683, ciz = sancakCiz) {
  */
 export class Kumas {
   constructor(geo, g, h, tohum = 0) { Object.assign(this, { geo, g, h }); this.t = geo.attributes.position.array.slice(); this.faz = tohum * 7; this.cirp = 0; this.w = 0.3; this.s = tohum * 31; }
+  /** Kumaş düzgün ızgaradır: normal iki komşu farkının çarpımıdır. Üçgen üçgen toplamaktan on kat ucuz. */
+  _normal() {
+    const { widthSegments: a, heightSegments: b } = this.geo.parameters ?? {}; if (!a || !b) { this.geo.computeVertexNormals(); return; } const P = this.geo.attributes.position.array, N = this.geo.attributes.normal.array, n = a + 1;
+    for (let j = 0, i = 0; j <= b; j++) for (let k = 0; k <= a; k++, i += 3) {
+      const l = (k ? i - 3 : i), r = (k < a ? i + 3 : i), u = (j ? i - n * 3 : i), d = (j < b ? i + n * 3 : i), ax = P[r] - P[l], ay = P[r + 1] - P[l + 1], az = P[r + 2] - P[l + 2], bx = P[u] - P[d], by = P[u + 1] - P[d + 1], bz = P[u + 2] - P[d + 2];
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, m = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[i] = x * m; N[i + 1] = y * m; N[i + 2] = z * m;
+    }
+    this.geo.attributes.normal.needsUpdate = true;
+  }
   /** @param {number} ruzgar 0 sakin … 1 fırtına */
   guncelle(dt, ruzgar, nesne) {
     /* uzaktaki kumaş seyrek kurulur: 80 m ötede kıvrımın her karesi seçilmez */
@@ -113,6 +122,6 @@ export class Kumas {
       const pile = Math.sin(v * 9.5 + u * 5 + Math.sin(s * 0.5) * 0.3) * 0.17 * (1 - ger) * bag, kis = Math.abs(Math.cos(f)) * 0.07 * gen * 3 * u;
       p.setXYZ(i, x * c * (1 - kis) - G / 2 + pile * 0.35, y - x * n * (0.92 - 0.2 * (1 - v) * (1 - ger)) + Math.sin(f * 0.9 + 1) * 0.03 * bag * ger, kivrim + cirp + pile + (1 - v) * 0.06 * bag);
     }
-    p.needsUpdate = true; this.geo.computeVertexNormals();
+    p.needsUpdate = true; this._normal();
   }
 }

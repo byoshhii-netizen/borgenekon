@@ -42,7 +42,7 @@ import { YolKenari, kayaMalzemesi } from './YolKenari.js';
 import { Cimen, UZAK_OT } from './Cimen.js';
 import { MOBIL } from '../core/Donanim.js';
 import { icMekanlar } from './Mimar.js';
-import { yigin, ayrintiSirala } from '../core/Birlestir.js';
+import { yigin, ayrintiSirala, hepsiniSirala } from '../core/Birlestir.js';
 import { FuzeUssu } from './FuzeUssu.js';
 import { AtomTesisi } from './Nukleer.js';
 import { Garnizon, RESMI_DUZLUK } from './Resmi.js';
@@ -250,7 +250,7 @@ export class Dunya {
        bölüm yeniden kurulur, 700 kutuluk liste baştan
        oluşturulmaz. */
     const otEngel = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.dekor, this.pist, ...this.devlet].flatMap((s) => s.icZeminler ?? [])  .concat(this.tesisler.yolAlanlari ?? [], this.havalimani.yolAlanlari ?? [], this.devlet.flatMap((s) => s.yolAlanlari), this.ulke.icZeminler, this.kasaba.yolAlanlari ?? [], this.havalimani.yolAlanlari, this.ulke.yolAlanlari, this.karargahAletleri.yolAlanlari ?? []);
-    this.cimen = new Cimen(this.arazi, otEngel); this.uzakOt = MOBIL ? null : new Cimen(this.arazi, otEngel, UZAK_OT); if (this.uzakOt) { this.uzakOt.nesne.renderOrder = 5; this.kok.add(this.uzakOt.nesne); }
+    this.cimen = new Cimen(this.arazi, otEngel); this.uzakOt = MOBIL ? null : new Cimen(this.arazi, otEngel, UZAK_OT); if (this.uzakOt) { for (const q of this.uzakOt.K) q.m.renderOrder = 5; this.kok.add(this.uzakOt.nesne); }
     this.kok.add(this.cimen.nesne);
     { const Y = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.havalimani, this.ulke, ...this.devlet]; this.arazi.uni.uIz.value = asinmaHaritasi(Y.flatMap((s) => s.yolAlanlari ?? []), Y.flatMap((s) => (s.icZeminler ?? []).filter((o) => !o.basamak && o.yarimG * o.yarimD < 200))); }
     this._karsiKaya = karsiCalilar(this.ulke.nesne, this.arazi, [...this.ulke.yolAlanlari, ...this.ulke.icZeminler, ...this.dolgu[1].icZeminler], [...this.ulke.carpisanlar, ...this.dolgu[1].carpisanlar], this.dekor._kayaGeo(41), kayaMalzemesi(this.arazi.uni), ayarlar.al('bitkiYogunlugu') ?? 1);
@@ -307,7 +307,7 @@ export class Dunya {
     /* havalimanındaki eğitim uçakları, iç donanım: parktan ve hattan birkaç piksel */
     for (const n of this.havalimani.nesne.children) { if (n.isMesh || !n.isGroup) continue; const B = new THREE.Box3().setFromObject(n), c = B.getCenter(new THREE.Vector3()), r = B.getSize(new THREE.Vector3()).length() / 2; if (!Number.isFinite(r) || r > 14 || n.name === 'ucak') continue; icMekanlar.liste.push({ ic: n, konum: c, r: n.name === 'havalimani-donatim' ? 120 : 90 + r * 18 }); }
     this.dekor.nesne?.traverse?.((n) => { if (n.isMesh && !n.isInstancedMesh && !n.isSkinnedMesh && !Array.isArray(n.material)) ayrintiSirala(n); });
-    console.info(`[BORGENEKON] kabuk yığını: ${yo} ağ → ${ys}`);
+    hepsiniSirala(this.kok); console.info(`[BORGENEKON] kabuk yığını: ${yo} ağ → ${ys}`);
 
     // Işın atışı için hedef listesi (arazi + büyük nesneler)
     this.carpisanlariYenile();
@@ -349,7 +349,7 @@ export class Dunya {
     /* sade görüntüde projektörün zemine vuran ışığı hesaplanmaz (hüzmesi durur) */
     if (ayarlar.sade) { const L = []; motor.sahne.traverse((n) => { if (n.isSpotLight) L.push(n); }); for (const n of L) n.removeFromParent(); }
     /* zemin en son: önündeki yapıların kapattığı piksele boyanmaz */
-    for (const p of this.arazi.parcalar) p.renderOrder = 6; this.cimen.nesne.renderOrder = 5;
+    for (const p of this.arazi.parcalar) p.renderOrder = 6; for (const q of this.cimen.K) q.m.renderOrder = 5;
     motor.isikButcesiKur?.(motor.sahne, { adet: 6 });
     this.esyaEtki = new EsyaEtki(this, motor);
     const golge = motor.golgeButcesiKur?.(this.kok, { enAzBoy: 1.6 });

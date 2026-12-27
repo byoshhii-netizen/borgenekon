@@ -5,10 +5,11 @@
      olum     vurulur, dizleri çöker, yere serilir; görüntü
               solar, göz kapanır, sıhhiyeciler gelir
      vicdan   kendi insanını öldüren karakter gözlerini kapatır,
-              "Ben ne yaptım?" der, dizleri tutmaz, bayılır
+              "Ben ne yaptım? O bizdendi." der, aynı yerde açar;
+              üç buçuk saniye sürer, saat ve yer değişmez
      uyu      yatağın kenarına oturur, uzanır, gözlerini yumar;
               saat akar, aynı yatakta uyanıp doğrulur
-     uyan     ölüm ve baygınlıktan sonra sığınak yatağında
+     uyan     ölümden sonra sığınak yatağında
 
    Kamera hareketi Player.js'te (cokme, uyku, donuk), sesler
    core/SesSahne.js'te.
@@ -20,17 +21,9 @@ import { $, el, kistir, rastgele, rastgeleSec } from '../core/Utils.js';
 import { yatakBul } from '../world/Esya.js';
 
 const YERLER = [[-330, 'Volkarya'], [-190, 'Sınırın ötesi'], [-70, 'Tel örgü'], [70, 'Kuzey hattı'], [150, 'Hattın gerisi'], [330, 'Kasaba'], [1e9, 'Hava üssü']];
-/** Rütbesiz, düz yazılmış ad. */
-const adYaz = (k) => { const a = (k.kimlik?.tamAd ?? '').toLocaleLowerCase('tr-TR').replace(/^(er|onb|çvş|uzm|astsb|tğm|üstğm)\.?\s+/, '').replace(/(^|\s)\S/g, (h) => h.toLocaleUpperCase('tr-TR')); return a || 'O'; };
-const IC_SES = {
-  asker: (k) => [`${adYaz(k)} bizdendi.`, 'Aynı kazandan yemek yedik.', 'Bana güveniyordu.'],
-  sivil: () => ['Elinde silah bile yoktu.', 'Onları korumak için buradaydım.', 'Yüzüme bakıyordu.'],
-  general: () => ['General bizdendi.', 'Bana bu hattı o emanet etti.', 'Şimdi kime ne diyeceğim?']
-};
-
 export class Bilinc {
   constructor(cephe) {
-    this.c = cephe; this.D = cephe.dunya; this.k = 0; this.h = 0; this.hz = 1; this.bay = 0; this.bayH = 0; this.surer = false; this._bek = null; this._sayi = 0; this._sira = [];
+    this.c = cephe; this.D = cephe.dunya; this.k = 0; this.h = 0; this.hz = 1; this.bay = 0; this.bayH = 0; this.surer = false; this._sayi = 0; this._sira = [];
     this.goz = el('div', { id: 'goz' }, el('i'), el('i')); this.sozN = el('div', { id: 'ic-ses' });
     this.ekran = el('div', { id: 'olum' }, el('div', { class: 'ol-isik' }), el('div', { class: 'ol-ic' }, this.eUst = el('span', { class: 'ol-ust' }), this.eB = el('h1'), el('i', { class: 'ol-cizgi' }), this.eN = el('p', { class: 'ol-neden' }), this.eS = el('p', { class: 'ol-son' }), this.eD = el('dl', { class: 'ol-sayi' }), this.eT = el('div', { class: 'ol-tus' },
       el('button', { type: 'button', metin: 'Sığınakta uyan', onclick: () => this._sec('yeniden') }), el('button', { type: 'button', class: 'ikincil', metin: 'Ana menü', onclick: () => this._sec('anamenu') }))));
@@ -46,12 +39,11 @@ export class Bilinc {
   guncelle(dt) {
     if (oyun.durum !== DURUM.DURAKLATILDI) for (let i = this._sira.length - 1; i >= 0; i--) { const q = this._sira[i]; if ((q[0] -= dt) <= 0) { this._sira.splice(i, 1); q[1](); } }
     if (this.k !== this.h || this.bay !== this.bayH) { const f = this.h - this.k; this.k = Math.abs(f) <= this.hz * dt ? this.h : this.k + Math.sign(f) * this.hz * dt; const g = this.bayH - this.bay; this.bay = Math.abs(g) < 0.004 ? this.bayH : this.bay + g * Math.min(1, dt * 1.6); this._yaz(); }
-    /* havadayken bayılmaz: inince çöker */ if (this._bek && !this.surer && !this.c.pilot.binili && !this.c.oyuncu.parasut && this.c.oyuncu.yerde) { const k = this._bek; this._bek = null; this._vicdan(k); }
   }
   /** Oyun saatiyle bekler: kare düşse de sahne düşüşle birlikte yürür. */
   _ara(ms) { return new Promise((r) => this._sira.push([ms / 1000, r])); }
   _temiz(id) { return id === this._sayi && this.c.aktif; }
-  sifirla() { this._sayi++; for (const q of this._sira.splice(0)) q[1](); this.surer = false; this._bek = null; this.kapak(0, 0); this.bay = this.bayH = 0; this._yaz(); this._soz(''); this._ekranKapat(); ses.boguk?.(0, 0.4); const o = this.c.oyuncu; o.donuk = null; if (this._dok !== undefined) { o.dokunulmaz = this._dok; this._dok = undefined; } $('#uyku-perde')?.classList.remove('aktif'); }
+  sifirla() { this._sayi++; for (const q of this._sira.splice(0)) q[1](); this.surer = false; this.kapak(0, 0); this.bay = this.bayH = 0; this._yaz(); this._soz(''); this._ekranKapat(); ses.boguk?.(0, 0.4); const o = this.c.oyuncu; o.donuk = null; if (this._dok !== undefined) { o.dokunulmaz = this._dok; this._dok = undefined; } $('#uyku-perde')?.classList.remove('aktif'); }
   _soz(m) { this.sozN.classList.remove('acik'); if (!m) return; void this.sozN.offsetWidth; this.sozN.textContent = m; this.sozN.classList.add('acik'); }
 
   /* ---------------- ekran ---------------- */
@@ -70,19 +62,12 @@ export class Bilinc {
   }
 
   /* ---------------- vicdan ---------------- */
-  vicdan(k) { if (this.surer || this._bek || this.c.bitti || this.c.serbestMod) return; this._bek = k; }
-  async _vicdan(k) {
-    const c = this.c, o = c.oyuncu, id = ++this._sayi; this.surer = true; c._telsizEldeAyarla(false); if (c.harita?.buyukAcik) c.harita.buyukDegistir(); const ad = k === c.komutan?.asker ? 'general' : k.durumSivil ? 'sivil' : 'asker', yer = k.konum.clone();
-    this._dok = o.dokunulmaz; o.dokunulmaz = true; c.uyuyor = true; c.tecizhat.aktif?.kaldir(); await this._ara(650); if (!this._temiz(id)) return; if (c.filo.binili) { c.filo.binili.v *= 0.2; c.filo.in(true); } c.agir.in(true); c.hud.goster(false);
-    ses.vicdan?.(); o.donuk = { hedef: yer.setY(yer.y + 0.3), t: 0 }; this.baygin(0.3); await this._ara(1500); if (!this._temiz(id)) return; c.motor.silahGoster = false;
-    this.kapak(1, 1.1); await this._ara(1150); if (!this._temiz(id)) return; this._soz('Ben ne yaptım?'); await this._ara(2500); if (!this._temiz(id)) return; const S = IC_SES[ad](k); this._soz(S[0]); await this._ara(2100); if (!this._temiz(id)) return;
-    this.baygin(0.75); this.kapak(0.42, 0.9); this._soz(S[1]); await this._ara(2000); if (!this._temiz(id)) return; this.kapak(0.9, 0.35); await this._ara(380); this.kapak(0.35, 0.5); this._soz(S[2]); await this._ara(700); if (!this._temiz(id)) return;
-    o.donuk = null; o.cokme = null; o.cokmeyeBasla(null, 'bayilma'); await this._ara(2300); if (!this._temiz(id)) return; this.baygin(1); this._soz(''); this.kapak(0.6, 0.6); await this._ara(900); this.kapak(1, 0.9); await this._ara(1300); if (!this._temiz(id)) return;
-    this._ekranAc({ baslik: 'BAYILDIN', neden: ad === 'sivil' ? 'Kendi vatandaşını vurdun.' : ad === 'general' ? 'Generali vurdun.' : 'Kendi askerini vurdun.', son: 'Sıhhiyeciler seni sedyeyle sığınağa taşıyor.', tur: 'baygin' }); ses.sedye?.(4.5);
-    const sa = rastgele(5, 8); this.D.zaman.uyu(sa); c._hattiToparla(); await this._ara(5200); if (!this._temiz(id)) return; this._ekranKapat(); await this._ara(900); if (!this._temiz(id)) return;
-    o.cokme = null; o.cokmeRoll = 0; o.can = Math.max(o.can, o.enFazlaCan * 0.6); const y = yatakBul(o.konum, true); if (y) o.yatagaYat(y, true); await this.uyan(id, y); if (!this._temiz(id)) return;
-    o.dokunulmaz = this._dok; this._dok = undefined; this.surer = false; c.uyuyor = false; c._oturumKaydet();
-    c.hud.birlikSesi('Sıhhiyeci', rastgeleSec(ad === 'general' ? ['General hastanede komutanım. Yaşayacak. Sizi sordu.'] : ['Ayağa yavaş kalkın komutanım. Olanı kimse konuşmuyor.', 'Kendinize geldiniz. Cenazeyi kaldırdık komutanım.', 'Birkaç saat baygın yattınız. Biraz su için.']));
+  /** Uçarken göz kapanmaz; art arda vurulursa sahne üst üste binmez. */
+  vicdan() { const c = this.c; if (this.surer || c.uyuyor || c.bitti || c.serbestMod || c.pilot.binili || c.oyuncu.parasut || c.oyuncu.olu || performance.now() - (this._vAn ?? -1e9) < 12000) return; this._vicdan(); }
+  async _vicdan() {
+    const c = this.c, o = c.oyuncu, id = ++this._sayi; this.surer = true; this._dok = o.dokunulmaz; o.dokunulmaz = true; ses.vicdan?.(); this.baygin(0.25);
+    this.kapak(1, 0.45); await this._ara(420); if (!this._temiz(id)) return; this._soz('Ben ne yaptım?'); await this._ara(1350); if (!this._temiz(id)) return; this._soz('O bizdendi.'); await this._ara(1250); if (!this._temiz(id)) return;
+    this._soz(''); this.baygin(0); this.kapak(0, 0.5); ses.boguk?.(0, 0.8); await this._ara(400); if (!this._temiz(id)) return; o.dokunulmaz = this._dok; this._dok = undefined; this.surer = false; this._vAn = performance.now();
   }
 
   /* ---------------- uyanmak ---------------- */

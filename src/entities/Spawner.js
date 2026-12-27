@@ -153,7 +153,7 @@ export class DalgaYoneticisi {
    * @param {string[]} turler
    * @param {number} adet her tür için kaç tane
    */
-  async onIsit(turler = ['sizici', 'kesif', 'agirSilah'], adet = 2) {
+  async onIsit(turler = ['sizici', 'kesif', 'agirSilah'], adet = 2, yalniz = false) {
     if (!this._havuz) this._havuz = new Map();
     for (const tur of turler) {
       if (!DUSMAN_TURLERI[tur]) continue;
@@ -175,7 +175,7 @@ export class DalgaYoneticisi {
        kışladan çıkan yeni bir asker, ortada gölgelendirici
        derlemesi yüzünden saniyelerce süren donmaya yol açmaz. */
     const koklar = [];
-    for (const dizi of this._havuz.values()) for (const d of dizi) koklar.push(d.kok);
+    for (const [t, dizi] of this._havuz) if (!yalniz || turler.includes(t)) for (const d of dizi) koklar.push(d.kok);
 
     const isitmaGrubu = new THREE.Group();
     isitmaGrubu.name = 'malzeme-isitma';
@@ -197,7 +197,7 @@ export class DalgaYoneticisi {
       console.warn('[havuz] malzeme ön ısıtması yapılamadı', e);
     }
 
-    try { await this.motor?.onDerle?.(koklar); } finally {
+    try { await this.motor?.onDerle?.(koklar, yalniz); } finally {
       isitmaGrubu.removeFromParent();
       isitmaGrubu.traverse((n) => { if (n.isMesh) n.geometry?.dispose?.(); });
     }

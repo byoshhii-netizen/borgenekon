@@ -31,6 +31,8 @@ function metinYaz(d, deger) {
   d.__sonMetin = m;
   d.textContent = m;
 }
+/** Sınıfın canlandırmasını baştan başlatır; sayfayı o anda yeniden dizdirmez. */
+function yenidenOynat(d, sinif) { if (!d) return; d.classList.remove(sinif); cancelAnimationFrame(d.__oynat); d.__oynat = requestAnimationFrame(() => { d.__oynat = requestAnimationFrame(() => d.classList.add(sinif)); }); }
 function genislikYaz(d, oran) {
   if (!d) return;
   const y = Math.round(oran * 1000) / 10;
@@ -431,9 +433,7 @@ export class HUD {
       if (this._sonSilahAnahtari !== im) {
         this._sonSilahAnahtari = im;
         this._simge(this.e.silahSilueti, silah.anahtar, h.takili, h.ikon);
-        this.e.silahKutu.classList.remove('degisti');
-        void this.e.silahKutu.offsetWidth;
-        this.e.silahKutu.classList.add('degisti');
+        yenidenOynat(this.e.silahKutu, 'degisti');
       }
       metinYaz(this.e.silahAd, h.ad);
       metinYaz(this.e.silahSarjor, h.sarjor);
@@ -454,8 +454,7 @@ export class HUD {
          Artık FOV'dan gerçek piksel yarıçapı hesaplanıyor:
          nişangâh ne gösteriyorsa mermi oraya düşer. */
       const yariFov = ((this.motor?.kamera?.fov ?? 75) * 0.5) * Math.PI / 180;
-      const yariYuk = (this.motor?.ciziciBoyut?.y
-        ?? this.motor?.render?.domElement?.clientHeight
+      const yariYuk = (this.motor?._sonY      /* clientHeight sorulmaz: tarayıcıya o anda bütün sayfayı yeniden dizdirir */
         ?? window.innerHeight) * 0.5;
       const yayilma = 3 + Math.tan(Math.min(h.sacilma, 25) * Math.PI / 180)
         / Math.max(0.05, Math.tan(yariFov)) * yariYuk;
@@ -512,8 +511,8 @@ export class HUD {
       const gorunur = yat || egik || yan !== '';
       this.e.durusKutu.classList.toggle('gorunur', gorunur);
       if (gorunur) {
-        this.e.durusIkon.textContent = yat ? '▬' : (egik ? '◆' : '▲');
-        this.e.durusMetin.textContent = metin + yan;
+        metinYaz(this.e.durusIkon, yat ? '▬' : (egik ? '◆' : '▲'));
+        metinYaz(this.e.durusMetin, metin + yan);
       }
     }
 
@@ -521,7 +520,7 @@ export class HUD {
 
     if (etkilesim) {
       this.e.etkilesim.classList.remove('gizli');
-      this.e.etkilesimMetin.textContent = etkilesim;
+      metinYaz(this.e.etkilesimMetin, etkilesim);
     } else {
       this.e.etkilesim.classList.add('gizli');
     }
@@ -539,10 +538,8 @@ export class HUD {
   isabetIsareti(oldurme = false, kafa = false) {
     if (!ayarlar.al('isabetGostergesi')) return;
     const n = this.e.isabet;
-    n.classList.remove('goster', 'oldurme');
-    void n.offsetWidth;
-    n.classList.add('goster');
-    if (oldurme || kafa) n.classList.add('oldurme');
+    n.classList.toggle('oldurme', !!(oldurme || kafa));
+    yenidenOynat(n, 'goster');
   }
 
   hasarAldi(yon) {
@@ -619,9 +616,7 @@ export class HUD {
     }, 4200);
 
     // para artış animasyonu
-    this.e.paraKutu.classList.remove('artis');
-    void this.e.paraKutu.offsetWidth;
-    this.e.paraKutu.classList.add('artis');
+    yenidenOynat(this.e.paraKutu, 'artis');
   }
 
   /** Karakterin kendi sesi: ekranın altında kısa bir satır. */

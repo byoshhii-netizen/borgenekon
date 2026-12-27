@@ -164,7 +164,7 @@ export function hataGoster(baslik, detay) {
     el('b', { metin: baslik }),
     el('div', { metin: String(detay?.message ?? detay ?? '') })
   );
-  kat.append(kutu);
+  kat.append(kutu); setTimeout(() => kutu.remove(), 9000);
   console.error(baslik, detay);
 }
 
