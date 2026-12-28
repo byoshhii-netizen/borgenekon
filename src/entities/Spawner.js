@@ -120,6 +120,8 @@ export class DalgaYoneticisi {
     if ((this.takvim?.ateskes || this.isgalde) && !zorla) { this.dalgaDurumu = 'gunSonu'; this.dogacakKalan = 0; return; }
     this.dalga++;
     this.plan = this.dalgaPlani(this.dalga);
+    /* Komşuyla aramız iyiyse baskın seyrek ve küçük, kötüyse sık ve kalabalık (modes/Itibar.js). */
+    const ik = zorla ? null : this.olaylar.baskinCarpani?.(); if (ik) { this.plan.adet = Math.max(5, Math.round(this.plan.adet * ik.adet)); if (gecikme === null) this.plan.araSure = Math.max(35, this.plan.araSure * ik.ara + ik.ek); }
     this.dogacakKalan = this.plan.adet;
     this.dalgaToplam = this.plan.adet;
     this.dalgaDurumu = 'ara';

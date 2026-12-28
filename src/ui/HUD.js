@@ -404,6 +404,12 @@ export class HUD {
   /* ------------------------------------------------------------
      Güncelleme
      ------------------------------------------------------------ */
+  /** İtibar ve ilişki çubukları; değişince kısa bir an artı eksi yazar. */
+  itibarYaz(v, ad, il, ilAd) {
+    const k = this._ik ??= { kutu: $('#itibar-kutu'), a: $('#ik-itibar'), b: $('#ik-iliski') }; if (!k.kutu) return; if (k.kutu.hidden) k.kutu.hidden = false; const x = `${Math.round(v)}|${ad}|${Math.round(il)}|${ilAd}`; if (x === k.son) return; k.son = x;
+    k.a.querySelector('i').style.width = v + '%'; k.a.classList.toggle('kotu', v < 30); k.a.title = ad; const i = k.b.querySelector('i'); i.style.width = Math.abs(il) / 2 + '%'; i.style.left = (il < 0 ? 50 + il / 2 : 50) + '%'; k.b.classList.toggle('kotu', il < 0); k.b.title = ilAd;
+  }
+  itibarOynat(hangi, f) { const k = this._ik?.[hangi === 'itibar' ? 'a' : 'b'], b = k?.querySelector('b'); if (!b || Math.abs(f) < 0.5) return; b.textContent = (f > 0 ? '+' : '−') + Math.max(1, Math.round(Math.abs(f))); b.className = f > 0 ? 'arti' : 'eksi'; void b.offsetWidth; b.classList.add('acik'); }
   guncelle(dt, veri) {
     const { oyuncu, silah, tecizhat, dalgalar, para, etkilesim, zaman,
             zamanSistemi } = veri;

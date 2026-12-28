@@ -163,7 +163,7 @@ export class Market {
   _esyaRafi(sec) {
     for (const [k, e] of Object.entries(ESYALAR)) {
       if (!sec(k, e)) continue; const Kr = this.olaylar.koruyucu, m = MODEL[k] ?? 'kutu:cephane';
-      const ucret = ERZAK.includes(k) || e.ucretli ? e.fiyat : 0, stok = this.olaylar.stok?.(k) ?? null, ac = () => {
+      const ucret = ERZAK.includes(k) || e.ucretli ? Math.round(e.fiyat * (this.olaylar.fiyatK?.() ?? 1) / 5) * 5 : 0, stok = this.olaylar.stok?.(k) ?? null, ac = () => {
         const para = oyun.kunye.para >= ucret, silahYok = e.silah && !this.tecizhat?.nerede(e.silah), yok = stok !== null && stok <= 0; this.vit.odakla(null); this.vit.koy(m);
         this._kunye({ ust: e.tur !== 'sarf' ? 'Koruma' : ERZAK.includes(k) ? 'Sağlık ve erzak' : 'Cephane', ad: e.ad, aciklama: e.aciklama, kunye: [...(stok !== null ? [['Rafta', stok > 0 ? `${stok} paket` : 'Kalmadı']] : []), ...this._esyaKunyesi(e)], not: yok ? 'Fabrika üretmeyince raf boş kalır. Bütçesini masadan (J) ver.' : '', alt: ucret ? `Paran ${paraYaz(oyun.kunye.para)}` : 'İkmal karşılıksızdır',
           dugme: { metin: yok ? 'Rafta kalmadı' : silahYok ? 'Önce silahını al' : Kr && e.etki.koruyucu ? Kr.marketDugme(e.etki.koruyucu) : ucret ? (para ? `Satın al, ${paraYaz(ucret)}` : 'Paran yetmiyor') : 'Al', kapali: yok || silahYok || !!ucret && !para, sonuc: Kr && e.etki.koruyucu && e.etki.koruyucu !== 'filtre' ? '' : `${e.ad} alındı`, is: () => { if (yok || ucret && !oyun.paraHarca(ucret)) return false; this.olaylar.stokDus?.(k); this._esyaUygula(e); return true; } } });

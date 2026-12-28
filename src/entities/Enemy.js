@@ -4,6 +4,7 @@
    isabet bölgeleri ve durum tabanlı yapay zekâ.
    ============================================================ */
 
+import { kurtar as kurtarma, yaralanirMi, kanSuresi } from './DusmanSihhiye.js';
 import { yolla, kurtar, yurumeZemini } from './Yuruyus.js';
 import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import { varliklar } from '../core/Assets.js';
 import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliRastgele, gauss } from '../core/Utils.js';
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
 import { ISKELET, TON_SAYISI, bedenGeometrisi, bedenMalzemesi, bedenleriBosalt } from './Beden.js';
+import { canlandir } from './Devinim.js';
 import { askerSilahi, askerSilahMalzemesi } from './AskerSilahi.js';
 import { siperBul, siperiBirak, hedefKisiSec } from './Taktik.js';
 
@@ -25,7 +27,6 @@ const IK_D = new THREE.Vector3(), IK_B = new THREE.Vector3();
 const IK_X = new THREE.Vector3(), IK_Y = new THREE.Vector3(), IK_Z = new THREE.Vector3();
 const IK_M = new THREE.Matrix4(), IK_Q = new THREE.Quaternion();
 const IK_E = new THREE.Quaternion(), IK_F = new THREE.Quaternion();
-const BACAK_YONLERI = ['sol', 'sag'];
 const ISIN_M = new THREE.Vector3();
 const IKAZ_GEO = new THREE.SphereGeometry(0.02, 8, 6);
 const CAN_BARI_GEO = new THREE.PlaneGeometry(0.66, 0.06);
@@ -224,6 +225,16 @@ export function karakterMalzemeleriniUret() {
   return [bedenMalzemesi(0), askerSilahMalzemesi()];
 }
 
+/**
+ * Gerçek adam tek tek, eşit aralıkla sıkmaz: kısa seri, nefes, yeni seri.
+ * Uzun vadede atılan mermi sayısı aynıdır.
+ */
+export function seriArasi(k, [a, b]) {
+  const o = (a + b) / 2; if (o > 0.9 || k.tur.roket) return rastgele(a, b); const m = k.tur.silah === 'makineli' || k.tur.silah === 'vk60';
+  if ((k._sr = (k._sr ?? 0) - 1) > 0) { const s = m ? rastgele(0.085, 0.115) : rastgele(0.11, 0.17); k._srB = (k._srB ?? 0) + o - s; return s; }
+  k._sr = m ? 4 + Math.floor(Math.random() * 6) : 1 + Math.floor(Math.random() * 4); const n = (k._srB ?? 0) + rastgele(a, b); k._srB = 0; return n * rastgele(0.8, 1.2);
+}
+
 /* ============================================================ */
 export class Dusman {
   constructor(turAnahtari, dunya, { zorlukCarpan = 1, dalga = 1, turTanimi = null, taraf = 'dusman' } = {}) {
@@ -238,7 +249,7 @@ export class Dusman {
     this.enFazlaCan = this.tur.can * z.dusmanCan;
     this.can = this.enFazlaCan;
     this.canli = true;
-    this.olumZamani = 0;
+    this.olumZamani = 0; this.yaraliD = false; this._kalkti = false; this._kalkis = 0; this._kurtar = this._saranD = null; this.donuk = 0;
     this.sizdi = false;
 
     this.konum = new THREE.Vector3();
@@ -370,7 +381,7 @@ export class Dusman {
    * BİLEĞİN gideceği yerdir. Dirsek aşağı-dışa bakar; istenirse
    * el, silahın tutuş açısına oturtulur.
    */
-  _koluHedefe(kolAdi, hedefYerel, elYonu = null) {
+  _koluHedefe(kolAdi, hedefYerel, elYonu = null, dirsekYonu = null) {
     const kol = this.kollar[kolAdi];
     if (!kol) return;
     const L1 = ISKELET.ustKol, L2 = ISKELET.altKol;
@@ -383,7 +394,7 @@ export class Dusman {
     const cosA = kistir((L1 * L1 + u * u - L2 * L2) / (2 * L1 * u), -1, 1);
     const sinA = Math.sqrt(1 - cosA * cosA);
     /* dirseğin bakacağı yön, kola dik bileşeni */
-    const b = IK_B.set(kolAdi === 'sag' ? 0.75 : -0.6, -1, -0.35);
+    const b = dirsekYonu ? IK_B.copy(dirsekYonu) : IK_B.set(kolAdi === 'sag' ? 0.75 : -0.6, -1, -0.35);
     b.addScaledVector(d, -b.dot(d)).normalize();
     const y = IK_Y.copy(d).multiplyScalar(-cosA).addScaledVector(b, -sinA);
     const z = IK_Z.copy(b).negate();
@@ -620,7 +631,7 @@ export class Dusman {
     }
 
     if (this.can <= 0) {
-      this.oldur(yon, bolge, kaynakSilah);
+      this.oldur(yon, bolge, kaynakSilah); if (yaralanirMi(this, bolge, kaynakSilah)) { this.yaraliD = true; this.yaraliT = 0; this._kan = kanSuresi(); if (this.silahTasiyici) this._silah0 = { p: this.silahTasiyici.position.clone(), r: this.silahTasiyici.rotation.clone() }; }
       return { oldurdu: true, hasar: uygulanan, bolge };
     }
     return { oldurdu: false, hasar: uygulanan, bolge };
@@ -628,7 +639,7 @@ export class Dusman {
 
   oldur(yon = null, bolge = 'govde', kaynakSilah = 'm416') {
     if (!this.canli) return;
-    this.canli = false;
+    this.canli = false; this.yaraliD = false; if (this._kurtar) { this._kurtar._saranD = null; this._kurtar = null; }
     this.durum = DURUM.OLU;
     this.olumZamani = 0;
     this.olumYonu = yon ? yon.clone() : new THREE.Vector3(0, 0, 1);
@@ -847,9 +858,12 @@ export class Dusman {
     if (!this.canli) {
       if (this._siperim) siperiBirak(this);
       if (this._kisi?.asker) { this._kisi.asker._nisanAlan = Math.max(0, (this._kisi.asker._nisanAlan ?? 1) - 1); this._kisi = null; }
+      if (this.yaraliD) { this.yaraliT += dt; if (this.yaraliT > this._kan) this.sonNefes(); else { this.olumZamani = Math.min(this.olumZamani, 5); this._olumAnimasyonu(dt); this._kivran(dt); return; } }
       this._olumAnimasyonu(dt);
       return;
     }
+    if (this._kalkis > 0) { this._kalkis -= dt; this._dogrul(); return; }
+    if (this.donuk > 0) { this.donuk -= dt; this.atesEdiyor = false; return; }
     /* Hedef yalnız oyuncu değil: görüş hattındaki en tehlikeli asker */
     const oyuncu = this.nobet ? baglam.oyuncu : hedefKisiSec(this, dt, baglam);
     this._hedefKisi2 = oyuncu; this._siperBekle = (this._siperBekle ?? 0) - dt; this._yavas = Math.max(0, (this._yavas ?? 0) - dt);
@@ -879,8 +893,11 @@ export class Dusman {
     const nobette = !!this.nobet;
 
     /* ---- durum geçişleri ---- */
+    const kurtariyor = !!this._kurtar && !nobette && kurtarma(this, dt);
     if (nobette) {
       this.durum = DURUM.YAKLASIYOR;
+    } else if (kurtariyor) {
+      this.durum = DURUM.YAKLASIYOR; this.durumSuresi = 0;
     } else if (this.tur.intihar) {
       // bombacı: doğruca oyuncuya koşar
       this.durum = DURUM.SALDIRI;
@@ -929,7 +946,7 @@ export class Dusman {
     this.comelHedef = nobette ? 0 : this.durum === DURUM.SIPERDE && hizDur(this) ? (bastirilmis || this.sarjorDegistiriyor > 0 || !this.oyuncuyuGoruyor ? 1 : 0.15) : this.durum === DURUM.ATES && mesafe > 24 && this.hizCarpan > 1 ? 0.85 : 0;
 
     /* ---- kuşatma: sınırı geçtiyse oyuncuyu yandan sar ---- */
-    if (!nobette && !this.geriCekil && (this.garnizon || this.gorevYeri || this.konum.z > SINIR_Z - 1) && !this._zorlaGecis && this.tur.silah !== 'yok' && mesafe < 62) {
+    if (!nobette && !kurtariyor && !this.geriCekil && (this.garnizon || this.gorevYeri || this.konum.z > SINIR_Z - 1) && !this._zorlaGecis && this.tur.silah !== 'yok' && mesafe < 62) {
       this._kusatmaSayac = (this._kusatmaSayac ?? 0) - dt;
       if (this._kusatmaSayac <= 0) {
         this._kusatmaSayac = rastgele(1.2, 2.4);
@@ -941,7 +958,7 @@ export class Dusman {
     }
 
     /* ---- hedef tazeleme ---- */
-    if (!nobette && this.durum !== DURUM.SIPERDE && !this.toplan?.bekliyor && this.konum.distanceTo(this.hedefNokta) < 3.2) this._hedefSec();
+    if (!nobette && !kurtariyor && this.durum !== DURUM.SIPERDE && !this.toplan?.bekliyor && this.konum.distanceTo(this.hedefNokta) < 3.2) this._hedefSec();
 
     /* ---- ilerleme denetimi: tellerin arkasında takılıp kalmasın ---- */
     if (this.toplan?.bekliyor) this._tikanma = 0;
@@ -1018,6 +1035,7 @@ export class Dusman {
        atılır ya da sürünerek ilerler. */
     if (nobette) hizCarpani = hedefMesafe > 0.5 ? 0.3 : 0;
     if (bastirilmis) hizCarpani *= this.durum === DURUM.SIPERDE ? 1 : 0.42;
+    if (kurtariyor) { hizCarpani = this._kurtarT > 0 ? 0 : 1.2; this.comelHedef = this._kurtarT > 0 ? 1 : 0; if (this._kurtarT > 0) this.hedefYaw = Math.atan2(this._kurtar.konum.x - this.konum.x, this._kurtar.konum.z - this.konum.z); }
     if (this._yavas > 0) hizCarpani *= 0.38;       // tel örgüye takıldı
     if (this.toplan?.bekliyor && this.durum === DURUM.YAKLASIYOR) hizCarpani = 0;
     // dalga ilerledikçe hızlanma
@@ -1028,7 +1046,7 @@ export class Dusman {
     this.hiz.z = yaklas(this.hiz.z, hedefeYon.z * hedefHiz, 6, dt);
 
     // yan kaçınma (zikzak) — vurulmayı zorlaştırır
-    if (!nobette && (this.durum === DURUM.YAKLASIYOR || this.durum === DURUM.SALDIRI)) {
+    if (!nobette && !kurtariyor && (this.durum === DURUM.YAKLASIYOR || this.durum === DURUM.SALDIRI)) {
       const zikzak = Math.sin(zaman * 1.9 + this.yurumeFazi * 3) * 0.9;
       const sag = (this._sagV ?? (this._sagV = new THREE.Vector3()))
         .set(-hedefeYon.z, 0, hedefeYon.x);
@@ -1078,8 +1096,7 @@ export class Dusman {
       this.atesSayaci -= dt;
       if (this.atesSayaci <= 0) {
         this._atesEt(baglam, mesafe);
-        this.atesSayaci = rastgele(this.tur.atisAraligi[0], this.tur.atisAraligi[1])
-          / (1 + Math.min(0.5, (this.dalga - 1) * 0.02));
+        this.atesSayaci = seriArasi(this, this.tur.atisAraligi) / (1 + Math.min(0.5, (this.dalga - 1) * 0.02));
       }
     }
 
@@ -1222,112 +1239,7 @@ export class Dusman {
         for (const n of this._golgeAglar) n.castShadow = golge;
       }
     }
-    const hizMiktar = Math.hypot(this.hiz.x, this.hiz.z);
-    this._yuruHiz = yaklas(this._yuruHiz ?? 0, hizMiktar, 9, dt);
-    const v = this._yuruHiz;
-    const yurume = kistir(v / 1.1, 0, 1);
-    const kosu = kistir((v - 1.6) / 2.2, 0, 1);
-    /* Adım temposu hıza bağlı: ayaklar yerde kaymaz. */
-    this.yurumeFazi += dt * (v > 0.08 ? 3.0 + v * 1.8 : 0);
-
-    const f = this.yurumeFazi;
-    const salinim = Math.sin(f) * yurume;
-
-    const durus = this._atesDurusu ?? 0;
-    this.comelme = yaklas(this.comelme ?? 0, this.comelHedef ?? 0, 7, dt);
-    const nefes = Math.sin((zaman ?? 0) * 1.7 + this.hizCarpan * 40);
-
-    /* --- bacaklar ---
-       Yerdeki ayak geriye iter, havadaki ayak diz bükülerek öne
-       gelir. Nişan duruşunda sol ayak önde, dizler kırık. */
-    const genlik = karistir(0.4, 0.74, kosu) * yurume;
-    const dizCek = karistir(0.72, 1.45, kosu) * yurume;
-    const kir = durus * (1 - kosu * 0.6);
-    let boy = 0;
-    for (const yon of BACAK_YONLERI) {
-      const faz = yon === 'sol' ? f : f + Math.PI;
-      const one = yon === 'sol' ? 1 : -0.45;
-      const cekme = Math.max(0, -Math.cos(faz));
-      let kalca = genlik * Math.sin(faz) - 0.1 * kosu - 0.34 * kir * one * (1 - yurume * 0.7) - 0.16 * kir;
-      let diz = 0.05 + dizCek * cekme * cekme + 0.16 * yurume + 0.42 * kir;
-      const c = this.comelme * (1 - yurume * 0.75);
-      if (c > 0.01) { kalca = karistir(kalca, yon === 'sol' ? -1.42 : 0.1, c); diz = karistir(diz, yon === 'sol' ? 1.46 : 1.62, c); }
-      const b = this.bacaklar[yon];
-      b.kalca.rotation.x = kalca;
-      b.kalca.rotation.z = (yon === 'sag' ? 1 : -1) * (0.035 + 0.07 * kir * (1 - yurume));
-      b.diz.rotation.x = diz;
-      boy = Math.max(boy, 0.42 * Math.cos(kalca) + 0.44 * Math.cos(kalca + diz));
-    }
-
-    /* Gövde, yere değen ayağın üstüne oturur: havada yürüme yok. */
-    this.govde.position.y = Math.min(0, boy - 0.86) + nefes * 0.002;
-    this.govde.rotation.z = salinim * 0.028;
-
-    // kollar: silahı iki elle kavrar (IK)
-    const atesDurusu = (this.durum === DURUM.ATES || this.durum === DURUM.SIPERDE) ? 1 : 0;
-    this._atesDurusu = yaklas(this._atesDurusu ?? 0, atesDurusu, 7, dt);
-    const a = this._atesDurusu;
-
-    if (this.tur.silah !== 'yok' && this.silahTasiyici) {
-      // taşıma duruşu: koşarken silah aşağıda ve yana yatık,
-      // ateş duruşunda omuza alınmış ve ileri doğrultulmuş
-      const t = this.silahTasiyici;
-      t.position.set(
-        karistir(0.105, 0.118, a) + salinim * 0.012,
-        karistir(1.15, 1.462, a) + Math.cos(this.yurumeFazi * 2) * 0.01 * yurume + nefes * 0.003,
-        karistir(0.21, 0.255, a) - (this._geriTepme ?? 0) * 0.045
-      );
-      this._geriTepme = Math.max(0, (this._geriTepme ?? 0) - dt * 9);
-      t.rotation.set(
-        karistir(0.5, this._nisanEgim ?? 0, a) - salinim * 0.05 * (1 - a) - (this._geriTepme ?? 0) * 0.03,
-        karistir(-0.72, -0.1, a),
-        karistir(-0.12, 0.02, a)
-      );
-      t.updateMatrix();
-
-      // tutuş noktalarını gövde uzayına taşı
-      const hSag = this._hSag ?? (this._hSag = new THREE.Vector3());
-      const hSol = this._hSol ?? (this._hSol = new THREE.Vector3());
-      hSag.copy(this._tutusSag).applyMatrix4(t.matrix);
-      hSol.copy(this._tutusSol).applyMatrix4(t.matrix);
-      // eller silahın kabzasına ve kundağına oturur
-      this._koluHedefe('sag', hSag, IK_E.copy(t.quaternion).multiply(this._elSag));
-      this._koluHedefe('sol', hSol, IK_F.copy(t.quaternion).multiply(this._elSol));
-    } else if (!this.tur.intihar) {
-      /* Silahsız (sıhhiyeci, sivil): kollar adımla ters sallanır.
-         Eskiden bu karakterler de bombacı gibi elleri havada
-         koşuyordu. */
-      const k = this.kollar;
-      k.sag.omuz.rotation.set(-salinim * 0.55, 0, 0.09);
-      k.sol.omuz.rotation.set(salinim * 0.55, 0, -0.09);
-      k.sag.dirsek.rotation.set(-0.2 - kosu * 1.1 - Math.max(0, salinim) * 0.3, 0, 0);
-      k.sol.dirsek.rotation.set(-0.2 - kosu * 1.1 - Math.max(0, -salinim) * 0.3, 0, 0);
-      k.sag.el.rotation.set(0, 0, 0); k.sol.el.rotation.set(0, 0, 0);
-    } else {
-      // bombacı: kollar yukarıda koşar
-      this.kollar.sag.omuz.rotation.set(-2.3 + salinim * 0.25, 0, 0.2);
-      this.kollar.sol.omuz.rotation.set(-2.3 - salinim * 0.25, 0, -0.2);
-      this.kollar.sag.dirsek.rotation.x = -0.5;
-      this.kollar.sol.dirsek.rotation.x = -0.5;
-      if (this.ikazIsigi) {
-        this.ikazIsigi.material.color.setHex(Math.sin(zaman * 14) > 0 ? 0xff2200 : 0x330000);
-      }
-    }
-
-    // kafa: hedefe bakar
-    if (this._bakisYaw !== undefined) {
-      const fark = ((this._bakisYaw - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      // gövde aynalı olduğu için yatay bakış ters çevrilir
-      this.kafaGrup.rotation.y = yaklas(this.kafaGrup.rotation.y, kistir(-fark, -0.8, 0.8), 8, dt);
-      this.kafaGrup.rotation.z = yaklas(this.kafaGrup.rotation.z, a * -0.12, 8, dt);
-      this.kafaGrup.rotation.x = yaklas(this.kafaGrup.rotation.x, kistir(this._bakisEgim ?? 0, -0.5, 0.5), 8, dt);
-    }
-
-    /* vurulma tepkisi: omuz geriye savrulur, gövde yaylanıp toparlanır */
-    if (this.vuruldu > (this._vurOnce ?? 0)) { this._tv = 1; this._ty = (Math.random() < 0.5 ? -1 : 1) * rastgele(0.5, 1); } this._vurOnce = this.vuruldu; this._tv = Math.max(0, (this._tv ?? 0) - dt * 2.7);
-    this._ty ??= 0; const tk = this._tv > 0 ? Math.sin(this._tv * this._tv * Math.PI) : 0, don = this.yaw - (this._yawOnce ?? this.yaw), yat = kistir(Math.atan2(Math.sin(don), Math.cos(don)) / Math.max(dt, 1e-3) * 0.035 * kosu, -0.16, 0.16); this._yawOnce = this.yaw; this._yat = yaklas(this._yat ?? 0, yat, 6, dt);
-    this.govde.rotation.x = yaklas(this.govde.rotation.x, 0.02 + kosu * 0.13 + durus * 0.05 - tk * 0.26, tk ? 20 : 11, dt); this.govde.rotation.y = tk * this._ty * 0.34 + salinim * 0.05 * (0.5 + kosu) * (1 - a); this.govde.rotation.z += this._yat + tk * this._ty * 0.08; this.govde.position.x = Math.cos(f) * 0.016 * yurume; this.govde.position.z = yaklas(this.govde.position.z, -tk * 0.07, 14, dt);
-    if (tk) { this.kafaGrup.rotation.x += tk * 0.05; }
+    canlandir(this, dt, zaman);
   }
 
   _animasyonLOD(dt, zaman, mesafe) {
@@ -1426,8 +1338,21 @@ export class Dusman {
     this.canBariGrup.rotation.y = kameraAci - this.yaw;
   }
 
+  /** Yaralı: yerde döner, eli yarasında, bacağı çeker. */
+  _kivran(dt) {
+    if (this.olumZamani < 1.6 || !this.kok.visible) return; const t = this.yaraliT, k = Math.min(1, dt * 5), git = (n, h) => { n.rotation.x += (h - n.rotation.x) * k; }, s = Math.sin(t * 1.7), B = this.bacaklar, K = this.kollar;
+    git(B.sol.kalca, -0.55 + s * 0.28); git(B.sol.diz, 1.05 + Math.sin(t * 1.3) * 0.35); git(B.sag.kalca, -0.12 + Math.sin(t * 0.9) * 0.10); git(B.sag.diz, 0.3); git(K.sag.omuz, -0.75); git(K.sag.dirsek, -1.9 + s * 0.06); git(K.sol.omuz, -0.35 + Math.sin(t * 1.1) * 0.3); git(K.sol.dirsek, -0.9); this.govde.rotation.z = s * 0.07;
+  }
+  /** Kan kaybından ya da yeni bir mermiyle ölür. */
+  sonNefes() { if (!this.yaraliD) return; this.yaraliD = false; this.olumZamani = Math.max(this.olumZamani, 2.5); if (this._saranD) { this._saranD._kurtar = null; this._saranD = null; } }
+  /** Arkadaşı sardı: yavaşça doğrulur, zayıf canla döner. */
+  ayagaKaldir() {
+    this.yaraliD = false; this._kalkti = true; this.canli = true; this.can = this.enFazlaCan * 0.45; this.durum = DURUM.YAKLASIYOR; this.durumSuresi = 0; this.olumZamani = 0; this._olumPoz = null; this._kalkis = this._kalkisT = 1.5; this._kalkQ = (this._kalkQ ?? new THREE.Quaternion()).copy(this.kok.quaternion); this.canBariGrup.visible = !this._canBariKapali; this.hiz.set(0, 0, 0); this.govde.rotation.z = 0; if (this.silahTasiyici && this._silah0) { this.silahTasiyici.position.copy(this._silah0.p); this.silahTasiyici.rotation.copy(this._silah0.r); } this._hedefSec();
+  }
+  _dogrul() { const u = 1 - Math.max(0, this._kalkis) / this._kalkisT, e = u * u * (3 - 2 * u), q = (this._dikQ ??= new THREE.Quaternion()).setFromAxisAngle(OLUM_Y_EKSEN, this.yaw); this.kok.quaternion.copy(this._kalkQ).slerp(q, e); this.kok.position.copy(this.konum); this.kok.position.y += 0.13 * (1 - e); for (const t of ['sol', 'sag']) { this.bacaklar[t].kalca.rotation.x *= 0.94; this.bacaklar[t].diz.rotation.x *= 0.95; } if (this._kalkis <= 0) this.kok.rotation.set(0, this.yaw, 0); }
+
   temizlensinMi() {
-    return !this.canli && this.olumZamani > 14;
+    return !this.canli && !this.yaraliD && this.olumZamani > 14;
   }
 
   /** Havuza alınırken: sahneden gizle, güncellemeyi durdur. */
@@ -1449,7 +1374,7 @@ export class Dusman {
        boşaltsan bile ölmüyordu. */
     this.enFazlaCan = this.tur.can * z.dusmanCan;
     this.can = this.enFazlaCan;
-    this.olumZamani = 0;
+    this.olumZamani = 0; this.yaraliD = false; this._kalkti = false; this._kalkis = 0; this._kurtar = this._saranD = null; this.donuk = 0;
     this.sizdi = false;
     this.vuruldu = 0;
     this.sasirma = 0;

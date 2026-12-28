@@ -69,7 +69,7 @@ export class Canlar {
       const once = k.durumKodu; s = k.hasarAl(hasar, bolge, y, kaynak === 'ezme' || kaynak === 'patlama' ? 'patlama' : 'm416'); k._birlik?._sonuc?.(k, s);
       /* bizim elimizden çıkan mermiyle ağır yaralanan da aynı yükü bindirir */ if (s.oldurdu && once === 'gorevde' && ben && kaynak === 'mermi' && bolge === 'kafa') s.sehit = true;
     }
-    if (s.oldurdu && biz && ben) c.bilinc?.vicdan(k); return s;
+    if (s.oldurdu && biz && ben) { if (k.durumSivil) c.itibar?.sivil(); else c.itibar?.kendiAskeri(!!s.sehit || k.durumKodu === 'sehit'); c.bilinc?.vicdan(k); } return s;
   }
   _general(k, hasar, ben) { if (k._vurulduG) return { oldurdu: false, hasar: 0 }; k._gCan = (k._gCan ?? 160) - hasar; if (k._gCan > 0) { this.c.hud.altyazi('GENERAL: Ne yapıyorsun sen! Kime ateş ettiğinin farkında mısın?', 2600); return { oldurdu: false, hasar }; } k._gCan = undefined; if (ben) this.c.bilinc?.vicdan(k); return { oldurdu: true, hasar }; }
 

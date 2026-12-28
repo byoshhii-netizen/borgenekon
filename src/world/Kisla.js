@@ -58,7 +58,6 @@ export class AskeriTesisler {
 
     this.kislaKapisi = KISLA_KAPI.clone();
     this.hastaneYataklari = [];
-    this.dizilmeNoktalari = [];
 
     this._kislaKur();
     this._hastaneKur();
@@ -72,10 +71,11 @@ export class AskeriTesisler {
     /* Kapıdan çıkan askerler basamakların önünde, kapıya dönük
        olarak tek sıra dizilir. */
     this.kislaKapisi.set(x, A.yukseklik(x, z + KD / 2 + 4.4), z + KD / 2 + 4.4);
-    for (let i = 0; i < 8; i++) {
-      const nx = x - 7 + i * 2, nz = z + KD / 2 + 7.2;
-      this.dizilmeNoktalari.push(new THREE.Vector3(nx, A.yukseklik(nx, nz), nz));
-    }
+  }
+  /** Kışla önündeki düzen: onarlı sıralar, ortada geçiş. Sınırı yoktur, arkaya doğru uzar. */
+  siraYeri(i) {
+    const { x, z } = KISLA_KONUM, k = i % 10, s = Math.floor(i / 10), nx = x - 8 + k * 1.6 + (k > 4 ? 1.6 : 0), nz = z + KD / 2 + 7.0 + (s < 12 ? s * 1.6 : 12 * 1.6 + (s - 12) * 1.1);
+    return new THREE.Vector3(nx, this.arazi.yukseklik(nx, nz), nz);
   }
 
   _hastaneKur() {

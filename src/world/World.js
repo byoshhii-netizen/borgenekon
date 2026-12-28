@@ -13,6 +13,9 @@ import { agacSifirla, agaclariKur, agacSec, karsiCalilar, RUZGAR } from './Bitki
 import * as THREE from 'three';
 import { BizimBatarya } from './BizimBatarya.js';
 import { KorhartuSanayi } from './SanayiAlani.js';
+import { KULELER } from './Kuleler.js';
+import { Fabrikalar } from './Fabrikalar.js';
+import { AskeriOkul } from './AskeriOkul.js';
 import { EsyaEtki } from './EsyaEtki.js';
 import { Arazi, DUNYA, gecitX } from './Terrain.js';
 import { telleriKur, telSifirla } from './Teller.js';
@@ -99,6 +102,11 @@ class CarpismaIzgarasi {
         }
       }
     }
+  }
+
+  /** Sonradan eklenen engel (moloz). */
+  ekle(k) {
+    const i = this.kutular.length; this.kutular.push(k); if (i >= this._damga.length) { const y = new Int32Array(Math.ceil(i * 1.2) + 64); y.set(this._damga); this._damga = y; } for (let x = Math.floor(k.min.x / IZGARA_HUCRE); x <= Math.floor(k.max.x / IZGARA_HUCRE); x++) for (let z = Math.floor(k.min.z / IZGARA_HUCRE); z <= Math.floor(k.max.z / IZGARA_HUCRE); z++) { const a = this._anahtar(x, z); let d = this.hucreler.get(a); if (!d) this.hucreler.set(a, d = []); d.push(i); }
   }
 
   _anahtar(x, z) { return x * 73856093 ^ z * 19349663; }
@@ -192,7 +200,7 @@ export class Dunya {
        yerini kurulurken düzlüyordu; daha önce dikilmiş komşu yapının
        kamyonu, direği, varili eski zemin kotunda, havada kalıyordu. */
     this.arazi.duzle(PIST_KONUM.x, PIST_KONUM.z, PIST_YARICAP + 0.5, 6); this.arazi.duzle(DEPO_KONUM.x, DEPO_KONUM.z, 10.5, 5); this.arazi.duzleToplu([...RESMI_DUZLUK, ...PARK_DUZLUK, ...SIGINAK_DUZLUK]);
-    this.sinir = new SinirHatti(this.arazi);
+    KULELER.sifirla(); this.sinir = new SinirHatti(this.arazi);
     this.dekor = new Dekor(this.arazi, tohum + 17);
     this.yapilar = new Yapilar(this.arazi, tohum + 41);
     this.depo = new SilahDeposu(this.arazi);
@@ -209,7 +217,7 @@ export class Dunya {
     /* Hattın iki uçaksavarı */
     { const S = { arazi: this.arazi, nesne: new THREE.Group(), carpisanlar: [], siperler: [], icZeminler: [], etkilesimler: [] }; this.ucaksavarlar = [ucaksavarKur(S, { x: -84, z: 24 }), ucaksavarKur(S, { x: 88, z: 30 })]; donatimBitir(S, { ad: 'usavar' }); this.savunmaS = S; }
     /* Devlet yapıları: garnizon caddesi, füze üssü, atom tesisi */
-    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.devlet = [this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
+    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.fabrikalar = new Fabrikalar(this.arazi); this.okul = new AskeriOkul(this.arazi); this.devlet = [this.fabrikalar, this.okul, this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
@@ -482,6 +490,7 @@ export class Dunya {
 
   /** Yakındaki etkileşim noktası (yatak, sığınak vb.). */
   /** Sığınak kapıları açılıp kapandığında engel listesini tazeler. */
+  carpisanEkle(k) { if (this._izgara) { this._izgara.ekle(k); if (k.max.y - k.min.y > 1.5) this._gorusIzgarasi?.ekle(k); } else this.carpisanlar.push(k); }
   _carpisanlariTazele() {
     /* Kapı kutuları kalıcıdır, açıkken `pasif` işaretlenir:
        ızgarayı yeniden kurmak gerekmez. */
@@ -942,7 +951,7 @@ export class Dunya {
     this.kasaba.guncelle(dt, this.zaman?.saat ?? null);
     this.fuzeUssu.guncelle(dt);
     this.havalimani.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6);
-    this.sanayi.guncelle(dt, this.sanayi.guc);
+    this.sanayi.guncelle(dt, this.sanayi.guc); this.fabrikalar.guncelle(dt);
     this.ulke.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6, this.zaman?.geceOrani ?? 0);
     this._bolgeleriSec(dt, kameraKonumu); Kumas.goz = kameraKonumu; this.motor.dugumler?.ufaklariGizle(this.motor.kamera, this.motor.hedef.height, (ayarlar.sade ? 4 : 2.2) * (this.motor.sisKat < 1 ? 3.6 : 1));      /* havadan bütün harita görünür: birkaç piksellik eşya çizilmez */
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
@@ -967,7 +976,7 @@ export class Dunya {
     this.havalimani.nesne.visible = yuksek || k.z > 60 || k.z > 268 - sis * 0.5;
     this.kasaba.nesne.visible = yuksek || k.z > -210;
     this.ulke.nesne.visible = yuksek || k.z < -196;
-    for (const s of this.devlet) s.nesne.visible = yuksek || (s.volk ? k.z < 130 : k.z > (s === this.sanayi ? 215 : s.dolgu ? -420 : -150));
+    for (const s of this.devlet) s.nesne.visible = yuksek || (s.volk ? k.z < 130 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150));
   }
 
   /** Kare sonu: hiçbir NPC duvardan geçmiş ya da sığınağa sızmış olamaz. */

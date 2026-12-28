@@ -178,7 +178,7 @@ export class Sehirli extends Dusman {
       k.sol.dirsek.rotation.x = -0.95;
     } else {
       const hiz = Math.hypot(this.hiz.x, this.hiz.z);
-      const salinim = Math.sin(this.yurumeFazi) * Math.min(1, hiz / 1.4);
+      const salinim = Math.cos(this.yurumeFazi - 0.25) * Math.min(1, hiz / 1.4);
       k.sag.omuz.rotation.set(-salinim * 0.5, 0, 0.1);
       k.sol.omuz.rotation.set(salinim * 0.5, 0, -0.1);
       k.sag.dirsek.rotation.x = -0.22 - Math.max(0, salinim) * 0.35;

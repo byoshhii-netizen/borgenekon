@@ -192,3 +192,10 @@
 .destek-serit{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:26px;z-index:35;pointer-events:none;white-space:nowrap;}
 .destek-serit .hava-sayac,.destek-serit .hava-sayac.ucak{position:static;transform:none;}
 @media (max-width:1100px){.destek-serit{gap:16px;}.destek-serit .hs-cubuk{width:40px!important;}}
+
+/* ---- sicil ve terfi kartı (ui/SicilKarti.js) ---- */
+.emir-pencere.sicil{width:min(520px,94vw);} .sc-ust{display:flex;align-items:center;justify-content:center;gap:22px;padding:18px 18px 8px;} .sc-r{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;} .sc-r b{font-size:14px;letter-spacing:.03em;color:#f2ecd9;} .sc-r span{font-size:12px;color:#a9ab9a;} .sc-r.sonraki{opacity:.62;} .sc-isaret svg{width:64px;height:72px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));} .sonraki .sc-isaret svg{width:52px;height:59px;} .sc-ok{font-size:34px;color:#e0b95a;}
+.sc-yol{padding:6px 18px 2px;} .sc-cubuk{height:8px;background:rgba(255,255,255,.10);} .sc-cubuk i{display:block;height:100%;background:#e0b95a;} .sc-yol p{margin:6px 0 0;font-size:13px;color:#cfd0c0;text-align:center;}
+.sc-veriler{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:12px 18px;background:rgba(255,255,255,.08);} .sc-veri{background:#171b16;padding:9px 6px;text-align:center;} .sc-veri b{display:block;font-size:17px;color:#f2ecd9;} .sc-veri span{font-size:12px;color:#a9ab9a;}
+.sc-not{margin:0 18px 12px;font-size:14px;line-height:1.4;color:#d8d6c4;text-align:center;} .sc-not.iyi{color:#a9d98a;} .sc-not.kotu{color:#eba084;} .sc-dugme{display:block;width:calc(100% - 36px);margin:0 18px 18px;padding:12px;border:0;background:#e0b95a;color:#1b1a12;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer;} .sc-dugme:hover{background:#f0cd74;} .sc-dugme.kapali{background:#3a3d34;color:#9a9c8c;cursor:default;}
+.bg-ipucu{font-size:13px;color:#e0b95a;}

@@ -20,7 +20,7 @@ import { $, el, katmanGoster, kistir } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { MOBIL } from '../core/Donanim.js';
 import { FUZELER, FUZE_SIRASI } from '../entities/FuzeModel.js';
-import { DUZENLER, MANGALAR, duzenYerleri, emirBul } from '../entities/Ordu.js';
+import { DUZENLER, MANGALAR, EN_COK_MANGA, mangaBul, mangaNolari, duzenYerleri, emirBul } from '../entities/Ordu.js';
 
 /* yer: haritadan nokta ister */
 const EMIRLER = [
@@ -34,7 +34,7 @@ const EMIRLER = [
   { k: 'cekil', ad: 'Geri çekil', not: 'Koşarak ikinci hatta döner', renk: '#c9b48a' },
   { k: 'serbest', ad: 'Serbest bırak', not: 'Kendi görevine döner', renk: '#a0a69a' }
 ];
-const DIGER = [{ k: 'ateskes', ad: 'Ateş kes' }, { k: 'serbestates', ad: 'Ateş serbest' }, { k: 'siginak', ad: 'Sığınağa gir' }];
+const DIGER = [{ k: 'ateskes', ad: 'Ateş kes' }, { k: 'serbestates', ad: 'Ateş serbest' }, { k: 'selam', ad: 'Selam dur' }, { k: 'siginak', ad: 'Sığınağa gir' }];
 const DESTEK = [{ k: 'fuze', ad: 'Füze', yer: true, renk: '#ff8b5a' }, { k: 'heli', ad: 'Helikopter', yer: true, renk: '#ff8b5a' }, { k: 'ucak', ad: 'F-16', yer: true, renk: '#ff8b5a' }, { k: 'al', ad: 'Gel bizi al', renk: '#9fd0f5' }];
 /** Yer istemeyen devlet emirleri: general, sığınaklar (bkz. modes/Siginma.js, ui/Makam.js). */
 const DEVLET = [{ k: 'halkgir', ad: 'Halk sığınağa', f: (c) => c.siginma.halkGir(), var: (c) => ['yok', 'cik'].includes(c.siginma.halk), ok: 'Görevliler halkı sığınağa topluyor.' }, { k: 'halkcik', ad: 'Halk çıkabilir', f: (c) => c.siginma.halkCik(), var: (c) => c.siginma.halk === 'iceride', ok: 'Sığınağın kapısı açılıyor.' }, { k: 'askergir', ad: 'Ordu sığınağa', f: (c) => c.siginma.askerGir(), var: (c) => c.siginma.asker === 'yok', ok: 'Bütün birlik ana sığınağa çekiliyor.' }, { k: 'askercik', ad: 'Ordu göreve', f: (c) => c.siginma.askerCik(), var: (c) => c.siginma.asker !== 'yok', ok: 'Askerler hatta dönüyor.' }];
@@ -58,17 +58,19 @@ export class TelsizMenusu {
 
   /** @param {import('../entities/Ordu.js').Ordu} ordu */
   ac(ordu) {
-    if (this.acik) return; this.ordu = ordu; this.c = ordu.c; this.acik = true; this.emir = null; this.duraklar = []; this._kur(); katmanGoster(this.panel, true); const o = this.c.oyuncu.konum; if (!this._acildi || Math.hypot(this.gor.x - o.x, this.gor.z - o.z) > 260) { this.gor.x = kistir(o.x, -60, 60); this.gor.z = o.z - 14; } this._acildi = true;
+    if (this.acik) return; this.panel.classList.toggle('yer-sec', !!this.tekSefer); this.ordu = ordu; this.c = ordu.c; this.acik = true; this.emir = null; this.duraklar = []; this._kur(); katmanGoster(this.panel, true); const o = this.c.oyuncu.konum; if (!this._acildi || Math.hypot(this.gor.x - o.x, this.gor.z - o.z) > 260) { this.gor.x = kistir(o.x, -60, 60); this.gor.z = o.z - 14; } this._acildi = true;
     window.addEventListener('keydown', this._tus, true); window.addEventListener('mousemove', this._hareket); window.addEventListener('mouseup', this._birak); this._yazSay = 0; ses.telsiz(true);
   }
+  /** Tab halkasından: yalnız harita açılır, yer seçilince kapanır. */
+  yerSec(ordu, L, k) { if (this.acik || !L.length) return false; this._eskiSec = [...ordu.kisiler]; this._kos = this.kosar; ordu.kisiler.clear(); for (const a of L) ordu.kisiler.add(a); this.tekSefer = true; this.ac(ordu); const o = this.c.oyuncu.konum; this.gor = { x: o.x, z: o.z - 10, o: 6 }; this._emirSec(EMIR[k]); return true; }
   kapat() {
-    if (!this.acik) return; this.acik = false; this.sur = null; katmanGoster(this.panel, false); window.removeEventListener('keydown', this._tus, true); window.removeEventListener('mousemove', this._hareket); window.removeEventListener('mouseup', this._birak); if (this.panel.contains(document.activeElement)) document.activeElement.blur?.(); ses.telsiz(false); this.olaylar.kapandi?.();
+    if (!this.acik) return; this.acik = false; if (this.tekSefer) { this.tekSefer = false; const S = this.ordu.kisiler; S.clear(); for (const a of this._eskiSec ?? []) S.add(a); } this.sur = null; katmanGoster(this.panel, false); window.removeEventListener('keydown', this._tus, true); window.removeEventListener('mousemove', this._hareket); window.removeEventListener('mouseup', this._birak); if (this.panel.contains(document.activeElement)) document.activeElement.blur?.(); ses.telsiz(false); this.olaylar.kapandi?.();
   }
 
   /* ---------------- seçim ---------------- */
   /** Seçili askerler; şehit düşen kendiliğinden çıkar. */
   get secililer() { const S = this.ordu.kisiler; for (const a of S) if (!a.canli || a.durumKodu === 'sehit' || !this.ordu.birlik?.askerler.includes(a)) S.delete(a); return [...S]; }
-  get herkes() { return [1, 2, 3, 4].flatMap((n) => this.ordu.uyeler(n)); }
+  get herkes() { return mangaNolari().flatMap((n) => this.ordu.uyeler(n)); }
   sec(L, kip = 'yerine') { const S = this.ordu.kisiler; if (kip === 'yerine') S.clear(); for (const a of L) kip === 'cikar' ? S.delete(a) : S.add(a); this._secildi(); }
   _cevir(a) { const S = this.ordu.kisiler; S.has(a) ? S.delete(a) : S.add(a); this._secildi(); }
   /** Bütünü seçiliyse bırakır, değilse seçer. */
@@ -109,13 +111,14 @@ export class TelsizMenusu {
   /* ---------------- sol: kişiler, takımlar ---------------- */
   _kisiYaz(zorla) {
     const O = this.ordu, S = O.kisiler, L = this.secililer, M = MANGALAR.map((m) => [m, O.uyeler(m.no)]), im = M.map(([, U]) => U.map((a) => a.ad + a.durumMetni + Math.round(a.can / a.enFazlaCan * 5) + (a.orduG?.tur ?? '') + !!a.hedefDusman).join()).join('|') + L.length; if (!zorla && im === this._im) return; this._im = im; const kay = this.kisiY.scrollTop;
-    this.kisiY.replaceChildren(...M.filter(([, U]) => U.length).flatMap(([m, U]) => {
+    if (this.kisiY.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const say = (m, U) => { const f = (n) => (ev) => { ev.stopPropagation(); if (!O.mangaBoyu(m.no, n)) { ses.arayuz('hata'); return; } ses.arayuz('gez'); this._kisiYaz(true); }, S = [0, 4, 6, 8, 10, 12, 16, 20], sin = el('button', { type: 'button', class: 'mg-sinir', title: 'En çok kaç asker olsun', metin: m.sinir ? `en çok ${m.sinir}` : 'sınırsız', onClick: () => { O.mangaSinir(m.no, S[(S.findIndex((x) => x >= m.sinir) + 1) % S.length] ?? 0); ses.arayuz('gez'); this._kisiYaz(true); } }), ad = el('input', { type: 'text', maxLength: 18, value: m.ad, 'aria-label': 'Manga adı' }); ad.addEventListener('change', () => { O.mangaAdla(m.no, ad.value); ad.blur(); this._kisiYaz(true); }); return el('div', { class: 'ot-manga-ayar', stil: { '--mr': m.renk } }, [ad, el('button', { type: 'button', metin: '−', title: 'Bir asker çıkar', onClick: f(-1) }), el('b', { metin: String(U.length) }), el('button', { type: 'button', metin: '+', title: 'Bir asker ekle', onClick: f(1) }), sin, MANGALAR.length > 1 ? el('button', { type: 'button', class: 'mg-sil', metin: 'Dağıt', title: 'Askerleri öbür mangalara geçer', onClick: () => { O.mangaSil(m.no); this.mgDuzen = 0; ses.arayuz('geri'); this._kisiYaz(true); } }) : null]); };
+    this.kisiY.replaceChildren(...M.flatMap(([m, U]) => {
       const n = U.filter((a) => S.has(a)).length;
-      return [el('button', { type: 'button', class: 'ot-manga' + (n === U.length ? ' secili' : n ? ' kismen' : ''), stil: { '--mr': m.renk }, onClick: () => this._toplu(U) }, [el('i'), el('b', { metin: m.ad }), el('span', { metin: n ? `${n}/${U.length}` : String(U.length) })]),
+      return [el('button', { type: 'button', class: 'ot-manga' + (n === U.length ? ' secili' : n ? ' kismen' : ''), stil: { '--mr': m.renk }, onClick: () => this._toplu(U) }, [el('i'), el('b', { metin: m.ad }), el('span', { metin: n ? `${n}/${U.length}` : m.sinir ? `${U.length} / ${m.sinir}` : String(U.length) }), el('em', { class: 'mg-kalem' + (this.mgDuzen === m.no ? ' aktif' : ''), title: 'Adını ve sayısını değiştir', metin: 'Düzenle', onClick: (ev) => { ev.stopPropagation(); this.mgDuzen = this.mgDuzen === m.no ? 0 : m.no; ses.arayuz('gez'); this._kisiYaz(true); } })]), ...(this.mgDuzen === m.no ? [say(m, U)] : []),
         ...U.map((a) => el('button', { type: 'button', class: 'ot-er' + (S.has(a) ? ' secili' : '') + (O.uygun(a) ? '' : ' disi'), stil: { '--mr': m.renk }, onClick: () => this._cevir(a) }, [el('i'), el('b', { metin: isim(a) }), el('small', { class: a.hedefDusman ? 'temas' : '', metin: `${buyuk(kucuk(a.sinifAdi ?? a.tur.ad))}, ${this._halYaz(a)}` }), el('s', {}, el('u', { stil: { width: kistir(a.can / a.enFazlaCan, 0, 1) * 100 + '%' } }))]))];
-    })); this.kisiY.scrollTop = kay; if (!this.kisiY.children.length) this.kisiY.append(el('p', { metin: 'Birlikte asker yok. Kışladan asker alabilirsin.' }));
+    }), ...(MANGALAR.length < EN_COK_MANGA ? [el('button', { type: 'button', class: 'ot-manga-yeni', metin: 'Yeni manga kur', onClick: () => { const m = O.mangaEkle(); if (m) { this.mgDuzen = m.no; for (const a of this.secililer) { a.manga = m.no; delete m.bos; } ses.arayuz('sec'); this._kisiYaz(true); } } })] : [])); this.kisiY.scrollTop = kay; if (!this.kisiY.children.length) this.kisiY.append(el('p', { metin: 'Birlikte asker yok. Kışladan asker alabilirsin.' }));
     this._takimYaz();
-    this.mangayaY.replaceChildren(...(L.length ? [el('span', { metin: 'Mangasını değiştir' }), ...MANGALAR.map((m) => el('button', { type: 'button', metin: m.no === 4 ? 'Ağır' : String(m.no), title: m.ad, stil: { '--mr': m.renk }, onClick: () => { for (const a of this.secililer) a.manga = m.no; ses.arayuz('sec'); this._kisiYaz(true); } }))] : []));
+    this.mangayaY.replaceChildren(...(L.length ? [el('span', { metin: 'Mangasını değiştir' }), ...MANGALAR.map((m) => el('button', { type: 'button', metin: m.ad.slice(0, 10), title: m.ad, stil: { '--mr': m.renk }, onClick: () => { for (const a of this.secililer) a.manga = m.no; ses.arayuz('sec'); this._kisiYaz(true); } }))] : []));
   }
   _halYaz(a) { if (!this.ordu.uygun(a)) return kucuk(a.durumMetni ?? ''); if (a.hedefDusman) return 'çatışmada'; const g = a.orduG; if (g) return { git: g.vardi ? 'yerinde' : 'ilerliyor', taarruz: g.vardi ? 'hedefi aldı' : 'taarruzda', ates: 'baskı ateşinde', savun: g.vardi ? 'mevzide' : 'mevziye gidiyor', takip: 'peşinde', cekil: g.vardi ? 'geri hatta' : 'çekiliyor' }[g.tur] ?? 'görevde'; return kucuk(a.durumMetni ?? 'hatta'); }
   /** Kendi kurduğun gruplar: kaydet, adını yaz, tek dokunuşla çağır. */
@@ -135,7 +138,7 @@ export class TelsizMenusu {
     if (this.emir === e.k) { this._vazgec(); return; } this.duraklar = []; if (e.k === 'al') { this.emir = null; const h = this.olaylar.destek?.('al'); if (h) { ses.arayuz('hata'); this.yaz(h); return; } ses.arayuz('sec'); this._mandal(); this.yaz('Helikopter yola çıktı. Yanındaki düzlüğe inecek.'); this._emirYaz(); this._destekYaz(); this._altYaz(); return; } if (!e.yer) { this.emir = null; this._gonder(e.k, null); return; }
     this.emir = e.k; this.kaydir = false; if (e.k === 'tek') { this.sira = this.secililer.filter((a) => this.ordu.uygun(a)); if (!this.sira.length) { this.emir = null; ses.arayuz('hata'); this.yaz('Seçilenler şu an emir alamıyor.'); } } ses.arayuz('sec'); this._aracYaz(); this._emirYaz(); this._destekYaz(); this._altYaz();
   }
-  _vazgec() { this.emir = null; this.duraklar = []; this.sur = null; ses.arayuz('geri'); this._emirYaz(); this._destekYaz(); this._altYaz(); }
+  _vazgec() { if (this.tekSefer) { ses.arayuz('geri'); this.kapat(); return; } this.emir = null; this.duraklar = []; this.sur = null; ses.arayuz('geri'); this._emirYaz(); this._destekYaz(); this._altYaz(); }
   /** Telsizden atılabilecek her şey: üsteki rampalar ve sahada kurulu füze araçları. */
   _fuzeler() {
     const F = this.c.fuzeler, Y = this.c.fuzeAraclari; return [...Y.kurulular.filter((a) => a.T.fuze.k !== 'gokboru').map((a) => ({ k: 'a' + a.fz.id, ad: Y.ad(a), R: Y.R(a), var: true, hazir: !a.fz.is && a.fz.kalan > 0, hal: !a.fz.is && a.fz.kalan > 0 ? 'hazır' : 'doluyor', at: (n) => Y.engel(a, n.x, n.z) ?? Y.ates(a, n.x, n.z) })), ...FUZE_SIRASI.filter((k) => FUZELER[k].ucus !== 'hava').map((k) => { const r = F.rampa[k]; return { k, ad: FUZELER[k].ad, R: FUZELER[k].R, var: !!r.teknisyen, hazir: r.teknisyen && r.durum === 'hazir', hal: !r.teknisyen ? 'teknisyen yok' : r.durum === 'hazir' ? 'hazır' : r.durum === 'dolum' ? 'doluyor' : 'meşgul', at: (n) => F.istek(k, n.x, n.z) }; })];
@@ -173,7 +176,7 @@ export class TelsizMenusu {
   _tusIsle(e) {
     const k = e.code; if (e.target?.tagName === 'INPUT') { e.stopPropagation(); if (k === 'Enter' || k === 'Escape') { e.preventDefault(); e.target.blur(); } return; }
     if (k === 'Escape' || k === 'Digit6' || k === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); if (k === 'Escape' && (this.emir || this.sur)) { this._vazgec(); return; } this.kapat(); return; }
-    const d = /^Digit([0-5])$/.exec(k); if (d) { const n = +d[1]; n === 0 ? this.sec([]) : this._toplu(n === 5 ? this.herkes : this.ordu.uyeler(n)); e.preventDefault(); }
+    const d = /^Digit([0-9])$/.exec(k); if (d) { const n = +d[1]; if (n === 0) this.sec([]); else if (n === 9) this._toplu(this.herkes); else if (n !== 6 && MANGALAR[n - 1]) this._toplu(this.ordu.uyeler(MANGALAR[n - 1].no)); e.preventDefault(); }
     if (k === 'KeyQ' || k === 'KeyE') { const i = DUZENLER.findIndex((x) => x.k === this.ordu.duzen); this.ordu.duzen = DUZENLER[(i + (k === 'KeyE' ? 1 : DUZENLER.length - 1)) % DUZENLER.length].k; ses.arayuz('gez'); this._duzenYaz(); }
     const u = 60 / this.gor.o, y = { KeyW: [0, -u], KeyS: [0, u], KeyA: [-u, 0], KeyD: [u, 0], ArrowUp: [0, -u], ArrowDown: [0, u], ArrowLeft: [-u, 0], ArrowRight: [u, 0] }[k]; if (y) { this.gor.x += y[0]; this.gor.z += y[1]; this._sinirla(); e.preventDefault(); } e.stopPropagation();
   }
@@ -208,16 +211,16 @@ export class TelsizMenusu {
   _mandal() { ses.telsiz(true); setTimeout(() => ses.telsiz(false), 500); }
   _kare(n) { return this.c.harita._izgaraReferansi(n.x, n.z); }
   /** Bütün mangalar tam seçiliyse yan yana dizilir; karışık seçim tek gruptur. */
-  _ayriMi(L) { return this.ayri && [1, 2, 3, 4].every((n) => { const U = this.ordu.uyeler(n).filter((a) => this.ordu.uygun(a)), k = U.filter((a) => L.includes(a)).length; return !k || k === U.length; }); }
+  _ayriMi(L) { return this.ayri && mangaNolari().every((n) => { const U = this.ordu.uyeler(n).filter((a) => this.ordu.uygun(a)), k = U.filter((a) => L.includes(a)).length; return !k || k === U.length; }); }
   _gonder(k, n, yon, kim = null) {
     const O = this.ordu, L = kim ?? this.secililer, M = L.filter((a) => O.uygun(a)); if (!M.length) { ses.arayuz('hata'); this.yaz('Seçilenler şu an emir alamıyor.'); return; } let kuyruk = [], ilk = n, y = yon; if (this.duraklar.length && n) { const T = [...this.duraklar, { nokta: n, yon }]; ilk = T[0].nokta; y = T[0].yon; kuyruk = T.slice(1); } this.duraklar = []; this.durakli = false; this.emir = null;
     let tesis = null; if (k === 'yanima') this.olaylar.cagir?.(M); else { tesis = k === 'taarruz' && n && !kuyruk.length ? this.c.dunya.ulke?.tesisler.find((t) => t.can > 0 && t.can < 1e8 && Math.hypot(t.konum.x - n.x, t.konum.z - n.z) < t.r + 4) : null; O.topluEmir(M, k, { nokta: ilk, yon: y, kuyruk, kosar: this.kosar, ayri: this._ayriMi(M), tesis }); O.cevap(M, k); }
-    ses.arayuz('sec'); this._mandal(); const ad = M.length === this.herkes.length ? 'Bütün birlik' : M.length > 3 ? `${M.length} asker` : M.map(isim).join(', '); this.yaz(`${ad}: ${kucuk(EMIR[k].ad)}${n ? `, ${this._kare(n)} karesi` : ''}${tesis ? `, hedef ${kucuk(tesis.ad)}` : ''}.`); this._emirYaz(); this._destekYaz(); this._altYaz(); this._yazSay = 0;
+    ses.arayuz('sec'); this._mandal(); const ad = M.length === this.herkes.length ? 'Bütün birlik' : M.length > 3 ? `${M.length} asker` : M.map(isim).join(', '); this.yaz(`${ad}: ${kucuk(EMIR[k].ad)}${n ? `, ${this._kare(n)} karesi` : ''}${tesis ? `, hedef ${kucuk(tesis.ad)}` : ''}.`); this._emirYaz(); this._destekYaz(); this._altYaz(); this._yazSay = 0; if (this.tekSefer) setTimeout(() => this.kapat(), 420);
   }
 
   guncelle(dt) {
     if (!this.acik) return; if (this.uyar > 0 && (this.uyar -= dt) <= 0) this._altYaz();
-    if ((this._yazSay -= dt) <= 0) { this._yazSay = 0.5; this._kisiYaz(); this._destekYaz(); this._devletYaz(); const d = this.c.dalgalar.aktifDusmanlar.some((x) => x.canli && !x.garnizon), M = this.ordu.mevcut([1, 2, 3, 4]); this.durumY.textContent = `${this.c.dunya.zaman?.saatMetni ?? ''}   ${M.length} asker emirde   ${d ? 'Sınırda temas var' : 'Hat sakin'}`; if (this.emir === 'tek') { const n = this.sira.length; this.sira = this.sira.filter((a) => this.ordu.uygun(a)); if (!this.sira.length) this.emir = null; if (this.sira.length !== n) { this._emirYaz(); this._altYaz(); } } }
+    if ((this._yazSay -= dt) <= 0) { this._yazSay = 0.5; this._kisiYaz(); this._destekYaz(); this._devletYaz(); const d = this.c.dalgalar.aktifDusmanlar.some((x) => x.canli && !x.garnizon), M = this.ordu.mevcut(mangaNolari()); this.durumY.textContent = `${this.c.dunya.zaman?.saatMetni ?? ''}   ${M.length} asker emirde   ${d ? 'Sınırda temas var' : 'Hat sakin'}`; if (this.emir === 'tek') { const n = this.sira.length; this.sira = this.sira.filter((a) => this.ordu.uygun(a)); if (!this.sira.length) this.emir = null; if (this.sira.length !== n) { this._emirYaz(); this._altYaz(); } } }
     if ((this._cs = (this._cs ?? 0) - dt) > 0) return; this._cs = 1 / 30; this._ciz();
   }
 
@@ -240,7 +243,7 @@ export class TelsizMenusu {
       const P = [...this.duraklar.map((q) => q.nokta), ...(s ? [s.p] : [])], L = this._alanlar(tut ? s0 : s).filter((a) => O.uygun(a)); if (this.duraklar.length) this._yolCiz(g, P, o, k, '#fff'); for (const q of this.duraklar) this._ok(g, q.nokta, q.yon, o, k, '#fff');
       if (s) { g.globalAlpha = s.uc ? 0.7 : 1; if (this.emir === 'fuze') this._halka(g, s.p, o, k, this._fz?.R ?? 10, e.renk); else if (DESTEKMI(this.emir)) this._halka(g, s.p, o, k, 13, e.renk); else if (this.emir === 'ates') this._halka(g, s.p, o, k, 8.5, e.renk); else {
         const y = this._yon(tut ? s0 : s, L), C = Math.cos(y), N = Math.sin(y); if (tut) this._yolCiz(g, [s0.a.konum, s.p], o, k, 'rgba(255,255,255,.7)');
-        for (const [G, c] of L.length ? O.dagilim(L, y, this._ayriMi(L)) : []) { g.fillStyle = L.length > 1 ? MANGALAR[(G[0].manga ?? 1) - 1]?.renk ?? e.renk : '#fff'; for (const [a, b] of duzenYerleri(O.duzen, G.length, O.aralik)) { const x = s.p.x + C * (a + c.yan) - N * (b + c.ileri), z = s.p.z - N * (a + c.yan) - C * (b + c.ileri); g.beginPath(); g.arc(x * o, z * o, Math.max(4 * k, 0.45 * o), 0, 7); g.fill(); } }
+        for (const [G, c] of L.length ? O.dagilim(L, y, this._ayriMi(L)) : []) { g.fillStyle = L.length > 1 ? mangaBul(G[0].manga ?? 1).renk : '#fff'; for (const [a, b] of duzenYerleri(O.duzen, G.length, O.aralik)) { const x = s.p.x + C * (a + c.yan) - N * (b + c.ileri), z = s.p.z - N * (a + c.yan) - C * (b + c.ileri); g.beginPath(); g.arc(x * o, z * o, Math.max(4 * k, 0.45 * o), 0, 7); g.fill(); } }
         this._ok(g, s.p, y, o, k, e.renk); if (this.emir === 'tek' && this.sira[0]) this._etiket(g, isim(this.sira[0]), s.p.x * o, s.p.z * o + 22 * k, k);
       } g.globalAlpha = 1; }
     } g.restore();

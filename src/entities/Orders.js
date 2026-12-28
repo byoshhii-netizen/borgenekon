@@ -106,6 +106,22 @@ export const EMIRLER = [
     gorunur: (a) => !!a.emir && !a.selamDuruyor
   },
   {
+    anahtar: 'rutbe',
+    ad: 'RÜTBE VE SİCİL',
+    ipucu: 'Siciline bak, hak ettiyse terfi ettir',
+    soz: '',
+    renk: '#e0b95a',
+    gorunur: (a) => !!a.sicil
+  },
+  {
+    anahtar: 'aracSur',
+    ad: 'ARAÇ SÜR',
+    ipucu: 'İmleçle bir araç seç, sağ tıkla; işini kendi bilir',
+    soz: '',
+    renk: '#9fe07a',
+    gorunur: (a) => !a.selamDuruyor
+  },
+  {
     anahtar: 'konus',
     ad: 'KONUŞ',
     ipucu: 'Emir değil, sohbet: memleketini, evini, hâlini sor',

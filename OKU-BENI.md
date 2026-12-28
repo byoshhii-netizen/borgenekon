@@ -44,6 +44,8 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `V` | Hızlı bıçak |
 | Bıçakta `Sol tık` / `Sağ tık` / `X` | Kesik / ağır saplama / çevir |
 | RPG-7, Sapan | `Sağ tık` dürbün, `Sol tık` ateş, `R` doldur. Sapan'da hedefi ortada tut, kutu kırmızı olunca kilitlidir |
+| Merdivende | `F` tutun, `W` `S` çık in, `Shift` hızlı, `Sol tık` basılı kayarak in, `Q` `E` uzanıp bak, `F` bırak |
+| Kule dürbününde | `Tekerlek` büyüt, `Sol tık` haritaya işaretle, `F` bırak |
 | Molotof, dinamit | `Sol tık` basılı: düşeceği yer görünür, bırakınca atılır |
 | C4 | `Sol tık` yapıştırır ya da atar, `Sağ tık` hepsini patlatır |
 | Doçka başında | Fareyle nişan, `Sol tık` ateş, `Sağ tık` gezden bak, `R` yeni şerit, `F` bırak |
@@ -58,7 +60,8 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `H` | Harekât haritası (büyük harita) |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `Ş` | Telsizle sıhhiye çağır: yaralıysan sana, değilsen yaralılara gider |
-| `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
+| `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak, yeri haritadan göster. Sol tık baktığın yeri seçer. Tekerlek düzeni, rakamlar mangayı değiştirir, `0` hepsi |
+| Askerin yanında `F` | Emir listesi: konumlandır, selam, rütbe ve sicil, araç sür, konuş |
 | `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
 | `J` | Genelkurmay masası: genel durum, emirler, mektuplar, ülke, füze geliştirme, Tufan |
 | `M` | Gaz maskesini tak / çıkar |
@@ -278,7 +281,7 @@ Borgenekon/
 Birlik dört mangadır: 1., 2., 3. Manga ve Ağır Silah. Yeni gelen asker en küçük
 mangaya yazılır, telsizden başka mangaya geçirilebilir.
 
-- **Bağırarak (`Tab`)**: 45 metre içindekiler duyar. Emir, baktığın yere gider.
+- **Bağırarak (`Tab`)**: 45 metre içindekiler duyar. Emrin yeri haritadan gösterilir; sol tık baktığın yeri seçer.
 - **Telsizle (`6`, sol tık)**: mesafe sınırı yok. Üç adım: kim, ne yapsın, nereye.
   - **Kim**: haritada askere bas ya da çevresine kutu çiz; listeden tek tek, manga
     manga (`1`-`4`, hepsi `5`, hiçbiri `0`) da seçilir. Seçimi "Takım yap" ile
@@ -290,7 +293,7 @@ mangaya yazılır, telsizden başka mangaya geçirilebilir.
   - Füze, helikopter ve F-16 desteği de buradan, haritada nokta göstererek istenir.
   - **Gel bizi al:** helikopter yanındaki ilk düzlüğe iner. Bin (`F`), `1`-`4` ile durak seç ya da
     `H` ile haritadan göster. `G` kumandayı sana verir. Seni takip eden askerler de biner.
-  - `Tab` halkasında `6`, emri yalnız telsizde seçtiklerine duyurur.
+  - `Tab` halkasında `9`, emri yalnız telsizde seçtiklerine duyurur.
 - **Emirler**: git, taarruz, ateş aç, mevzilen, takip et, çekil, ateş kes, ateş
   serbest, sığınağa gir, serbest bırak.
 - **Düzenler**: avcı hattı, kama, kol, çift kol, yay, çember, dağınık.
@@ -455,6 +458,26 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.9.2** — Ordu bölümü: okul, rütbe, itibar, mangalar, selam, asker şoförler.
+
+- **Acemi Eğitim Okulu** (`world/AskeriOkul.js`, `modes/Okul.js`): kışlanın batısında. Derslikte başçavuş ders anlatır, atölyede tüfek sökülür. Dersini bitiren çıkar, kışlanın önünde sıraya girer. Kışlanın sınırı yoktur, sıralar arkaya uzar. Herkes er olarak başlar.
+- **Rütbeler** (`entities/Rutbeler.js`, `ui/SicilKarti.js`): erden albaya on sekiz rütbe. Puan düşman, görev süresi, baskın, kurtarılan arkadaş ve yaradan gelir. Askerin yanında `F` › Rütbe ve sicil: teklif edersin, sicili tutmuyorsa geri çevrilir. Zamanla kendiliğinden de terfi eder. Her rütbenin bekleme süresi vardır, art arda terfi olmaz. Rütbeyle can ve isabet artar, birkaç dakika sonra üniforma değişir.
+- **İtibar ve Volkarya ile ilişki** (`modes/Itibar.js`): sağ üstte iki çubuk, ayrıntısı masada (`J` › Ülke). İtibar mektup, karar, görev, konuşma ve askerle bağdan gelir; kendi askerini ya da bir sivili vurmak düşürür. Yüksekse fiyatlar iner, gönüllü artar, asker daha iyi vurur. İlişki iyiyse baskınlar seyrekleşir, bazıları iptal olur; uzun süre çok iyi kalırsa mareşal barış masası kurar ve savaş biter. Kötüyse baskın sık ve kalabalık olur.
+- **Mangalar**: telsizde (`6`) her manganın yanında Düzenle var: adını yaz, asker ekle çıkar, sınır koy, dağıt; sekize kadar yeni manga kur. Askerin mangası adının altında yazar.
+- **`Tab` emirleri haritadan**: emri seçip bırakınca harita açılır, yeri gösterirsin (sürüklersen yön de verirsin). `Tab` basılıyken sol tık, harita açmadan baktığın yeri seçer. Halkaya **Selam dur** eklendi.
+- **Selam**: silah aşağıda sol elde, sağ el alında.
+- **Hareketler** (`entities/Devinim.js`): yürüyüş, koşu, geri ve yan adım, yerinde dönüş, nişan, geri tepme, şarjör değiştirme, bakınma ve küçük jestler baştan yazıldı. Asker ve düşman artık kısa seriyle ateş eder; atılan mermi sayısı aynıdır.
+- **Askere araç vermek** (`modes/AracGorevi.js`): `F` › Araç sür, aracın üstüne bak, sağ tıkla. Tank ve cip devriye gezer, baskında savunur, hasar alınca parka döner. Kamyon ve tır ikmal taşır; araba, kamyonet ve minibüs yaralıyı hastaneye götürür; füze aracı mevziye kurulur; helikopter ve F-16 pilotu baskında kendi kalkar. Araçtaki askere `F`: yanına bin, bekle, in.
+- **Hata**: askerin kullandığı tankın makinelisi oyuncunun atışı sayılıyordu; dost vurunca "Ben ne yaptım" sahnesi açılıyordu.
+
+**s2.9.1** — Fabrikalar, füzeler, kuleler.
+
+- **Fabrikalar** (`world/Fabrikalar.js`, `modes/Fabrika.js`): kasabanın batısındaki yolda çay, Zarlement ve füze fabrikası. Bütçelerini masadan (`J` › Fabrikalar) ya da içerideki masadan verirsin; bütçe bitince bant durur. Cephanelik'teki çay, kahve ve Zarlement oradan gelir, kasaba da alır; üretim durursa raf boşalır. Rampalar yalnız fabrikadan çıkan füzeyle dolar.
+- **Füze geliştirme** baştan yapıldı: elindekiler, yeni füzeler, kendi füzen, otomatik rampa. Her füzenin tek seviyesi ve tek düğmesi var. On sekiz yeni tip: bizim tasarımlar, gerçek füzeler (GMLRS, Bora, SOM, Tomahawk, Siper, İskender, Kinjal) ve hayal işi olanlar (Ayaz, Arı Kovanı, Gök Gürledi, Göktaşı, Karadelik; `entities/FuzeEtki.js`).
+- **Kuleler** (`world/Kuleler.js`, `modes/Kule.js`): yirmi kule baştan yapıldı, merdivenle çıkılır. Tepede doçka ve mesafe ölçen ayaklı dürbün var.
+- **Düşman yaralısı**: vurulan düşman bazen yere düşer; arkadaşı yetişirse sarıp kaldırır (`entities/DusmanSihhiye.js`). Yerdekine bir daha ateş edersen kalkamaz.
+- **Moloz** gerçek engeldir: yıkılan binanın içinden geçilmez, siper alınır, üstüne tırmanılır.
 
 **s2.9.0** — Büyük paketin ilk bölümü.
 

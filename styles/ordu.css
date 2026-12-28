@@ -34,3 +34,10 @@ body.mobil #telsiz-panel.katman.aktif{grid-template-columns:236px minmax(0,1fr) 
 .bagir-kisayol{display:flex;align-items:center;gap:6px;margin-top:4px;color:#d0d6ce;font:500 14px/1 var(--f-govde);}
 
 @media (max-width:1500px){body:not(.mobil) .ot-arac{top:54px;}}
+
+/* ---- manga düzenleme (adı, sayısı, sınırı) ---- */
+#telsiz-panel .ot-kisiler .ot-manga{display:flex;align-items:center;gap:8px;} #telsiz-panel .ot-manga b{flex:1;} .mg-kalem{font:400 14px/1 var(--f-govde);font-style:normal;color:#aeb7ae;padding:5px 7px;background:rgba(255,255,255,.07);} .mg-kalem:hover,.mg-kalem.aktif{background:var(--mr);color:#0d110b;}
+.ot-manga-ayar{display:grid;grid-template-columns:1fr 34px 30px 34px;gap:4px;align-items:center;padding:8px;background:rgba(255,255,255,.06);border-left:3px solid var(--mr);} .ot-manga-ayar input{min-width:0;height:36px;padding:0 9px;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 16px/1 var(--f-govde);} .ot-manga-ayar input:focus{outline:2px solid var(--mr);} .ot-manga-ayar b{text-align:center;font:600 18px/1 var(--f-baslik);color:#fff;} #telsiz-panel .ot-manga-ayar button{height:36px;padding:0;text-align:center;font:600 19px/1 var(--f-govde);} #telsiz-panel .ot-manga-ayar .mg-sinir{grid-column:1/2;font-size:14px;} #telsiz-panel .ot-manga-ayar .mg-sil{grid-column:2/5;font-size:14px;color:#f0a58e;}
+#telsiz-panel .ot-manga-yeni{margin-top:8px;padding:10px;text-align:center;color:#d6e39a;}
+/* ---- Tab halkasından yer seçme: yalnız harita ---- */
+#telsiz-panel.yer-sec.katman.aktif{grid-template-columns:1fr;grid-template-rows:1fr;padding:8vh 9vw;background:rgba(2,5,5,.55);} #telsiz-panel.yer-sec .ot-sol,#telsiz-panel.yer-sec .ot-sag,#telsiz-panel.yer-sec .ot-kayit,#telsiz-panel.yer-sec .ot-ust{display:none;} #telsiz-panel.yer-sec .ot-orta{grid-row:1/-1;grid-column:1/-1;}

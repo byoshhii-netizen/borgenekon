@@ -33,7 +33,8 @@ import { hesap, HESAP_DURUMU } from './core/Hesap.js';
 import { HesapMenusu } from './ui/HesapMenusu.js';
 import { MenuSahnesi } from './ui/MenuSahnesi.js';
 import { vitrin } from './ui/Vitrin.js';
-import { DUSMAN_TURLERI, butunGorunumler } from './entities/Enemy.js';
+import { DUSMAN_TURLERI, butunGorunumler, gorunumSec } from './entities/Enemy.js';
+import { kilikGorunumleri } from './entities/Rutbeler.js';
 import { ASKER_TURLERI } from './entities/Friendly.js';
 import { halkGorunumleri } from './entities/Civilian.js';
 import { MOBIL } from './core/Donanim.js';
@@ -107,7 +108,7 @@ class Oyun {
       let _son = performance.now();
       for (const _ of bedenleriHazirla([...butunGorunumler([
         ['dusman', DUSMAN_TURLERI], ['dost', ASKER_TURLERI]
-      ]), ...halkGorunumleri()])) {
+      ]), ...kilikGorunumleri(ASKER_TURLERI, gorunumSec), ...halkGorunumleri()])) {
         if (performance.now() - _son > 40) { await kareBekle(); _son = performance.now(); }
       }
 

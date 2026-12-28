@@ -15,6 +15,8 @@
    Bizim taraf: z > 0   ·   Karşı taraf: z < 0
    ============================================================ */
 
+import { donatimBitir } from './Mimar.js';
+import { gozKulesi } from './Kuleler.js';
 import * as THREE from 'three';
 import { varliklar } from '../core/Assets.js';
 import { rastgele, kistir } from '../core/Utils.js';
@@ -394,112 +396,15 @@ export class SinirHatti {
 
   /* ---------------- gözetleme kulesi ---------------- */
   _kuleKur(x) {
-    // kule ayakları eğimli zeminde havada kalmasın: ayak izinin
-    // en düşük noktasına oturt, kaideyi aşağı doğru uzat
-    let y = Infinity;
-    for (let i = -1; i <= 1; i++) {
-      for (let k = -1; k <= 1; k++) {
-        const h = this.arazi.yukseklik(x + i * 2.4, SINIR_Z + 6 + k * 2.4);
-        if (h < y) y = h;
-      }
-    }
-    y -= 0.1;
-    const grup = new THREE.Group();
-    grup.position.set(x, y, SINIR_Z + 6);
-
-    const metalMal = new THREE.MeshStandardMaterial({
-      map: varliklar.metalDokusu(), roughness: 0.72, metalness: 0.68, color: 0x7c8084
-    });
-    const betonMal = new THREE.MeshStandardMaterial({
-      map: varliklar.betonDokusu(), roughness: 0.93, metalness: 0.02, color: 0xa8a49a
-    });
-
-    // taban
-    const taban = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.6, 4.6), betonMal);
-    taban.position.y = -0.9; taban.castShadow = taban.receiveShadow = true;
-    grup.add(taban);
-    const tabanUst = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.4, 4.4), betonMal);
-    tabanUst.position.y = 0.2; tabanUst.castShadow = tabanUst.receiveShadow = true;
-    grup.add(tabanUst);
-
-    // 4 ayak
-    const yuk = 9;
-    for (const [sx, sz] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]]) {
-      const ayak = new THREE.Mesh(new THREE.BoxGeometry(0.26, yuk, 0.26), metalMal);
-      ayak.position.set(sx, yuk / 2 + 0.4, sz);
-      ayak.castShadow = true;
-      grup.add(ayak);
-    }
-    // çaprazlar
-    for (let kat = 0; kat < 3; kat++) {
-      const ky = 1.6 + kat * 2.7;
-      for (const yon of [0, 1]) {
-        const capraz = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.12, 0.12), metalMal);
-        capraz.position.set(0, ky, yon ? -1.7 : 1.7);
-        capraz.rotation.z = yon ? 0.52 : -0.52;
-        grup.add(capraz);
-        const capraz2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 4.9), metalMal);
-        capraz2.position.set(yon ? -1.7 : 1.7, ky, 0);
-        capraz2.rotation.x = yon ? 0.52 : -0.52;
-        grup.add(capraz2);
-      }
-    }
-
-    // platform
-    const platform = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.22, 5.2), metalMal);
-    platform.position.y = yuk + 0.5;
-    platform.castShadow = platform.receiveShadow = true;
-    grup.add(platform);
-
-    // korkuluk
-    for (const [px, pz, w, d] of [[0, 2.5, 5.2, 0.1], [0, -2.5, 5.2, 0.1], [2.5, 0, 0.1, 5.2], [-2.5, 0, 0.1, 5.2]]) {
-      const kor = new THREE.Mesh(new THREE.BoxGeometry(w, 1.05, d), metalMal);
-      kor.position.set(px, yuk + 1.1, pz);
-      grup.add(kor);
-    }
-
-    // kulübe
-    const kulube = new THREE.Mesh(new THREE.BoxGeometry(2.9, 2.3, 2.9), betonMal);
-    kulube.position.set(0, yuk + 1.75, -0.6);
-    kulube.castShadow = kulube.receiveShadow = true;
-    grup.add(kulube);
-    const cati = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 3.6), metalMal);
-    cati.position.set(0, yuk + 2.98, -0.6);
-    cati.castShadow = true;
-    grup.add(cati);
-
-    // projektör
-    const pGovde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), metalMal);
-    pGovde.rotation.x = Math.PI / 2 - 0.3;
-    pGovde.position.set(1.0, yuk + 2.1, 1.6);
-    grup.add(pGovde);
-    const lamba = new THREE.Mesh(
-      new THREE.CircleGeometry(0.3, 16),
-      new THREE.MeshBasicMaterial({ color: 0xfff3d0 })
-    );
-    lamba.position.set(1.0, yuk + 2.16, 1.86);
-    lamba.rotation.x = -0.3;
-    lamba.userData.birlestirme = false;   // rengi oyun içinde değişiyor
-    grup.add(lamba);
-
+    const S = this._kuleS ??= { arazi: this.arazi, nesne: this.nesne, carpisanlar: this.carpisanlar, siperler: [], icZeminler: [], etkilesimler: [], karo: 10 };
+    const k = gozKulesi(S, x, SINIR_Z + 6.5, Math.PI, { boy: 9.6, no: this.kuleler.length + 1, lamba: false }), g = new THREE.Group(); donatimBitir(S, { ad: 'kule', gorus: 80 }); S._karolar?.clear();
+    /* ışıldak: rengi ve gücü oyun içinde değişir, ayrı ağdır */
+    const mal = new THREE.MeshStandardMaterial({ color: 0x3a3d38, roughness: 0.55, metalness: 0.5 }), p = k.lamba, gov = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.20, 0.5, 22), mal), lamba = new THREE.Mesh(new THREE.CircleGeometry(0.31, 24), new THREE.MeshBasicMaterial({ color: 0xfff3d0 }));
+    gov.rotation.x = -Math.PI / 2 - 0.18; gov.position.set(p.x, p.y, p.z + 0.24); lamba.position.set(p.x, p.y - 0.045, p.z - 0.012); lamba.rotation.set(-0.18, Math.PI, 0, 'YXZ'); lamba.userData.birlestirme = gov.userData.birlestirme = false; gov.castShadow = true; g.add(gov, lamba); this.nesne.add(g);
     const isik = new THREE.SpotLight(0xfff0cc, 0, 110, Math.PI / 9, 0.45, 1.4);
     /* Görünürlüğü hiç değişmez: ışık sayısı sabit kalsın ki
        gölgelendiriciler gece ve alarmda yeniden derlenmesin. */
-    isik.position.set(x + 1.0, y + yuk + 2.1, SINIR_Z + 7.6);
-    isik.target.position.set(x, y, SINIR_Z - 40);
-    this.nesne.add(isik);
-    this.nesne.add(isik.target);
-    this.projektorler.push({ isik, lamba, taban: { x: x + 1, y: y + yuk + 2.1, z: SINIR_Z + 7.6 } });
-
-    // bayrak direği
-    const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 4.2, 8), metalMal);
-    direk.position.set(-2.2, yuk + 2.6, 2.2);
-    grup.add(direk);
-
-    grubuBirlestir(grup, { golge: { castShadow: true, receiveShadow: true } });
-    this.nesne.add(grup);
-    this.kuleler.push(grup);
-    this.carpisanlar.push(this._aabb(x, y, SINIR_Z + 6, 4.6, yuk + 3.2, 4.6));
+    isik.position.set(p.x, p.y, p.z - 0.3); isik.target.position.set(x, k.y0, SINIR_Z - 40); this.nesne.add(isik); this.nesne.add(isik.target); this.projektorler.push({ isik, lamba, taban: { x: p.x, y: p.y, z: p.z - 0.3 } }); this.kuleler.push(k);
   }
 
   /* ---------------- uyarı tabelaları ---------------- */

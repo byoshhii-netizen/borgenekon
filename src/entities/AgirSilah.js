@@ -18,6 +18,7 @@ import { kistir, el, isaretliRastgele, rastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { ayarlar } from '../core/Settings.js';
 import { tusAdi } from '../core/Input.js';
+import { KULELER } from '../world/Kuleler.js';
 import { DOCKA, HAVAN, dockaElleri, havanMermisi } from '../world/AgirMevziler.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, A = V(), B = V(), C = V(), YUK = V(0, 1, 0);
@@ -28,13 +29,13 @@ const KOVAN = { boy: 0.105, cap: 0.022, renk: 0xb58a2a };
 
 export class AgirSilahlar {
   constructor(cephe) {
-    this.c = cephe; this.D = cephe.dunya; this.L = this.D.agirSilahlar ?? []; this.basinda = null; this.ucan = []; this._halkaKur(); this._panelKur(); this.sifirla();
+    this.c = cephe; this.D = cephe.dunya; this.L = [...(this.D.agirSilahlar ?? []), ...KULELER.liste.filter((k) => k.docka).map((k) => k.docka)]; this.basinda = null; this.ucan = []; this._halkaKur(); this._panelKur(); this.sifirla();
     for (const a of this.L) if (a.tur === 'docka') { a.yaw = a.bak; a.eg = 0.02; this._yaz(a); }
   }
   sifirla() { this.in(true); for (const m of this.ucan) m.n.visible = false; this.ucan.length = 0; for (const a of this.L) { a.mermi = a.tur === 'docka' ? SERIT : HAVAN_YEDEK; a.yedek = YEDEK; a.isi = a.bekle = a.dol = a.tep = a.kay = 0; a.t = 0; a.m.serit?.yaz(a.mermi); } }
 
   /* ---------------- binme, inme ---------------- */
-  yakin(k) { let en = null, u = 1.9; for (const a of this.L) { if (Math.abs(a.konum.y - k.y) > 1.6) continue; const d = Math.hypot(a.konum.x - k.x, a.konum.z - k.z); if (d < u) { u = d; en = a; } } return en; }
+  yakin(k) { let en = null, u = 1.9; for (const a of this.L) { if (a.kule?.yikik || Math.abs(a.konum.y - k.y) > 1.6) continue; const d = Math.hypot(a.konum.x - k.x, a.konum.z - k.z); if (d < u) { u = d; en = a; } } return en; }
   ad(a) { return a.tur === 'docka' ? 'DOÇKA' : 'HAVAN'; }
   bin(a) {
     const o = this.c.oyuncu; if (!a || this.basinda || o.arac) return false; if (o.oturma) o.kalk(); this.basinda = a; o.arac = this; o.yatiyor = o.egilmekIstiyor = o.kosuyor = false; o.egilmeOrani = o.yatmaOrani = o.yanEgim = 0; o.hiz.set(0, 0, 0); a.geldi = o.konum.clone();
@@ -43,7 +44,7 @@ export class AgirSilahlar {
   }
   in(zorla = false) {
     const a = this.basinda; if (!a) return true; void zorla; const o = this.c.oyuncu; this.basinda = null; o.arac = null; if (a.el) a.el.g.visible = false; this.halka.visible = false; this.c.motor.silahGizle = document.body.classList.contains('temiz-cekim'); this._panel.classList.remove('acik'); document.body.classList.remove('aracta', 'agirda', 'havanda');
-    const y = this._bak(a), k = A.set(a.konum.x - Math.sin(y) * 1.05, a.konum.y, a.konum.z + Math.cos(y) * 1.05); k.y = this.D.zemin(k.x, a.konum.y + 0.5, k.z); this.D.carpismaCoz(k, 0.42, 1.75, 0); o.konum.copy(k); o.hiz.set(0, 0, 0); o.bakis.pitch = 0; const kam = this.c.motor.kamera; kam.fov = ayarlar.al('gorusAlani'); kam.updateProjectionMatrix(); this.c._etkilesimEylem = null; return true;
+    const y = this._bak(a), k = A.set(a.konum.x - Math.sin(y) * 1.05, a.konum.y, a.konum.z + Math.cos(y) * 1.05); k.y = a.kule ? a.kule.ust + 0.02 : this.D.zemin(k.x, a.konum.y + 0.5, k.z); this.D.carpismaCoz(k, 0.42, 1.75, 0); o.konum.copy(k); o.hiz.set(0, 0, 0); o.bakis.pitch = 0; const kam = this.c.motor.kamera; kam.fov = ayarlar.al('gorusAlani'); kam.updateProjectionMatrix(); this.c._etkilesimEylem = null; return true;
   }
   /** Dünya yönü: 0 = kuzey (−Z), saat yönü artı. */
   _bak(a) { return a.tur === 'docka' ? a.yaw : a.yon ?? 0; }
@@ -66,7 +67,7 @@ export class AgirSilahlar {
 
   _dockaKare(a, o, dt, g, kam, kapali) {
     /* bakış serbest, silah onu ağırlığıyla izler; kol açısı dardır */ const zn = kapali ? 0 : g.fareTusu(2) ? 1 : 0; this._zoom += (zn - this._zoom) * Math.min(1, dt * 10); if (this._zoom > 0.02) { g.fare.dx *= 1 - this._zoom * 0.5; g.fare.dy *= 1 - this._zoom * 0.5; } o.bakisGuncelle(dt);
-    let h = fark(-o.bakis.yaw, a.bak); const S = 1.45; if (Math.abs(h) > S) { h = Math.sign(h) * S; o.bakis.yaw = -(a.bak + h); } o.bakis.pitch = kistir(o.bakis.pitch, -0.30, 1.15);
+    let h = fark(-o.bakis.yaw, a.bak); const S = 1.45; if (Math.abs(h) > S) { h = Math.sign(h) * S; o.bakis.yaw = -(a.bak + h); } o.bakis.pitch = kistir(o.bakis.pitch, a.asagi ?? -0.30, 1.15);
     const k = 1 - Math.exp(-dt * 13); a.yaw = a.bak + (fark(a.yaw, a.bak) + (h - fark(a.yaw, a.bak)) * k); a.eg += (o.bakis.pitch - a.eg) * k;
     if (!kapali && !(a.dol > 0)) { if (g.fareTusu(0)) { if (a.mermi > 0) this._dockaAt(a, o); else if (g.bubasildi.has('Mouse0')) { ses.kuruTetik(); this._doldur(a); } } }
     this._yaz(a); a.m.kok.updateWorldMatrix(true, true); const G = DOCKA.goz, z = this._zoom, ic = a.dol > 0 ? yum(0, 0.10, a.dol) * (1 - yum(0.9, 1, a.dol)) : 0;
@@ -121,6 +122,7 @@ export class AgirSilahlar {
 
   /* ---------------- her kare ---------------- */
   guncelle(dt) {
+    if ((this._gz = (this._gz ?? 0) - dt) <= 0) { this._gz = 0.5; const k = this.c.motor.kamera.position; for (const a of this.L) if (a.kule) a.m.kok.visible = !a.kule.yikik && (Math.hypot(a.konum.x - k.x, a.konum.z - k.z) < 190 || a === this.basinda); }
     for (const a of this.L) {
       a.tep = Math.max(0, a.tep - dt * (a.tur === 'docka' ? 12 : 4)); a.isi = Math.max(0, a.isi - dt * 0.09);
       if (a.tur === 'docka') {
