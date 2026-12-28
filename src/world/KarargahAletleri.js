@@ -59,7 +59,7 @@ export class KarargahAletleri {
         E.cephaneSandigi(b, 1.25, 0.9, 0.3, { K, y: 0 }); E.cephaneSandigi(b, -1.2, 1.1, -0.2, { K, y: 0 });
         for (let i = 0; i < 5; i++) { K.it(-0.95 + i * 0.13, 0.05, 0.42, 0); K.torna([[0.001, 0], [0.03, 0.01], [0.038, 0.09], [0.04, 0.2], [0.026, 0.3], [0.012, 0.34], [0.001, 0.345]], 0, 0.02, 0, 'saten', 0x58603f, { s: 14 }); K.cek(); }
       }, { ad: 'havan-mevzisi' });
-      /* doçkalar ve havanlar: buradaki de dahil hepsinin başına geçilir */ this.agir = agirMevzileriKur(this, yer, V(x, y + 0.02, z + 0.1)); this.dunya.agirSilahlar = this.agir; this.yolAlanlari = this.agir.map((a) => zeminKaydi(a.konum.x, a.konum.z, 0, 1.75, 1.75, 0, 0)); this.havan.model = this.agir.find((a) => a.komuta).m; this.namluYon(0, 60); }
+      /* uçaksavarlar ve havanlar: buradaki de dahil hepsinin başına geçilir */ this.agir = agirMevzileriKur(this, yer, V(x, y + 0.02, z + 0.1)); this.dunya.agirSilahlar = this.agir; this.yolAlanlari = this.agir.map((a) => zeminKaydi(a.konum.x, a.konum.z, 0, 1.75, 1.75, 0, 0)); this.havan.model = this.agir.find((a) => a.komuta).m; this.namluYon(0, 60); }
     donatimBitir(this, { ad: 'karargah', gorus: 60 });
 
     /* --- tel engelleri --- */

@@ -48,7 +48,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | Kule dürbününde | `Tekerlek` büyüt, `Sol tık` haritaya işaretle, `F` bırak |
 | Molotof, dinamit | `Sol tık` basılı: düşeceği yer görünür, bırakınca atılır |
 | C4 | `Sol tık` yapıştırır ya da atar, `Sağ tık` hepsini patlatır |
-| Doçka başında | Fareyle nişan, `Sol tık` ateş, `Sağ tık` gezden bak, `R` yeni şerit, `F` bırak |
+| AKKOR başında | Fareyle nişan, `Sol tık` ateş, `Sağ tık` yakınlaş, `R` yeni tambur, `F` bırak |
 | Havan başında | Fareyle yön ve menzil, `Sol tık` at, `Sağ tık` yukarıdan bak, `F` bırak |
 | `Y` | Silah masası: şema üstünde parça tak, çıkar, satın al |
 | `Alt` | Nefesini tut (nişanda kamera sabitlenir) |
@@ -177,7 +177,7 @@ Borgenekon/
     │   ├── Esya.js · Urunler.js   Mobilya; market ve pazar ürünleri
     │   ├── ZeminDoku.js · Bitki.js   Arazi dokuları; ağaç, çalı
     │   ├── KomutaOdasi.js · KarargahAletleri.js   Masa, televizyon; kameralar, havan, tel engeli
-    │   ├── AgirMevziler.js    Doçka ve havan modelleri, kum torbalı mevziler
+    │   ├── AgirMevziler.js    AKKOR ve havan modelleri, kum torbalı mevziler
     │   ├── Kaporta.js         Kavisli sac: araç gövdesi, cam, far, çamurluk, teker
     │   ├── Evler.js · Dukkanlar.js · Sehir.js   Kasaba
     │   ├── AskeriYapilar.js · Siginak.js   Karargâh, kışla, hastane, sığınaklar
@@ -225,7 +225,10 @@ Borgenekon/
     │   ├── HavaKalkani.js  Volkarya hava savunması, on altı hâl
     │   ├── HavaAvi.js      Uçarken peşine takılan düşman
     │   ├── Arac.js · AracModel.js · AracYolu.js · AracFilosu.js   Kara araçları
-    │   ├── AgirSilah.js       Doçkanın ve havanın başına geçme, ortak patlama
+    │   ├── IsinIzi.js         AKKOR mermilerinin ışın izi
+    │   ├── Kapilar.js         Araca kapısından binme ve inme
+    │   ├── Yuz.js             İnsan yüzü: yontu, göz, kapak, dudak, kulak
+    │   ├── AgirSilah.js       AKKOR'un ve havanın başına geçme, ortak patlama
     │   ├── Patlayici.js       Molotof, dinamit, C4: atış, sekme, yangın, kumanda
     │   ├── Kokpit.js       Araçların içi: ön panel, göstergeler, direksiyon, eller
     │   ├── FuzeAraci.js · DusmanFuze.js   Gökperde, Yıldıran, Sağanak; düşman füzeleri
@@ -459,6 +462,14 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s2.9.3** — Yeni karakterler, kapıdan binilen araçlar, AKKOR uçaksavarı, ilerlemeyi silme.
+
+- **Karakterler** (`entities/Yuz.js`, `core/YuzGlsl.js`, `entities/Beden.js`): yüzler baştan yontuldu. Altı ayrı erkek yüzü, kadın ve çocuk yüzü var; göz küresi, kapak, dudak ve kulak ayrı örülür. Kaş kılı, sakal, bıyık, alın çizgisi, gözenek ve iris piksel piksel boyanır. Göz kırparlar, yakınına gelince gözüne bakarlar, altyazıda konuşanın ağzı oynar. Kamuflaj deseni, kollar, bacaklar, bağcıklı botlar yenilendi. Arazi şapkası ve boyun atkısı geldi; aynı rütbede altı ayrı adam görünür. Renk sınırları artık bıçak gibi keskin.
+- **Asker silahları** (`entities/AskerSilahi.js`): sekiz silahın hepsi yeniden modellendi; uzaktan sade kopyası çizilir.
+- **Kapılar** (`entities/Kapilar.js`): asker kapıya yürür, kolu tutar, kapıyı açar, oturur ve kapatır; inerken tersi. Kasaya arkadan tırmanır, tankta kapağı kaldırır. Sen de aynı yoldan binip inersin. Kapı gövdeden ilk kullanımda kesilir, kapalıyken ek yük getirmez. Devrilen ve patlayan araçtan çıkış eskisi gibi anidir. Helikopter ve uçakta kapı hareketi yoktur.
+- **AKKOR** (`world/AgirMevziler.js`, `entities/AgirSilah.js`, `entities/IsinIzi.js`): doçkaların yerine çift namlu demetli uçaksavar. Saniyede elli mermi, kesintisiz ışın izi, önleme noktasını gösteren ekran. Başında kimse yokken yaklaşan düşman uçağına kendisi ateş eder.
+- **Ayarlar**: kırmızı `İLERLEMEYİ SİL` bölümü. Düğmeyi iki saniye basılı tutunca o hesabın bulut ve tarayıcı kaydı sıfırlanır; sunucuya ulaşılamazsa hiçbir şey silinmez. Zorluk ayarı kaldırıldı.
+
 **s2.9.2** — Ordu bölümü: okul, rütbe, itibar, mangalar, selam, asker şoförler.
 
 - **Acemi Eğitim Okulu** (`world/AskeriOkul.js`, `modes/Okul.js`): kışlanın batısında. Derslikte başçavuş ders anlatır, atölyede tüfek sökülür. Dersini bitiren çıkar, kışlanın önünde sıraya girer. Kışlanın sınırı yoktur, sıralar arkaya uzar. Herkes er olarak başlar.
@@ -475,7 +486,7 @@ açıklama paneli var.
 
 - **Fabrikalar** (`world/Fabrikalar.js`, `modes/Fabrika.js`): kasabanın batısındaki yolda çay, Zarlement ve füze fabrikası. Bütçelerini masadan (`J` › Fabrikalar) ya da içerideki masadan verirsin; bütçe bitince bant durur. Cephanelik'teki çay, kahve ve Zarlement oradan gelir, kasaba da alır; üretim durursa raf boşalır. Rampalar yalnız fabrikadan çıkan füzeyle dolar.
 - **Füze geliştirme** baştan yapıldı: elindekiler, yeni füzeler, kendi füzen, otomatik rampa. Her füzenin tek seviyesi ve tek düğmesi var. On sekiz yeni tip: bizim tasarımlar, gerçek füzeler (GMLRS, Bora, SOM, Tomahawk, Siper, İskender, Kinjal) ve hayal işi olanlar (Ayaz, Arı Kovanı, Gök Gürledi, Göktaşı, Karadelik; `entities/FuzeEtki.js`).
-- **Kuleler** (`world/Kuleler.js`, `modes/Kule.js`): yirmi kule baştan yapıldı, merdivenle çıkılır. Tepede doçka ve mesafe ölçen ayaklı dürbün var.
+- **Kuleler** (`world/Kuleler.js`, `modes/Kule.js`): yirmi kule baştan yapıldı, merdivenle çıkılır. Tepede AKKOR ve mesafe ölçen ayaklı dürbün var.
 - **Düşman yaralısı**: vurulan düşman bazen yere düşer; arkadaşı yetişirse sarıp kaldırır (`entities/DusmanSihhiye.js`). Yerdekine bir daha ateş edersen kalkamaz.
 - **Moloz** gerçek engeldir: yıkılan binanın içinden geçilmez, siper alınır, üstüne tırmanılır.
 
@@ -576,7 +587,7 @@ kaldırılır, gidenlerin yerine günler sonra başkaları gelir (`YeniGelen.js`
 **s2.2.0** — Çelik ve barut. Araçların hiçbirinin içinden geçilmez: park eden, yürüyen, hurdaya
 dönen, dorse, yerdeki helikopter ve uçak. Bütün araçlar baştan çizildi; gövdeler artık kavisli
 sacdan (`Kaporta.js`), camları fitilli, tekerleri bijonlu. Bixi (PKM) eklendi: şerit sağdan girer,
-her atışta bir bakla yürür, şarjör değişirken kapak kalkar. Doçka üç mevzide, havan üç mevzide
+her atışta bir bakla yürür, şarjör değişirken kapak kalkar. AKKOR üç mevzide, havan üç mevzide
 durur, F ile başına geçilir. Molotof, dinamit, C4 cephanelikte satılır. On yeni bıçak, her birinin
 kendi çevirmesi vardır; parayla alınır ya da bıçak kasasından çıkar (yalnız oyun parası).
 

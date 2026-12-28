@@ -86,6 +86,21 @@ export function canlandir(k, dt, zaman) {
   k._koluHedefe('sol', sol, Q2);
 }
 
+/* ---------------- yüz: göz kırpma, bakış, konuşan ağız ---------------- */
+/** Şu an kimin sözü yazıyor? Arayüz doldurur; ağzı oynayan odur. */
+export const KONUSAN = { ad: '', bit: 0 };
+/** Yüzün dört sayısını iskelet dokusunda taşıyan görünmez kemik. */
+export function yuzKemigi() { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; b.updateMatrixWorld = b.updateWorldMatrix = () => {}; return b; }
+export function yuzCanlandir(k, dt, kam) {
+  const e = k._yuzKemik?.matrixWorld.elements; if (!e) return; const d = k._yz ??= { kt: rastgele(0.4, 4), k: 0, gx: 0, gy: 0, hx: 0, hy: 0, gt: 0, ag: 0, n: rastgele(0, 90), cift: false };
+  /* kırpma: 0.15 sn, bazen art arda iki */ if (d.k > 0) { d.k -= dt; if (d.k <= 0) { d.cift = !d.cift && Math.random() < 0.18; d.kt = d.cift ? 0.10 : rastgele(1.8, 6.5); } } else if ((d.kt -= dt) <= 0) d.k = 0.17; const kr = d.k > 0 ? Math.sin(kistir(d.k / 0.17, 0, 1) * PI) : 0, kis = (k._atesDurusu ?? 0) * 0.20 + (k._tv ?? 0) * 0.7 + (k.uyuyor ? 1 : 0);
+  e[0] = Math.min(1, Math.max(kr * 1.25, kis));
+  /* bakış: yakındaysan ve önündeysen gözünün içine; yoksa çevreyi tarar */ if ((d.gt -= dt) <= 0) { d.gt = rastgele(0.5, 2.6); const K = k.konum, dx = kam ? kam.position.x - K.x : 0, dz = kam ? kam.position.z - K.z : 9, m = Math.hypot(dx, dz), yon = k.yaw + (k.kafaGrup?.rotation.y ?? 0); let a = Math.atan2(dx, dz) - yon; a = Math.atan2(Math.sin(a), Math.cos(a)); d.gor = m < 9 && Math.abs(a) < 0.75 && !(k._atesDurusu > 0.5) && Math.random() < 0.78; d.hx = rastgele(-0.0030, 0.0030); d.hy = rastgele(-0.0012, 0.0010); }
+  if (d.gor && kam) { const K = k.konum, dx = kam.position.x - K.x, dz = kam.position.z - K.z, m = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - k.yaw - (k.kafaGrup?.rotation.y ?? 0); d.hx = kistir(Math.sin(a) * 0.0105, -0.0046, 0.0046); d.hy = kistir((kam.position.y - K.y - 1.66 * (k.boyCarpan ?? 1)) / Math.max(m, 0.5) * 0.0105 + (k.kafaGrup?.rotation.x ?? 0) * 0.0105, -0.0020, 0.0018); }
+  const g = Math.min(1, dt * 26); d.gx += (d.hx - d.gx) * g; d.gy += (d.hy - d.gy) * g; e[2] = d.gx; e[3] = d.gy;
+  /* ağız: sözü sürenin; sohbet edenler sırayla */ const t = performance.now(), sz = KONUSAN.bit > t && (KONUSAN.ad === k.ad || KONUSAN.ad === k.kimlik?.ad || KONUSAN.ad === k.kimlik?.gorunenAd) || k.sohbette && Math.sin(d.n + t * 0.00055) > 0.25; d.n += dt * 13; const h = sz ? 0.20 + 0.80 * Math.abs(Math.sin(d.n) * Math.sin(d.n * 0.37 + 1) + 0.35 * Math.sin(d.n * 2.3)) : k.durum === 'saldiri' || k._baginyor ? 0.8 : 0; d.ag += (h - d.ag) * Math.min(1, dt * 22); e[1] = Math.max(0.002, d.ag);
+}
+
 /** Silahsız kollar: karşı bacakla sallanır, dirsek gevşek, omuz geç kalır. */
 export function kollariSalla(k, d, f, yur, kosu, nz) {
   const K = k.kollar, g = karistir(0.42, 0.78, kosu) * yur * d.sal; for (const [y, i] of [['sag', 1], ['sol', -1]]) { const q = Math.cos(f - 0.25) * i, n = Math.sin(nz * 0.9 + i) * 0.018; K[y].omuz.rotation.set(-q * g + n + 0.03, 0, i * (0.085 + kosu * 0.06 + (1 - yur) * 0.02)); K[y].dirsek.rotation.set(-0.16 - kosu * 1.25 - Math.max(0, q) * 0.42 * yur + n, 0, 0); K[y].el.rotation.set(-0.08, 0, 0); }

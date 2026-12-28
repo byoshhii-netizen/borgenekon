@@ -368,14 +368,8 @@ export const SEMA = {
         }
       },
       {
-        ad: 'Zorluk',
+        ad: 'Zaman ve can',
         ayarlar: {
-          zorluk: {
-            etiket: 'Zorluk seviyesi', tur: 'secim',
-            secenekler: [['er', 'ER'], ['onbasi', 'ONBAŞI'], ['uzman', 'UZMAN ÇAVUŞ'], ['komando', 'KOMANDO']],
-            varsayilan: 'onbasi', perf: 'dusuk',
-            aciklama: 'Düşman isabet oranı, hasarı, sayısı ve dalga hızını birlikte etkiler. Komando seviyesinde sızma payı yoktur.'
-          },
           zamanHizi: {
             etiket: 'Zaman akış hızı', tur: 'kaydirici',
             min: 0.25, max: 3, adim: 0.25, varsayilan: 1, birim: '×', perf: 'dusuk',
@@ -538,13 +532,8 @@ export const HAZIR_AYARLAR = {
   }
 };
 
-/* Zorluk katsayıları */
-export const ZORLUK_TABLOSU = {
-  er:       { ad: 'ER',            dusmanHasar: 0.55, dusmanIsabet: 0.5, dusmanCan: 0.8,  spawnCarpan: 0.75, sizmaSiniri: 44, oduCarpan: 0.85, canYenilenmeHiz: 1.4 },
-  onbasi:   { ad: 'ONBAŞI',        dusmanHasar: 1.0, dusmanIsabet: 0.76, dusmanCan: 1.0,  spawnCarpan: 1.0,  sizmaSiniri: 10, oduCarpan: 1.0,  canYenilenmeHiz: 1.0 },
-  uzman:    { ad: 'UZMAN ÇAVUŞ',   dusmanHasar: 1.15, dusmanIsabet: 0.86, dusmanCan: 1.25, spawnCarpan: 1.3,  sizmaSiniri: 7, oduCarpan: 1.25, canYenilenmeHiz: 0.6 },
-  komando:  { ad: 'KOMANDO',       dusmanHasar: 1.6,  dusmanIsabet: 0.96, dusmanCan: 1.55, spawnCarpan: 1.65, sizmaSiniri: 1, oduCarpan: 1.6,  canYenilenmeHiz: 0.25 }
-};
+/* Tek zorluk vardır, ayarı yoktur: baskının gücünü oyun içindeki ilişki ve ilerleme belirler (modes/Itibar.js, Spawner.js). */
+export const ZORLUK = Object.freeze({ dusmanHasar: 1.0, dusmanIsabet: 0.76, dusmanCan: 1.0, spawnCarpan: 1.0, sizmaSiniri: 10, oduCarpan: 1.0, canYenilenmeHiz: 1.0 });
 
 /* Gölge haritası çözünürlükleri */
 export const GOLGE_COZUNURLUK = { kapali: 0, dusuk: 1024, orta: 4096, yuksek: 4096, ultra: 4096 };
@@ -704,7 +693,7 @@ export class Ayarlar extends OlayYayici {
   }
 
   /** Hesaplanmış yardımcılar */
-  get zorluk() { return ZORLUK_TABLOSU[this.deger.zorluk] ?? ZORLUK_TABLOSU.onbasi; }
+  get zorluk() { return ZORLUK; }
   get golgeCozunurluk() { return GOLGE_COZUNURLUK[this.deger.golgeKalitesi] ?? 1024; }
   get dokuCozunurluk() { return DOKU_COZUNURLUK[this.deger.dokuKalitesi] ?? 512; }
   get msaaOrnek() {

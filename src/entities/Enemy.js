@@ -14,7 +14,7 @@ import { varliklar } from '../core/Assets.js';
 import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliRastgele, gauss } from '../core/Utils.js';
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
 import { ISKELET, TON_SAYISI, bedenGeometrisi, bedenMalzemesi, bedenleriBosalt } from './Beden.js';
-import { canlandir } from './Devinim.js';
+import { canlandir, yuzCanlandir, yuzKemigi } from './Devinim.js';
 import { askerSilahi, askerSilahMalzemesi } from './AskerSilahi.js';
 import { siperBul, siperiBirak, hedefKisiSec } from './Taktik.js';
 
@@ -152,6 +152,7 @@ const DURUM = {
 /* Yüz ve üniforma tonu: düşmanlar birbirine benzer ama aynı değil. */
 const VARYANT_SAYISI = TON_SAYISI;
 const TEN_TONLARI = ['#a87c5c', '#936a4c', '#b3896a'];
+const DOST_TEN = ['#ae8261', '#b98d6b', '#9c7352', '#b48662', '#a67a59', '#8f6748'], SAC_RENK = ['#19130e', '#2b1d12', '#120e0b', '#3a2817', '#1f1711', '#241a12'];
 
 /**
  * Türün hangi kıyafet kalıbı, başlık ve yüzle yontulacağı.
@@ -176,7 +177,7 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
     if (tur.ordu && baslik === 'bere') { baslik = 'askerBere'; ozellik = turAnahtari === 'komando' && varyant % 2 ? 'maske' : ''; renkler_ = turAnahtari === 'subay' ? '#d9691e' : '#15303d'; }
   }
   const renkler = { ...tur.renkler };
-  let yuz = varyant % 3;
+  let yuz = varyant % 6; if (/maske/.test(ozellik)) yuz = [1, 4][varyant % 2]; /* kapalı yüzde kalıp boşa çoğalmasın */ if (taraf === 'dusman' && !tur.ordu && !ozellik && varyant % 3 === 1) ozellik = 'atki';
   if (tur.kisi) {
     /* Adı olan sivil: yüz kartındaki tarif gövdeye de işlenir. */
     const k = tur.kisi, kadin = !!k.kadin;
@@ -195,6 +196,7 @@ export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
   if (taraf === 'dost') renkler.bere = tur.bere ?? (turAnahtari === 'sihhiyeci' ? '#5c1f26' : '#22324a');
   /* Tür renklerindeki 'bas' gri-yeşildi; yüzler ölü gibi duruyordu. */
   if (renkler_) renkler.bere = renkler_;
+  if (taraf === 'dost' && !tur.kisi) { renkler.bas = DOST_TEN[varyant % 6]; renkler.sac = SAC_RENK[varyant % 6]; }
   if (taraf === 'dusman') renkler.bas = TEN_TONLARI[varyant % TEN_TONLARI.length];
   return { kalip, baslik, ozellik, desen, yuz: tur.yuz ?? yuz, renkler };
 }
@@ -338,8 +340,8 @@ export class Dusman {
     this.kok.updateMatrixWorld(true);
     this.beden.bind(new THREE.Skeleton([
       this.govde, this.kafaGrup, sag.omuz, sag.dirsek, sag.el, sol.omuz, sol.dirsek, sol.el,
-      bs.sag.kalca, bs.sag.diz, bs.sol.kalca, bs.sol.diz
-    ]));
+      bs.sag.kalca, bs.sag.diz, bs.sol.kalca, bs.sol.diz, this._yuzKemik = yuzKemigi()
+    ])); this._yuzKemik.matrixWorld.elements[0] = 0; /* ters matris birimken alındı; bundan sonra yalnız veri */
     this._lod = 2;
 
     /* --- silah: gövdeye bağlı, eller IK ile kavrar --- */
@@ -370,10 +372,10 @@ export class Dusman {
   /** Uzaklığa göre gövde ayrıntısı (yalnız geometri değişir). */
   _ayrintiSec(uzaklik2) {
     const c = ayarlar.al('gorusMesafesi') < 400 ? 0.6 : 1;
-    const lod = uzaklik2 < 210 * c ? 0 : uzaklik2 < 1500 * c ? 1 : 2;
+    const lod = uzaklik2 < 40 && c === 1 && !ayarlar.sade ? 3 : uzaklik2 < 210 * c ? 0 : uzaklik2 < 1500 * c ? 1 : 2;
     if (lod === this._lod) return;
     this._lod = lod;
-    this.beden.geometry = bedenGeometrisi(this.gorunum, lod);
+    this.beden.geometry = bedenGeometrisi(this.gorunum, lod); const g = this._silahAg; if (g?.userData.uzak) g.geometry = lod === 0 || lod === 3 ? g.userData.yakin : g.userData.uzak;
   }
 
   /**
@@ -1239,7 +1241,7 @@ export class Dusman {
         for (const n of this._golgeAglar) n.castShadow = golge;
       }
     }
-    canlandir(this, dt, zaman);
+    canlandir(this, dt, zaman); if (this._lod === 0 || this._lod === 3) yuzCanlandir(this, dt, kam);
   }
 
   _animasyonLOD(dt, zaman, mesafe) {
@@ -1267,6 +1269,7 @@ export class Dusman {
    * sonra yere serilir. Dört ayrı düşüş vardır; patlama savurur.
    */
   _olumAnimasyonu(dt) {
+    this._yuzKemik.matrixWorld.elements[0] = yaklas(this._yuzKemik.matrixWorld.elements[0], this.yaraliD || this.durumKodu === 'yarali' ? 0.5 : 0.93, 5, dt);
     this.olumZamani += dt; let P = this._olumPoz;
     if (!P) {
       const r = Math.random, pat = this._olumKaynak === 'patlama' || this._olumKaynak === 'hava', bas = this.olumBolgesi === 'kafa', kosu = kistir((this._yuruHiz ?? 0) / 3.4, 0, 1), y = this.olumYonu ?? OLUM_Y_EKSEN;

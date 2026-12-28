@@ -228,7 +228,7 @@ class OyunDurumu extends OlayYayici {
      Yerel kayıt her zaman yapılır; giriş yapılmışsa bulut
      kaydı ayrıca planlanır (gecikmeli, toplu). */
   kaydet() {
-    if (SERBEST.acik) return;      // takılmacada olan takılmacada kalır
+    if (SERBEST.acik || this.silindi) return;      // takılmacada olan takılmacada kalır; silinen geri yazılmaz
     this._bekleyenKayit = false;
     try { localStorage.setItem(KAYIT, JSON.stringify(this.kunye)); }
     catch (e) { console.warn('Künye kaydedilemedi', e); }
@@ -298,10 +298,16 @@ class OyunDurumu extends OlayYayici {
   }
   get devamEdenOturum() { return this.kunye.cepheOturumu; }
 
-  sifirla() {
-    this.kunye = structuredClone(VARSAYILAN_KUNYE);
-    this.kaydet();
-    this.yay('kunye-sifirlandi');
+  /** Boş bir künye: ilerleme silinirken buluta bu yazılır. */
+  bosKunye() { return structuredClone(VARSAYILAN_KUNYE); }
+  /**
+   * İlerlemeyi siler. Ardından sayfa yenilenir; arada kapanış kaydı
+   * eski ilerlemeyi geri yazmasın diye kayıt kapanır.
+   */
+  ilerlemeyiSil() {
+    this.kunye = this.bosKunye(); this.kunye.ilkGirisYapildi = true;
+    localStorage.setItem(KAYIT, JSON.stringify(this.kunye));
+    this.silindi = true;
   }
 
   /** İsabet oranı yüzdesi. */

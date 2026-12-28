@@ -33,3 +33,5 @@ body.ucusta #hud .hud-sol-alt{visibility:hidden;} .arac-panel.ucus .ap-tus{flex-
 
 /* doçka ve havan */
 body.agirda .agir-panel .ap-hiz span{font-size:46px;} body.agirda:not(.havanda) #hud #nisangah{visibility:visible;}
+/* Akkorun camı: halka, hedef karesi, önleme noktası */
+#akkor-nisan{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;} body.agirda:not(.havanda) #hud #nisangah{visibility:hidden;}

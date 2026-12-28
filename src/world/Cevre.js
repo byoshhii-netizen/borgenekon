@@ -52,9 +52,9 @@ export function nizamiye(S, x, z, aci, tabela, { gen = 8, yazi = {} } = {}) {
   }, { aci, ad: 'nizamiye' });
 }
 
-/** Tesis kulesi: merdivenle çıkılır (Kuleler.js). dost: doçkası olsun mu */
+/** Tesis kulesi: merdivenle çıkılır (Kuleler.js). dost: uçaksavarsı olsun mu */
 let kuleNo = 3;
-export function kuleDik(S, x, z, aci = 0, dost = true) { return gozKulesi(S, x, z, aci, { boy: 7.1, docka: dost, no: dost ? kuleNo++ : null, yik: [4.4, 4.4, 520] }); }
+export function kuleDik(S, x, z, aci = 0, dost = true) { return gozKulesi(S, x, z, aci, { boy: 7.1, akkor: dost, no: dost ? kuleNo++ : null, yik: [4.4, 4.4, 520] }); }
 
 /** Yüksek aydınlatma direği. */
 export function projektor(S, x, z, h = 9, aci = 0) {

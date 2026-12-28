@@ -87,6 +87,6 @@ export class Kule {
     if ((this._is = (this._is ?? 0) - dt) <= 0) { this._is = 0.15; const r = c.balistik.isin; r.set(kam.position, o.ileriVektor); r.far = 900; const h = r.intersectObjects(this.D.isinHedefleri, false)[0]; this.nokta = h ? h.point.clone() : null; this.uz_ = h?.distance ?? 0; const b = this.ek.querySelector('.kd-yazi b'), s = this.ek.querySelector('.kd-yazi span'); b.textContent = h ? `${Math.round(h.distance)} m` : 'uzak'; s.textContent = `${this.bk.toFixed(0)} kat, ${Math.round(((-o.bakis.yaw * 180 / Math.PI) % 360 + 360) % 360)}°`; }
   }
   /** Yıkılan binayla birlikte kule de gider; onarılınca döner. */
-  yikildi(b, yikik) { for (const q of this.L) if (Math.abs(q.x - b.x) < 1 && Math.abs(q.z - b.z) < 1) { q.yikik = yikik; if (q.docka) { q.docka.m.kok.visible = !yikik; if (yikik && this.c.agir.basinda === q.docka) this.c.agir.in(true); } if (yikik && (this.q === q && this.m || this.db === q)) this.bitir(); } }
+  yikildi(b, yikik) { for (const q of this.L) if (Math.abs(q.x - b.x) < 1 && Math.abs(q.z - b.z) < 1) { q.yikik = yikik; if (q.akkor) { q.akkor.m.kok.visible = !yikik; if (yikik && this.c.agir.basinda === q.akkor) this.c.agir.in(true); } if (yikik && (this.q === q && this.m || this.db === q)) this.bitir(); } }
 }
 const C1 = V();

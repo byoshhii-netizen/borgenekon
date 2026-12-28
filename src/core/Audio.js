@@ -880,6 +880,19 @@ export class SesMotoru {
     return (p, guc = 0.5) => { const s = c.currentTime; if (p) { if (pan) try { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; } catch {} kz.gain.setTargetAtTime(0.1 + guc * 0.85, s, 0.2); al.frequency.setTargetAtTime(260 + guc * 1500, s, 0.25); o.frequency.setTargetAtTime(500 + guc * 1500, s, 0.4); return; } kz.gain.setTargetAtTime(0, s, 0.3); k.stop(s + 1.4); o.stop(s + 1.4); };
   }
 
+  /**
+   * Döner namlulu top: ayrı ayrı atış değil, tek uzun yırtılma sesi.
+   * Dönen: (konum, dönüş 0-1, ateş 0-1) günceller, () susturur.
+   */
+  akkor(konum) {
+    if (!this.hazir) return () => {}; const c = this.ctx, t = c.currentTime;
+    const T = this._akkorT ??= (() => { const sr = c.sampleRate, n = Math.round(sr * 0.64), B = c.createBuffer(1, n, sr), d = B.getChannelData(0), k = 32, ad = n / k; let al = 0; for (let i = 0; i < k; i++) { const b = Math.floor(i * ad), g = 0.82 + Math.random() * 0.36, f = 88 + Math.random() * 14; for (let j = 0; j < ad * 2.4; j++) { const q = (b + j) % n, s = j / sr, r = Math.random() * 2 - 1; al += (r - al) * 0.34; d[q] += g * (r * Math.exp(-s * 900) * 0.9 + al * Math.exp(-s * 150) * 0.95 + Math.sin(6.283 * f * s) * Math.exp(-s * 62) * 0.75); } } for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * 1.5) * 0.8; return B; })();
+    const s = c.createBufferSource(), al = c.createBiquadFilter(), ba = c.createBiquadFilter(), ates = c.createGain(), cik = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator(), ig = c.createGain(), dl = c.createDelay(1), dg = c.createGain(), df = c.createBiquadFilter(); s.buffer = T; s.loop = true; al.type = 'lowpass'; al.frequency.value = 7200; ba.type = 'lowshelf'; ba.frequency.value = 170; ba.gain.value = 7; ates.gain.value = 0; ig.gain.value = 0; cik.gain.value = 1.15;
+    o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = o2.frequency.value = 60; const of = c.createBiquadFilter(); of.type = 'bandpass'; of.frequency.value = 900; of.Q.value = 0.8; dl.delayTime.value = 0.31; dg.gain.value = 0.26; df.type = 'lowpass'; df.frequency.value = 1100;
+    s.connect(al); al.connect(ba); ba.connect(ates); ates.connect(cik); ates.connect(dl); dl.connect(df); df.connect(dg); dg.connect(cik); dg.connect(dl); o.connect(of); o2.connect(of); of.connect(ig); ig.connect(cik); const pan = this._konum(konum); if (pan) { pan.refDistance = 14; pan.rolloffFactor = 0.75; cik.connect(pan); pan.connect(this.kanallar.efekt); } else cik.connect(this.kanallar.efekt); s.start(t); o.start(t); o2.start(t);
+    return (p, don = 0, at = 0) => { const n = c.currentTime; if (p) { if (pan) try { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; } catch {} ates.gain.setTargetAtTime(at, n, at ? 0.012 : 0.045); s.playbackRate.setTargetAtTime(0.86 + don * 0.16, n, 0.06); ig.gain.setTargetAtTime(don * 0.05, n, 0.05); o.frequency.setTargetAtTime(60 + don * 640, n, 0.05); o2.frequency.setTargetAtTime(90 + don * 963, n, 0.05); return; } ates.gain.setTargetAtTime(0, n, 0.04); ig.gain.setTargetAtTime(0, n, 0.2); for (const q of [s, o, o2]) q.stop(n + 1.8); setTimeout(() => cik.disconnect(), 2200); };
+  }
+
   /** Dizel motor (paletlide zincir şıkırtısı). Dönen: (konum, guc) günceller, () susturur. */
   aracMotoru(konum, { kalin = 1, palet = false } = {}) {
     if (!this.hazir) return () => {};

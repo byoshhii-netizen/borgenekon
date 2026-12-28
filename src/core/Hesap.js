@@ -216,6 +216,17 @@ class HesapYoneticisi extends OlayYayici {
     return v;
   }
 
+  /**
+   * Hesabın buluttaki ilerlemesini boş künyeyle değiştirir. Sürüm
+   * gönderilmez: başka cihazda daha yeni kayıt olsa da silinir.
+   * Olmazsa hata fırlatır, çağıran hiçbir şeyi silmez.
+   */
+  async ilerlemeyiSil(kunye, ayarlar) {
+    this._zamanlayiciyiIptal(); if (!this.girisliMi) return;
+    const v = await this._istek('/api/ilerleme', { yontem: 'PUT', govde: { kunye, ayarlar } });
+    this.surum = v?.surum ?? this.surum; this._kaynak = null;      // bundan sonra eski veri gitmesin
+  }
+
   /** Hemen yaz (giriş sonrası ilk aktarım gibi kritik anlarda). */
   async hemenKaydet() {
     this._zamanlayiciyiIptal();

@@ -393,6 +393,10 @@ class Oyun {
     };
 
     this.ayarMenusu.olaylar.donanim = () => this.motor.donanimBilgisi();
+    this.ayarMenusu.olaylar.ilerleme = () => { const k = oyun.kunye, n = (v) => Math.round(v ?? 0).toLocaleString('tr-TR'); return { hesap: hesap.girisliMi ? hesap.kullanici?.kullaniciAdi : null, veriler: [['para', n(k.para) + ' ₺'], ['BorParası', n(k.bp)], ['etkisiz düşman', n(k.toplamKill)], ['silah', n(k.sahipSilahlar?.length)], ['bıçak', n(k.bicaklar?.length)], ['oyun süresi', `${n((k.toplamSure ?? 0) / 60)} dk`]] }; };
+    /* Önce bulut, sonra cihaz: bulut silinemezse hiçbir şey silinmez.
+       Sayfa yenilenir ki bellekte eski harekâttan hiçbir iz kalmasın. */
+    this.ayarMenusu.olaylar.ilerlemeSil = async () => { const bos = oyun.bosKunye(); bos.ilkGirisYapildi = true; await hesap.ilerlemeyiSil(bos, ayarlar.kopyasi()); ayarlar.kaydet(); oyun.ilerlemeyiSil(); window.removeEventListener('beforeunload', this.cephe._oyunKapanirkenUyar); setTimeout(() => location.reload(), 700); };
     this.anaMenu.olaylar.kunyeKapandi = () => oyun.durumaGec(DURUM.ANA_MENU);
 
     this.ayarMenusu.olaylar.kapandi = () => {

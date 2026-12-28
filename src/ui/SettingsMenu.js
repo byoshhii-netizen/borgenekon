@@ -29,6 +29,7 @@ export class AyarMenusu {
     this.olaylar = {};
 
     this._sekmeleriKur();
+    this._silSekmesiKur();
     this._dugmeleriBagla();
 
     ayarlar.dinle('toplu', () => { if (this.acik) this.ciz(); });
@@ -53,6 +54,26 @@ export class AyarMenusu {
     }
   }
 
+  /* ---------------- ilerlemeyi sil ---------------- */
+  _silSekmesiKur() {
+    const d = el('button', { class: 'ayar-sekme tehlike', metin: 'İLERLEMEYİ SİL', onMouseenter: () => ses.arayuz('gez'), onClick: () => { this.aktifBolum = 'sil'; for (const x of this.sekmeKutu.children) x.classList.remove('aktif'); d.classList.add('aktif'); ses.arayuz('gez'); this.ciz(); } });
+    this.sekmeKutu.append(d);
+  }
+  _silCiz() {
+    const b = this.olaylar.ilerleme?.(); if (!b) return; const S = (ad, v) => el('div', { class: 'is-veri' }, el('b', { metin: String(v) }), el('span', { metin: ad }));
+    const not = el('p', { class: 'is-not', role: 'status' }), dolu = el('i'), yazi = el('span', { metin: 'Silmek için basılı tut' }), dug = el('button', { type: 'button', class: 'is-dugme' }, dolu, yazi);
+    let t0 = 0, k = 0, is = false; const birak = () => { if (is || !t0) return; t0 = 0; cancelAnimationFrame(k); dolu.style.width = '0'; yazi.textContent = 'Silmek için basılı tut'; };
+    const sil = async () => { is = true; dug.disabled = true; yazi.textContent = 'Siliniyor'; try { await this.olaylar.ilerlemeSil(); not.textContent = 'İlerleme silindi, oyun baştan açılıyor.'; } catch (e) { console.warn('[ilerleme] silinemedi', e); is = false; t0 = 0; dug.disabled = false; dolu.style.width = '0'; yazi.textContent = 'Silmek için basılı tut'; not.textContent = 'Sunucuya ulaşılamadı, hiçbir şey silinmedi. İnternetine bakıp yeniden dene.'; ses.arayuz('hata'); } };
+    const adim = (t) => { if (!t0) return; const u = Math.min(1, (t - t0) / 2000); dolu.style.width = u * 100 + '%'; if (u >= 1) { ses.arayuz('geri'); sil(); } else k = requestAnimationFrame(adim); };
+    const bas = () => { if (is || t0) return; t0 = performance.now(); not.textContent = ''; yazi.textContent = 'Bırakma'; k = requestAnimationFrame(adim); };
+    dug.addEventListener('pointerdown', (e) => { if (e.button === 0) bas(); }); for (const o of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) dug.addEventListener(o, birak); dug.addEventListener('keydown', (e) => { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); bas(); } }); dug.addEventListener('keyup', birak); dug.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.panel.append(el('div', { class: 'ayar-grup is-kutu' }, el('div', { class: 'ayar-grup-baslik', metin: b.hesap ? `${b.hesap} hesabı` : 'Bu cihazdaki misafir kaydı' }),
+      el('div', { class: 'is-veriler' }, ...b.veriler.map(([a, v]) => S(a, v))),
+      el('p', { class: 'is-metin', metin: 'Para, BorParası, silahlar, bıçaklar, eklentiler, kuvvetler, askerler, rütbeler, itibar, füzeler, görevler ve yarım kalan harekât silinir. Geri alınamaz.' }),
+      el('p', { class: 'is-metin', metin: b.hesap ? 'Hesabın, şifren ve ayarların durur. Silme işlemi bu hesapla girdiğin bütün cihazlarda geçerlidir.' : 'Ayarların durur.' }), dug, not));
+    this.aciklamaBaslik.textContent = 'İlerlemeyi sil'; this.aciklamaMetin.textContent = 'Düğmeyi iki saniye basılı tutarsan silinir, oyun baştan açılır.'; this.aciklamaPerf.innerHTML = '';
+  }
+
   _dugmeleriBagla() {
     $('#ayar-kapat')?.addEventListener('click', () => this.kapat());
     $('#ayar-uygula')?.addEventListener('click', () => {
@@ -62,6 +83,7 @@ export class AyarMenusu {
       this.kapat();
     });
     $('#ayar-sifirla')?.addEventListener('click', () => {
+      if (this.aktifBolum === 'sil') return;
       ayarlar.varsayilanlaraDon(true, this.aktifBolum);
       ses.arayuz('geri');
       this.ciz();
@@ -75,6 +97,7 @@ export class AyarMenusu {
 
   /* ------------------------------------------------------------ */
   ac(bolum = null) {
+    if (!bolum && this.aktifBolum === 'sil') bolum = 'grafik';      // silme sayfası kendiliğinden açılmaz
     if (bolum) {
       this.aktifBolum = bolum;
       for (const [i, x] of Array.from(this.sekmeKutu.children).entries()) {
@@ -112,7 +135,8 @@ export class AyarMenusu {
 
   ciz() {
     const bolum = SEMA[this.aktifBolum];
-    this.panel.innerHTML = '';
+    this.panel.innerHTML = ''; const sil = this.aktifBolum === 'sil'; $('#ayar-sifirla')?.classList.toggle('gizli', sil);
+    if (sil) { this._silCiz(); return; }
     if (!bolum) return;
 
     for (const grup of bolum.gruplar) {

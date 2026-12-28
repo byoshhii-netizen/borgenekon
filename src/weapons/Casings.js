@@ -19,7 +19,7 @@ function kovanGeo({ cap: r, boy: L }) {
 export class KovanYoneticisi {
   constructor(motor, dunya, dokuntu) {
     this.motor = motor; this.dunya = dunya; this.dok = dokuntu; this.havuzlar = new Map(); this.kok = new THREE.Group(); this.kok.name = 'kovanlar'; motor.sahne.add(this.kok); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._o = new THREE.Vector3(1, 1, 1);
-    /* bütün türler baştan kurulur: ilk mermide malzeme derlenmez, kayıttaki kovanın türü bilinir */ for (const [k, t] of Object.entries(SILAHLAR)) if (t.kovan) this._havuz(k, t.kovan); this._havuz('docka', { boy: 0.105, cap: 0.022, renk: 0xb58a2a });
+    /* bütün türler baştan kurulur: ilk mermide malzeme derlenmez, kayıttaki kovanın türü bilinir */ for (const [k, t] of Object.entries(SILAHLAR)) if (t.kovan) this._havuz(k, t.kovan); this._havuz('akkor', { boy: 0.102, cap: 0.030, renk: 0xb58a2a }); /* eski kayıttaki doçka kovanı */ this._havuz('docka', { boy: 0.105, cap: 0.022, renk: 0xb58a2a });
   }
   _havuz(tur, K) {
     const anahtar = `${K.cap}/${K.boy}/${K.renk}`; let h = this.havuzlar.get(anahtar); if (h) return h; const geo = kovanGeo(K), mal = (this._mal ??= new Map()).get(K.renk) ?? new THREE.MeshStandardMaterial({ color: K.renk, roughness: 0.27, metalness: K.renk === 0xb02820 ? 0.05 : 0.94, vertexColors: true, side: THREE.DoubleSide }); this._mal.set(K.renk, mal); const n = new THREE.InstancedMesh(geo, mal, EN); n.instanceMatrix.setUsage(THREE.DynamicDrawUsage); n.frustumCulled = false; n.count = 0; this.kok.add(n);

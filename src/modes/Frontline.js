@@ -588,7 +588,7 @@ export class CepheModu {
   /** İlk yaklaşmada kurulacak modeller (halkın ve askerin üç uzaklık gövdesi, park etmiş araçlar) burada kurulur. */
   _perdeArkasi() {
     const son = performance.now() + 2500; this.filo.hepsiniUyut();
-    for (const k of [...(this.birlik?.askerler ?? []), ...(this.halk?.siviller ?? [])]) { if (!k.gorunum || performance.now() > son) continue; for (let l = 0; l < 3; l++) bedenGeometrisi(k.gorunum, l); }
+    for (const k of [...(this.birlik?.askerler ?? []), ...(this.halk?.siviller ?? [])]) { if (!k.gorunum || performance.now() > son) continue; for (let l = 0; l < 4; l++) bedenGeometrisi(k.gorunum, l); }
   }
 
   async _yataktanUyan() {

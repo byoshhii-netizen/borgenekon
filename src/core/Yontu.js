@@ -62,12 +62,15 @@ export const S = {
     + g * sin(b * s + sin(a * 34 + c * 21) * 1.7) * sin(a * 23 - c * 27 + 1.3)
 };
 
+/** Parçaların kaynaşmış alanı: f(x,y,z). Ek parçaları yüzeye oturtmak için. */
+export const alanYap = (p) => (a, b, c) => { let d = 1e3; for (const q of p) { const k = q.k, e = q.f(a, b, c); if (q.oy) { const w = max(k - abs(d + e), 0) / k; d = max(d, -e) + w * w * k * 0.25; } else if (e < d + k) { const w = max(k - abs(d - e), 0) / k; d = min(d, e) - w * w * k * 0.25; } } return d; };
+
 /**
  * Parça listesini yüzey ağına çevirir (surface nets).
  * parca: {f, k: kaynaşma payı, b: bölge no, oy: oyma mı}
  * @returns {{pos,nor,bol,ao,ind}}
  */
-export function yont(p, [x0, y0, z0, x1, y1, z1], h, oyna = 0.5) {
+export function yont(p, [x0, y0, z0, x1, y1, z1], h, { oyna = 0.5, boya = null } = {}) {
   /* Kaba hücrelerde yüzey kutunun kenarına değip açılmasın. */
   x0 -= h * 1.5; y0 -= h * 1.5; z0 -= h * 1.5; x1 += h * 1.5; y1 += h * 1.5; z1 += h * 1.5;
   const nx = ceil((x1 - x0) / h) + 1, ny = ceil((y1 - y0) / h) + 1, nz = ceil((z1 - z0) / h) + 1;
@@ -150,11 +153,33 @@ export function yont(p, [x0, y0, z0, x1, y1, z1], h, oyna = 0.5) {
       const d = L[q].f(a, b, c) - (L[q].on ?? 0);
       if (d < en) { en = d; bol[i] = L[q].b; }
     }
+    if (boya) bol[i] = boya(bol[i], a, b, c);
     /* Oyuk kararması: alan normal boyunca ne kadar açılıyor? */
     L = p;
     ao[i] = 0.42 + 0.58 * sik(alan(a + gx * 0.035, b + gy * 0.035, c + gz * 0.035) / 0.033, 0, 1);
   }
-  return { pos, nor, bol, ao, ind: new Uint32Array(ind) };
+  return keskinle({ pos, nor, bol, ao, ind: new Uint32Array(ind) }, (a, b, c) => {
+    const M = blok[floor((a - x0) / h / B) + bx * (floor((b - y0) / h / B) + by * floor((c - z0) / h / B))] ?? p; let en = 1e9, r = 0;
+    for (let q = 0; q < M.length; q++) { if (M[q].oy) continue; const d = M[q].f(a, b, c) - (M[q].on ?? 0); if (d < en) { en = d; r = M[q].b; } } return boya ? boya(r, a, b, c) : r;
+  });
+}
+
+/**
+ * Bölge sınırını üçgenlerin içinden geçirir: yaka ile ten, cep ile
+ * kumaş arasındaki renk köşeden köşeye akmaz, bıçak gibi ayrılır.
+ */
+function keskinle(m, bolge) {
+  const { bol, ind } = m, N = bol.length; let var_ = false; for (let i = 0; i < ind.length && !var_; i += 3) var_ = bol[ind[i]] !== bol[ind[i + 1]] || bol[ind[i]] !== bol[ind[i + 2]]; if (!var_) return m;
+  const P = Array.from(m.pos), Nr = Array.from(m.nor), A = Array.from(m.ao), R = Array.from(bol), I = [], kes = new Map();
+  const ekle = (x, y, z, nx, ny, nz, a, r) => { const l = hypot(nx, ny, nz) || 1; P.push(x, y, z); Nr.push(nx / l, ny / l, nz / l); A.push(a); R.push(r); return R.length - 1; };
+  /* a-b kenarında a'nın bölgesinin bittiği yer; iki yakaya birer köşe */
+  const ara = (a, b) => { const [i, j] = a < b ? [a, b] : [b, a], k = i * N + j; let e = kes.get(k); if (!e) { let t0 = 0, t1 = 1; const at = (t, q) => P[i * 3 + q] + (P[j * 3 + q] - P[i * 3 + q]) * t; for (let n = 0; n < 5; n++) { const t = (t0 + t1) / 2; if (bolge(at(t, 0), at(t, 1), at(t, 2)) === R[i]) t0 = t; else t1 = t; } const t = min(0.96, max(0.04, (t0 + t1) / 2)), nn = (q) => Nr[i * 3 + q] + (Nr[j * 3 + q] - Nr[i * 3 + q]) * t, ao = A[i] + (A[j] - A[i]) * t; e = {}; e[i] = ekle(at(t, 0), at(t, 1), at(t, 2), nn(0), nn(1), nn(2), ao, R[i]); e[j] = ekle(at(t, 0), at(t, 1), at(t, 2), nn(0), nn(1), nn(2), ao, R[j]); kes.set(k, e); } return e; };
+  for (let i = 0; i < ind.length; i += 3) {
+    const v = [ind[i], ind[i + 1], ind[i + 2]], r = v.map((q) => bol[q]); if (r[0] === r[1] && r[1] === r[2]) { I.push(...v); continue; }
+    if (r[0] !== r[1] && r[1] !== r[2] && r[0] !== r[2]) { const e = [ara(v[0], v[1]), ara(v[1], v[2]), ara(v[2], v[0])], o = (q, n) => v.reduce((t, w) => t + (n ? Nr : P)[w * 3 + q], 0) / 3; for (let q = 0; q < 3; q++) { const m0 = ekle(o(0), o(1), o(2), o(0, 1), o(1, 1), o(2, 1), A[v[q]], r[q]); I.push(v[q], e[q][v[q]], m0, v[q], m0, e[(q + 2) % 3][v[q]]); } continue; }
+    const t = r[0] === r[1] ? 2 : r[1] === r[2] ? 0 : 1, a = v[t], b = v[(t + 1) % 3], c = v[(t + 2) % 3], x = ara(a, b), y = ara(a, c); I.push(a, x[a], y[a], x[b], b, c, x[b], c, y[c]);
+  }
+  return { pos: new Float32Array(P), nor: new Float32Array(Nr), bol: new Uint8Array(R), ao: new Float32Array(A), ind: new Uint32Array(I) };
 }
 
 /** X'te aynalar; sarım yönünü düzeltir. */

@@ -5,6 +5,7 @@
    hasar sayıları, dalga duyurusu, performans göstergesi.
    ============================================================ */
 
+import { KONUSAN } from '../entities/Devinim.js';
 import { DurbunEkrani } from './Durbun.js';
 import { oyun } from '../core/GameState.js';
 import { vitrin } from './Vitrin.js';
@@ -628,6 +629,7 @@ export class HUD {
 
   /** Karakterin kendi sesi: ekranın altında kısa bir satır. */
   altyazi(metin, sure = 2000) {
+    { const i = typeof metin === 'string' ? metin.indexOf(':') : -1; if (i > 1 && i < 34) { KONUSAN.ad = metin.slice(0, i).trim(); KONUSAN.bit = performance.now() + Math.min(sure, 500 + (metin.length - i) * 62); } }
     const e = this.e.altyazi;
     if (!e) return;
     if (ayarlar.al('altyaziGoster') === false) return;

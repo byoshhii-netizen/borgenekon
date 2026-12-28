@@ -168,3 +168,8 @@ body:has(#ayarlar-ekrani.aktif) #ana-menu>*,body:has(#kunye-ekrani.aktif) #ana-m
 .am-logo .marka-logo{grid-row:1/3;width:1.72em;height:1.72em;display:block;filter:drop-shadow(0 3px 14px rgba(0,0,0,.55));}
 .am-logo span{align-self:end;} .am-logo small{align-self:start;margin-top:9px;}
 .marka-ad{display:flex;align-items:center;gap:.22em;} .marka-ad .marka-logo{width:1.5em;height:1.5em;filter:drop-shadow(0 4px 18px rgba(0,0,0,.6));}
+/* ---- ilerlemeyi sil (ui/SettingsMenu.js) ---- */
+.ayar-sekme.tehlike{margin-top:1.1em;color:#d98a76;} .ayar-sekme.tehlike.aktif{background:#c2452f;color:#fff;}
+.is-veriler{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:16px 0;background:rgba(255,255,255,.10);} .is-veri{background:#12160f;padding:14px 12px;} .is-veri b{display:block;font:600 22px/1.1 var(--f-baslik);color:#fff;font-variant-numeric:tabular-nums;} .is-veri span{font:400 14px/1.4 var(--f-govde);color:#a3aba3;}
+.is-metin{max-width:62ch;margin:0 0 10px;font:400 16px/1.5 var(--f-govde);color:#d5dad2;} .is-not{min-height:1.5em;margin:12px 0 0;font:500 16px/1.5 var(--f-govde);color:#ffb39f;}
+.is-dugme{position:relative;display:block;width:min(360px,100%);height:52px;margin-top:20px;border:0;cursor:pointer;background:#5a2219;color:#fff;font:600 17px/1 var(--f-baslik);overflow:hidden;touch-action:none;user-select:none;} .is-dugme i{position:absolute;left:0;top:0;bottom:0;width:0;background:#d0432b;} .is-dugme span{position:relative;} .is-dugme:hover{background:#6d2a1f;} .is-dugme:focus-visible{outline:2px solid #fff;outline-offset:3px;} .is-dugme:disabled{cursor:default;}

@@ -3,22 +3,22 @@
 
    Çelik kafes ayak, sac korkuluklu tahta platform, oluklu çatı.
    Arkasındaki kafesli merdivenden çıkılır (modes/Kule.js), önde
-   mazgalın başında doçka, sağ köşede ayaklı dürbün durur. Kum
+   mazgalın başında uçaksavar, sağ köşede ayaklı dürbün durur. Kum
    torbası, telefon, cephane, tabure, ışıldak yerindedir.
 
    Yerel eksen: +Z baktığı yön, merdiven −Z yüzünde.
    ============================================================ */
 import * as THREE from 'three';
 import { donatim } from './Mimar.js';
-import { dockaModeli } from './AgirMevziler.js';
+import { akkorModeli } from './AgirMevziler.js';
 import * as E from './Esya.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), CELIK = 0x565d4b, SAC = 0x5a614c, KOYU = 0x2b2f2a, TAHTA = 0x7d6a48;
 export const BASAMAK = 0.31, YARI = 2.1;
-/** Kurulan bütün kuleler: {x, z, y0, boy, merdiven, durbun, docka, yikik} */
+/** Kurulan bütün kuleler: {x, z, y0, boy, merdiven, durbun, akkor, yikik} */
 export const KULELER = { liste: [], sifirla() { this.liste.length = 0; } };
 
-export function gozKulesi(S, x, z, aci = 0, { boy = 7.2, docka = true, no = null, yik = null, lamba = true } = {}) {
+export function gozKulesi(S, x, z, aci = 0, { boy = 7.2, akkor = true, no = null, yik = null, lamba = true } = {}) {
   let kayit; const H = YARI;
   donatim(S, x, z, (b, K) => {
     const Y = boy, a0 = 1.86, a1 = 1.62, ay = (t) => a0 + (a1 - a0) * t, cb = (p, q, r, c = CELIK, s = 7) => K.cubuk(p, q, r, 'metal', c, { s });
@@ -27,10 +27,10 @@ export function gozKulesi(S, x, z, aci = 0, { boy = 7.2, docka = true, no = null
     const n = Math.max(3, Math.round(Y / 2.1)); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, y0 = 0.4 + (Y - 0.7) * t0, y1 = 0.4 + (Y - 0.7) * t1, p = ay(y0 / Y), q = ay(y1 / Y); for (let k = 0; k < 4; k++) { K.it(0, 0, 0, k * PI / 2); if (!(k === 2 && i === 0)) { cb([-p, y0, p], [q, y1, q], 0.032, CELIK, 6); cb([p, y0, p + 0.03], [-q, y1, q + 0.03], 0.032, CELIK, 6); const m = (p + q) / 2, my = (y0 + y1) / 2; K.kutu(0.20, 0.20, 0.014, 0, my, m + 0.016, 'metal', KOYU); } cb([-q, y1, q], [q, y1, q], 0.040, CELIK, 6); for (const s of [-1, 1]) K.kutu(0.22, 0.24, 0.016, s * (q - 0.06), y1, q + 0.05, 'metal', 0x4a5140); K.cek(); } }
     /* taşıyıcı kirişler, döşeme tahtaları */
     for (const s of [-1.5, 0, 1.5]) K.kutu(0.14, 0.18, H * 2 - 0.1, s, Y - 0.20, 0, 'metal', CELIK); for (const s of [-1.5, 1.5]) K.kutu(H * 2 - 0.1, 0.16, 0.12, 0, Y - 0.30, s, 'metal', CELIK); const nt = 14, tw = H * 2 / nt; for (let i = 0; i < nt; i++) K.kutu(tw - 0.014, 0.075, H * 2, -H + (i + 0.5) * tw, Y - 0.0375 - ((i * 7) % 3) * 0.004, 0, 'tahta', [TAHTA, 0x88734e, 0x725f3f][(i * 5) % 3]); for (let k = 0; k < 4; k++) { K.it(0, 0, 0, k * PI / 2); K.kutu(H * 2 + 0.06, 0.20, 0.05, 0, Y - 0.10, H + 0.02, 'metal', KOYU); K.cek(); } b.carp(0, Y - 0.14, 0, H * 2, 0.28, H * 2, { tavan: true });
-    /* korkuluk: boru, oluklu sac; önde doçkanın mazgalı, arkada merdiven ağzı */
+    /* korkuluk: boru, oluklu sac; önde uçaksavarın mazgalı, arkada merdiven ağzı */
     const pan = (x0, x1, h) => { const w = x1 - x0, m = (x0 + x1) / 2; if (w < 0.05) return; K.kutu(w, h - 0.10, 0.03, m, Y + 0.08 + (h - 0.10) / 2, H, 'boyaSac', SAC); for (let q = x0 + 0.09; q < x1 - 0.04; q += 0.17) K.kutu(0.055, h - 0.16, 0.035, q, Y + 0.08 + (h - 0.10) / 2, H + 0.022, 'boyaSac', SAC); cb([x0, Y + h, H], [x1, Y + h, H], 0.030, KOYU, 8); cb([x0, Y + 0.07, H], [x1, Y + 0.07, H], 0.020, KOYU, 6); };
-    for (let k = 0; k < 4; k++) { K.it(0, 0, 0, k * PI / 2); if (k === 0 && docka) { pan(-H, -0.62, 1.02); pan(0.62, H, 1.02); pan(-0.62, 0.62, 0.46); } else if (k === 2) { pan(-H, -0.44, 1.02); pan(0.44, H, 1.02); } else pan(-H, H, 1.02); K.cek(); }
-    b.carp(-(H + 0.62) / 2, Y + 0.51, H, H - 0.62, 1.02, 0.10); b.carp((H + 0.62) / 2, Y + 0.51, H, H - 0.62, 1.02, 0.10); b.carp(0, Y + (docka ? 0.23 : 0.51), H, 1.24, docka ? 0.46 : 1.02, 0.10); for (const s of [-1, 1]) { b.carp(s * H, Y + 0.51, 0, 0.10, 1.02, H * 2); b.carp(s * (H + 0.44) / 2, Y + 0.51, -H, H - 0.44, 1.02, 0.10); }
+    for (let k = 0; k < 4; k++) { K.it(0, 0, 0, k * PI / 2); if (k === 0 && akkor) { pan(-H, -0.62, 1.02); pan(0.62, H, 1.02); pan(-0.62, 0.62, 0.46); } else if (k === 2) { pan(-H, -0.44, 1.02); pan(0.44, H, 1.02); } else pan(-H, H, 1.02); K.cek(); }
+    b.carp(-(H + 0.62) / 2, Y + 0.51, H, H - 0.62, 1.02, 0.10); b.carp((H + 0.62) / 2, Y + 0.51, H, H - 0.62, 1.02, 0.10); b.carp(0, Y + (akkor ? 0.23 : 0.51), H, 1.24, akkor ? 0.46 : 1.02, 0.10); for (const s of [-1, 1]) { b.carp(s * H, Y + 0.51, 0, 0.10, 1.02, H * 2); b.carp(s * (H + 0.44) / 2, Y + 0.51, -H, H - 0.44, 1.02, 0.10); }
     /* direkler, çatı: makas, oluklu sac, saçak */
     const T = Y + 2.45; for (const s of [-1, 1]) for (const q of [-1, 1]) { cb([s * (H - 0.05), Y, q * (H - 0.05)], [s * (H - 0.05), T, q * (H - 0.05)], 0.045, CELIK, 8); cb([s * (H - 0.05), T - 0.55, q * (H - 0.05)], [s * (H - 0.6), T, q * (H - 0.05)], 0.022, CELIK, 5); }
     for (const q of [-H, 0, H]) { cb([-H - 0.3, T - 0.02, q * 0.97], [0, T + 0.52, q * 0.97], 0.04, CELIK, 6); cb([H + 0.3, T - 0.02, q * 0.97], [0, T + 0.52, q * 0.97], 0.04, CELIK, 6); cb([-H, T, q * 0.97], [H, T, q * 0.97], 0.035, CELIK, 6); } const eg = Math.atan2(0.54, H + 0.3), uz = Math.hypot(0.54, H + 0.34); for (const s of [-1, 1]) { K.it(s * (H + 0.30) / 2, T + 0.29, 0, 0, 0, -s * eg); K.kutu(uz, 0.035, H * 2 + 0.7, 0, 0, 0, 'boyaSac', 0x4b523e); for (let i = 0; i < 22; i++) K.kutu(uz, 0.03, 0.06, 0, 0.03, -H - 0.28 + i * (H * 2 + 0.56) / 21, 'boyaSac', 0x4b523e); K.cek(); } K.kutu(0.24, 0.05, H * 2 + 0.74, 0, T + 0.60, 0, 'boyaSac', KOYU);
@@ -48,6 +48,6 @@ export function gozKulesi(S, x, z, aci = 0, { boy = 7.2, docka = true, no = null
     if (no !== null) { K.it(0, 0, H + 0.05, 0); b.tabela(K, -1.36, Y + 0.56, 0.02, 0.9, 0.44, `K-${no}`, { lamba: false, boy: 60, zemin: '#e4dfce', yazi: '#2b2f2a' }); K.cek(); } if (lamba) { K.torna([[0.05, 0], [0.24, 0.10], [0.27, 0.40], [0.29, 0.42], [0.29, 0.46]], -1.3, T + 0.10, H + 0.02, 'saten', 0x3a3d38, { rx: PI / 2 + 0.16, s: 20 }); K.silindir(0.255, 0.255, 0.02, -1.3, T + 0.03, H + 0.46, 'isik', 0xfff2d2, { rx: PI / 2 + 0.16, s: 20 }); b.isik(-1.3, T, H + 1.0, { guc: 26, menzil: 26, dis: true }); } K.kure(0.07, 0, T + 0.70, 0, 'isik', 0xff3a2a, { s: 10 }); K.cubuk([H - 0.05, T, -H + 0.05], [H - 0.05, T + 1.9, -H + 0.05], 0.012, 'metal', 0x8b8f8a, { s: 5 });
     const d = (X, y, Z) => b.dunya(X, y, Z); kayit = { x, z, y0: b.y0, boy, aci, yikik: false, on: V(Math.sin(aci), 0, Math.cos(aci)), ust: b.y0 + Y, merdiven: { alt: d(0, 0, mz - 0.40), taban: b.y0 + m0 + 0.05, ust: b.y0 + Y, dikme: d(0, 0, mz), cik: d(0, Y, -H + 0.62), yaw: aci + PI }, durbun: d(dx, Y + 1.44, dz - 0.36), durbunYer: d(dx - 0.05, Y, dz - 0.72), lamba: d(-1.3, T + 0.03, H + 0.48) };
   }, { aci, ad: 'gozkule', yik });
-  if (docka) { const m = dockaModeli(), p = kayit.on, k = V(x + p.x * 0.42, kayit.ust, z + p.z * 0.42); m.kok.position.copy(k); m.kok.rotation.y = aci; (S.nesne).add(m.kok); kayit.docka = { tur: 'docka', m, konum: k, bak: Math.atan2(Math.sin(PI - aci), Math.cos(PI - aci)), kule: kayit, asagi: -0.62 }; }
+  if (akkor) { const m = akkorModeli(), p = kayit.on, k = V(x + p.x * 0.42, kayit.ust, z + p.z * 0.42); m.kok.position.copy(k); m.kok.rotation.y = aci; (S.nesne).add(m.kok); kayit.akkor = { tur: 'akkor', m, konum: k, bak: Math.atan2(Math.sin(PI - aci), Math.cos(PI - aci)), kule: kayit, asagi: -0.62 }; }
   KULELER.liste.push(kayit); return kayit;
 }

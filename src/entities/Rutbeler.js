@@ -36,17 +36,20 @@ export function rutbeDurumu(a) {
 /** Kılık: 0 acemi … 5 üst subay. Beden kalıbı, başlık, renk. */
 export const kilikSeviyesi = (r) => (r.sira >= 16 ? 5 : r.sira >= 12 ? 4 : r.sira >= 6 ? 3 : r.sira >= 4 ? 2 : r.sira >= 2 ? 1 : 0);
 export function kilik(g0, tur, sv, varyant = 0) {
-  const g = { ...g0, renkler: { ...g0.renkler } }, agir = tur.silah === 'makineli'; if (sv === 0) { g.kalip = agir ? 'zirh' : 'hafif'; g.baslik = 'kask'; g.ozellik = ''; Object.assign(g.renkler, { ust: '#666a50', alt: '#5a5d47', yelek: '#4d5139', bot: '#2c241b', eldiven: '#3a3a2e' }); }
-  else if (sv === 1) { g.kalip = agir ? 'agir' : 'zirh'; g.baslik = 'kask'; g.ozellik = ''; }
-  else if (sv === 2) { g.kalip = agir ? 'agir' : 'zirh'; g.baslik = 'kask'; g.ozellik = 'balistik'; Object.assign(g.renkler, { ust: '#59604a', alt: '#4b513f', yelek: '#33392b', eldiven: '#23261f' }); }
-  else if (sv === 3) { g.kalip = agir ? 'agir' : 'zirh'; g.baslik = varyant % 3 ? 'kask' : 'askerBere'; g.ozellik = varyant % 3 ? 'balistik' : ''; Object.assign(g.renkler, { ust: '#545c46', alt: '#444b3a', yelek: '#282d23', bot: '#15110d', eldiven: '#191b17', kayis: '#1a1a15', arma: '#8a1d1f', bere: '#22324a' }); }
-  else if (sv === 4) { g.kalip = 'zirh'; g.baslik = 'askerBere'; g.ozellik = ''; Object.assign(g.renkler, { ust: '#5a634b', alt: '#4a523f', yelek: '#23281f', bot: '#100d0a', eldiven: '#14150f', kayis: '#14140f', arma: '#a8231f', bere: '#1d2c44' }); }
+  const g = { ...g0, renkler: { ...g0.renkler } }, agir = tur.silah === 'makineli', v = varyant % 6, sargi = ['#8a8266', '#5f6349', '#9a8a68', '#4d4f45', '#7a6f58', '#66583f'][v];
+  /* Aynı rütbede altı ayrı adam: yüz, başlık, atkı, gözlük birlikte değişir. */
+  if (sv === 0) { g.kalip = agir ? 'zirh' : 'hafif'; g.baslik = 'kask'; g.ozellik = ''; Object.assign(g.renkler, { ust: '#666a50', alt: '#5a5d47', yelek: '#4d5139', bot: '#2c241b', eldiven: '#3a3a2e' }); }
+  else if (sv === 1) { g.kalip = agir ? 'agir' : 'zirh'; g.baslik = v === 3 ? 'bonnie' : 'kask'; g.ozellik = v % 2 ? 'atki' : ''; }
+  else if (sv === 2) { g.kalip = agir ? 'agir' : 'zirh'; g.baslik = v === 2 || v === 5 ? 'bonnie' : 'kask'; g.ozellik = [g.baslik === 'kask' && v !== 1 ? 'balistik' : '', v % 2 === 0 || v === 5 ? 'atki' : ''].filter(Boolean).join(' '); Object.assign(g.renkler, { ust: '#59604a', alt: '#4b513f', yelek: '#33392b', eldiven: '#23261f' }); }
+  else if (sv === 3) { g.kalip = agir ? 'agir' : 'zirh'; g.baslik = v % 3 === 0 ? 'askerBere' : v === 5 ? 'bonnie' : 'kask'; g.ozellik = [g.baslik === 'kask' ? 'balistik' : '', v !== 0 && v !== 4 ? 'atki' : ''].filter(Boolean).join(' '); Object.assign(g.renkler, { ust: '#545c46', alt: '#444b3a', yelek: '#282d23', bot: '#15110d', eldiven: '#191b17', kayis: '#1a1a15', arma: '#8a1d1f', bere: '#22324a' }); }
+  else if (sv === 4) { g.kalip = 'zirh'; g.baslik = 'askerBere'; g.ozellik = v % 2 ? 'atki' : ''; Object.assign(g.renkler, { ust: '#5a634b', alt: '#4a523f', yelek: '#23281f', bot: '#100d0a', eldiven: '#14150f', kayis: '#14140f', arma: '#a8231f', bere: '#1d2c44' }); }
   else { g.kalip = 'hafif'; g.baslik = 'askerBere'; g.ozellik = ''; Object.assign(g.renkler, { ust: '#626b52', alt: '#525a45', yelek: '#3a4132', bot: '#0d0b09', kayis: '#2a2118', arma: '#b8242a', bere: '#6b1a20' }); }
+  g.renkler.sargi = sargi;
   return g;
 }
 
 /** Yükleme ekranında yontulacak kılıklar. */
-export function kilikGorunumleri(turler, sec) { const M = new Map(); for (const t of ['er', 'onbasi', 'makineli', 'nisanci']) for (let v = 0; v < 3; v++) for (let s = 0; s < 6; s++) { const g0 = sec(turler[t], 'dost', t, v), g = kilik(g0, turler[t], s, g0.yuz ?? 0); M.set(JSON.stringify(g), g); } return [...M.values()]; }
+export function kilikGorunumleri(turler, sec) { const M = new Map(); for (const t of ['er', 'onbasi', 'makineli', 'nisanci']) for (let v = 0; v < 6; v++) for (let s = 0; s < 6; s++) { const g0 = sec(turler[t], 'dost', t, v), g = kilik(g0, turler[t], s, g0.yuz ?? 0); M.set(JSON.stringify(g), g); } return [...M.values()]; }
 
 /** Omuz işareti (SVG): V şeritler, çubuklar, yıldızlar. */
 export function rutbeIsareti(r) {

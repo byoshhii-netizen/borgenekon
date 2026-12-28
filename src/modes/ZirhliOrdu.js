@@ -102,7 +102,7 @@ export class ZirhliOrdu {
   }
   _indir(a, sehirde) { a.z.inen = a.z.yuk; a.z.yuk = 0; a.z.sehirde = sehirde; a.kum.el = true; const I = this.c.isgal; if (sehirde && !I.surer && this.c.modAdi === 'cephe') { I.basla(); } }
   _erIndir(a, sehirde) {
-    const n = a.dunya(isaretliRastgele(1.2), 0, -(a.T.d / 2 + (a.tip === 'tir' ? 10.5 : 1.6)), V()), y = this.D.yolAgi.acikYer(n.x, n.z, 9, true)?.clone(); if (!y) return; y.y = this.D.yukseklik(y.x, y.z); const d = this.c.dalgalar.dogurTur(rastgeleSec(['piyade', 'piyade', 'agirSilah', 'zirhli', 'komando']), y); if (sehirde && this.c.isgal.surer) this.c.isgal._isgalci(d);
+    const n = a.dunya(isaretliRastgele(1.2), 0, -(a.T.d / 2 + (a.tip === 'tir' ? 10.5 : 1.6)), V()), y = this.D.yolAgi.acikYer(n.x, n.z, 9, true)?.clone(); if (!y) return; y.y = this.D.yukseklik(y.x, y.z); const d = this.c.dalgalar.dogurTur(rastgeleSec(['piyade', 'piyade', 'agirSilah', 'zirhli', 'komando']), y); if (d) this.F.kapilar.dusman(d, a, a.z.inen); if (sehirde && this.c.isgal.surer) this.c.isgal._isgalci(d);
   }
   /** Bizim askerler zırhlıya tanksavar atar. */
   _tanksavar(dt) {
