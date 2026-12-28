@@ -36,6 +36,7 @@ export const RUTBELER = [
 
 const VARSAYILAN_KUNYE = {
   para: 0,
+  bp: 0,                       // BorParası: şimdilik hiçbir yerden kazanılmaz
   toplamKill: 0,
   toplamKafa: 0,
   rekorDalga: 0,
@@ -102,6 +103,9 @@ class OyunDurumu extends OlayYayici {
     this.kaydetPlanla();
   }
 
+  /** BorParası: doğrudan bıçak alımında geçer. Kazandıran bir yer yok; ekleyecek olan bpEkle'yi çağırır. */
+  bpEkle(miktar) { this.kunye.bp = (this.kunye.bp ?? 0) + miktar; this.yay('para', { miktar: 0, toplam: this.kunye.para, bp: this.kunye.bp }); this.kaydetPlanla(); }
+  bpHarca(miktar) { if (SERBEST.acik) return true; if ((this.kunye.bp ?? 0) < miktar) return false; this.bpEkle(-miktar); return true; }
   paraHarca(miktar) {
     if (SERBEST.acik) return true;
     if (this.kunye.para < miktar) return false;

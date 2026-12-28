@@ -14,7 +14,7 @@ import { tusAdi } from '../core/Input.js';
 import { gecikme } from '../core/Ping.js';
 import { AVATAR_KOMUTAN as AVATAR_GENERAL } from './Dialogue.js';
 import { ses } from '../core/Audio.js';
-import { $, el, kistir, karistir, sayiBicim, sureBicim, paraYaz } from '../core/Utils.js';
+import { $, el, bpSimge, kistir, karistir, sayiBicim, sureBicim, paraYaz } from '../core/Utils.js';
 import { KUCUK } from '../weapons/Icons.js';
 
 /* ------------------------------------------------------------
@@ -78,7 +78,7 @@ export class HUD {
       gorevKill: $('#gorev-kill'),
       gorevSizan: $('#gorev-sizan'),
 
-      para: $('#hud-para'),
+      para: $('#hud-para'), bp: $('#hud-bp'),
       saat: $('#hud-saat'),
       hava: $('#hud-hava'),
       havaIkon: $('#hud-hava-ikon'),
@@ -488,7 +488,7 @@ export class HUD {
     }
 
     /* --- para --- */
-    if (para !== undefined) metinYaz(this.e.para, sayiBicim(para));
+    if (para !== undefined) { metinYaz(this.e.para, sayiBicim(para)); metinYaz(this.e.bp, sayiBicim(oyun.kunye.bp ?? 0)); if (!this._bpS) { this._bpS = true; this.e.bp?.before(bpSimge()); } }
 
     /* --- saat ve hava --- */
     if (zamanSistemi) {

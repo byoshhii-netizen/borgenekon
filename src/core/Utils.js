@@ -75,6 +75,11 @@ export function sureBicim(saniye) {
 /** Takılmaca modunda para yoktur: fiyat yerine "Ücretsiz" yazılır. */
 export const SERBEST = { acik: false };
 export const paraYaz = (n) => SERBEST.acik ? 'Ücretsiz' : sayiBicim(n) + ' ₺';
+/** BorParası simgesi: kökteki bp.png'nin 128 piksellik hâli. Açılmazsa bp.svg görünür. */
+let bpKaynak = 'assets/bp.png';
+export function bpSimge(sinif = '') { const n = new Image(); n.className = 'bp-simge ' + sinif; n.alt = 'BP'; n.draggable = false; n.onerror = () => { if (!n.src.endsWith('assets/bp.svg')) { bpKaynak = 'assets/bp.svg'; n.src = bpKaynak; } }; n.src = bpKaynak; return n; }
+/** "120 BP" yazısı, simgesiyle. */
+export const bpYaz = (n) => el('i', { class: 'bp-tutar' }, bpSimge(), sayiBicim(n));
 export function sayiBicim(n) {
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }

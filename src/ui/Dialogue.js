@@ -424,7 +424,7 @@ export class Diyalog {
       this._cevapCoz = () => c0(secenekler[0]?.deger);
       secenekler.forEach((s, i) => {
         const d = el('button', {
-          class: 'cevap' + (s.onemli ? ' onemli' : ''),
+          class: 'cevap' + (s.onemli ? ' onemli' : '') + (s.sonuk ? ' sonuk' : ''),
           onClick: (ev) => {
             ev.stopPropagation();
             ses.arayuz('sec');
@@ -434,7 +434,7 @@ export class Diyalog {
           onMouseenter: () => ses.arayuz('gez')
         },
           el('span', { class: 'cv-no', metin: String(i + 1) }),
-          el('span', { metin: s.metin }),
+          s.alt ? el('span', { class: 'cv-iki' }, el('b', { metin: s.metin }), el('small', { metin: s.alt })) : el('span', { metin: s.metin }),
           s.etiket ? el('span', { class: 'cv-etiket', metin: s.etiket }) : null
         );
         this.cevaplar.append(d);

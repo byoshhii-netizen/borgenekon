@@ -517,6 +517,40 @@ export const SILAHLAR = {
   },
 
   /* ---- elle atılanlar (bkz. entities/Patlayici.js) ---- */
+  /* ---------- omuzdan atılan ---------- */
+  rpg7: {
+    ad: 'RPG-7',
+    tamAd: 'RPG-7 · 85 MM ROKET',
+    sinif: 'roketatar', tur: 'atesli', yuva: 2, ikon: 'm24', fiyat: 9500, ucretli: true,
+    hasar: 320, carpanlar: { kafa: 1, govde: 1, kol: 1, bacak: 1 },
+    atisHizi: 40, sarjor: 1, yedekSarjor: 2, enFazlaYedek: 8,
+    reloadSure: { dolu: 3.9, bos: 3.9 }, menzil: { tam: 500, dusus: 900, enAz: 1 }, mermiHizi: 240,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 30, nisanSuresi: 0.42, nisanMesafe: 0.20, durbunEkrani: true, buyutme: 2.5,
+    geriTepme: { dikey: 2.6, yatay: 0.9, toparlanma: 2.4, kick: 0.16 },
+    sacilma: { bel: 1.6, nisan: 0.10, hareket: 2.6, atesBuyume: 0, enFazla: 4, soguma: 2 },
+    namluAlev: 2.6, hareketCarpan: 0.88,
+    aciklama: 'Omuzdan atılan roketatar. Aracı durdurur, duvarı indirir. Arkasından alev çıkar, arkanda kimse durmasın.',
+    ozellikler: { hasar: 1, atisHizi: 0.05, isabet: 0.6, geriTepme: 0.4, hareket: 0.3 },
+    ses: 'roket'
+  },
+  sapan: {
+    ad: 'SAPAN',
+    tamAd: 'SAPAN · 130 MM GÜDÜMLÜ FÜZE',
+    sinif: 'roketatar', tur: 'atesli', yuva: 2, ikon: 'm24', fiyat: 26000, ucretli: true,
+    hasar: 300, carpanlar: { kafa: 1, govde: 1, kol: 1, bacak: 1 },
+    atisHizi: 30, sarjor: 1, yedekSarjor: 1, enFazlaYedek: 4,
+    reloadSure: { dolu: 5.2, bos: 5.2 }, menzil: { tam: 700, dusus: 900, enAz: 1 }, mermiHizi: 205,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 22, nisanSuresi: 0.6, nisanMesafe: 0.22, durbunEkrani: true, buyutme: 3.5,
+    geriTepme: { dikey: 1.4, yatay: 0.5, toparlanma: 2.4, kick: 0.09 },
+    sacilma: { bel: 1.4, nisan: 0.05, hareket: 2.2, atesBuyume: 0, enFazla: 4, soguma: 2 },
+    namluAlev: 1.6, hareketCarpan: 0.82,
+    aciklama: 'Güdümlü omuz füzesi. Nişan al, kutu kapanana kadar aracı ya da uçağı ortada tut, sonra bırak: füze yükselir, zırhlıya tepeden iner, uçağı kovalar.',
+    ozellikler: { hasar: 1, atisHizi: 0.03, isabet: 1, geriTepme: 0.6, hareket: 0.15 },
+    ses: 'roket'
+  },
+
   molotof: {
     ad: 'MOLOTOF', tamAd: 'MOLOTOF KOKTEYLİ',
     sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
@@ -849,9 +883,19 @@ export const ESYALAR = {
     aciklama: '28 adet saçmalı fişek. Pompalı yedeğine eklenir.',
     etki: { cephane: { pompali: 28 } }
   },
+  roket_rpg7: {
+    ad: 'RPG ROKETİ (2 ADET)', ikon: 'cephane', fiyat: 1400, tur: 'sarf', ucretli: true, silah: 'rpg7',
+    aciklama: 'İki roket. RPG-7 yanındaysa yedeğine eklenir.',
+    etki: { cephane: { rpg7: 2 } }
+  },
+  roket_sapan: {
+    ad: 'SAPAN FÜZESİ (1 ADET)', ikon: 'cephane', fiyat: 3200, tur: 'sarf', ucretli: true, silah: 'sapan',
+    aciklama: 'Kovanında bir güdümlü füze. Sapan yanındaysa yedeğine eklenir.',
+    etki: { cephane: { sapan: 1 } }
+  },
   cephane_tam: {
     ad: 'TAM CEPHANE İKMALİ', ikon: 'cephane', fiyat: 420, tur: 'sarf',
-    aciklama: 'Taşıdığın bütün silahların yedek mermilerini tamamlar.',
+    aciklama: 'Taşıdığın bütün silahların yedek mermilerini tamamlar. Roketler ayrı satılır.',
     etki: { cephaneTam: true }
   },
   saglik_paketi: {

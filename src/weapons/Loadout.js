@@ -230,8 +230,8 @@ export class Tecizhat {
 
   /** Tüm silahlara cephane doldur. */
   cephaneyiTamamla() {
-    for (const s of this.yuvalar.values()) if (s.tanim.tur === 'atesli') s.cephaneyiTamamla();
-    for (const k of this.canta) { const t = SILAHLAR[k.anahtar]; if (t?.tur === 'atesli') { k.sarjordaki = silahiHesapla(k.anahtar, oyun.takiliAl(k.anahtar)).sarjor; k.yedek = t.enFazlaYedek; } }
+    for (const s of this.yuvalar.values()) if (s.tanim.tur === 'atesli' && !s.tanim.ucretli) s.cephaneyiTamamla();
+    for (const k of this.canta) { const t = SILAHLAR[k.anahtar]; if (t?.tur === 'atesli' && !t.ucretli) { k.sarjordaki = silahiHesapla(k.anahtar, oyun.takiliAl(k.anahtar)).sarjor; k.yedek = t.enFazlaYedek; } }
   }
   /** Aktif silahı yeniden kuşan; bekleyen silahların duruşunu da
       sıfırla (ölüm anında donmuş geri tepme/sürgü kalmasın). */

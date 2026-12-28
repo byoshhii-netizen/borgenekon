@@ -43,6 +43,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `B` | Atış modu (otomatik / üçlü / tek) |
 | `V` | Hızlı bıçak |
 | Bıçakta `Sol tık` / `Sağ tık` / `X` | Kesik / ağır saplama / çevir |
+| RPG-7, Sapan | `Sağ tık` dürbün, `Sol tık` ateş, `R` doldur. Sapan'da hedefi ortada tut, kutu kırmızı olunca kilitlidir |
 | Molotof, dinamit | `Sol tık` basılı: düşeceği yer görünür, bırakınca atılır |
 | C4 | `Sol tık` yapıştırır ya da atar, `Sağ tık` hepsini patlatır |
 | Doçka başında | Fareyle nişan, `Sol tık` ateş, `Sağ tık` gezden bak, `R` yeni şerit, `F` bırak |
@@ -64,7 +65,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `7`, sonra `N` | Radyasyon ölçeri eline al, ekranın köşesine tuttur |
 | Kışla önünde `Sağ tık` / `F` | Askeri doğrudan hatta yolla / nereye gideceğini sor |
 | `F` (evde) | Televizyon, lamba, musluk, ocak, dolap, koltuk, yatak ve öbür eşyalar |
-| `F` (aracın yanında) | Bin, in |
+| `F` (aracın yanında) | Bin, in; araç devrildiyse sürünerek çık |
 | `ESC` | Duraklatma menüsü |
 | `F11` | Tam ekran |
 
@@ -454,6 +455,15 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.9.0** — Büyük paketin ilk bölümü.
+
+- **Roketatarlar** (`weapons/RoketModel.js`, `entities/Roketatar.js`): RPG-7 düz gider; **Sapan** nişandayken önündeki aracı ya da uçağı kilitler, zırhlıya tepeden iner, uçağı kovalar. İkisi de roketi de Cephanelik'ten parayla alınır. Arkadan çıkan alev arkada duranı yakar.
+- **Araçlar titremez, zıplamaz.** Devrilen araç devrik kalır; `F` ile kemeri çözüp sürünerek çıkarsın (`modes/Surunme.js`).
+- **Sigara** çektikçe kısalır, bitince izmarit kendiliğinden atılır.
+- **Kilitler yalnız para**: hiçbir kuvvet, rampa ya da sistem gün beklemez. General yanına gidince parası yeten kuvvetleri sayar, "Al" deyip kurdurursun.
+- **BorParası**: ekranda ve Cephanelik'te ayrı sayılır, bıçak doğrudan yalnız onunla alınır. Simgesi `bp.png`; ekranda küçültülmüş hâli `assets/bp.png` kullanılır. Kazandıran yer henüz yok, eklemek için `oyun.bpEkle(miktar)`.
+- **Bıçak kasası** normal parayla açılır; içinden Zarlement, çay ya da kahve de çıkabilir. Cephanelik'teki erzak artık parayla.
 
 **s2.8.3** — Sıhhiye çağrısı.
 

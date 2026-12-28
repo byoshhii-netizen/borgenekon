@@ -22,7 +22,7 @@ const EKSEN = 0.005;
 /* Tutuşlar: sağ el kabzayı sağdan sarar, işaret parmağı tetikte;
    sol el kundağı alttan avuçlar. Parmak açıları radyan
    [kök, orta, uç, yana]. */
-const KABZA = {
+export const KABZA = {
   aci: elYonu([0.955, -0.27, -0.10], [0.06, 0.16, 1]),
   parmakBukumu: [[0.30, 0.95, 0.45, 0.05], [0.98, 1.22, 0.62], [1.02, 1.24, 0.62], [1.05, 1.24, 0.62]],
   basparmakBukumu: [0.32, 0.05, 0.42, 0.30]
@@ -70,7 +70,7 @@ export function tufekMalzemeleri() {
 /* ------------------------------------------------------------
    Parça takımı
    ------------------------------------------------------------ */
-class Usta {
+export class Usta {
   constructor(hedef) { this.g = hedef; }
   p(noktalar, d, mal, x = 0, y = 0, z = 0, pah = 0.0035) { const m = yanProfil(noktalar, d, mal, x, y, z, pah); this.g.add(m); return m; }
   k(g, y, d, mal, x = 0, yy = 0, z = 0, pah = 0.002, rz = 0) { const m = pahliKutu(g, y, d, mal, x, yy, z, pah); m.rotation.z = rz; this.g.add(m); return m; }
@@ -95,7 +95,7 @@ const CIVATALAR = new Map();
 const CIVATA = (r) => { if (!CIVATALAR.has(r)) CIVATALAR.set(r, new THREE.CylinderGeometry(r, r, 0.003, 16).rotateX(Math.PI / 2)); return CIVATALAR.get(r); };
 
 /* ---------- ortak küçük takımlar ---------- */
-function kabza(u, x, mal, M, { egim = 0.3, sivri = false } = {}) {
+export function kabza(u, x, mal, M, { egim = 0.3, sivri = false } = {}) {
   /* sırtta avuç oyuğu, önde parmak kavisleri */
   const n = [[-0.021, 0.018], [0.021, 0.02], [0.0245, -0.004], [0.0185, -0.021], [0.021, -0.036], [0.0155, -0.053], [0.018, -0.07], [0.013, -0.092],
     [-0.024, -0.096], [-0.0285, -0.07], [-0.0235, -0.036], [-0.0275, -0.004]];
@@ -108,7 +108,7 @@ function kabza(u, x, mal, M, { egim = 0.3, sivri = false } = {}) {
   g.position.set(x, -0.046, 0); g.rotation.z = egim - 0.42;
   u.g.add(g);
 }
-function tetikTakimi(u, x, M, mal, kare = false) {
+export function tetikTakimi(u, x, M, mal, kare = false) {
   const y = -0.046;
   if (kare) {
     u.k(0.066, 0.0055, 0.015, mal, x + 0.002, y - 0.029, 0, 0.0015);

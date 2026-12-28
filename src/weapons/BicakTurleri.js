@@ -34,6 +34,13 @@ export const NADIRLIK = [{ ad: 'Sıradan', renk: '#a9b3ad', agirlik: 46 }, { ad:
 export const KASA = { ad: 'Bıçak kasası', fiyat: 1500, iade: 0.33 };
 /** Her bıçağın çıkma olasılığı (0-1). */
 export function kasaOranlari() { const L = BICAK_SIRASI.filter((k) => k !== 'sungu'), n = [0, 0, 0, 0]; for (const k of L) n[BICAKLAR[k].nadir]++; return Object.fromEntries(L.map((k) => [k, NADIRLIK[BICAKLAR[k].nadir].agirlik / 100 / n[BICAKLAR[k].nadir]])); }
+/** Kasadan her zaman bıçak çıkmaz: yarısına yakını teselli erzağıdır. yuzde: toplamdaki payı */
+export const KASA_BOS = { 'e:sigara': { ad: 'Bir paket Zarlement', model: 'sigara', yuzde: 19, etki: { sigara: 20 } }, 'e:cay': { ad: 'Üç bardak çay', model: 'cay', yuzde: 16, etki: { icecek: { tur: 'cay', adet: 3 } } }, 'e:kahve': { ad: 'İki fincan kahve', model: 'kahve', yuzde: 13, etki: { icecek: { tur: 'kahve', adet: 2 } } } };
+export const KASA_BICAK_PAYI = 100 - Object.values(KASA_BOS).reduce((t, q) => t + q.yuzde, 0);
+/** Bıçak anahtarı ya da KASA_BOS anahtarı. */
+export function kasadanCikan(r = Math.random() * 100) { for (const k in KASA_BOS) { r -= KASA_BOS[k].yuzde; if (r < 0) return k; } return kasadanCek(); }
+/** Bıçağı doğrudan almanın BorParası bedeli. */
+export const bicakBp = (b) => [40, 90, 180, 400][b.nadir] + Math.round(b.fiyat / 200);
 export function kasadanCek(r = Math.random()) { let t = 0; const O = kasaOranlari(); for (const k in O) { t += O[k]; if (r < t) return k; } return 'sustali'; }
 
 /* ---------------- malzemeler ---------------- */

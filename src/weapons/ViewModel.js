@@ -13,6 +13,7 @@ import { varliklar } from '../core/Assets.js';
 import { cayYap, kahveYap, sargiYap, sigaraYap } from './ElEsyalari.js';
 import { bicakYap } from './Bicak.js';
 import { patlayiciYap } from './PatlayiciModel.js';
+import { roketatarYap } from './RoketModel.js';
 
 export { elYap } from './El.js';
 export { cayYap, kahveYap, sargiYap, sigaraYap };
@@ -151,6 +152,7 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'm249': case 'pkm': case 'barrett': case 'knt76':
       return tufekVaryantiYap(silahAnahtari, TUFEK_VARYANTLARI[silahAnahtari], takviyeler);
     case 'molotof': case 'dinamit': case 'c4': return patlayiciYap(silahAnahtari);
+    case 'rpg7': case 'sapan': return roketatarYap(silahAnahtari);
     case 'magnum': return glock19Yap(takviyeler, { buyuk: true });
     case 'bicak': return bicakYap();
     case 'el': return yumrukYap();

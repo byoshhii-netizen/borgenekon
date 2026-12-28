@@ -602,6 +602,7 @@ export class Oyuncu {
       this.kameraGuncelle(dt, zaman);
       return;
     }
+    if (this.ozel) { if (!this.olu) { this.ozel.guncelle(this, dt); this.canYenilenmeGuncelle(dt); return; } this.ozel.bitir(); }
     if (this.arac && !this.olu) { this.arac.oyuncuGuncelle(this, dt); this.canYenilenmeGuncelle(dt); return; }
     if (this.oturma && !this.olu) { this._oturmaGuncelle(dt); this.canYenilenmeGuncelle(dt); this.kameraGuncelle(dt, zaman); return; }
     if (!this.olu) {

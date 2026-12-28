@@ -58,7 +58,7 @@ class SesBankasi {
 
   /* ---------------- oyunun çağırdıkları ---------------- */
   atis(tur = 'tufek', konum = null, sustur = false) {
-    if (tur === 'roket') { this.cal('roketat', { konum, guc: 0.9, hiz: rastgele(0.94, 1.06), ref: 12, yakin: 1.5, oncelik: 2 }); return; } const [ad, n, guc, perde] = SILAH[tur] ?? SILAH.tufek, u = this._uzak(konum), h = perde * rastgele(0.975, 1.03);
+    if (tur === 'roket' || tur === 'rpg7' || tur === 'sapan') { this.cal('roketat', { konum, guc: 0.9, hiz: rastgele(0.94, 1.06), ref: 12, yakin: 1.5, oncelik: 2 }); return; } const [ad, n, guc, perde] = SILAH[tur] ?? SILAH.tufek, u = this._uzak(konum), h = perde * rastgele(0.975, 1.03);
     if (sustur) { this.sec(ad, n, { konum, guc: guc * 0.34, hiz: h * 1.12, sus: 1500, yakin: 1.5, sure: 0.16, oncelik: 2 }); this.cal('kuru', { konum, guc: 0.55, hiz: 0.9, yakin: 1.5 }); return; }
     if (u > 95) { this.sec(AGIR.test(ad) ? 'uzak_agir' : 'uzak_tufek', 2, { konum, guc: guc * 1.15, hiz: h, ref: 26, gecikme: Math.min(1.4, u / SES_HIZI) }); return; }
     this.sec(ad, n, { konum, guc, hiz: h, ref: 9, yakin: 2.5, gecikme: u > 20 ? u / SES_HIZI : 0, oncelik: u < 3 ? 3 : 1 }); if (u < 3) this._kuyruk(0.5 * guc, AGIR.test(ad) ? 0.9 : 1); else if (u < 45) this._kuyruk(0.2 * guc * (1 - u / 60));

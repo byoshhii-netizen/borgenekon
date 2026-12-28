@@ -7,7 +7,7 @@ import { SILAHLAR, silahiHesapla } from '../weapons/WeaponRegistry.js';
 
 export const SINIF_ADI = {
   tufek: 'Piyade tüfeği', karabina: 'Karabina', tabanca: 'Tabanca', keskinNisanci: 'Keskin nişancı', nisanciTufegi: 'Nişancı tüfeği',
-  hafifMakineli: 'Hafif makineli', makineli: 'Makineli tüfek', pompali: 'Pompalı tüfek', yakin: 'Yakın dövüş'
+  hafifMakineli: 'Hafif makineli', makineli: 'Makineli tüfek', pompali: 'Pompalı tüfek', roketatar: 'Roketatar', yakin: 'Yakın dövüş'
 };
 
 /* ters: küçük olan iyidir. yaz: ekrandaki birimli hâli. */
