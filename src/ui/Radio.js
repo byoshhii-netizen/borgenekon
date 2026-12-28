@@ -180,7 +180,8 @@ export class TelsizMenusu {
     if (k === 'KeyQ' || k === 'KeyE') { const i = DUZENLER.findIndex((x) => x.k === this.ordu.duzen); this.ordu.duzen = DUZENLER[(i + (k === 'KeyE' ? 1 : DUZENLER.length - 1)) % DUZENLER.length].k; ses.arayuz('gez'); this._duzenYaz(); }
     const u = 60 / this.gor.o, y = { KeyW: [0, -u], KeyS: [0, u], KeyA: [-u, 0], KeyD: [u, 0], ArrowUp: [0, -u], ArrowDown: [0, u], ArrowLeft: [-u, 0], ArrowRight: [u, 0] }[k]; if (y) { this.gor.x += y[0]; this.gor.z += y[1]; this._sinirla(); e.preventDefault(); } e.stopPropagation();
   }
-  _yer(e) { const r = this.tuval.getBoundingClientRect(); return { x: this.gor.x + (e.clientX - r.left - r.width / 2) / this.gor.o, z: this.gor.z + (e.clientY - r.top - r.height / 2) / this.gor.o }; }
+  get _css() { const r = this.tuval.getBoundingClientRect(); return r.width / (this.tuval.clientWidth || r.width || 1); }
+  _yer(e) { const r = this.tuval.getBoundingClientRect(), o = this.gor.o * this._css; return { x: this.gor.x + (e.clientX - r.left - r.width / 2) / o, z: this.gor.z + (e.clientY - r.top - r.height / 2) / o }; }
   _yaklas(c) { this.gor.o = kistir(this.gor.o * c, 0.45, 14); }
   _sinirla() { this.gor.x = kistir(this.gor.x, -260, 260); this.gor.z = kistir(this.gor.z, -860, 500); }
   /** İmlecin altındaki asker. */
@@ -191,7 +192,7 @@ export class TelsizMenusu {
   }
   _surukle(e) {
     this.imlec = e.target === this.tuval ? this._yer(e) : null; const s = this.sur; if (!s) return;
-    if (s.tip === 'kay') { const dx = e.clientX - s.x, dy = e.clientY - s.y; s.yol += Math.abs(dx) + Math.abs(dy); this.gor.x -= dx / this.gor.o; this.gor.z -= dy / this.gor.o; s.x = e.clientX; s.y = e.clientY; this._sinirla(); return; }
+    if (s.tip === 'kay') { const dx = e.clientX - s.x, dy = e.clientY - s.y; s.yol += Math.abs(dx) + Math.abs(dy); const o = this.gor.o * this._css; this.gor.x -= dx / o; this.gor.z -= dy / o; s.x = e.clientX; s.y = e.clientY; this._sinirla(); return; }
     s.son = this._yer(e); if (Math.hypot(s.son.x - s.p.x, s.son.z - s.p.z) * this.gor.o > (MOBIL ? 16 : 7)) s.oynadi = true;
   }
   /** Emri kimin alacağı: tutulan asker seçiliyse bütün seçim. */

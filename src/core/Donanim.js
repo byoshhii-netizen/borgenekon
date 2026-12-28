@@ -30,4 +30,6 @@ function kartAdi() {
 }
 export const KART = kartAdi();
 export const SINIF = MOBIL ? 0 : ZAYIF.test(KART) ? 1 : ORTA.test(KART) ? 2 : KART ? 3 : 2;
-export const SINIF_AYARI = ['mobil', 'akici', 'orta', 'yuksek'][SINIF];
+/** On yıldan eski tümleşik kartlar: doğrudan en hafif ayar. */
+const COK_ZAYIF = /Intel.*(HD Graphics( [2-6]\d{2,3})?\b|HD [2-6]\d{3}|GMA)(?!.*(Xe|Iris))|Radeon.*(HD ?[2-8]\d{3}|R[2-5]\b)|GeForce.*(GT ?[1-7]\d{2}\b|\d{3}M\b)|llvmpipe/i;
+export const SINIF_AYARI = SINIF === 1 && COK_ZAYIF.test(KART) ? 'patates' : ['mobil', 'akici', 'orta', 'yuksek'][SINIF];

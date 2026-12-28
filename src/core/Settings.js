@@ -30,7 +30,7 @@ export const SEMA = {
           },
           cozunurlukOlcegi: {
             etiket: 'Çözünürlük ölçeği', tur: 'kaydirici',
-            min: 0.5, max: 2, adim: 0.05,             varsayilan: 0.9,
+            min: 0.5, max: 2, adim: 0.05,             varsayilan: 1,
             birim: 'x', perf: 'yuksek',
             aciklama: 'Oyunun hangi çözünürlükte çizildiğini belirler. 1.0 ekranının gerçek çözünürlüğüdür. Düşürmek performansı belirgin artırır; yükseltmek görüntüyü keskinleştirir (süper örnekleme).'
           },
@@ -50,9 +50,9 @@ export const SEMA = {
         ayarlar: {
           hazirAyar: {
             etiket: 'Hazır kalite ayarı', tur: 'secim',
-            secenekler: [['mobil', 'TELEFON'], ['dusuk', 'DÜŞÜK'], ['akici', 'AKICI'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
+            secenekler: [['mobil', 'TELEFON'], ['patates', 'EN HAFİF'], ['dusuk', 'DÜŞÜK'], ['akici', 'AKICI'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
             varsayilan: 'orta', perf: 'yuksek',
-            aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
+            aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. EN HAFİF en eski bilgisayar içindir: gölgeyi, parlamayı, uzak otu kapatır ama görüntüyü bulandırmaz. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
           },
           gorusMesafesi: {
             etiket: 'Görüş mesafesi', tur: 'kaydirici',
@@ -228,7 +228,11 @@ export const SEMA = {
           otomatikKalite: {
             etiket: 'Otomatik performans ayarı', tur: 'anahtar',
             varsayilan: true, perf: 'yuksek',
-            aciklama: 'Kare hızı düşerse çözünürlük ölçeğini ve gölgeleri kendiliğinden kısar, rahatladığında geri yükseltir. Takılmaları önler.'
+            aciklama: 'Kare hızı düşerse önce gölge, ışık ve uzak ayrıntıyı, en son da çözünürlüğü kendiliğinden kısar, rahatladığında geri yükseltir. Çözünürlük, netlik korumasının altına inmez.'
+          },
+          enAzCozunurluk: {
+            etiket: 'Netlik koruması', tur: 'kaydirici', min: 0.5, max: 1, adim: 0.05, varsayilan: 0.9, birim: 'x', perf: 'orta',
+            aciklama: 'Otomatik ayar sıkışınca çözünürlüğü en çok buraya kadar indirir. Önce gölge, ışık ve uzak ayrıntı kısılır, çözünürlüğe en son dokunulur. 1.0 yaparsan hiç bulanıklaşmaz.'
           },
           otomatikKaliteHedefi: {
             etiket: 'Otomatik ayar hedefi', tur: 'secim',
@@ -498,25 +502,32 @@ export const HAZIR_AYARLAR = {
     parcacikYogunlugu: 0.4, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.9
   },
+  /* En eski makine: pahalı olan her şey kapanır, çözünürlük tam kalır. */
+  patates: {
+    yuzeyAyrintisi: 'sade', golgeKalitesi: 'kapali', golgeMesafesi: 40, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
+    kenarYumusatma: 'fxaa', gorusMesafesi: 300, bitkiYogunlugu: 0.1, ortamYansimasi: false,
+    parcacikYogunlugu: 0.3, isabetIzleri: false,
+    izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 1
+  },
   /* 2-4 GB'lık kartlar: görüntünün taşıyıcısı (gölge, parlama, doku)
      durur, piksel başına hesap yarıya iner. */
   akici: {
     yuzeyAyrintisi: 'sade', golgeKalitesi: 'orta', golgeMesafesi: 64, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'orta', anizotropik: 2,
     kenarYumusatma: 'fxaa', gorusMesafesi: 480, bitkiYogunlugu: 0.25, ortamYansimasi: true,
     parcacikYogunlugu: 0.6, isabetIzleri: true,
-    izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.75
+    izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 1
   },
   dusuk: {
     yuzeyAyrintisi: 'sade', golgeKalitesi: 'dusuk', golgeMesafesi: 60, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
     kenarYumusatma: 'kapali', gorusMesafesi: 350, bitkiYogunlugu: 0.3, ortamYansimasi: false,
     parcacikYogunlugu: 0.4, isabetIzleri: false,
-    izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.75
+    izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 1
   },
   orta: {
     yuzeyAyrintisi: 'tam', golgeKalitesi: 'orta', golgeMesafesi: 90, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 4,
     kenarYumusatma: 'fxaa', gorusMesafesi: 520, bitkiYogunlugu: 0.6, ortamYansimasi: true,
     parcacikYogunlugu: 0.8, isabetIzleri: true,
-    izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 0.9
+    izBirakma: true, sinematikCubuk: true, cozunurlukOlcegi: 1
   },
   yuksek: {
     yuzeyAyrintisi: 'tam', golgeKalitesi: 'yuksek', golgeMesafesi: 120, koseGolgesi: true, isikParlamasi: true, dokuKalitesi: 'yuksek', anizotropik: 8,
@@ -550,6 +561,7 @@ export class Ayarlar extends OlayYayici {
     this.varsayilanlaraDon(false);
     this.yukle();
     this._makineyeUydur();
+    /* eski kayıtlarda çözünürlük kısık gelirdi: bir kereliğine tama çekilir */ try { if (!localStorage.getItem('borgenekon.netlik')) { localStorage.setItem('borgenekon.netlik', '1'); if (!MOBIL && this.deger.cozunurlukOlcegi < 1) { this.deger.cozunurlukOlcegi = 1; this.kaydet(); } } } catch { /* depo kapalı */ }
   }
 
   /** Bu bilgisayarda (ya da telefonda) ilk açılış: ekran kartının

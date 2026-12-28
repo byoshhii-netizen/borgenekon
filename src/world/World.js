@@ -5,6 +5,8 @@
    koruma bölgesi mantığı burada yaşar.
    ============================================================ */
 
+import { Savrulan, esinti } from '../core/Ruzgar.js';
+import { ORTAM as ORTAM_U } from '../core/Ortam.js';
 import { SIGINAK_DUZLUK, buyukSiginakta } from './BuyukSiginak.js';
 import { KatiKabuk } from '../core/KatiKabuk.js';
 import { KoyYolu, asinmaHaritasi } from './KoyYolu.js';
@@ -184,7 +186,7 @@ class CarpismaIzgarasi {
 /* Düşman doğma hattı */
 export const DOGMA_Z_MIN = -165;
 export const DOGMA_Z_MAX = -105;
-
+const _svG = new THREE.Color();
 export class Dunya {
   constructor(motor, { tohum = 20261205 } = {}) {
     this.motor = motor;
@@ -903,8 +905,8 @@ export class Dunya {
   guncelle(dt, zaman, kameraKonumu) {
     this.cephaneNoktalari?.guncelle(dt);
     this.sihhiyePaketleri?.guncelle(dt);
-    RUZGAR.uZaman.value = zaman % 3600; RUZGAR.uEsinti.value = 0.4 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 1.3;
-    { const m = this.motor, k = kameraKonumu; if (m && k) { m.ruzgar = this.zaman.aktifHava?.ruzgar ?? 0.3; if ((this._icS = (this._icS ?? 0) - 1) <= 0) { this._icS = 12; m.icMekan = this.akustikKapaliMi(k.x, k.y - 1.5, k.z); } const y = Math.min(this.arazi.yukseklik(k.x, k.z), k.y); m.sisTaban = m.sisTaban === undefined || Math.abs(m.sisTaban - y) > 25 ? y : m.sisTaban + (y - m.sisTaban) * Math.min(1, dt * 0.4); } }
+    RUZGAR.uZaman.value = zaman % 3600; { const rz = this.zaman.aktifHava?.ruzgar ?? 0.3, es = this.zaman.es = esinti(zaman, rz); RUZGAR.uEsinti.value = 0.32 + rz * 1.3 * es; RUZGAR.uEgim.value = Math.max(0, rz * es - 0.22); if (kameraKonumu && this.motor) { this.savrulan ??= new Savrulan(this.motor.sahne); const m = this.motor, k = this._svI ??= m.gunes.color.clone(); k.copy(m.gunes.color).multiplyScalar(Math.min(1.1, m.gunes.intensity * 0.26)).add(_svG.copy(m.gokIsigi.color).multiplyScalar(Math.min(0.6, m.gokIsigi.intensity * 0.22))); this.savrulan.guncelle(dt, kameraKonumu, Math.min(this.arazi.yukseklik(kameraKonumu.x, kameraKonumu.z), kameraKonumu.y), rz, es, Math.min(1, ORTAM_U.uIslak.value * 1.4 + (this.zaman.aktifHava?.yagmur ?? 0) * 2), k, m.icMekan || kameraKonumu.y < -30); } }
+    { const m = this.motor, k = kameraKonumu; if (m && k) { m.ruzgar = (this.zaman.aktifHava?.ruzgar ?? 0.3) * (this.zaman.es ?? 1); if ((this._icS = (this._icS ?? 0) - 1) <= 0) { this._icS = 12; m.icMekan = this.akustikKapaliMi(k.x, k.y - 1.5, k.z); m.damlaHedef = m.icMekan || k.y < -20 || ayarlar.sade ? 0 : Math.min(1, (this.zaman.aktifHava?.yagmur ?? 0) * 1.15); } const y = Math.min(this.arazi.yukseklik(k.x, k.z), k.y); m.sisTaban = m.sisTaban === undefined || Math.abs(m.sisTaban - y) > 25 ? y : m.sisTaban + (y - m.sisTaban) * Math.min(1, dt * 0.4); } }
     this.cimen.guncelle(dt, zaman, kameraKonumu); this.uzakOt?.guncelle(dt, zaman, kameraKonumu);
     if (kameraKonumu && ((this._ks = (this._ks ?? 0) + 1) & 7) === 0) { this.camur.guncelle(kameraKonumu); this.yolKenari.guncelle(kameraKonumu); } this.camur.uni.uZ.value = zaman % 900; this.camur.uni.uYagis.value += (Math.min(1, (this.zaman.aktifHava?.yagmur ?? 0) * 1.2) - this.camur.uni.uYagis.value) * Math.min(1, dt * 0.1);
     this._yolButce = 2;              // kare başına en çok iki A* araması

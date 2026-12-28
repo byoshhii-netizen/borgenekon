@@ -4,6 +4,9 @@
    saçılma, sallanma, çekme/kaldırma ve yakın dövüş animasyonu.
    ============================================================ */
 
+import { icecekCiz, kadehiKaldir } from './Icecek.js';
+import { PaketOyunu } from './Paket.js';
+import { AN, Degisim, degisimPozu, kosuPozu } from './Degisim.js';
 import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
@@ -25,8 +28,6 @@ const BEL_KONUM = new THREE.Vector3(0.168, -0.162, -0.50);
 const BEL_ACI = new THREE.Euler(0.02, -0.075, 0.015);
 /* Koşu duruşu: silah SOLA doğru yatırılır (namlu sol-aşağı),
    dipçik sağ koltukaltına gelir. */
-const KOSU_KONUM = new THREE.Vector3(0.10, -0.235, -0.44);
-const KOSU_ACI = new THREE.Euler(-0.2, 0.62, -0.42);
 /* k: yer farkı, a: açı farkı, s: kolun adımla salınımı */
 const KOSU_HAFIF = {
   bicak: { k: [0.012, -0.045, 0.035], a: [-0.10, 0.10, 0.04], s: 0.042 }, el: { k: [0, -0.03, 0.03], a: [-0.04, 0, 0], s: 0.02 },
@@ -97,7 +98,7 @@ export class Silah {
     this.kok.add(this.tasiyici);
 
     this._elleriKur();
-    if (this.model.sigara) this.cakmak = new CakmakOyunu(this);
+    if (this.model.sigara) { this.cakmak = new CakmakOyunu(this); this.paketOyunu = new PaketOyunu(this); }
     this._konumlariHesapla();
     if (anahtar === 'bicak') this.bicakOyunu = new BicakOyunu(this);
 
@@ -140,7 +141,7 @@ export class Silah {
 
     for (const taraf of ['sag', 'sol']) {
       const tutus = this.model.sigara && taraf === 'sag'
-        ? (t.paket ?? t[taraf])
+        ? t.sag
         : t[taraf];
       if (!tutus) continue;
       const el = elYap(taraf);
@@ -205,25 +206,23 @@ export class Silah {
 
     /* --- dal çıkar --- */
     if (!s.dalVar) {
-      h.dal.visible = false;
-      h.paket.visible = true;
+      if (!this.paketOyunu) h.dal.visible = false;
       if (baglam.atesTetik && (this.sarjordaki ?? 0) > 0) {
-        s.dalVar = true; s.yandi = false; this.cakmak?.basla(); s.icme = 0; s.nefes = 0; s.bitmis = 0; s.atmaBar = 0;
-        this.sarjordaki--;
+        s.dalVar = true; s.yandi = false; s.icme = 0; s.nefes = 0; s.bitmis = 0; s.atmaBar = 0;
+        this.sarjordaki--; this.paketOyunu?.basla(this.sarjordaki);
         olay = { tur: 'dalCikti', kalan: this.sarjordaki };
       }
       this._sigaraDurum = { dalVar: false, nefes: 0, atmaBar: 0 };
       return olay;
     }
 
-    h.dal.visible = !s.firladi;
-    h.paket.visible = false;
+    if (!this.paketOyunu?.aktif) h.dal.visible = !s.firladi;
 
     /* --- yakma: çakmak ucu tutuşturana kadar içilmez --- */
-    if (!s.yandi && (!this.cakmak || this.cakmak.yandi)) { s.yandi = true; olay = { tur: 'yandi' }; }
+    if (!s.yandi && (!this.paketOyunu?.aktif || this.paketOyunu.ck) && (!this.cakmak || this.cakmak.yandi)) { s.yandi = true; olay = { tur: 'yandi' }; }
 
     /* --- içme --- */
-    if (solBasili && s.yandi && s.bitmis < 1 && !s.at) {
+    if (solBasili && s.yandi && s.bitmis < 1 && !s.at && !this.paketOyunu?.aktif) {
       s.icme += dt;
       s.nefes = Math.min(1, s.nefes + dt / 2.0);     // 2 sn'de bar dolar
       s.bitmis = Math.min(1, s.bitmis + dt * (0.085 + 0.05 * s.nefes));      // altı yedi nefeste biter; derin çekince çabuk
@@ -232,7 +231,7 @@ export class Silah {
       if (s.nefes >= 1) {
         // fazla kaçtı
         s.dalVar = false; s.nefes = 0; s.atmaBar = 0;
-        h.dal.visible = false; h.paket.visible = true;
+        h.dal.visible = false;
         olay = { tur: 'bogulma' };
       }
     } else {
@@ -248,11 +247,11 @@ export class Silah {
 
     /* --- atma --- */
     /* dal tükenince de aynı fiskeyle gider */
-    if (s.dalVar && !s.at && (sagBasili || s.bitmis >= 1) && !this.cakmak?.aktif) { s.at = 1e-4; s.firladi = false; s.nefes = 0; }
+    if (s.dalVar && !s.at && (sagBasili || s.bitmis >= 1) && !this.cakmak?.aktif && !this.paketOyunu?.aktif) { s.at = 1e-4; s.firladi = false; s.nefes = 0; }
     if (s.at) {
       s.at += dt; s.atmaBar = Math.min(1, s.at / FISKE.yuk);
       if (!s.firladi && s.at >= FISKE.birak) { s.firladi = true; h.dal.visible = false; olay = { tur: 'atildi' }; }
-      if (s.at >= FISKE.son) { s.dalVar = false; s.firladi = false; s.at = 0; s.atmaBar = 0; h.paket.visible = true; }
+      if (s.at >= FISKE.son) { s.dalVar = false; s.firladi = false; s.at = 0; s.atmaBar = 0; }
     }
 
     if (h.kor) {
@@ -355,30 +354,7 @@ export class Silah {
       d.kaldirma = Math.max(0, d.kaldirma - dt * 2.6);
     }
 
-    /* Görsel: bardak ağza kalkar, sıvı seviyesi düşer, buhar
-       seviyeyle birlikte alçalır. */
-    const h = this.model.hareketli ?? {};
-    const toplam = t.yudumSayisi ?? 5;
-    const doluluk = Math.max(0, (d.kalanYudum - d.bar) / toplam);
-    if (h.sivi) {
-      h.sivi.scale.y = Math.max(0.04, doluluk);
-      h.sivi.visible = doluluk > 0.02 && kalanBardak > 0;
-    }
-    if (h.siviYuzey) {
-      /* yüzey, gövdeyle birlikte alçalır */
-      h.siviYuzey.position.y = (h.siviYuzey.userData.y0
-        ?? (h.siviYuzey.userData.y0 = h.siviYuzey.position.y)) * Math.max(0.04, doluluk);
-    }
-    if (h.buhar) {
-      h.buhar.visible = doluluk > 0.25 && kalanBardak > 0;
-      h.buhar.position.y = -(1 - doluluk) * 0.03;
-      for (let i = 0; i < h.buhar.children.length; i++) {
-        const b = h.buhar.children[i];
-        const f = (baglam.zaman ?? 0) * 0.9 + i * 1.4;
-        b.position.x = Math.sin(f) * 0.006;
-        b.position.z = Math.cos(f * 0.7) * 0.005;
-      }
-    }
+    const toplam = t.yudumSayisi ?? 5, doluluk = Math.max(0, (d.kalanYudum - d.bar) / toplam);
     this._icecekDurum = {
       bar: d.bar, kaldirma: d.kaldirma, doluluk,
       kalanYudum: d.kalanYudum, kalanBardak
@@ -414,8 +390,8 @@ export class Silah {
     /* İçecek (çay / kahve): sağ elde, bel hizasında, tabağıyla
        birlikte. Yudumlarken ağza doğru kalkar. */
     if (this.model.icecek) {
-      this.belKonum.set(0.012, -0.178, -0.395);
-      this.belAci.set(0.04, 0, 0);
+      this.belKonum.set(0.004, -0.142, -0.318);
+      this.belAci.set(0.10, 0, 0);
     }
     if (this.model.sigara) {
       /* Sigara elde tutulur: el, ekranın sağ alt üçte birinde
@@ -929,10 +905,10 @@ export class Silah {
     if (this.sarjorDegistiriyor) {
       this.sarjorIlerleme += dt / this.sarjorSuresi;
       // ses aşamaları
-      if (this._sarjorSesAsamasi === 0 && this.sarjorIlerleme > 0.42) {
+      if (this._sarjorSesAsamasi === 0 && this.sarjorIlerleme > (this.model.hareketli?.serit ? 0.42 : AN.tak)) {
         ses.sarjor('tak'); this._sarjorSesAsamasi = 1;
       }
-      if (this._sarjorSesAsamasi === 1 && this.bosSarjorMuydu && this.sarjorIlerleme > 0.78) {
+      if (this._sarjorSesAsamasi === 1 && this.bosSarjorMuydu && this.sarjorIlerleme > AN.kur) {
         ses.sarjor('kurma'); this._sarjorSesAsamasi = 2;
       }
       if (this.sarjorIlerleme >= 1) this._sarjorBitti();
@@ -1027,22 +1003,19 @@ export class Silah {
       hedefKonum.x += (KD.k[0] + s * KD.s * 0.45) * k; hedefKonum.y += (KD.k[1] + Math.abs(s) * KD.s * 0.5) * k; hedefKonum.z += (KD.k[2] + s * KD.s) * k;
       hedefAci.x += (KD.a[0] + s * KD.s * 1.6) * k; hedefAci.y += KD.a[1] * k; hedefAci.z += (KD.a[2] + s * KD.s * 0.8) * k;
     } else if (kosuOran > 0.001) {
-      hedefKonum.lerp(KOSU_KONUM, kosuOran * 0.85);
-      hedefAci.x = karistir(hedefAci.x, KOSU_ACI.x, kosuOran * 0.85);
-      hedefAci.y = karistir(hedefAci.y, KOSU_ACI.y, kosuOran * 0.85);
-      hedefAci.z = karistir(hedefAci.z, KOSU_ACI.z, kosuOran * 0.85);
+      kosuPozu(this.yurumeFazi, this.tanim.sinif === 'tabanca', hedefKonum, hedefAci, kosuOran * (this.sarjorDegistiriyor ? 0.25 : 1));
     }
 
     // sigara: içerken ağza kalkar
     /* İçecek (çay / kahve): sağ elde, bel hizasında, tabağıyla
        birlikte. Yudumlarken ağza doğru kalkar. */
     if (this.model.icecek) {
-      this.belKonum.set(0.012, -0.178, -0.395);
-      this.belAci.set(0.04, 0, 0);
+      this.belKonum.set(0.004, -0.142, -0.318);
+      this.belAci.set(0.10, 0, 0);
     }
     if (this.model.sigara) {
       const d = this._sigaraDurum;
-      const kalk = d?.nefes > 0 ? 1 : (this.cakmak?.agiz ?? 0) * 0.62;   // çakmak yanaşırken dal ağza yaklaşır
+      const kalk = d?.nefes > 0 ? 1 : 0;
       this._sigaraKalk = yaklas(this._sigaraKalk ?? 0, kalk, 14, dt);
       const k = this._sigaraKalk;
       hedefKonum.x = karistir(hedefKonum.x, 0.058, k);
@@ -1074,14 +1047,7 @@ export class Silah {
       /* namlu içeri ve aşağı iner, roket ekranın ortasında takılır */ const p = this.sarjorIlerleme, k = Math.min(1, p / 0.16) * Math.min(1, (1 - p) / 0.16), e = k * k * (3 - 2 * k), s = this.anahtar === 'sapan', it = Math.exp(-(((p - 0.66) / 0.03) ** 2));
       hedefKonum.x -= (s ? 0.02 : 0.075) * e; hedefKonum.y -= (s ? 0.05 : 0.055) * e; hedefKonum.z -= ((s ? 0.04 : 0.02) - it * 0.022) * e; hedefAci.x -= 0.16 * e; hedefAci.y += (s ? 0.30 : 0.62) * e; hedefAci.z += (s ? 0.30 : 0.12) * e;
     } else if (this.sarjorDegistiriyor) {
-      const p = this.sarjorIlerleme;
-      const kavis = Math.sin(Math.min(p, 1) * Math.PI);
-      hedefKonum.y -= 0.14 * kavis;
-      hedefKonum.x += 0.045 * kavis;
-      hedefKonum.z += 0.03 * kavis;
-      hedefAci.x += 0.42 * kavis;
-      hedefAci.z += 0.5 * kavis;
-      hedefAci.y -= 0.3 * kavis;
+      const [k, a] = degisimPozu(this.sarjorIlerleme, this.bosSarjorMuydu, this.degisim?.pompa, this.degisim?.tabanca); hedefKonum.x += k[0]; hedefKonum.y += k[1]; hedefKonum.z += k[2]; hedefAci.x += a[0]; hedefAci.y += a[1]; hedefAci.z += a[2];
     }
 
     /* elle atılan: kol geri gerilir, savrulur, yenisi alttan gelir */
@@ -1105,11 +1071,8 @@ export class Silah {
     /* ---- içecek: kadeh ağza kalkar, tabak sol elde bekler ---- */
     if (this.model.icecek && this.model.hareketli.kadeh) {
       const a = this._icecekDurum?.kaldirma ?? 0, k = a * a * (3 - 2 * a);
-      const g = this.model.hareketli.kadeh, dolu = this._icecekDurum?.doluluk ?? 1;
-      hedefKonum.y -= 0.018 * k;
-      /* önce dik kalkar, ağza varınca bardak boşaldıkça daha çok eğilir */
-      g.position.set(-0.205 * k, (this.model.hareketli.agizY ?? 0.07) * k + Math.sin(k * Math.PI) * 0.016, -0.016 * k);
-      g.rotation.z = Math.max(0, (k - 0.55) / 0.45) * (0.52 + (1 - dolu) * 0.55);
+      hedefKonum.y -= 0.045 * k; hedefKonum.z -= 0.02 * k;
+      kadehiKaldir(this, dt);
     }
 
     /* ---- atölye duruşu ----
@@ -1184,7 +1147,7 @@ export class Silah {
     hedefAci.z += this.sallanma.x * 1.1 * (1 - this.nisanOrani * 0.72);
 
     /* sigara: nefes çekerken el ağza gelir */
-    if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : (this.cakmak?.agiz ?? 0) * 0.35; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; hedefKonum.x -= 0.045 * k; hedefKonum.y += 0.045 * k; hedefKonum.z += 0.022 * k; hedefAci.x += 0.30 * k; hedefAci.y += 0.22 * k;
+    if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : 0; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; hedefKonum.x -= 0.045 * k; hedefKonum.y += 0.045 * k; hedefKonum.z += 0.022 * k; hedefAci.x += 0.30 * k; hedefAci.y += 0.22 * k;
       /* fiske: bilek içeri kurulur, sonra dışarı ve yukarı savrulur */ const at = this._sg?.at ?? 0; if (at) { const [y, f] = fiske(at); hedefKonum.x += -0.050 * y + 0.060 * f; hedefKonum.y += 0.030 * y + 0.050 * f; hedefKonum.z += 0.035 * y - 0.050 * f; hedefAci.z += 0.42 * y - 0.55 * f; hedefAci.y += 0.38 * y - 0.42 * f; hedefAci.x += -0.10 * y + 0.24 * f; } }
 
     // zıplama / düşme tepkisi
@@ -1294,10 +1257,9 @@ export class Silah {
     this.modelKok.visible = !durbunEkraniAcik;
 
     if (this.model.sigara && this.eller?.sag) {
-      const poz = this._sg?.dalVar
-        ? this.model.elTutuslari.sag
-        : this.model.elTutuslari.paket;
-      if (poz) {
+      const po = this.paketOyunu, poz = this.model.elTutuslari.sag; po?.guncelle(dt);
+      if (po?.sagda) { const h = this.model.hareketli; if (h.duman) h.duman.visible = false; const kz = this.cakmak?.koz ?? 1, y = po.aktif && kz > 0.02 && !!this.cakmak?.aktif || !!this._sg?.yandi; h.kor.visible = y; h.kul.visible = false; this.cakmak?.guncelle(dt, baglam); if (y && h.duman && kz > 0.6 && po.aktif) { h.duman.visible = true; h.dal.updateWorldMatrix(true, false); const e = baglam.bakisPitch ?? 0; h.duman.guncelle(dt, (this._korY ??= new THREE.Vector3()).set(0, 0.048, 0).applyMatrix4(h.dal.matrixWorld), (this._ustY ??= new THREE.Vector3()).set(0, Math.cos(e), Math.sin(e)), baglam.isikOrani ?? 0.8, 0.8); } }
+      else {
         const el = this.eller.sag;
         const hiz = 14;
         const yumu = 1 - Math.exp(-hiz * dt);
@@ -1314,7 +1276,7 @@ export class Silah {
         const silk = dalda && this._kulS < 0 ? Math.sin(-this._kulS / 0.42 * Math.PI * 2) : 0;
         /* fiske: işaret ve orta parmak kıvrılıp başparmağa yaslanır, sonra birden açılır */ const at = this._sg?.at ?? 0, [fy, ff] = at ? fiske(at) : [0, 0]; el.parmaklariAyarla(P.p.map((d, i) => d.map((v, k) => (k === 3 ? v : v + (i < 2 ? fy * [0.42, 0.50, 0.26][k] - ff * [0.24, 0.40, 0.22][k] : 0) + (Math.sin(tt * 0.83 + i * 0.75 + k * 0.5) * 0.020 + n * 0.012) * (1 + k * 0.4) + (i < 2 && k === 0 ? silk * 0.10 : 0)))), P.b.map((v, k) => v + fy * [0.30, -0.10, 0.34, 0.20][k] - ff * [0.05, 0, 0.12, 0.10][k] + Math.sin(tt * 0.71 + k) * 0.018 - (k === 2 ? Math.abs(silk) * 0.16 : 0)));
         el.grup.position.y += n * 0.00045; el.grup.rotation.z += n * 0.0011 + silk * 0.004;
-        const du = this.model.hareketli.duman; const yanik = dalda && !!this._sg.yandi && !this._sg.firladi, kz = this.cakmak?.koz ?? 1; this.model.hareketli.kul.visible = yanik && !this.cakmak?.aktif; if (dalda && !yanik && kz < 0.02) this.model.hareketli.kor.material.color.setRGB(0.20, 0.12, 0.055); this.cakmak?.guncelle(dt, baglam); if (du) { du.visible = yanik; if (yanik) { this.model.hareketli.dal.updateWorldMatrix(true, false); const kr = (this._korY ??= new THREE.Vector3()).set(0, (this.model.hareketli.kul?.position.y ?? 0.05) + 0.006, 0).applyMatrix4(this.model.hareketli.dal.matrixWorld), e = baglam.bakisPitch ?? 0; du.guncelle(dt, kr, (this._ustY ??= new THREE.Vector3()).set(0, Math.cos(e), Math.sin(e)), baglam.isikOrani ?? 0.8, this._sg.nefes > 0 ? 0.45 : 1); } }
+        const du = this.model.hareketli.duman; const yanik = dalda && !!this._sg.yandi && !this._sg.firladi, kz = this.cakmak?.koz ?? 1; this.model.hareketli.kul.visible = yanik && !this.cakmak?.aktif; if (dalda && !yanik && kz < 0.02) this.model.hareketli.kor.material.color.setRGB(0.20, 0.12, 0.055); else this.model.hareketli.kor.visible = true; this.cakmak?.guncelle(dt, baglam); if (du) { du.visible = yanik; if (yanik) { this.model.hareketli.dal.updateWorldMatrix(true, false); const kr = (this._korY ??= new THREE.Vector3()).set(0, (this.model.hareketli.kul?.position.y ?? 0.05) + 0.006, 0).applyMatrix4(this.model.hareketli.dal.matrixWorld), e = baglam.bakisPitch ?? 0; du.guncelle(dt, kr, (this._ustY ??= new THREE.Vector3()).set(0, Math.cos(e), Math.sin(e)), baglam.isikOrani ?? 0.8, this._sg.nefes > 0 ? 0.45 : 1); } }
       }
     }
 
@@ -1341,62 +1303,15 @@ export class Silah {
     }
 
     // kurma kolu
-    if (h.kurmaKolu && this.sarjorDegistiriyor && this.bosSarjorMuydu) {
-      const p = this.sarjorIlerleme;
-      const cek = p > 0.74 && p < 0.9 ? Math.sin((p - 0.74) / 0.16 * Math.PI) : 0;
-      h.kurmaKolu.position.x = -cek * 0.055;
-    } else if (h.kurmaKolu) {
-      h.kurmaKolu.position.x = yaklas(h.kurmaKolu.position.x, 0, 20, dt);
-    }
+    if (h.kurmaKolu && !(this.sarjorDegistiriyor && this.degisim)) h.kurmaKolu.position.x = yaklas(h.kurmaKolu.position.x, 0, 20, dt);
 
+    if (this.model.icecek) icecekCiz(this, dt, baglam);
     if (h.serit) { this._seritliDegisim(dt, h); this.kollariBagla(); return; }
     if (this.model.roketatar) { this._roketDoldur(dt, h); this.kollariBagla(); return; }
 
-    // şarjör düşme/takma
-    if (h.sarjor) {
-      if (this.sarjorDegistiriyor) {
-        const p = this.sarjorIlerleme;
-        if (p < 0.34) {
-          const t = p / 0.34;
-          h.sarjor.position.y = -t * 0.3;
-          h.sarjor.rotation.z = -t * 0.5;
-          h.sarjor.visible = true;
-        } else if (p < 0.5) {
-          h.sarjor.visible = false;
-        } else {
-          const t = kistir((p - 0.5) / 0.3, 0, 1);
-          h.sarjor.visible = true;
-          h.sarjor.position.y = -(1 - t) * 0.26;
-          h.sarjor.rotation.z = -(1 - t) * 0.42;
-        }
-      } else {
-        h.sarjor.visible = true;
-        h.sarjor.position.y = yaklas(h.sarjor.position.y, 0, 22, dt);
-        h.sarjor.rotation.z = yaklas(h.sarjor.rotation.z, 0, 22, dt);
-      }
-    }
-
-    // eller: şarjör değiştirirken sol el şarjöre gider
-    if (this.eller?.sol && this.sarjorDegistiriyor) {
-      const p = this.sarjorIlerleme;
-      const kavis = Math.sin(Math.min(p, 1) * Math.PI);
-      const t = this.model.elTutuslari?.sol;
-      if (t) {
-        this.eller.sol.grup.position.set(
-          karistir(t.konum.x, 0.03, kavis),
-          karistir(t.konum.y, -0.2, kavis),
-          karistir(t.konum.z, 0.02, kavis)
-        );
-        this.eller.sol.kavra(karistir(0.78, 1, kavis));
-        this._solBozuk = true;
-      }
-    } else if (this.eller?.sol && !this.savuruyor) {
-      const t = this.model.elTutuslari?.sol;
-      if (t) {
-        this.eller.sol.grup.position.lerp(t.konum, 1 - Math.exp(-16 * dt));
-        if (this._solBozuk) { this._solBozuk = false; this._parmaklariKur(this.eller.sol, t); }
-      }
-    }
+    /* şarjör ve sol el: Degisim.js */
+    if (h.sarjor && this.eller?.sol && !this.savuruyor) { this.degisim ??= new Degisim(this); this.degisim.guncelle(dt); }
+    else if (this.eller?.sol && !this.savuruyor) { const t = this.model.elTutuslari?.sol; if (t) this.eller.sol.grup.position.lerp(t.konum, 1 - Math.exp(-16 * dt)); }
 
     // yumruk: vuran el öne çıkar
     if (this.model.yumruk && this.eller?.sag) {

@@ -168,6 +168,7 @@ export class Girdi extends OlayYayici {
   /* ---------- fare kilidi ---------- */
   _kilitYaz(v) { if (this.kilitli === v) return; this.kilitli = v; document.body.classList.toggle('kilitli-imlec', v); this.yay('kilit-degisti', v); }
   async kilitle() {
+    if (this.kilitEngel) return;
     /* telefonda fare yok: kilit yalnız "kumanda oyunda" demektir */
     if (MOBIL) { this._kilitYaz(true); return true; }
     if (this.kilitli || document.pointerLockElement === this.hedef) return true;

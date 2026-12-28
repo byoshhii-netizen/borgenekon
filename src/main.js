@@ -721,10 +721,10 @@ class Oyun {
     /* Silah ve dünya katmanları yalnızca sahada çizilir;
        menü ve sinematikte GPU boşa çalışmasın. */
     const sahada = !!((oyun.oyunSahnesiAcikMi || this.cephe._brifing) && this.cephe.aktif);
-    this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi && !this.motor.silahGizle;
+    this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi && (!this.motor.silahGizle || !!this.motor.yalnizSilah);
     const menude = !sahada && this.menuSahnesi?.acik;
     /* harekât haritası ekranı tümüyle kaplar: arkasındaki dünya boşuna çizilmesin */
-    const haritada = sahada && this.harita.buyukAcik; if (haritada) this.motor.silahGoster = false;
+    const haritada = sahada && this.harita.buyukAcik && !this.motor.yalnizSilah && !this.cephe.tablet?._acik && !!document.body.classList.contains('mobil'); if (haritada) this.motor.silahGoster = false;
     this.motor.dunyaGoster = (sahada && !haritada) || menude;
     if (this.vitrin.acik) this.vitrin.guncelle(dt);
     this.dokunmatik?.guncelle();

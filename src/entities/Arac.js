@@ -9,7 +9,7 @@
    sol taraf +X'tir.
    ============================================================ */
 import * as THREE from 'three';
-import { kistir, rastgele } from '../core/Utils.js';
+import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { ARACLAR, aracKur, paletCiz } from './AracModel.js';
 import { kokpitGuncelle } from './Kokpit.js';
@@ -18,7 +18,7 @@ import { tekAg } from '../core/Birlestir.js';
 import { aracYuzeyi, YAGIS } from './Camur.js';
 import { yapiMalzemeleri } from '../world/YapiMalzeme.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, fark = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), T1 = V(), T2 = V();
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, fark = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), T1 = V(), T2 = V(), T3 = V();
 const yumus = (a, b, h, dt) => a + (b - a) * (1 - Math.exp(-h * dt));
 
 export class Arac {
@@ -149,13 +149,15 @@ export class Arac {
   patla() {
     if (!this.canli) return; if (this._tek) this._uyut(false); this.kapi?.yikim(); this.kapi = null; this.canli = false; this.v = 0; this._sm?.(); this._sm = null; this.yanma = 34; this.nesne.updateWorldMatrix(true, true); const n = this.dunya(0, 1, 0); this.f.yokOldu(this, n);
     const is = (m) => { m.traverse((q) => { if (!q.isMesh || q.isInstancedMesh) return; const c = q.geometry.attributes.color; if (!c) { q.visible = false; return; } q.geometry = q.geometry.clone(); const d = q.geometry.attributes.color; for (let i = 0; i < d.count; i++) { const k = 0.10 + 0.07 * Math.abs(Math.sin(i * 0.37)); d.setXYZ(i, d.getX(i) * k + 0.012, d.getY(i) * k * 0.9 + 0.01, d.getZ(i) * k * 0.8 + 0.008); } }); }; is(this.nesne); if (this.m.kokpit) this.m.kokpit.visible = false;
-    /* kule yerinden fırlar */ if (this.T.tur === 'tank') { this.kf = { hy: rastgele(5, 9), hx: rastgele(-1.6, 1.6), hz: rastgele(-1.6, 1.6), d: rastgele(-2, 2), t: 0 }; this.m.namlu.rotation.x = 0.16; }
-    this.yatis += rastgele(-0.05, 0.05); this.m.sal.position.y = -0.14;
+    /* içindeki mühimmat tutuşur: önce kapaktan alev fışkırır, basınç artınca kule yerinden uçar */ if (this.T.tur === 'tank' && Math.random() < 0.6) this.fis = rastgele(1.4, 3.0); else if (this.T.tur === 'tank') this._kuleUcur(); this.yatis += rastgele(-0.05, 0.05); this.m.sal.position.y = -0.14;
+  }
+  _kuleUcur() { { this.kf = { hy: rastgele(5, 9), hx: rastgele(-1.6, 1.6), hz: rastgele(-1.6, 1.6), d: rastgele(-2, 2), t: 0 }; this.m.namlu.rotation.x = 0.16; }
   }
   _enkaz(dt) {
+    if (this.fis > 0) { this.fis -= dt; const uz = this.f.uzaklik(this.p) < 420; if (uz && (this._fs = (this._fs ?? 0) - dt) <= 0) { this._fs = 0.055; const s = Math.floor(Math.random() * 2) ? -0.6 : 0.6; this.f.c.patlama.fiskiran(this.dunya(s, 2.35, -0.12, T2), T3.set(isaretliRastgele(0.10), 1, isaretliRastgele(0.10)).normalize(), 0.75 + Math.min(1, 3 - this.fis) * 0.35); if (Math.random() < 0.12) ses.isabet?.('metal', this.p); } this._ts ??= uz ? ses.tutusma?.(this.p) : null; if (this.fis <= 0) { this._ts?.(); this._ts = null; this._kuleUcur(); const n = this.dunya(0, 1.6, 0); this.f.c.havaDestegi._patlamaEfekti(n, 9, { zemin: 'metal' }); this.f.c._patlama?.(n, 9); } }
     const q = this.kf, k = this.m.kule; if (q && k) { q.t += dt; q.hy -= 9.8 * dt; k.position.x += q.hx * dt; k.position.y += q.hy * dt; k.position.z += q.hz * dt; k.rotation.z += q.d * dt; if (k.position.y < 1.5 && q.hy < 0) { k.position.y = 1.5; k.rotation.z *= 0.3; this.kf = null; } }
     this.yanma -= dt; if (this.yanma > 0 && this.f.uzaklik(this.p) < 330 && (this._dm = (this._dm ?? 0) - dt) <= 0) { this._dm = 0.34; const n = this.dunya(rastgele(-0.6, 0.6), this.T.h * 0.5, rastgele(-1.4, 1.4), T2); this.f.c.patlama.yanma(n.x, n.y, n.z, this.T.tur === 'tank' || this.T.d > 6 ? 1.9 : 1.3, this.yanma > 9); } if (Math.abs(this.p.y - this.nesne.position.y) > 0.01 || this.kare < 4) this.nesne.position.copy(this.p);
   }
-  kaldir() { if (this.yok) return; this.yok = true; this.kapi?.yikim(); this.kapi = null; this._sm?.(); this._sm = null; this.D.kok.remove(this.nesne); this.D.motor?.golge?.hareketli.delete(this.nesne); this.nesne.traverse((n) => { if (n.isInstancedMesh) n.dispose(); n.geometry?.dispose?.(); }); this.boya?.dispose(); }
+  kaldir() { if (this.yok) return; this.yok = true; this._ts?.(); this._ts = null; this.kapi?.yikim(); this.kapi = null; this._sm?.(); this._sm = null; this.D.kok.remove(this.nesne); this.D.motor?.golge?.hareketli.delete(this.nesne); this.nesne.traverse((n) => { if (n.isInstancedMesh) n.dispose(); n.geometry?.dispose?.(); }); this.boya?.dispose(); }
 }
 export { fark as aciFark };

@@ -150,7 +150,7 @@ export class Harita {
       if (!this.buyukAcik) return;
       this._imlec = ev.target === this.buyukTuval ? this._ekrandanDunyaya(ev) : null;
       if (!this._suruyor) return;
-      const o = this._buyukOlcek(); this.merkez.x -= (ev.clientX - this._sonFare.x) / o; this.merkez.y -= (ev.clientY - this._sonFare.y) / o;
+      const o = this._buyukOlcek() * this._css(); this.merkez.x -= (ev.clientX - this._sonFare.x) / o; this.merkez.y -= (ev.clientY - this._sonFare.y) / o;
       this._sonFare = { x: ev.clientX, y: ev.clientY };
       this._merkeziKistir();
     });
@@ -186,11 +186,13 @@ export class Harita {
     this.merkez.y = kistir(this.merkez.y, this.zUst + 60, this.zAlt - 60);
   }
 
+  /** Tabletin içinde sayfa küçültülür: ekran pikseli / sayfa pikseli. */
+  _css(k = this.buyukTuval.getBoundingClientRect()) { return k.width / (this.buyukTuval.clientWidth || k.width || 1); }
   /** CSS pikseli / metre. */
   _buyukOlcek() { return ((this.buyukTuval.clientWidth || 800) / 400) * this.zoom; }
 
   _ekrandanDunyaya(ev) {
-    const k = this.buyukTuval.getBoundingClientRect(), o = this._buyukOlcek();
+    const k = this.buyukTuval.getBoundingClientRect(), o = this._buyukOlcek() * this._css(k);
     return { x: this.merkez.x + (ev.clientX - k.left - k.width / 2) / o, z: this.merkez.y + (ev.clientY - k.top - k.height / 2) / o };
   }
 

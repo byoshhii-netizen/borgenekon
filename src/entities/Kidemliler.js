@@ -74,6 +74,8 @@ export class Kidemliler {
     const c = this.cephe;
     const birlik = c.birlik;
     if (!birlik || c.diyalog?.aktif) return;
+    /* Çatışmada kimse soru sormaz: söyleyeceğini sonraya saklar. */
+    if (c.savasta) { this.sonra = [denge, sebep]; return; }
     /* Konuşacak kıdemli: rütbesi en yüksek, sahadaki, sağlam asker */
     const adaylar = birlik.askerler.filter((a) => a.sahadaMi && a.canli && !a.yarali);
     if (!adaylar.length) return;
@@ -96,7 +98,9 @@ export class Kidemliler {
   /** Her karede: yanımıza gelen kıdemliyi karşıla. */
   guncelle(dt) {
     const c = this.cephe;
+    if (this.sonra && !this.bekleyen && !c.savasta) { const [d, s] = this.sonra; this.sonra = null; this._kidemliCagir(d, s); }
     if (!this.bekleyen || c.diyalog?.aktif) return;
+    if (c.savasta) { this.sonra ??= [0.6, this.sebep]; this.bekleyen = null; return; }
     const a = this.bekleyen;
     if (!a.canli || a.yarali) { this.bekleyen = null; return; }
     if (a.konum.distanceTo(c.oyuncu.konum) > 3.2) return;

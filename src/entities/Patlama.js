@@ -17,7 +17,7 @@ import { DUMAN_UNI, DUMAN_GLSL, PUF_ADIM } from '../core/Hacim.js';
 import { ses } from '../core/Audio.js';
 import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
-const PI = Math.PI, TUR = { YER: 0, TOZ: 1, HAVA: 2, KIVILCIM: 3, PARLAMA: 4, HALKA: 5, DUMAN: 6 };
+const PI = Math.PI, TUR = { YER: 0, TOZ: 1, HAVA: 2, KIVILCIM: 3, PARLAMA: 4, HALKA: 5, DUMAN: 6, JET: 7 };
 /** Zemine göre toz rengi. */
 const TOZ = { toprak: [0.50, 0.41, 0.30], beton: [0.58, 0.56, 0.52], metal: [0.20, 0.18, 0.17] };
 
@@ -28,14 +28,16 @@ const VS = `
   void main() {
     float y = uZ - aP.w, k = y / aV.w; vK = k; vT = aB.w; vY = y; vR = aR.rgb; vTo = aR.a;
     #ifdef HACIMLI
-    if (vT < 5.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    if (vT < 5.5 || vT > 6.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
     #elif defined(DUMANSIZ)
-    if (vT > 5.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    if (vT > 5.5 && vT < 6.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
     #endif
     vPay = max(.25, mix(aB.x, aB.y, .5) * .35); vTh = fract(aP.w * 3.13 + aP.x * .37 + aP.z * .71);
     if (k < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
     vec2 q = position.xy; vec3 p = aP.xyz, w; vUv = q + .5;
-    if (vT > 2.5 && vT < 3.5) {
+    if (vT > 6.5) { /* fışkıran toprak: dibi yerde kalan, ucu yaya giren sivri sütun */
+      float t0 = y * .30; vec3 u1 = p + aV.xyz * (1. - exp(-y * 1.5)) / 1.5 - vec3(0., 4.9 * y * y * aB.z, 0.), u0 = p + aV.xyz * (1. - exp(-t0 * 1.5)) / 1.5 - vec3(0., 3.2 * t0 * t0, 0.); float s = position.y + .5; vec3 e = u1 - u0, g = cameraPosition - (u0 + u1) * .5, yn = normalize(cross(e + vec3(0., .001, 0.), g)); w = mix(u0, u1, s) + yn * position.x * mix(aB.y, aB.x, s) * (1. + k * .8); vUv.y = s;
+    } else if (vT > 2.5 && vT < 3.5) {
       vec3 h = aV.xyz * exp(-y * .9) - vec3(0., 9.8 * y, 0.); p += aV.xyz * (1. - exp(-y * .9)) / .9 - vec3(0., 4.9 * y * y, 0.);
       vec3 e = normalize(h), s = normalize(cross(e, cameraPosition - p)); w = p + s * q.x * aB.x * 2. + e * q.y * (aB.x + length(h) * .035);
     } else if (vT > 4.5 && vT < 5.5) {
@@ -67,11 +69,12 @@ const FS = `
     #ifdef HACIMLI
     { float g = smoothstep(0., .05, vK) * pow(1. - vK, 1.1) * vTo * yakin; if (g < .01) discard; vec4 d = puf((vUv - .5) * 2., vTh, vY, .35 + 1.25 * g, vR * 1.75) * min(1., g * 2.2) * yumusakUc(vU, vPay); if (d.a < .004) discard; float s = 1. - exp(-uSisY * uSisY * vU * vU); gl_FragColor = vec4(mix(d.rgb, uSisR * d.a, s), d.a); return; }
     #endif
-    if (vT > 5.5) { vec2 q = (vUv - .5) * 2.; float r = length(q), n = gn(vUv * 3.6 + vTo * 40.) * .5 + gn(vUv * 8.3 - vK * 1.5) * .3 + gn(vUv * 17.) * .2; a = smoothstep(1., .1, r + (n - .5) * 1.25) * smoothstep(0., .06, vK) * pow(1. - vK, 1.25) * vTo * yakin; c = vR * uIsik * clamp(.5 + q.y * .38 + (n - .5) * .9, .16, 1.15) * a; }
+    if (vT > 6.5) { float s = vUv.y, x = abs(vUv.x - .5) * 2., n = gn(vec2(vUv.x * 5. + vTo * 60., s * 6. - vK * 2.5)) * .6 + gn(vec2(vUv.x * 13., s * 17. - vK * 5.) + vTh * 30.) * .4; a = smoothstep(1., .25, x + (n - .5) * 1.1) * smoothstep(0., .08, s) * smoothstep(1.02, .55, s + (n - .5) * .5) * smoothstep(0., .04, vK) * pow(1. - vK, 1.3) * yakin * .96; c = vR * uIsik * (.45 + n * .75) * a; }
+    else if (vT > 5.5) { vec2 q = (vUv - .5) * 2.; float r = length(q), n = gn(vUv * 3.6 + vTo * 40.) * .5 + gn(vUv * 8.3 - vK * 1.5) * .3 + gn(vUv * 17.) * .2; a = smoothstep(1., .1, r + (n - .5) * 1.25) * smoothstep(0., .06, vK) * pow(1. - vK, 1.25) * vTo * yakin; c = vR * uIsik * clamp(.5 + q.y * .38 + (n - .5) * .9, .16, 1.15) * a; }
     else if (vT < 2.5) {
       float son = vT < .5 ? 63. : 15., f = mix(vT < .5 ? 5. : 1.5, son, pow(vK, .571)), i = floor(f); vec2 iz = vT < .5 ? vec2(8., 8.) : vec2(8., 4.); float tb = vT > 1.5 ? 2. : 0.;
       vec3 A = vT < .5 ? oku(uYer, i, iz, 0., vUv) : oku(uKart, i, iz, tb, vUv), B = vT < .5 ? oku(uYer, min(i + 1., son), iz, 0., vUv) : oku(uKart, min(i + 1., son), iz, tb, vUv), m = mix(A, B, f - i);
-      a = smoothstep(.03, .97, m.b) * (1. - smoothstep(.62, 1., vK)) * vTo * yakin * (vT < 1.5 ? smoothstep(.0, vT < .5 ? .07 : .2, vUv.y) : 1.); float l = pow(m.r, 2.6) * 1.55 + .035, h = m.g * m.g * 1.35;
+      a = smoothstep(vT < .5 ? .15 : .03, .97, m.b) * (1. - smoothstep(.62, 1., vK)) * vTo * yakin * (vT < 1.5 ? smoothstep(.0, vT < .5 ? .07 : .2, vUv.y) : 1.); float l = pow(m.r, 2.6) * 1.55 + .035, h = m.g * m.g * 1.35;
       c = vR * l * uIsik * a * (1. - .82 * smoothstep(.0, .16, h)); c += vec3(h * 8.5, pow(h, 1.22) * 3.9, pow(h, 2.3) * 1.5) * yakin * vTo * (vT < .5 ? smoothstep(.0, .05, vUv.y) : 1.);
     } else if (vT < 3.5) { vec2 q = vUv - .5; float g = smoothstep(.5, .0, abs(q.x)) * smoothstep(.5, .1, abs(q.y)) * (1. - vK); c = mix(vec3(9., 2.4, .4), vec3(12., 8., 3.6), (1. - vK) * g) * g; a = 0.; }
     else if (vT < 4.5) { float r = length(vUv - .5) * 2., g = pow(max(0., 1. - r), 3.4) * 1.7 * (1. - vK) * (1. - vK); c = vR * g * 7.; a = 0.; }
@@ -81,7 +84,7 @@ const FS = `
 
 export class Patlama {
   constructor(motor, dunya) {
-    this.m = motor; this.D = dunya; this.z = 0; this.son = 0; const sade = ayarlar.sade, n = this.n = sade ? 340 : 620; this.i = 0;
+    this.m = motor; this.D = dunya; this.z = 0; this.son = 0; const sade = ayarlar.sade, n = this.n = sade ? 420 : 1100; this.i = 0;
     const kare = new THREE.PlaneGeometry(1, 1), g = this.geo = new THREE.InstancedBufferGeometry(); g.index = kare.index; g.setAttribute('position', kare.attributes.position); g.instanceCount = n;
     this.T = {}; for (const k of ['aP', 'aV', 'aB', 'aR']) { const t = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, t); this.T[k] = t; } this.T.aP.array.fill(-999);
     const bos = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); bos.needsUpdate = true;
@@ -117,13 +120,15 @@ export class Patlama {
    */
   patlat(p, R, { hava = false, zemin = 'toprak', sessiz = false, guc = 1 } = {}) {
     const goz = this.m.kamera.position, u = goz.distanceTo(p), oran = kistir(ayarlar.al('parcacikYogunlugu') ?? 1, 0.3, 1) * (u > 260 ? 0.35 : u > 140 ? 0.6 : 1), yer = this.D.yukseklik(p.x, p.z), havada = hava || p.y - yer > R * 0.5 + 3, y0 = havada ? p.y : p.y, c = TOZ[zemin] ?? TOZ.toprak, S = Math.sqrt(R / 9), W = R * 2.5, x = p.x, z = p.z, is = [0.30, 0.265, 0.235];
-    if (!sessiz) setTimeout(() => ses.patlama(p, kistir(S * 1.35 * guc, 0.7, 2.4)), Math.min(1500, u / 0.34));
+    if (!sessiz) setTimeout(() => ses.patlama(p, kistir(S * 1.35 * guc, 0.7, 2.4), zemin), Math.min(1500, u / 0.34));
     /* parlama */ this._k(TUR.PARLAMA, x, y0 + R * 0.25, z, 0, 0, 0, 0.16 + 0.05 * S, R * 3.6, R * 5.2, 0, 1, 0.70, 0.40); this._k(TUR.PARLAMA, x, y0 + R * 0.4, z, 0, R * 0.6, 0, 0.9 * S, R * 3.4, R * 2, 1, 0.42, 0.17, 0.05);
     if (havada) { for (let i = 0; i < 4; i++) { const a = i * 2.2 + Math.random(), u = i ? R * 0.42 : 0; this._k(TUR.HAVA, x + Math.cos(a) * u, y0 + isaretliRastgele(R * 0.3) * (i ? 1 : 0), z + Math.sin(a) * u, Math.cos(a) * u * 0.5, 0.6, Math.sin(a) * u * 0.5, (4.4 - i * 0.4) * S, W * (i ? 0.62 : 0.95), W * (i ? 0.95 : 1.25), 1, ...is, 1, i * 0.04); } }
     else {
       /* şok halkası ve yere yayılan toz */
       this._k(TUR.HALKA, x, y0, z, 0, 0, 0, 0.55 * S, 0, R * 6.5, 0, ...c.map((q) => q * 1.2), 0.5); const n = Math.round(10 * oran);
-      for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + isaretliRastgele(0.3), v = rastgele(1.1, 1.9) * R; this._k(TUR.TOZ, x + Math.cos(a) * R * 0.35, y0 - R * 0.04, z + Math.sin(a) * R * 0.35, Math.cos(a) * v, rastgele(0.2, 0.9), Math.sin(a) * v, rastgele(3.4, 5.6) * S, R * 0.7, R * rastgele(1.2, 1.9), 2.1, c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 0.9, 0.02); }
+      for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + isaretliRastgele(0.3), v = rastgele(1.2, 2.3) * R; this._k(TUR.DUMAN, x + Math.cos(a) * R * 0.35, y0 + R * 0.10, z + Math.sin(a) * R * 0.35, Math.cos(a) * v, rastgele(0.2, 0.7), Math.sin(a) * v, rastgele(3.2, 5.6) * S, R * 0.35, R * rastgele(1.0, 1.7), 2.3, c[0] * 0.78, c[1] * 0.78, c[2] * 0.78, 0.62, 0.02); }
+      /* sivri toprak fışkırmaları */ const j = Math.round((zemin === 'metal' ? 6 : 22) * oran); for (let i = 0; i < j; i++) { const a = Math.random() * 6.283, e = rastgele(0.45, 1.48), v = rastgele(1.7, 3.7) * R * (0.7 + 0.5 * Math.sin(e)), q = rastgele(0.42, 0.75); this._k(TUR.JET, x + Math.cos(a) * R * 0.12, y0 - R * 0.05, z + Math.sin(a) * R * 0.12, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, rastgele(0.9, 1.9) * S, R * rastgele(0.05, 0.13), R * rastgele(0.16, 0.34), 0.8, c[0] * q, c[1] * q * 0.95, c[2] * q * 0.9, Math.random(), Math.random() * 0.03); }
+      /* ardından tüten koyu sütun */ for (let i = 0; i < Math.round(6 * oran); i++) this._k(TUR.DUMAN, x + isaretliRastgele(R * 0.25), y0 + R * (0.3 + i * 0.12), z + isaretliRastgele(R * 0.25), 0.5 + isaretliRastgele(0.4), R * rastgele(0.30, 0.62), 0.3, rastgele(6, 11) * S, R * 0.55, R * rastgele(1.4, 2.2), 0.42, 0.15, 0.135, 0.12, 0.78, 0.25 + i * 0.16);
       /* asıl gövde: arkada büyük, önde biraz geç açılan ikinci */
       this._k(TUR.YER, x - R * 0.12, y0, z, 0, 0, 0, 5.4 * S, W * 0.92, W * 1.08, 1, ...is, 1, 0.03); this._k(TUR.YER, x + isaretliRastgele(R * 0.2), y0, z + isaretliRastgele(R * 0.2), 0, 0, 0, 5.2 * S, W * 0.98, W * 1.1, 1, ...is, 1); if (R > 12) this._k(TUR.YER, x + R * 0.4, y0, z - R * 0.3, 0, 0, 0, 6 * S, W * 0.7, W * 0.95, 1, ...is, 0.95, 0.09);
       /* fışkıran toprak: yay çizen, arkasında iz bırakan parçalar */
@@ -131,13 +136,15 @@ export class Patlama {
       /* tozun havada asılı kalanı */
       if (oran > 0.5) for (let i = 0; i < 3; i++) this._k(TUR.DUMAN, x + isaretliRastgele(R * 0.7), y0 + R * rastgele(0.35, 0.8), z + isaretliRastgele(R * 0.7), 0.5, 0.35, 0.2, 9 * S, R * 1.4, R * 3.0, 0.5, c[0] * 1.1, c[1] * 1.1, c[2] * 1.1, 0.4, 0.9);
     }
-    const k = Math.round(26 * oran); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, e = rastgele(0.1, 1.3), v = rastgele(1.6, 4.2) * R; this._k(TUR.KIVILCIM, x, y0 + 0.4, z, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, rastgele(0.35, 1.1), rastgele(0.03, 0.07) * Math.max(1, S), 0, 0, 1, 1, 1); }
+    const k = Math.round((zemin === 'metal' ? 130 : 84) * oran * (ayarlar.sade ? 0.45 : 1)); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, e = rastgele(0.05, 1.45), v = rastgele(1.2, 5.4) * R * (Math.random() < 0.2 ? 1.5 : 1); this._k(TUR.KIVILCIM, x, y0 + 0.4, z, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, rastgele(0.4, 1.9), rastgele(0.022, 0.060) * Math.max(1, S), 0, 0, 1, 1, 1); }
     const d = Math.round((havada ? 12 : 30) * oran); for (let i = 0; i < d; i++) { const a = Math.random() * 6.283, v = rastgele(0.3, 1.5) * R; this._e(x, y0 + 0.3, z, Math.cos(a) * v, rastgele(0.7, 2.0) * R, Math.sin(a) * v, rastgele(5, 9), rastgele(0.05, 0.2) * Math.min(2, S) * (Math.random() < 0.12 ? 2.2 : 1), this.D.yukseklik(x + Math.cos(a) * v * 1.6, z + Math.sin(a) * v * 1.6) + 0.04, isaretliRastgele(14), Math.random()); }
   }
   /** Kısa toz: iri merminin saplanması, yıkılan duvar, lastik tozu. */
   toz(x, y, z, R = 1.6, zemin = 'toprak', { sure = 1.6, hx = 0, hy = 0.8, hz = 0, t = 0.7 } = {}) { const c = TOZ[zemin] ?? TOZ.toprak; this._k(TUR.DUMAN, x, y + R * 0.2, z, hx, hy, hz, sure, R * 0.5, R * 1.25, 1.4, c[0] * 0.86, c[1] * 0.86, c[2] * 0.86, t); }
   /** Yanan araç, yapı: tek duman tutamı ve istenirse alev. */
   yanma(x, y, z, R, alev = true) { this._k(TUR.DUMAN, x + isaretliRastgele(R * 0.2), y + R * 0.5, z + isaretliRastgele(R * 0.2), 0.8, 2.6, 0.3, rastgele(4, 6), R * 0.6, R * 2.3, 0.35, 0.10, 0.095, 0.09, 0.8); if (alev) this._k(TUR.HAVA, x + isaretliRastgele(R * 0.3), y + R * 0.35, z + isaretliRastgele(R * 0.3), 0, 1.4, 0, rastgele(0.9, 1.4), R * 0.7, R * 1.1, 1, 0.25, 0.22, 0.2, 0.95); }
+  /** Mühimmat tutuşması: kapaktan yukarı fışkıran basınçlı alev ve kıvılcım yağmuru. */
+  fiskiran(p, yon, g = 1) { const y = rastgele(11, 19) * g; for (let i = 0; i < 2; i++) this._k(TUR.HAVA, p.x + yon.x * i * 0.7, p.y + yon.y * i * 0.7, p.z + yon.z * i * 0.7, yon.x * y + isaretliRastgele(1.2), yon.y * y, yon.z * y + isaretliRastgele(1.2), rastgele(0.45, 0.75), 0.7 * g, 2.5 * g, 1.6, 0.22, 0.2, 0.18, 0.95); this._k(TUR.PARLAMA, p.x + yon.x, p.y + yon.y * 1.5, p.z + yon.z, 0, 0, 0, 0.12, 9 * g, 8 * g, 0, 0.8, 0.42, 0.16); for (let i = 0; i < 5; i++) this._k(TUR.KIVILCIM, p.x, p.y, p.z, yon.x * y + isaretliRastgele(6), yon.y * y * rastgele(0.6, 1.3), yon.z * y + isaretliRastgele(6), rastgele(0.6, 1.8), rastgele(0.02, 0.05), 0, 0, 1, 1, 1); if (Math.random() < 0.4) this._k(TUR.DUMAN, p.x, p.y + 3, p.z, 0.9, 5, 0.4, rastgele(4, 7), 1.1, 4.6, 0.5, 0.09, 0.085, 0.08, 0.8, 0.2); }
   /** Top namlusu: öne püsküren alev ve duman. */
   namlu(p, yon, R = 1.4) { for (let i = 0; i < 3; i++) this._k(TUR.HAVA, p.x + yon.x * i * R * 0.5, p.y + yon.y * i * R * 0.5, p.z + yon.z * i * R * 0.5, yon.x * 9, yon.y * 9, yon.z * 9, 0.5 + i * 0.12, R * (0.9 - i * 0.12), R * 1.7, 3, 0.5, 0.47, 0.43, 0.9); this._k(TUR.PARLAMA, p.x, p.y, p.z, 0, 0, 0, 0.1, R * 5, R * 5, 0, 1, 0.75, 0.42); for (let i = 0; i < 4; i++) this._k(TUR.DUMAN, p.x, p.y, p.z, yon.x * (4 + i * 5) + isaretliRastgele(1), yon.y * 6 + 0.6, yon.z * (4 + i * 5) + isaretliRastgele(1), rastgele(1.4, 2.4), R * 0.5, R * 2, 2.4, 0.55, 0.53, 0.5, 0.45); }
 

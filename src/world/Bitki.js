@@ -16,7 +16,9 @@ import { ayarlar } from '../core/Settings.js';
 
 const C = 512, KOL = 4, SAT = 2;
 export const KART = { CINAR: 0, CAM: 1, KAVAK: 2, ZEYTIN: 3, CALI: 4, GEVEN: 5, KURU: 6, YESIL: 7 };
-export const RUZGAR = { uZaman: { value: 0 }, uEsinti: { value: 0.35 } };
+export const RUZGAR = { uZaman: { value: 0 }, uEsinti: { value: 0.35 }, uEgim: { value: 0 } };
+/** Rüzgâra yatma: gövde ile taç aynı eğriyi izler, vuruş dalga dalga gelir. */
+const EGIL = (by) => `{ float eg = uEgim * (.72 + .28 * sin(dot(bk.xz, vec2(.86, .51)) * .09 - uZaman * 1.6)) + sin(uZaman * 1.05 + bk.x) * .05 * uEgim; transformed.xz += vec2(.86, .51) * eg * ${by} * ${by} * .0135; transformed.y -= eg * eg * ${by} * ${by} * .0012; }`;
 
 const rasgele = (t) => { let s = (t * 7919 + 13) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 const renk = (a, b, t, k = 1) => `rgb(${a.map((v, i) => Math.round((v + (b[i] - v) * t) * k)).join()})`;
@@ -90,7 +92,7 @@ export function bitkiMalzemesi({ esnek = 1, ek = null } = {}) {
   const m = new THREE.MeshLambertMaterial({ map: bitkiDokusu(), alphaTest: 0.38, side: THREE.DoubleSide, vertexColors: true });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, RUZGAR, ek?.uni ?? {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uZaman, uEsinti;' + (ek?.bas ?? ''))
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uZaman, uEsinti, uEgim;' + (ek?.bas ?? ''))
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
         { ${ek ? 'vec3 bk = instanceMatrix[3].xyz;' : `
           #ifdef USE_INSTANCING
@@ -101,7 +103,7 @@ export function bitkiMalzemesi({ esnek = 1, ek = null } = {}) {
           float by = max(position.y, 0.), bf = uZaman * 1.15 + bk.x * .23 + bk.z * .17;
           vec2 bs = vec2(sin(bf) + sin(bf * 2.3 + position.x * 1.7) * .45, cos(bf * .8) * .6 + sin(bf * 2.9 + position.z * 1.9) * .35);
           transformed.xz += bs * uEsinti * ${esnek.toFixed(3)} * by * (.35 + by * .1);
-          ${ek?.govde ?? ''} }`);
+          ${ek ? '' : `transformed += vec3(sin(uZaman * 7.3 + position.x * 9. + bk.z), cos(uZaman * 6.1 + position.z * 8.), 0.) * uEgim * .022 * min(by, 1.5);` + EGIL('by')} ${ek?.govde ?? ''} }`);
     /* ışık yaprağın içinden de geçer: arka yüz kararmaz, güneşe
        karşı bakınca kart ışır. Uzakta alfa güçlenir, taç seyrelmez. */
     s.fragmentShader = s.fragmentShader
@@ -117,6 +119,16 @@ export function bitkiMalzemesi({ esnek = 1, ek = null } = {}) {
   return m;
 }
 
+/** Ağaç gövdesi: taçla birlikte yatar. */
+function govdeMalzemesi() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, RUZGAR); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uZaman, uEgim;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    { #ifdef USE_INSTANCING
+      vec3 bk = instanceMatrix[3].xyz;
+      #else
+      vec3 bk = vec3(0.);
+      #endif
+      float by = max(position.y, 0.); ${EGIL('by')} }`); }; m.customProgramCacheKey = () => 'agac-govde'; return m;
+}
 /* ---------- geometri ---------- */
 class Yig {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
@@ -189,7 +201,7 @@ const KARO_A = 150, YAKIN_A = 105; let KAROLAR = [];
     modelle ve gölgeli çizilir; uzaktakiler tür başına tek sade ağdadır,
     kaç ağaç olursa olsun sekiz çizim (bkz. agacSec). */
 export function agaclariKur(kok) {
-  gMal ??= new THREE.MeshLambertMaterial({ vertexColors: true }); yMal ??= bitkiMalzemesi({ esnek: 0.045 }); KAROLAR = []; const K = new Map(), G = new Map(), geo = (t, v, u) => { const k = t * 4 + v * 2 + u; let g = G.get(k); if (!g) G.set(k, g = agacGeo(t, 11 + t * 7 + v * 31, !!u)); return g; };
+  gMal ??= govdeMalzemesi(); yMal ??= bitkiMalzemesi({ esnek: 0.045 }); KAROLAR = []; const K = new Map(), G = new Map(), geo = (t, v, u) => { const k = t * 4 + v * 2 + u; let g = G.get(k); if (!g) G.set(k, g = agacGeo(t, 11 + t * 7 + v * 31, !!u)); return g; };
   for (const a of agacKaydi) { const i = Math.floor(a.x / KARO_A), j = Math.floor(a.z / KARO_A), k = `${i},${j},${a.tur}`; let q = K.get(k); if (!q) K.set(k, q = { t: a.tur, v: (i + j) & 1, L: [] }); q.L.push(a); }
   for (let t = 0; t < 4; t++) {
     const T = [...K.values()].filter((q) => q.t === t); if (!T.length) continue; const hepsi = T.flatMap((q) => q.L), U = geo(t, 0, 1), n0 = kok.children.length; ornekle(kok, U.govde, gMal, hepsi, 'uzakagac-govde', false); ornekle(kok, U.yaprak, yMal, hepsi, 'uzakagac-yaprak', false); const F = kok.children.slice(n0); for (const m of F) { m.frustumCulled = false; m.receiveShadow = false; } let bas = 0;

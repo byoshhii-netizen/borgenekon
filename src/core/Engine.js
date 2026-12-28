@@ -318,11 +318,17 @@ export class Motor {
     // Silah sahnesi ışıkları (dünyadan bağımsız, hep okunur dursun)
     const sIsik = new THREE.DirectionalLight(0xffffff, 2.3);
     sIsik.position.set(-0.6, 1.1, 1.4);
-    this.silahSahnesi.add(sIsik);
+    this.silahSahnesi.add(sIsik); this._sI = sIsik;
     const sDolgu = new THREE.DirectionalLight(0xbcd4e8, 0.85);
     sDolgu.position.set(1.1, -0.4, -0.8);
     this.silahSahnesi.add(sDolgu);
-    this.silahSahnesi.add(new THREE.AmbientLight(0x8898a4, 1.15));
+    this.silahSahnesi.add(this._sGok = new THREE.HemisphereLight(0xc4d2dc, 0x8a7a62, 1.5)); this._sD = sDolgu;
+  }
+
+  /** Eldeki silah dünyanın güneşini alır: dönünce ışık namlunun üstünde gezer. Gölgede ve gece bile okunur kalır. */
+  _silahIsigi() {
+    const g = this.gunes, q = this._sQ ??= new THREE.Quaternion(), v = this._sV ??= new THREE.Vector3(); if (!this._sI) return; v.copy(g.position).sub(g.target.position).normalize().applyQuaternion(q.copy(this.kamera.quaternion).invert());
+    /* arkadan gelen güneş silahı kapkara bırakmasın: biraz göze doğru çekilir */ v.z = Math.max(v.z, -0.15) + 0.35; v.y = Math.max(v.y, 0.25); this._sI.position.copy(v.normalize()); const u = Math.min(1, g.intensity / 3), h = Math.min(1, this.gokIsigi.intensity / 1.1); this._sI.color.copy(g.color); this._sI.intensity = 0.55 + u * 2.9; this._sGok.intensity = 0.55 + h * 1.15; this._sD.intensity = 0.25 + h * 0.75; this.silahSahnesi.environmentIntensity = 0.12 + h * 0.62;
   }
 
   _sonIslemOlustur() {
@@ -351,7 +357,7 @@ export class Motor {
 
     // Görüş alanı
     this.kamera.fov = a.gorusAlani;
-    this.kamera.far = a.gorusMesafesi;
+    this.kamera.far = a.gorusMesafesi; this._ayrintiKur();
     this.kamera.updateProjectionMatrix();
 
     // Sis
@@ -650,7 +656,7 @@ export class Motor {
 
     const u = this.sonIslemMalzemesi.uniforms;
     u.uZaman.value = zaman % 1000;
-    u.uKanDurumu.value = this._kanDurumu; u.uBaygin.value = this.bayginlik ?? 0;
+    u.uKanDurumu.value = this._kanDurumu; u.uBaygin.value = this.bayginlik ?? 0; { const h = this.damlaHedef ?? 0; this._dml = (this._dml ?? 0) + (h - (this._dml ?? 0)) * Math.min(1, (this._cizDt ?? 0.016) * (h > (this._dml ?? 0) ? 0.35 : 0.6)); u.uDamla.value = this._dml; }
     this._cizDt = dt; this._saatBasla(); this.ciz(null); this._saatBitir();
     this._islemci = (this._islemci ?? 8) * 0.95 + Math.min(60, performance.now() - bas) * 0.05;
 
@@ -696,7 +702,7 @@ export class Motor {
     S.mBir.uniforms.uSilah.value = this.silahGoster !== false ? 1 : 0;
     if (this.silahGoster !== false) {
       R.clearDepth();
-      R.render(this.silahSahnesi, this.silahKamerasi);
+      this._silahIsigi(); const ys = this.yalnizSilah; let giz = null; if (ys) { giz = []; for (const n of this.silahSahnesi.children) if (n !== ys && !n.isLight && n.visible) { n.visible = false; giz.push(n); } } R.render(this.silahSahnesi, this.silahKamerasi); if (giz) for (const n of giz) n.visible = true;
     }
     S.bitir(hedef);
   }
@@ -736,7 +742,8 @@ export class Motor {
     this._doSure = (this._doSure ?? 0) + dt;
     if (this._doSure < 0.5) return;
     this._doSure = 0;
-    const o = this._oran ?? 1, EN_AZ = MOBIL ? 0.5 : 0.55, kart = this._gpuMs;
+    const o = this._oran ?? 1, kart = this._gpuMs, olc = Math.max(0.4, ayarlar.al('cozunurlukOlcegi') ?? 1), taban = Math.min(1, (Number(ayarlar.al('enAzCozunurluk')) || 0.9) / olc);
+    /* önce kalite kademeleri iner, çözünürlük en son ve en çok netlik korumasına kadar */ const EN_AZ = MOBIL ? Math.min(0.6, taban) : (this._okKademe ?? 0) < 3 ? Math.max(taban, 0.94) : taban; if (o < taban) this._oran = taban;
     /* kart süresi biliniyorsa ona, bilinmiyorsa işlemcinin boşluğuna bakılır */
     const kartSucu = kart !== undefined ? kart > hedef * 820 : (this._islemci ?? 0) < hedef * 620;
     if (this._doOrt > hedef * 1.18 && o > EN_AZ && kartSucu) {
@@ -804,7 +811,7 @@ export class Motor {
     const yukselmeEsigi = hedefSure * 0.75;
 
     // sürekli hedefin yarısının altı: 2,5 saniye kesintisiz olmalı
-    if (dt >= acilSure && kademe < 4) {
+    if (dt >= acilSure && kademe < 6) {
       this._okAcilBirikim = (this._okAcilBirikim ?? 0) + dt;
       if (this._okAcilBirikim >= 2.5) {
         this._okAcilBirikim = 0;
@@ -822,7 +829,7 @@ export class Motor {
     if (this._okSure < 1) return;
     this._okSure = 0;
 
-    if (ort > dusmeEsigi && kademe < 4) {
+    if (ort > dusmeEsigi && kademe < 6) {
       this._okDusme = (this._okDusme ?? 0) + 1;
       this._okYukselme = 0;
       if (this._okDusme >= 4) { this._okDusme = 0; this._okKademeUygula(kademe + 1); }
@@ -835,14 +842,17 @@ export class Motor {
     }
   }
 
+  /** Uzaktaki ufak parçaların çizildiği uzaklık: seçilen ayar ile otomatik kademenin çarpımı. */
+  _ayrintiKur() { AYRINTI_ORANI.k = ([1, 0.82, 0.66, 0.52, 0.42, 0.30, 0.20][this._okKademe ?? 0] ?? 0.2) * (ayarlar.sade ? (ayarlar.al('golgeKalitesi') === 'kapali' ? 0.74 : 0.86) : 1); }
+
   _okKademeUygula(kademe) {
     const eski = this._okKademe ?? 0;
     if (kademe === eski) return;
     this._okKademe = kademe;
     this.sonIslem.kis = kademe;          // köşe gölgesi ve parlama kademeyle kısılır
-    AYRINTI_ORANI.k = [1, 0.82, 0.66, 0.52, 0.42][kademe] ?? 1;      // uzaktaki ufak üçgenler ve ot telleri de
+    this._ayrintiKur();      // uzaktaki ufak üçgenler ve ot telleri de
     // kademeler: 0 = dokunma, 4 = en hafif
-    const golgeDus = [0, 0, 1, 2, 3][kademe] ?? 0;
+    const golgeDus = [0, 0, 1, 2, 3, 4, 4][kademe] ?? 0;
     const sira = ['kapali', 'dusuk', 'orta', 'yuksek', 'ultra'];
 
     /* Kademe değişimi render hedefini yeniden ayırır: PAHALI
@@ -852,7 +862,7 @@ export class Motor {
        birkaç saniyede düzelme" büyük ölçüde buydu. Soğuma
        uzatıldı ve gölge haritası ARTIK YENİDEN BOYUTLANDIRILMIYOR
        (depth texture'ı yeniden ayırmak en pahalı adımdı). */
-    this._okSoguma = 14;
+    this._okSoguma = kademe > eski ? 5 : 14;
     this._okOrt = 1 / 60;
     this._okAcilBirikim = 0;
     this._okDusme = 0;
@@ -891,7 +901,7 @@ export class Motor {
        değiştirilmez: ikisi de tam yeniden derleme tetikler. */
     if (!kapali) {
       const mesafe = (Number(ayarlar.al('golgeMesafesi')) || 85)
-        * [1, 0.85, 0.7, 0.55, 0.45][kademe];
+        * ([1, 0.85, 0.7, 0.55, 0.45, 0.36, 0.28][kademe] ?? 0.28);
       this.golgeMesafesiAyarla?.(mesafe);
     }
 

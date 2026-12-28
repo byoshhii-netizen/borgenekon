@@ -1004,6 +1004,13 @@ export class SesMotoru {
     this._bagla(g, 'efekt', konum, 0.1); n.start(t); l.start(t); return () => { const s2 = c.currentTime; g.gain.cancelScheduledValues(s2); lg.gain.setValueAtTime(0, s2); g.gain.setValueAtTime(s, s2); g.gain.linearRampToValueAtTime(0, s2 + 0.2); for (const x of [n, l, ...ek]) x.stop(s2 + 0.25); };
   }
   _kisa(konum, f, q, sure, guc, hiz = 1, tip = 'bandpass', gec = 0) { if (!this.hazir) return; const c = this.ctx, t = c.currentTime + gec, n = this._gurultuKaynak(hiz), F = c.createBiquadFilter(), g = c.createGain(); F.type = tip; F.frequency.value = f; F.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + Math.min(0.03, sure * 0.2)); g.gain.exponentialRampToValueAtTime(0.0005, t + sure); n.connect(F); F.connect(g); this._bagla(g, 'efekt', konum, 0.1); n.start(t); n.stop(t + sure + 0.05); }
+  /** Sigara paketi: kapağın karton çıtı, yaldız hışırtısı, dalın çekilişi. */
+  paket(is) {
+    const n = (f, q, s, g, h = 1, tip = 'bandpass', gec = 0) => this._kisa(null, f, q, s, g, h, tip, gec);
+    if (is === 'ac') { n(1250, 1.6, 0.045, 0.34, 1.1); n(2900, 1.2, 0.030, 0.20, 1.6, 'bandpass', 0.016); for (let i = 0; i < 5; i++) n(5200 + i * 620, 2.5, 0.020, 0.07, 2.2, 'bandpass', 0.05 + i * 0.035 + Math.random() * 0.02); }
+    else if (is === 'cek') { n(2300, 0.7, 0.22, 0.15, 1.3); for (let i = 0; i < 4; i++) n(6100 + i * 300, 3, 0.016, 0.06, 2.4, 'bandpass', i * 0.05 + Math.random() * 0.02); }
+    else { n(980, 1.8, 0.040, 0.36, 1); n(2300, 1.4, 0.026, 0.16, 1.5, 'bandpass', 0.008); }
+  }
   /** Çakmak: kapağın çınlaması, çarkın hışırtısı, alevin pofu, sallama, kapanış. */
   cakmak(is) {
     const n = (f, q, s, g, h = 1, tip = 'bandpass', gec = 0) => this._kisa(null, f, q, s, g, h, tip, gec);

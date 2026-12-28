@@ -6,6 +6,7 @@
    ve şimşek efektleri buradan sürülür.
    ============================================================ */
 
+import { SimsekCizgisi } from './Ruzgar.js';
 import { Yagmur } from './Yagmur.js';
 import * as THREE from 'three';
 import { OlayYayici, kistir, karistir, rastgele, rastgeleSec, isaretliRastgele } from './Utils.js';
@@ -59,6 +60,12 @@ export const HAVA_DURUMLARI = {
   firtina:  { ad: 'FIRTINA',       ikon: '⚡', bulut: 1.0,  bulutKoyu: 1.0,  isikCarpan: 0.3,  sisCarpan: 3.0,  yagmur: 1.0,  ruzgar: 1.0,  simsek: 0.42 }
 };
 
+/* Hava birden değişmez: açık gün parçalanır, kapanır, yağar, sonra
+   yine açılır. gec: [nereye, ağırlık]; sure: kaç saniye sürer. */
+const DONGU = {
+  acik: { sure: [200, 380], gec: [['parcali', 5], ['sis', 0.6]] }, parcali: { sure: [140, 260], gec: [['acik', 3], ['kapali', 4]] }, kapali: { sure: [110, 200], gec: [['yagmur', 4], ['parcali', 3], ['sis', 1]] },
+  yagmur: { sure: [130, 260], gec: [['firtina', 2.4], ['kapali', 4]] }, firtina: { sure: [100, 190], gec: [['yagmur', 5], ['kapali', 1]] }, sis: { sure: [110, 180], gec: [['kapali', 2], ['parcali', 3]] }
+};
 /* Dalga ilerledikçe havanın sertleşme olasılıkları */
 function havaHavuzu(dalga) {
   if (dalga <= 2) return ['acik', 'acik', 'parcali'];
@@ -175,9 +182,7 @@ export class ZamanSistemi extends OlayYayici {
     this.dalga = dalga;
     // her dalgada değil, belirli aralıklarla değişsin
     if (dalga % 3 !== 1 && Math.random() > 0.35) return;
-    const havuz = havaHavuzu(dalga);
-    const yeni = rastgeleSec(havuz);
-    this.havaAyarla(yeni);
+    this.havaAyarla(rastgeleSec(havaHavuzu(dalga)));
   }
 
   /** Hacimli sis: sisli havada her yanı kaplar, yağmurda ince bir perdedir, sabahın serininde çukurda durur. 0..1 */
@@ -228,14 +233,16 @@ export class ZamanSistemi extends OlayYayici {
     const h1 = HAVA_DURUMLARI[this.oncekiHava] ?? HAVA_DURUMLARI.acik;
     const h2 = HAVA_DURUMLARI[this.hedefHava] ?? HAVA_DURUMLARI.acik;
     const hg = kistir(this.havaGecis, 0, 1);
+    /* bozarken önce rüzgâr çıkar, bulut kararır, en son yağar; düzelirken önce yağmur diner */
+    const boz = h2.yagmur > h1.yagmur || (h2.yagmur === h1.yagmur && h2.bulutKoyu > h1.bulutKoyu), p = (q, w) => { const v = kistir((hg - q) / (w - q), 0, 1); return v * v * (3 - 2 * v); }, tB = boz ? p(0, 0.62) : p(0.28, 1), tR = boz ? p(0, 0.5) : p(0.2, 0.9), tY = boz ? p(0.46, 1) : p(0, 0.55);
     const hava = {
-      bulut: karistir(h1.bulut, h2.bulut, hg),
-      bulutKoyu: karistir(h1.bulutKoyu, h2.bulutKoyu, hg),
-      isikCarpan: karistir(h1.isikCarpan, h2.isikCarpan, hg),
-      sisCarpan: karistir(h1.sisCarpan, h2.sisCarpan, hg),
-      yagmur: karistir(h1.yagmur, h2.yagmur, hg),
-      ruzgar: karistir(h1.ruzgar, h2.ruzgar, hg),
-      simsek: karistir(h1.simsek, h2.simsek, hg)
+      bulut: karistir(h1.bulut, h2.bulut, tB),
+      bulutKoyu: karistir(h1.bulutKoyu, h2.bulutKoyu, tB),
+      isikCarpan: karistir(h1.isikCarpan, h2.isikCarpan, tB),
+      sisCarpan: karistir(h1.sisCarpan, h2.sisCarpan, boz ? p(0.25, 1) : p(0.1, 0.9)),
+      yagmur: karistir(h1.yagmur, h2.yagmur, tY),
+      ruzgar: karistir(h1.ruzgar, h2.ruzgar, tR),
+      simsek: karistir(h1.simsek, h2.simsek, tY)
     };
     this.aktifHava = hava;
 
@@ -308,7 +315,7 @@ export class ZamanSistemi extends OlayYayici {
     m.hacimSis = this.hacimSisi(); m.sis.density = 0.0015 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1);
 
     /* --- hava perspektifi ve gök: ufuk pusla aynı renge oturur --- */
-    const iy = this._isikYon, sg = kistir(etkinGunes / 3, 0, 1);
+    const iy = this._isikYon, sg = kistir(etkinGunes / 3, 0, 1) * (1 - 0.88 * hava.bulutKoyu * hava.bulutKoyu);
     ATMOS.set([iy.x, iy.y, iy.z, 1], 0);
     ATMOS.set([u.uGunesRenk.value.r * 0.62 * sg, u.uGunesRenk.value.g * 0.50 * sg, u.uGunesRenk.value.b * 0.34 * sg, 0], 4);
     ATMOS.set([u.uTepeRenk.value.r, u.uTepeRenk.value.g, u.uTepeRenk.value.b, 0], 8);
@@ -335,15 +342,14 @@ export class ZamanSistemi extends OlayYayici {
 
       /* hava geçişi */
       if (this.havaGecis < 1) {
-        this.havaGecis = Math.min(1, this.havaGecis + dt / 14);
+        this.havaGecis = Math.min(1, this.havaGecis + dt / 52);
         if (this.havaGecis >= 1) this.hava = this.hedefHava;
       }
 
-      /* kendiliğinden hava değişimi */
+      /* kendiliğinden hava değişimi: komşu bir hâle geçer (bkz. DONGU) */
       this.havaSayaci -= dt;
       if (this.havaSayaci <= 0) {
-        this.havaSayaci = rastgele(180, 340);
-        this.dalgaDegisti(this.dalga ?? 1);
+        const D = DONGU[this.hedefHava] ?? DONGU.acik, top = D.gec.reduce((q, [, p]) => q + p, 0); let r = Math.random() * top; const yeni = D.gec.find(([, p]) => (r -= p) <= 0)?.[0] ?? 'acik'; this.havaAyarla(yeni); this.havaSayaci = rastgele(...(DONGU[yeni] ?? DONGU.acik).sure);
       }
     }
 
@@ -351,10 +357,10 @@ export class ZamanSistemi extends OlayYayici {
     this.gokyuzu.guncelle(dt, zaman, kameraKonumu);
 
     /* --- yağmur hareketi --- */
-    if (kameraKonumu) this.yagmur.guncelle(dt, kameraKonumu, this._yagisGucu ?? 0, this.aktifHava?.ruzgar ?? 0.3, this.karanlikMi ? 0x7f94a6 : 0xb7c6d2, this.motor.hedef?.height ?? 900);
+    if (kameraKonumu) this.yagmur.guncelle(dt, kameraKonumu, this._yagisGucu ?? 0, (this.aktifHava?.ruzgar ?? 0.3) * (this.es ?? 1), this.karanlikMi ? 0x7f94a6 : 0xb7c6d2, this.motor.hedef?.height ?? 900);
 
     /* --- şimşek --- */
-    this._simsekGuncelle(dt, kameraKonumu);
+    this._simsekGuncelle(dt, kameraKonumu); this.simsekCizgisi?.guncelle(dt);
     if (this.simsekIsigi.intensity > 0) this.motor.gokIsigi.intensity += this.simsekIsigi.intensity * 0.5;
   }
 
@@ -392,7 +398,7 @@ export class ZamanSistemi extends OlayYayici {
       );
       const simsekKonumu = this.simsekIsigi.position.clone();
       const simsekGucu = this._simsekGucu;
-      this.yay('simsek', { guc: this._simsekGucu });
+      this.yay('simsek', { guc: this._simsekGucu }); if (kameraKonumu && Math.random() < 0.72) (this.simsekCizgisi ??= new SimsekCizgisi(this.motor.sahne)).cak(kameraKonumu, aci, 0.7 + simsekGucu * 0.5);
       // gök gürültüsü biraz gecikmeli
       const gecikme = rastgele(500, 4200);
       setTimeout(() => {

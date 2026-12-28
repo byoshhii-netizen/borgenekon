@@ -46,7 +46,7 @@ export const HALLER = {
   yalanci: { ad: 'Sahte bataryalar', not: 'İki batarya tahtadan. Uzaktan ayırt edilmiyor.', eksik: 2, agir: 1 },
   usta: { ad: 'Usta nişancılar', not: 'Dışarıdan dönen eski ekip görevde.', isabet: 0.09, agir: 1 }
 };
-const DUSTU = ['Füzemizi havada vurdular.', 'Kartal\'ları yakaladı, hedefe varamadı.', 'Karşıladılar. Tek füze geçmiyor buradan.'], IPUCU = ['Tek füze geçmez. Rampaların hepsini birden ateşlersek bir ikisi süzülür.', 'Yem atarsak onlara döner, asıl füze arasından süzülür.', 'Radarları susarsa Kartal kör kalır.'];
+const DUSTU = ['Füzemizi havada vurdular.', 'Kartal\'ları yakaladı, hedefe varamadı.', 'Karşıladılar. Tek füze geçmiyor buradan.'], IPUCU = ['Eşli atış yapalım: biri bir saniye önden düşsün, ona dönerlerken öteki süzülsün.', 'Tek füze geçmez. Rampaların hepsini birden ateşlersek bir ikisi süzülür.', 'Yem atarsak onlara döner, asıl füze arasından süzülür.', 'Radarları susarsa Kartal kör kalır.'];
 
 export class HavaKalkani {
   constructor(cephe) {
@@ -61,7 +61,7 @@ export class HavaKalkani {
   calisir(b) { return b.tesis.can > 0 && !b.kapali && this.susS <= 0; }
   ayakta(k) { return this.L.filter((b) => b.k === k && b.tesis.can > 0).length; }
   /** Atış masasının altında yazan durum. */
-  get ozet() { if (!this.acik) return 'Volkarya hava savunması ateş açmıyor.'; const a = this.ayakta('kartal'), t = this.ayakta('atmaca'); if (!a && !t) return 'Volkarya\'nın bataryaları susturuldu, yalnız namluları kaldı.'; const kor = !this.radar; return `Karşıda ${a} Kartal, ${t} Atmaca bataryası var${kor ? ', radarları çalışmıyor' : ''}.${this.c.devlet?.istihbarat && this.H.not ? ' ' + this.H.not : ' Tek füze geçmez; radarı ya da bataryaları sustur, yem gönder ya da bütün rampaları birden ateşle.'}`; }
+  get ozet() { if (!this.acik) return 'Volkarya hava savunması ateş açmıyor.'; const a = this.ayakta('kartal'), t = this.ayakta('atmaca'); if (!a && !t) return 'Volkarya\'nın bataryaları susturuldu, yalnız namluları kaldı.'; const kor = !this.radar; return `Karşıda ${a} Kartal, ${t} Atmaca bataryası var${kor ? ', radarları çalışmıyor' : ''}.${this.c.devlet?.istihbarat && this.H.not ? ' ' + this.H.not : ' Tek füze geçmez: eşli atış yap, yem gönder, radarı ya da bataryaları sustur.'}`; }
 
   halSec(k, sessiz = false) { this.hal = HALLER[k] ? k : 'olagan'; const n = this.H.eksik ?? 0, S = [...this.L].sort(() => Math.random() - 0.5); for (const b of this.L) { b.kapali = false; b.hazir = this._adet(b); b.dol = 0; } for (let i = 0; i < n; i++) S[i].kapali = true; if (!sessiz && this.H.not && this.c.devlet?.istihbarat) this.c.hud.birlikSesi?.('Dinleme odası', this.H.not); }
   yeniGun() { const t = Object.values(HALLER).reduce((a, h) => a + h.agir, 0); let r = Math.random() * t; for (const [k, h] of Object.entries(HALLER)) if ((r -= h.agir) <= 0) { this.halSec(k); break; } }
@@ -90,7 +90,9 @@ export class HavaKalkani {
   _soyle(m) { const s = this._son ??= { n: 0, t: 0, ad: m.F.ad }; s.n++; s.t = 2.2; s.ad = m.F.ad; }
 
   /* ---------------- ateş ---------------- */
-  _isabet(b, t) { const H = this.H; let p = b.T.vurus[t.tip] + (H.isabet ?? 0); if ((this.D.zaman?.geceOrani ?? 0) > 0.5) p += H.gece ?? 0; if (!this.radar) p *= 0.55; const y = this.D.zaman?.aktifHava; if (y?.yagmur > 0.4 || y?.sis > 0.5) p -= 0.08; /* gözleri bölünür: gökte ne kadar çok şey varsa hiçbirine tam bakamazlar */ if (t.m) p *= kistir(1.12 - 0.075 * this.yuk, 0.5, 1); return kistir(p * (t.sak ?? 1), 0.04, 0.97); }
+  _isabet(b, t) { const H = this.H; let p = b.T.vurus[t.tip] + (H.isabet ?? 0); if ((this.D.zaman?.geceOrani ?? 0) > 0.5) p += H.gece ?? 0; if (!this.radar) p *= 0.55; const y = this.D.zaman?.aktifHava; if (y?.yagmur > 0.4 || y?.sis > 0.5) p -= 0.08; /* gözleri bölünür: gökte ne kadar çok şey varsa hiçbirine tam bakamazlar */ if (t.m) p *= kistir(1.12 - 0.075 * this.yuk, 0.5, 1) * (1 - 0.62 * this._es(t.m)); return kistir(p * (t.sak ?? 1), 0.04, 0.97); }
+  /** Eşli atışta arkadakinin açığı (0-1): savunma öndekini karşılarken radar da ekip de ona döner. Aralık bir saniyeye ne kadar yakınsa açık o kadar büyük. */
+  _es(m) { const E = m.es; if (!E || m.rol !== 'ard' || !E.on) return 0; const z = this.c.zaman; if ((E.on.bitti || E.on.t >= E.on.T) && E.son == null) E.son = z; const g = E.son == null ? 1 : kistir(1 - (z - E.son - 1.5 - E.fark) / 4, 0.55, 1); return g * Math.exp(-(((E.fark - 1) / 0.85) ** 2)) * (E.on.F.yem ? 1 : 0.86); }
   get yuk() { return this.tehdit.reduce((a, t) => a + (t.m?.F.yem ? 0.8 : 1), 0); }
   _menzil(b, t) { return b.T.menzil * (this.H.menzil ?? 1) * (this.radar ? 1 : b.k === 'kartal' ? 0 : 0.5) * (t.oyuncu ? 0.78 : 1); }
   _uygun(b, t) {
@@ -102,7 +104,7 @@ export class HavaKalkani {
     const m = b.m, T = b.T; if (!this.calisir(b)) { if (m.fir.kol.rotation.x > -1.2 && b.tesis.can > 0) return; if (b.tesis.can <= 0 && !b.yikik) { b.yikik = true; b.yedek = 260; m.fir.kol.rotation.x = -0.35; b.g.rotation.z = 0.09; } return; } if (b.yikik) { b.yikik = false; m.fir.kol.rotation.x = -Math.PI / 2; b.g.rotation.z = 0; b.hazir = this._adet(b); }
     if (this.u.nesne.visible && this.radar && m.fir.radar) m.fir.radar.rotation.y += dt * 1.4;
     if (b.hazir <= 0) { b.dol += dt; if (b.dol >= T.yenile * (this.H.yenile ?? 1)) { b.dol = 0; b.hazir = this._adet(b); } return; } if ((b.t -= dt) > 0) return;
-    const kanal = Math.max(1, T.kanal + (this.H.kanal ?? 0)); if (this.onlem.filter((o) => o.b === b).length >= kanal) return; let en = null, s = 1e9; for (const t of this.tehdit) { const hak = t.oyuncu ? 1 : t.tip === 'balistik' && this.yuk < 2 ? 2 : 1; if (t.atanan >= hak || (t.m && (t.deneme ?? 0) >= (this.yuk < 3 ? 5 : this.yuk < 6 ? 3 : 2)) || !this._uygun(b, t)) continue; const q = T.once.indexOf(t.tip), p = (q < 0 ? 5 : q) * 3 + t.kal * 0.4 - t.onem * 2 + t.atanan * 9; if (p < s) { s = p; en = t; } } if (!en) return;
+    const kanal = Math.max(1, T.kanal + (this.H.kanal ?? 0)); if (this.onlem.filter((o) => o.b === b).length >= kanal) return; let en = null, s = 1e9; for (const t of this.tehdit) { const hak = t.oyuncu ? 1 : t.tip === 'balistik' && this.yuk < 2 ? 2 : 1; if (t.atanan >= hak || (t.m && (t.deneme ?? 0) >= (t.m.es && this._es(t.m) > 0.3 ? 2 : this.yuk < 3 ? 5 : this.yuk < 6 ? 3 : 2)) || !this._uygun(b, t)) continue; const q = T.once.indexOf(t.tip), p = (q < 0 ? 5 : q) * 3 + t.kal * 0.4 - t.onem * 2 + t.atanan * 9; if (p < s) { s = p; en = t; } } if (!en) return;
     if (!en.goruldu) { en.goruldu = (this.H.tepki ?? 0.7) * rastgele(0.6, 1.3) + 0.01; b.t = en.goruldu; return; } this._at(b, en); b.t = en.oyuncu ? rastgele(7, 12) : T.ara; b.hazir--;
   }
   _at(b, t) {

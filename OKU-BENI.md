@@ -57,13 +57,13 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `F` | Kapı aç/kapat, konuş, alışveriş yap, uyu, sandıktan al |
 | `E` | Market / etkileşim (silah deposunun yanında) |
 | `I` | Çanta: sürükleyip bırakarak ilk beş yuvayla değiştir |
-| `H` | Harekât haritası (büyük harita) |
+| `H` | Harekât haritası, elindeki tablette |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `Ş` | Telsizle sıhhiye çağır: yaralıysan sana, değilsen yaralılara gider |
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak, yeri haritadan göster. Sol tık baktığın yeri seçer. Tekerlek düzeni, rakamlar mangayı değiştirir, `0` hepsi |
 | Askerin yanında `F` | Emir listesi: konumlandır, selam, rütbe ve sicil, araç sür, konuş |
-| `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
-| `J` | Genelkurmay masası: genel durum, emirler, mektuplar, ülke, füze geliştirme, Tufan |
+| `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir. Tablette açılır |
+| `J` | Dışarıda tabletten, masa başında ekrandan genelkurmay masası: genel durum, emirler, mektuplar, ülke, füze geliştirme, Tufan |
 | `M` | Gaz maskesini tak / çıkar |
 | `7`, sonra `N` | Radyasyon ölçeri eline al, ekranın köşesine tuttur |
 | Kışla önünde `Sağ tık` / `F` | Askeri doğrudan hatta yolla / nereye gideceğini sor |
@@ -461,6 +461,20 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s3.0.0** — Yeni eldiven ve silah dokusu, iki yeni tank, tablet, hava ve rüzgâr, ses, eşli füze atışı, en hafif ayar.
+
+- **Eller ve silahlar** (`weapons/El.js`, `weapons/TufekUstasi.js`): siyah deri eldiven, dikiş ve kırışıklarıyla; kol kumaşı ince kamuflajlı. Silah metali güneşin yönüne göre parlar.
+- **Şarjör ve koşu** (`weapons/Degisim.js`): şarjör çıkar, yenisi takılır, avuçla vurulur, kurma kolu çekilir; pompalıda fişekler tek tek girer. Koşarken silah gövdeye yaslanıp adımla sallanır.
+- **Sigara** (`weapons/Paket.js`): paket sol ele gelir, kapağı açılır, dal çekilir, ağza götürülüp yakılır.
+- **Çay ve kahve** (`weapons/Icecek.js`): ince belli bardak ve fincan baştan. İçindeki sıvı gerçek hacmiyle azalır, sallanınca çalkalanır, buharı tüter.
+- **Tanklar** (`entities/Tanklar.js`): Korhartu'nun Kalkan'ı kamuflaj ağlı ve kafes zırhlı, Volkarya'nın Boran'ı insansız kuleli. Mühimmatı tutuşan tankın önce ağzından alev fışkırır, sonra kulesi uçar.
+- **Tablet** (`weapons/TabletModel.js`, `ui/Tablet.js`): harita (`H`), telsiz (`6`) ve karargâh (`J`) dışarıda elindeki tabletten açılır; üstündeki sekmelerle aralarında geçilir. Masa başında `J` yine masanın ekranını açar.
+- **Hava** (`core/Ruzgar.js`, `core/Yagmur.js`, `core/Zaman.js`): hava açık, bulutlu, yağmurlu, fırtınalı arasında yavaş yavaş geçer. Rüzgâr esintiyle gelir; ağacı yatırır, yaprak ve toz uçurur, sesi de onunla kabarır. Fırtınada şimşek düşer.
+- **Sesler** (`core/SesBankasi.js`): atışın alt perdesi, yankısı, yanından geçen merminin şaklaması, patlamadan sonra dökülen taş toprak, teçhizat hışırtısı.
+- **Eşli atış** (`entities/Fuzeler.js`, `ui/FuzeMasasi.js`): iki füzeyi birlikte seçip aralarındaki farkı ayarlarsın (en iyisi bir saniye). Hava savunma öndekine kilitlenince arkadaki geçebilir: 60 denemede tek füze hiç geçemedi, eşli atış kabaca dörtte bir geçti.
+- **En hafif ayar** (`core/Settings.js`): Ayarlar › Görüntü › Hazır ayar. Gölge, parlama ve uzak ot kapanır, çözünürlük tam kalır. Otomatik ayar da artık önce bunları kısar; çözünürlük `Netlik koruması` sınırının altına inmez.
+- **Hatalar**: general masanın içine gömülü duruyordu; çatışma sürerken askerler gelip soru soruyordu.
 
 **s2.9.3** — Yeni karakterler, kapıdan binilen araçlar, AKKOR uçaksavarı, ilerlemeyi silme.
 

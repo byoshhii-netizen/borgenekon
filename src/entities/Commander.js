@@ -13,7 +13,7 @@ import { gorunumDegistir } from './Enemy.js';
 import { DEPO_KONUM } from '../world/Depot.js';
 import { yolla } from './Yuruyus.js';
 
-export const KOMUTAN_KONUM = new THREE.Vector3(DEPO_KONUM.x - 13, 0, DEPO_KONUM.z + 11);
+export const KOMUTAN_KONUM = new THREE.Vector3(DEPO_KONUM.x - 13, 0, DEPO_KONUM.z + 11.68);   // masanın arkası (KomutaCadiri: masa +0,33'te başlar)
 
 /* Komutan: dost asker şablonunu kullanır ama nöbet yerinden
    ayrılmaz, ateş etmez (kendi mevzisinde kalır). */
@@ -30,7 +30,7 @@ export class Komutan {
   constructor(dunya) {
     this.dunya = dunya;
     this.konum = KOMUTAN_KONUM.clone();
-    this.konum.y = dunya.yukseklik(this.konum.x, this.konum.z);
+    this.konum.y = dunya.zemin?.(this.konum.x, dunya.yukseklik(this.konum.x, this.konum.z) + 0.6, this.konum.z) ?? dunya.yukseklik(this.konum.x, this.konum.z);
     this.nesne = new THREE.Group();
     this.carpisanlar = [];
     this.etkilesimYaricap = 3.6;
@@ -71,7 +71,9 @@ export class Komutan {
     if (!a.canli) return;
     if (this.yol) this._yuru(dt, a);
     a.konum.copy(this.konum);
-    a.konum.y = this.dunya.zemin(this.konum.x, this.konum.y, this.konum.z);
+    a.konum.y = this.dunya.zemin(this.konum.x, this.konum.y + 0.45, this.konum.z);
+    /* çadırın tahta zemini araziden yüksek: döşemeye basar, içine gömülmez */
+    a.konum.y = Math.max(a.konum.y, this.dunya.ustYuzey?.(this.konum.x, this.konum.z, a.konum.y - 0.1, a.konum.y + 0.62, 0.1) ?? -1e9); if (!this.yol) this.konum.y = a.konum.y;
     a.kok.position.copy(a.konum);
     const oyuncu = baglam.oyuncu;
     if (!this.yol && oyuncu && oyuncu.konum.distanceTo(this.konum) < 9) {

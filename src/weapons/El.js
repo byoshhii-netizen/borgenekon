@@ -90,7 +90,7 @@ function avucParcalari() {
   p.push({ f: S.kapsul(0.0310, 0.0124, -0.0270, 0.0345, 0.0142, -0.0090, 0.0070, 0.0074), k: 0.0025, b: B.ped, on: 0.0012 });
   p.push({ f: S.kapsul(0.0345, 0.0142, -0.0090, 0.0315, 0.0130, 0.0100, 0.0074, 0.0070), k: 0.0025, b: B.ped, on: 0.0012 });
   p.push({ f: S.kapsul(0.0315, 0.0130, 0.0100, 0.0245, 0.0092, 0.0265, 0.0070, 0.0060), k: 0.0025, b: B.ped, on: 0.0012 });
-  for (const f of PARMAK) p.push({ f: S.elips(f.k.x - 0.0035, f.k.y + f.r * 1.02, f.k.z * 0.98, 0.0092, 0.0046, f.r * 0.80), k: 0.0020, b: B.ped, on: 0.0012 });
+  for (const f of PARMAK) p.push({ f: S.elips(f.k.x - 0.0035, f.k.y + f.r * 0.98, f.k.z * 0.98, 0.0112, 0.0050, f.r * 0.96), k: 0.0042, b: B.ped, on: 0.0010 });
   /* bilek kayışı: sırttan dolanır, cırtı üstte */
   p.push({ f: S.don(S.bant(-0.066, 0, 0, 0.0212, 0.0232, 0.0085, 0.0016), -0.066, 0, 0, 0, Math.PI / 2), k: 0.0015, b: B.kayis, on: 0.0008 });
   p.push({ f: S.kutu(-0.066, 0.0222, 0.0035, 0.0078, 0.0016, 0.0125, 0.0012), k: 0.0012, b: B.cirt, on: 0.0008 });
@@ -110,8 +110,8 @@ function parmakParcalari(i) {
   p.push({ f: S.elips(...n(a + b * 0.52, -r * 0.30), b * 0.36, r * 0.78, r * 0.88), k: 0.005, b: B.orme });
   p.push({ f: S.elips(...n(T - 0.0096, -r * 0.16), 0.0094, r * 0.76, r * 0.82), k: 0.004, b: B.deri, on: 0.0006 });
   /* parmak sırtında bölmeli koruma */
-  p.push({ f: S.elips(...n(a * 0.56, r * 0.98), a * 0.26, 0.0030, r * 0.66), k: 0.0016, b: B.ped, on: 0.0008 });
-  p.push({ f: S.elips(...n(a + b * 0.52, r * 0.92), b * 0.29, 0.0024, r * 0.58), k: 0.0014, b: B.ped, on: 0.0008 });
+  p.push({ f: S.elips(...n(a * 0.56, r * 0.98), a * 0.26, 0.0030, r * 0.66), k: 0.0040, b: B.orme, on: 0 });
+  p.push({ f: S.elips(...n(a + b * 0.52, r * 0.92), b * 0.29, 0.0024, r * 0.58), k: 0.0034, b: B.orme, on: 0 });
   return p;
 }
 
@@ -287,6 +287,12 @@ varying vec4 vEl; varying vec3 vDur; float eP; vec3 eR;
 float eh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float en3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(eh(i), eh(i + vec3(1,0,0)), f.x), mix(eh(i + vec3(0,1,0)), eh(i + vec3(1,1,0)), f.x), f.y), mix(mix(eh(i + vec3(0,0,1)), eh(i + vec3(1,0,1)), f.x), mix(eh(i + vec3(0,1,1)), eh(i + vec3(1,1,1)), f.x), f.y), f.z); }
 /* dikiş: çizgiye uzaklık d (m), çizgi boyunca s (m) -> ip kabarıklığı */
+/* deri taneleri: düzensiz gözenek hücreleri (0 kenar, 1 orta) */
+float hc(vec3 p){ vec3 i = floor(p), f = fract(p), o = step(.5, f) - 1.; float a = 1., b = 1.; for (int k = 0; k < 8; k++) { vec3 g = o + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)), q = i + g; vec3 r = g + vec3(eh(q), eh(q + 17.3), eh(q + 41.7)) * .8 + .1 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return clamp((sqrt(b) - sqrt(a)) * 2.4, 0., 1.); }
+float yd(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+/* el sırtındaki hava alan örgü panel ve parmak sırtındaki kaburgalı yastıklar; negatif: içerisi */
+float ePanel(vec3 p){ return yd(vec2(p.x + .0185, p.z - .0015), vec2(.0250, .0225 - p.x * .12), .0085); }
+float eYastik(float t, float ny){ float a = max(abs(t - .52) - .27, abs(t - 1.50) - .24 > 0. && t > 1. ? abs(t - 1.50) - .24 : -1.); a = t < 1. ? abs(t - .52) - .27 : abs(t - 1.50) - .24; return max(a * .034, (.42 - ny) * .010); }
 float dikis(float d, float s){ float k = fract(s * 330.); return smoothstep(.00062, .00022, abs(d)) * smoothstep(.0, .16, k) * smoothstep(.78, .62, k); }
 /* giysi kolu tek parçadır: lastik konç, bant ve kumaş kol boyunca sınırdan ayrılır */
 int eKol(vec3 p, int b){ return b != ${B.tulum} ? b : p.x > -.1435 ? ${B.kaucuk} : p.x > -.1740 && p.x < -.1480 + sin(atan(p.z, p.y) * 3.) * .0006 ? ${B.bant} : b; }
@@ -297,14 +303,17 @@ float ey(vec3 p, int b, float ny, float t){ b = eKol(p, b);
     float dk = p.y * .35 + p.z + .0300; if (p.y < 0. && b == ${B.yen}) { h -= smoothstep(.0011, .0, abs(dk)) * .00050; h += (dikis(dk - .0026, p.x) + dikis(dk + .0026, p.x)) * .00022; }
     if (b == ${B.manset}) h += (dikis(p.x + .0800, a * 1.) + dikis(p.x + .0968, a * 1.)) * .00026; return h; }
   if (b == ${B.orme}) {
-    float avuc = smoothstep(-.10, -.24, ny), a = atan(p.z, p.y + .004); vec2 q = vec2(p.x * 760., (p.z * .9 + p.y * .5) * 620.); float v = abs(fract(q.x + abs(fract(q.y) - .5) * .9) - .5) * 2.; float or = v * .000075 * (1. - avuc);
-    /* deri: ince damar, boğumlarda kırışık */ float dr = en3(p * 1300.) * .000055 + en3(p * 520.) * .000070; float h = mix(or, dr, avuc);
-    h -= smoothstep(.050, .0, abs(ny + .17)) * .00042; h += dikis((ny + .27) * .0062, p.x) * .00022;
-    if (t >= 0.) { float e1 = abs(t - 1.), e2 = abs(t - 2.), e = min(e1, e2); h += sin(t * 58.) * .00016 * smoothstep(.34, .08, e) * mix(1., .6, avuc); h -= smoothstep(.05, .0, e) * .00020 * avuc; }
-    else if (p.x > -.03 && avuc > .5) { h -= smoothstep(.0016, .0, abs(p.z - p.x * .55 + .004)) * .00040 + smoothstep(.0014, .0, abs(p.z * .8 + p.x * .9 - .020)) * .00034; }
-    if (p.x < -.078) h += sin(p.x * 2100.) * .00018; return h; }
-  if (b == ${B.deri}) { vec2 q = vec2(p.x, p.z) * 420.; vec2 g = abs(fract(vec2(q.x + q.y, q.x - q.y) * .5) - .5); return smoothstep(.10, .20, min(g.x, g.y)) * .00016 + en3(p * 900.) * .00005; }
-  if (b == ${B.ped}) return en3(p * 1700.) * .000040 + smoothstep(.38, .46, abs(fract(p.x * 210.) - .5)) * -.00016 * step(t, .0) ;
+    float avuc = smoothstep(-.10, -.24, ny), a = atan(p.z, p.y + .004), h = 0.;
+    if (p.x < -.078) return sin(a * 74.) * .00016 + en3(p * 900.) * .00006;       /* lastikli örgü konç */
+    /* ince keçi derisi: gözenek, gerginlik çizgileri, eklemde toplanan katlar */
+    h += hc(p * 1250.) * mix(.000062, .000040, avuc) + en3(p * 520.) * .000060; float k1 = en3(vec3(p.x * 74., p.y * 130., p.z * 74.) + en3(p * 90.) * 2.2), k2 = en3(vec3(p.x * 190., p.y * 120., p.z * 120.) + 9.); k1 = 1. - abs(k1 * 2. - 1.); k2 = 1. - abs(k2 * 2. - 1.); h += k1 * k1 * .00062 + k2 * k2 * .00020;
+    if (t >= 0.) { float e = min(abs(t - 1.), abs(t - 2.)), kt = 1. - abs(en3(vec3(t * 9., a * 2.6, 3.)) * 2. - 1.); h += kt * kt * .00095 * smoothstep(.42, .10, e); h -= smoothstep(.05, .0, e) * .00030 * avuc;
+      float y = eYastik(t, ny); if (y < .0012) { float r = abs(sin((t < 1. ? t : t * .82) * 40.)); h += smoothstep(.0012, -.0004, y) * (.00050 + sqrt(r) * .00052); h += dikis(y - .0007, p.z + t * .03) * .00024; } }
+    else { float d = ePanel(p); if (ny > .1 && d < .0016) { vec2 q = vec2(p.x, p.z) * 390.; q.x += step(.5, fract(q.y * .5)) * .5; vec2 g = fract(q) - .5; float dl = smoothstep(.24, .38, length(g * vec2(1., .92))); float ic = smoothstep(.0004, -.0006, d); h = mix(h, dl * .00040 + en3(p * 1600.) * .00005 - .00032, ic); h += dikis(d - .0009, p.x + p.z) * .00026 + smoothstep(.0016, .0004, abs(d - .0009)) * .00018; }
+      if (avuc > .5) h -= smoothstep(.0016, .0, abs(p.z - p.x * .55 + .004)) * .00044 + smoothstep(.0014, .0, abs(p.z * .8 + p.x * .9 - .020)) * .00038; }
+    /* biyeli yan dikiş */ h -= smoothstep(.045, .0, abs(ny + .17)) * .00044; h += dikis((ny + .27) * .0062, p.x) * .00024 + dikis((ny + .07) * .0062, p.x) * .00024; return h; }
+  if (b == ${B.deri}) { vec2 q = vec2(p.x, p.z) * 420.; vec2 g = abs(fract(vec2(q.x + q.y, q.x - q.y) * .5) - .5); return smoothstep(.10, .20, min(g.x, g.y)) * .00020 + hc(p * 1500.) * .00004; }
+  if (b == ${B.ped}) { /* boğum yastığı: kapitone kaburgalar */ float r = abs(sin(p.x * 760. + p.z * 60.)); return sqrt(r) * .00062 + hc(p * 1400.) * .00005 + en3(p * 300.) * .00012; }
   if (b == ${B.kayis}) { vec2 q = vec2(p.x * 900., atan(p.z, p.y) * 34.); return (step(.5, fract(q.x * .5 + floor(q.y) * .5)) * .6 + abs(sin(q.y * 3.14))) * .00009; }
   if (b == ${B.cirt}) return en3(p * 2300.) * .00022;
   if (b == ${B.kaucuk}) { float h = en3(p * 1500.) * .000030 + en3(p * 260.) * .00016; if (t >= 0.) { float e = min(abs(t - 1.), abs(t - 2.)); h += sin(t * 44.) * .00022 * smoothstep(.36, .06, e); } if (p.x < -.058) h += sin(p.x * 900.) * .00012 * smoothstep(-.08, -.12, p.x); /* parmak içi tutuş dokusu */ if (ny < -.35 && p.x > -.02) { vec2 g = abs(fract(vec2(p.x + p.z, p.x - p.z) * 300.) - .5); h += smoothstep(.12, .30, min(g.x, g.y)) * .00016; } return h; }
@@ -314,21 +323,27 @@ float ey(vec3 p, int b, float ny, float t){ b = eKol(p, b);
 void eBoya(vec3 p, int b, float ny, float t){ b = eKol(p, b);
   float n1 = en3(p * 34.), n2 = en3(p * 130. + 7.), n3 = en3(p * 520.); eP = .92;
   if (b == ${B.yen} || b == ${B.manset}) {
-    /* dört tonlu kamuflaj: eğri kenarlı iri lekeler, içlerinde dal gibi ince kollar */
-    vec3 q = p * vec3(17., 23., 23.); q += (vec3(en3(q * 1.7 + 4.), en3(q * 1.7 + 19.), en3(q * 1.7 + 41.)) - .5) * 1.35; float a = en3(q) * .68 + en3(q * 2.6 + 3.) * .32, c = en3(q * 1.25 + 60.) * .66 + en3(q * 3.1 + 33.) * .34, d = en3(q * 1.6 + 120.) * .6 + en3(q * 4.3 + 71.) * .4;
-    vec3 r = vec3(.150, .160, .092); r = mix(r, vec3(.255, .238, .150), smoothstep(.545, .560, c)); r = mix(r, vec3(.118, .078, .046), smoothstep(.585, .600, a)); r = mix(r, vec3(.036, .045, .028), smoothstep(.625, .640, d)); if (b == ${B.manset}) r *= .86;
+    /* arazi deseni: geçişli zemin, üstünde orta boy lekeler, yatay fırça darbeleri, ince dallar */
+    vec3 q = p * vec3(30., 44., 44.); q += (vec3(en3(q * 1.6 + 4.), en3(q * 1.6 + 19.), en3(q * 1.6 + 41.)) - .5) * 1.1; float gz = en3(p * 15. + 8.), a = en3(q) * .60 + en3(q * 2.7 + 3.) * .40, c = en3(q * 1.3 + 60.) * .58 + en3(q * 3.3 + 33.) * .42, d = en3(q * vec3(1.1, 3.4, 3.4) + 120.) * .55 + en3(q * vec3(3., 8., 8.) + 71.) * .45, e = en3(q * vec3(1.6, 4.6, 4.6) + 210.) * .5 + en3(q * 7. + 15.) * .5;
+    vec3 r = mix(vec3(.196, .178, .122), vec3(.142, .152, .096), smoothstep(.38, .62, gz)); r = mix(r, vec3(.112, .126, .074), smoothstep(.535, .575, a) * .92); r = mix(r, vec3(.232, .212, .152), smoothstep(.555, .590, c) * .85); r = mix(r, vec3(.098, .070, .046), smoothstep(.600, .622, d) * .92); r = mix(r, vec3(.276, .258, .200), smoothstep(.645, .668, e) * .80); r = mix(r, vec3(.046, .046, .032), smoothstep(.655, .672, en3(q * vec3(1.9, 6., 6.) + 300.) * .6 + d * .4) * .9); if (b == ${B.manset}) r *= .86;
     float a2 = atan(p.z, p.y) * .046; vec2 g = abs(fract(vec2(p.x, a2) * 172.) - .5); r *= 1. - (smoothstep(.44, .49, g.x) + smoothstep(.44, .49, g.y)) * .13; r *= .84 + n3 * .30; r = mix(r, r * vec3(1.22, 1.16, 1.02) + .012, smoothstep(.55, .8, n1) * .4);
     /* kol altına oturan kir ve toz */ r = mix(r, vec3(.20, .155, .10), smoothstep(.60, .86, n1 * .6 + n2 * .4) * .30); eR = r; eP = .96; return; }
   if (b == ${B.orme}) {
-    float avuc = smoothstep(-.10, -.24, ny); vec3 sr = vec3(.082, .088, .062) * (.72 + n3 * .5), dr = vec3(.215, .140, .078) * (.70 + n2 * .40 + n1 * .26); dr = mix(dr, dr * .42, smoothstep(.52, .78, n1 * .55 + n2 * .45) * .8);
-    eR = mix(sr, dr, avuc); eP = mix(.94, .62 - n2 * .10, avuc); float bi = smoothstep(.050, .012, abs(ny + .17)); eR *= 1. - bi * .55; eR = mix(eR, vec3(.20, .18, .125), dikis((ny + .27) * .0062, p.x) * .7); if (p.x < -.078) { eR = vec3(.050, .052, .042) * (.7 + n3 * .5); eP = .96; } if (t > .0) eR *= 1. - smoothstep(.10, .0, min(abs(t - 1.), abs(t - 2.))) * .18; eR = mix(eR, vec3(.21, .165, .11), smoothstep(.62, .86, n1) * .22); return; }
-  if (b == ${B.deri}) { eR = vec3(.150, .098, .056) * (.62 + n2 * .42 + n3 * .30); eR *= 1. - smoothstep(.5, .8, n1) * .34; eP = .50; return; }
-  if (b == ${B.ped}) { eR = vec3(.028, .029, .027) * (.8 + n3 * .5) + smoothstep(.62, .9, n2) * .020; eP = .46 + n2 * .16; return; }
+    float avuc = smoothstep(-.10, -.24, ny), hu = hc(p * 1250.), as = smoothstep(.50, .80, n1 * .5 + n2 * .5);
+    if (p.x < -.078) { eR = vec3(.020, .020, .021) * (.7 + n3 * .6); eP = .95; return; }
+    /* siyah deri: kenarları açılmış, sırtı mat, tutulan yerleri cilalı */ vec3 r = vec3(.0265, .0255, .0250) * (.66 + n2 * .40 + hu * .30); r = mix(r, vec3(.078, .070, .062), as * .34); eP = .50 - hu * .06 + n2 * .16 + as * .14;
+    /* avuç: süet */ r = mix(r, vec3(.044, .041, .039) * (.62 + n3 * .5 + n2 * .35), avuc); eP = mix(eP, .80 - n2 * .14, avuc);
+    if (t >= 0.) { float y = eYastik(t, ny); if (y < .0012) { float g = abs(sin((t < 1. ? t : t * .82) * 40.)); r *= mix(1., .55 + sqrt(g) * .75, smoothstep(.0012, .0, y)); eP = mix(eP, .42 + n2 * .12, smoothstep(.0008, -.0004, y)); r = mix(r, vec3(.085, .082, .078), dikis(y - .0007, p.z + t * .03) * .8); } r *= 1. - smoothstep(.10, .0, min(abs(t - 1.), abs(t - 2.))) * .22; }
+    else { float d = ePanel(p); if (ny > .1 && d < .0018) { vec2 q = vec2(p.x, p.z) * 390.; q.x += step(.5, fract(q.y * .5)) * .5; float dl = smoothstep(.24, .38, length((fract(q) - .5) * vec2(1., .92))), ic = smoothstep(.0004, -.0006, d); r = mix(r, vec3(.036, .037, .039) * (.10 + dl * (.80 + n3 * .5)), ic); eP = mix(eP, .93, ic); r = mix(r, vec3(.090, .087, .082), dikis(d - .0009, p.x + p.z) * .85); } }
+    float bi = smoothstep(.045, .010, abs(ny + .17)); r *= 1. - bi * .5; r = mix(r, vec3(.090, .087, .082), max(dikis((ny + .27) * .0062, p.x), dikis((ny + .07) * .0062, p.x)) * .8);
+    /* toz, kuru çamur */ eR = mix(r, vec3(.120, .098, .072), smoothstep(.62, .88, n1 * .7 + n3 * .3) * .20); return; }
+  if (b == ${B.deri}) { eR = vec3(.036, .034, .033) * (.60 + n2 * .42 + n3 * .30); eR = mix(eR, vec3(.080, .072, .064), smoothstep(.5, .8, n1) * .3); eP = .56; return; }
+  if (b == ${B.ped}) { float r = sqrt(abs(sin(p.x * 760. + p.z * 60.))); eR = vec3(.0225, .0220, .0220) * (.45 + r * .80 + n3 * .2) + smoothstep(.62, .9, n2) * r * .030; eP = .40 + n2 * .14; return; }
   if (b == ${B.kaucuk}) { eR = vec3(.0165, .0170, .0165) * (.75 + n3 * .4) + smoothstep(.60, .85, n1 * .5 + n2 * .5) * vec3(.030, .028, .022); eP = .36 + n2 * .20 + smoothstep(.6, .85, n1) * .22; return; }
   if (b == ${B.tulum}) { float a = atan(p.z, p.y) * .055, dk = p.y * .3 + p.z + .036; vec3 r = vec3(.560, .375, .050) * (.86 + n1 * .20 + n3 * .06); if (p.y < 0.) r = mix(r, r * vec3(.78, .74, .70), smoothstep(.0085, .0070, abs(dk))); r = mix(r, vec3(.16, .115, .055), smoothstep(.56, .84, n1 * .55 + n2 * .45) * .42); r *= .92 + .08 * sin(a * 2600.) * sin(p.x * 2600.); eR = r; eP = .50 + n2 * .16; return; }
   if (b == ${B.bant}) { eR = vec3(.270, .278, .280) * (.80 + n2 * .28 + n3 * .10); eR = mix(eR, vec3(.09, .08, .06), smoothstep(.62, .85, n1) * .5); eP = .40 + n2 * .18; return; }
-  if (b == ${B.kayis}) { eR = vec3(.040, .042, .034) * (.7 + n3 * .6); eP = .86; return; }
-  if (b == ${B.cirt}) { eR = vec3(.052, .054, .042) * (.55 + n3 * .9); eP = .97; return; }
+  if (b == ${B.kayis}) { eR = vec3(.026, .026, .027) * (.7 + n3 * .6); eP = .84; return; }
+  if (b == ${B.cirt}) { eR = vec3(.030, .030, .031) * (.55 + n3 * .9); eP = .97; return; }
   if (b == ${B.saat}) { eR = vec3(.060, .062, .064); eP = .34 + n2 * .12; return; }
   if (b == ${B.kadran}) { eR = vec3(.010, .014, .013); eP = .16; return; }
   if (b == ${B.ekran}) { eR = vec3(.55, .80, .62); eP = .5; return; }
@@ -338,7 +353,7 @@ function elYuzeyi() {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEl; attribute vec3 aDur; varying vec4 vEl; varying vec3 vDur;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEl = aEl; vDur = aDur;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + EL_GLSL)
-      .replace('#include <color_fragment>', /* glsl */`int eB = int(vEl.x + .5); eBoya(vDur, eB, vEl.y, vEl.z); diffuseColor.rgb = eR * mix(.50, 1., vEl.w);`)
+      .replace('#include <color_fragment>', /* glsl */`int eB = int(vEl.x + .5); eBoya(vDur, eB, vEl.y, vEl.z); diffuseColor.rgb = eR * mix(.42, 1., vEl.w);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = eP;')
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = eB == ${B.saat} ? .55 : 0.;`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), dx = dFdx(vDur), dy = dFdy(vDur); float o = max(length(dx), length(dy)), k = clamp(1.5 - o * 1500., 0., 1.);
@@ -346,7 +361,7 @@ function elYuzeyi() {
       .replace('#include <opaque_fragment>', /* glsl */`{ /* kumaşın kenarında tüy parlaması */ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), tuy = eP > .8 ? pow(1. - nv, 3.) : 0.; outgoingLight += diffuseColor.rgb * tuy * reflectedLight.indirectDiffuse * 2.2; if (eB == ${B.ekran}) outgoingLight += vec3(.05, .16, .09); }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'el-yuzey2'; return m;
+  m.customProgramCacheKey = () => 'el-yuzey4'; return m;
 }
 function malzeme() { return (MALZEME ??= elYuzeyi()); }
 

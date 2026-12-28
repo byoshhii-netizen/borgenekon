@@ -24,7 +24,7 @@ const EKSEN = 0.005;
    [kök, orta, uç, yana]. */
 export const KABZA = {
   aci: elYonu([0.955, -0.27, -0.10], [0.06, 0.16, 1]),
-  parmakBukumu: [[0.30, 0.95, 0.45, 0.05], [0.98, 1.22, 0.62], [1.02, 1.24, 0.62], [1.05, 1.24, 0.62]],
+  parmakBukumu: [[0.30, 0.95, 0.45, 0.05], [1.00, 1.42, 0.86], [1.04, 1.44, 0.88], [1.08, 1.44, 0.88]],
   basparmakBukumu: [0.32, 0.05, 0.42, 0.30]
 };
 const KUNDAK = {
@@ -50,10 +50,10 @@ export function tufekMalzemeleri() {
   const m = (renk, puruz, metal, yuzey) => silahYuzeyi(
     new THREE.MeshStandardMaterial({ color: renk, roughness: puruz, metalness: metal }), yuzey);
   MAL = {
-    celik: m(0x34383b, 0.42, 0.78, { tane: 0.1, asinma: 0.32 }),
-    koyu: m(0x1b1d1f, 0.5, 0.62, { tane: 0.12, asinma: 0.18 }),
-    aluminyum: m(0x2c2f31, 0.55, 0.55, { tane: 0.16, asinma: 0.16 }),
-    polimer: m(0x25282a, 0.78, 0.04, { tane: 0.4 }),
+    celik: m(0x5a6064, 0.40, 0.80, { tane: 0.1, asinma: 0.36 }),
+    koyu: m(0x35393c, 0.50, 0.60, { tane: 0.14, asinma: 0.26 }),
+    aluminyum: m(0x50555a, 0.50, 0.58, { tane: 0.16, asinma: 0.26 }),
+    polimer: m(0x33373a, 0.74, 0.04, { tane: 0.4 }),
     haki: m(0x4a4a34, 0.8, 0.04, { tane: 0.38 }),
     kum: m(0x8a7858, 0.76, 0.05, { tane: 0.34, asinma: 0.05 }),
     ahsap: m(0x5a3016, 0.5, 0.02, { tane: 0.06, lif: 1 }),
