@@ -473,6 +473,7 @@ export const SEMA = {
           gorevListesi: { etiket: 'Yakındakilere bağır (basılı tut)', tur: 'tus', varsayilan: 'Tab' },
           havaDestegi: { etiket: 'Helikopter desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
           ucakDestegi: { etiket: 'Taarruz uçağı çağır', tur: 'tus', varsayilan: 'KeyU' },
+          sihhiyeCagir: { etiket: 'Sıhhiye çağır', tur: 'tus', varsayilan: 'Semicolon' },
           telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' },
           olcer: { etiket: 'Radyasyon ölçer', tur: 'tus', varsayilan: 'Digit7' },
           olcerKose: { etiket: 'Ölçeri köşeye sabitle', tur: 'tus', varsayilan: 'KeyN' },

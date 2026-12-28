@@ -34,6 +34,7 @@ export class Canlar {
   hepsi() {
     const c = this.c, L = this._L ??= []; if (this._Lt === c.zaman && L.length) return L; this._Lt = c.zaman; L.length = 0; const b = c.birlik, V2 = this._volk ??= new Set(); V2.clear();
     if (b) { for (const a of b.askerler) if (a.canli && a.durumKodu === 'gorevde' && !a.gizli) L.push(a); for (const a of b.adaylar) if (a.canli) L.push(a); for (const e of b.sedyeEkipleri) for (const s of e.sihhiyeciler) if (s.canli) L.push(s); }
+    if (c.sihhiye?.asker) L.push(c.sihhiye.asker);
     for (const s of c.anit?.isciler ?? []) if (this._sivilUygun(s)) L.push(s);
     if (c.komutan?.asker?.canli && c.komutan.nesne.visible !== false) L.push(c.komutan.asker);
     for (const s of c.halk?.siviller ?? []) if (this._sivilUygun(s)) L.push(s);

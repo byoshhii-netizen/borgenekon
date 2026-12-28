@@ -906,7 +906,7 @@ export class Dunya {
     /* Sığınak kapıları: açılma/kapanma ve kapalıyken engel. */
     this.yapilar.kapilariGuncelle(dt);
     const bg = this.komutaBaglami;
-    this.kapilar.guncelle(dt, bg?.oyuncu ?? kameraKonumu, [bg?.dostlar ?? [], bg?.dusmanlar ?? [], bg?.siviller ?? []]);
+    this.kapilar.guncelle(dt, bg?.oyuncu ?? kameraKonumu, [bg?.dostlar ?? [], bg?.dusmanlar ?? [], bg?.siviller ?? [], bg?.sihhiye ?? []]);
     YAPI_UNI.uGece.value = this.zaman?.geceOrani ?? 0; ortamGuncelle(dt, this.zaman.aktifHava?.yagmur ?? 0, zaman, 1 - (this.zaman?.geceOrani ?? 0));
     this._icGizle(dt, kameraKonumu);
 

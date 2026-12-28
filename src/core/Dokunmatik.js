@@ -35,6 +35,7 @@ const SIMGE = {
   atolye: S('<path d="M6 20h28v7H22l-3 9h-7l3-9H6zM34 22h8M28 20v-5h-8v5"/>'),
   mod: S('<path d="M10 36V20M18 36V14M26 36V14M34 36V14"/>'),
   heli: S('<path d="M6 11h32M22 11v6M12 25c0-5 4-8 10-8h4c6 0 9 5 9 10 0 3-2 4-5 4H18c-4 0-6-2-6-6zM12 24 3 20M16 37h20M20 31v6M30 31v6"/>'),
+  sihhiye: S('<path d="M7 14h34v25H7zM17 14V9h14v5M24 20v13M17.5 26.5h13"/>'),
   jet: S('<path d="M24 5c2 3 3 7 3 12l15 11v4l-15-4v8l5 4v3l-8-2-8 2v-3l5-4v-8L6 32v-4l15-11c0-5 1-9 3-12z"/>'),
   fren: S('<circle cx="24" cy="24" r="14"/><path d="M24 15v11M24 32v1"/>'),
   kamera: S('<path d="M6 15h9l3-5h12l3 5h9v24H6z"/><circle cx="24" cy="26" r="7"/>'),
@@ -73,7 +74,7 @@ const TAKIM = {
 };
 const TOP = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Top' }, { k: 'mod', y: 'sarjor', t: 'Mouse2', s: 1, ad: 'Makineli' }], FUZELI = [{ k: 'yuksel', y: 'ates', t: 'KeyR', ad: 'Kur, topla' }, { k: 'roket', y: 'sarjor', t: 'harita', ad: 'Hedef göster' }], MAKINELI = [{ k: 'ates', y: 'ates', t: 'Mouse0', s: 1, ad: 'Makineli' }];
 const UST = [{ k: 'duraklat', t: 'Escape', ad: 'Duraklat' }, { k: 'canta', t: 'canta', ad: 'Çanta' }, { k: 'telsiz', t: '#telsiz', ad: 'Telsiz' }, { k: 'makam', t: 'makam', ad: 'Masa' }, { k: 'bagir', t: 'gorevListesi', a: 1, ad: 'Bağır' }, { k: 'diger', t: '#diger', ad: 'Diğer' }];
-const DIGER = [{ k: 'atolye', t: 'silahBirak', ad: 'Silah atölyesi' }, { k: 'mod', t: 'atesModu', ad: 'Atış modu' }, { k: 'heli', t: 'havaDestegi', ad: 'Helikopter desteği' }, { k: 'jet', t: 'ucakDestegi', ad: 'Uçak desteği' }];
+const DIGER = [{ k: 'atolye', t: 'silahBirak', ad: 'Silah atölyesi' }, { k: 'mod', t: 'atesModu', ad: 'Atış modu' }, { k: 'heli', t: 'havaDestegi', ad: 'Helikopter desteği' }, { k: 'jet', t: 'ucakDestegi', ad: 'Uçak desteği' }, { k: 'sihhiye', t: 'sihhiyeCagir', ad: 'Sıhhiye çağır' }];
 /* fareyle yazılmış, sürüklenen alanlar */
 const FARELI = '.katman canvas, .komuta canvas, .atolye canvas, .canta canvas, #at-alan, #cn-alan, #market-alan, .market-alan, #bh-canvas';
 

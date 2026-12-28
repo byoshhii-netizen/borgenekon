@@ -10,6 +10,7 @@ import { oyun } from '../core/GameState.js';
 import { vitrin } from './Vitrin.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
+import { tusAdi } from '../core/Input.js';
 import { gecikme } from '../core/Ping.js';
 import { AVATAR_KOMUTAN as AVATAR_GENERAL } from './Dialogue.js';
 import { ses } from '../core/Audio.js';
@@ -812,6 +813,12 @@ export class HUD {
         ? (durum || 'Uçak görevde').toLocaleUpperCase('tr-TR')
         : (hazir ? 'TAARRUZ UÇAĞI HAZIR' : 'TAARRUZ UÇAĞI');
     }
+  }
+
+  /** Sıhhiye çağrısı (Ş). gorev boşsa hazırlık çubuğu, doluysa ne yaptığı yazar. */
+  sihhiyeGoster(oran, gorev = '') {
+    const kok = this._sihKok ??= $('#sihhiye-sayac'); if (!kok) return; this._sihDolgu ??= $('#sihhiye-sayac-dolgu'); this._sihMetin ??= $('#sihhiye-sayac-metin'); this._sihTus ??= $('#sihhiye-sayac-tus');
+    genislikYaz(this._sihDolgu, kistir(oran, 0, 1)); sinifYaz(kok, 'hazir', !gorev && oran >= 1); sinifYaz(kok, 'gorevde', !!gorev); metinYaz(this._sihMetin, gorev || (oran >= 1 ? 'SIHHİYE HAZIR' : 'SIHHİYE')); metinYaz(this._sihTus, tusAdi(ayarlar.al('sihhiyeCagir')));
   }
 
   /**

@@ -56,6 +56,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `I` | Çanta: sürükleyip bırakarak ilk beş yuvayla değiştir |
 | `H` | Harekât haritası (büyük harita) |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
+| `Ş` | Telsizle sıhhiye çağır: yaralıysan sana, değilsen yaralılara gider |
 | `Tab` basılı | Yakındaki askerlere bağır: fareyi emre it, tuşu bırak. Tekerlek düzeni, `1`-`4` mangayı değiştirir |
 | `6`, sonra `Sol tık` | Ordu telsizi: haritadan bütün birliğe emir |
 | `J` | Genelkurmay masası: genel durum, emirler, mektuplar, ülke, füze geliştirme, Tufan |
@@ -453,6 +454,12 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s2.8.3** — Sıhhiye çağrısı.
+
+- **`Ş` ile sıhhiye**: telsizle istenir, sıhhiyeci koşarak gelir. Yaralıysan önce seni sarar (canın dolar, elin bir süre titremez), sonra 160 metre içindeki yaralılara geçer. Sen sağlamsan yerdeki askere ya da kasabalıya gider. Yaralı kimse yoksa gelmez. İşi bitince döner, 40 saniye sonra yeniden çağrılır. Vurulabilir (`modes/Sihhiye.js`).
+- Yaralıyı başkası sararsa yola çıkmış sedye ekibi boş döner.
+- Künye: yapım İsmail Demircan.
 
 **s2.8.2** — Akıcılık.
 

@@ -27,7 +27,8 @@ export function tusAdi(kod) {
     CapsLock: 'CAPS', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
     Mouse0: 'SOL TIK', Mouse1: 'ORTA TIK', Mouse2: 'SAĞ TIK',
     Mouse3: 'FARE 4', Mouse4: 'FARE 5',
-    WheelUp: 'TEKERLEK ↑', WheelDown: 'TEKERLEK ↓'
+    WheelUp: 'TEKERLEK ↑', WheelDown: 'TEKERLEK ↓',
+    /* Türkçe Q klavye */ Semicolon: 'Ş', Quote: 'İ', BracketLeft: 'Ğ', BracketRight: 'Ü', Comma: 'Ö', Period: 'Ç', Slash: '.'
   };
   if (ozel[kod]) return ozel[kod];
   if (kod.startsWith('Key')) return kod.slice(3);

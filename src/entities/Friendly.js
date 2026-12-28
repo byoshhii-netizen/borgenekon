@@ -1321,6 +1321,7 @@ class SedyeEkibi {
 
     const hastane = this.birlik.hastaneKapisi();
     let hedef;
+    /* yaralıyı bir başkası sardıysa sedye boş döner */ if (this.asama === 'gidis' && this.yarali.durumKodu !== 'yarali') { this.asama = 'bos'; this._rota = null; } if (this.asama === 'bos' && this.merkez.distanceTo(hastane) < 2.6) { this.bitti = true; this.temizle(); return; }
     if (this.asama === 'gidis') hedef = this.yarali.konum;
     else if (this.asama === 'alma') hedef = this.merkez;
     else hedef = hastane;
@@ -1678,7 +1679,7 @@ export class Birlik {
     /* Sıhhiye bekleyen yaralı var mı? Aynı anda en fazla iki
        ekip yola çıkar; aksi hâlde yoğun dalgalarda sahada
        onlarca sıhhiyeci birikirdi. */
-    if (this.kirli) return; const sivil = baglam?.halk?.yaralilar?.find((s) => !this.sedyeEkipleri.some((e) => e.yarali === s)); if (this.sedyeEkipleri.length >= (sivil ? 3 : 2)) return;
+    if (this.kirli) return; const sivil = baglam?.halk?.yaralilar?.find((s) => !s._saran && !this.sedyeEkipleri.some((e) => e.yarali === s)); if (this.sedyeEkipleri.length >= (sivil ? 3 : 2)) return;
     this._sihhiyeSayaci = (this._sihhiyeSayaci ?? 0) - dt;
     if (this._sihhiyeSayaci > 0) return;
 
