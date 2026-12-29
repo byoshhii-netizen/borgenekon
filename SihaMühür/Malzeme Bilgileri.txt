@@ -1,0 +1,35 @@
+Gövde ve Yapısal Malzemeler
+İç iskelet: Alüminyum profiller + hafif ahşap takviyeler
+Dış gövde: Hafif kompozit/dekota paneller
+Yerel takviyeler: Gereken noktalarda karbon fiber ve cam elyafı
+Bağlantı elemanları: Hafif metal alaşımlar
+Kanatlar: Hafif kompozit sandviç yapı
+Kanat iç yapısı: Hafif kiriş ve nervür sistemi
+Pervane: Kompozit malzeme
+Dış Yüzey
+Radar emici katkılı karbon/mat poliüretan boya
+Düşük parlaklıklı yüzey
+Aerodinamik olarak düzgün panel birleşimleri
+Elektrik ve Enerji
+Batarya: Yüksek enerji yoğunluklu Li-ion
+Sistem: 800 V DC
+BMS: Hücre dengeleme ve sıcaklık kontrolü
+Motor: Fırçasız elektrik motoru
+Soğutma: Sıvı soğutma konsepti
+Sensörler
+Raspberry Pi uyumlu yüksek çözünürlüklü kamera
+Modüler mesafe ölçer
+GNSS
+IMU
+Barometre
+Manyetometre
+Hava hızı sensörü
+İniş Takımı
+Sabit iniş takımı
+Aerodinamik kapaklarla gövdeye entegre edilmiş yapı
+Hafif metal alaşım ve kompozit parçalar
+Tasarımın Önemli Noktası
+
+Mühür'ün tamamen karbon fiberden yapılması planlanmıyor. İlk prototip için maliyet ve üretilebilirlik açısından hibrit yapı kullanıyoruz:
+
+Alüminyum + ahşap takviyeli iç iskelet → kompozit/dekota dış kabuk → gerekli bölgelerde karbon/cam elyaf takviye.

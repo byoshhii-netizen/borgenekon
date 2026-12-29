@@ -1147,7 +1147,7 @@ export class Silah {
     hedefAci.z += this.sallanma.x * 1.1 * (1 - this.nisanOrani * 0.72);
 
     /* sigara: nefes çekerken el ağza gelir */
-    if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : 0; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; hedefKonum.x -= 0.045 * k; hedefKonum.y += 0.045 * k; hedefKonum.z += 0.022 * k; hedefAci.x += 0.30 * k; hedefAci.y += 0.22 * k;
+    if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : 0; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; if (k > 0.004) this._agzaGotur(k * k * (3 - 2 * k), hedefKonum, hedefAci);
       /* fiske: bilek içeri kurulur, sonra dışarı ve yukarı savrulur */ const at = this._sg?.at ?? 0; if (at) { const [y, f] = fiske(at); hedefKonum.x += -0.050 * y + 0.060 * f; hedefKonum.y += 0.030 * y + 0.050 * f; hedefKonum.z += 0.035 * y - 0.050 * f; hedefAci.z += 0.42 * y - 0.55 * f; hedefAci.y += 0.38 * y - 0.42 * f; hedefAci.x += -0.10 * y + 0.24 * f; } }
 
     // zıplama / düşme tepkisi
@@ -1155,11 +1155,26 @@ export class Silah {
       hedefKonum.y -= kistir(baglam.dikeyHiz * 0.012, -0.06, 0.06);
     }
 
+    /* dal dudaktayken koşu ve dönüş onu ağızdan çıkarmaz */
+    if (this.paketOyunu?.aktif) { const k = 0.9; hedefKonum.lerp(this.belKonum, k); hedefAci.x += (this.belAci.x - hedefAci.x) * k; hedefAci.y += (this.belAci.y - hedefAci.y) * k; hedefAci.z += (this.belAci.z - hedefAci.z) * k; }
+
     const yumusakHiz = this.savuruyor ? 34 : 18;
     this.tasiyici.position.lerp(hedefKonum, 1 - Math.exp(-yumusakHiz * dt));
     this.tasiyici.rotation.x = yaklas(this.tasiyici.rotation.x, hedefAci.x, yumusakHiz, dt);
     this.tasiyici.rotation.y = yaklas(this.tasiyici.rotation.y, hedefAci.y, yumusakHiz, dt);
     this.tasiyici.rotation.z = yaklas(this.tasiyici.rotation.z, hedefAci.z, yumusakHiz, dt);
+  }
+
+  /**
+   * Dalı ağza götürür: taşıyıcı öyle döner ki filtrenin dibi dudağa
+   * (ekranın altına) girsin, közü ileri baksın. El dalı tuttuğu yerden gelir.
+   */
+  _agzaGotur(k, konum, aci) {
+    const g = this._agzG ??= { D: new THREE.Matrix4(), dq: new THREE.Quaternion(), q: new THREE.Quaternion(), h: new THREE.Quaternion(), a: new THREE.Vector3(), p: new THREE.Vector3(), s: new THREE.Vector3(), yon: new THREE.Vector3(-0.05, 0.30, -1).normalize(), e: new THREE.Euler() };
+    const dal = this.model.hareketli.dal; dal.updateWorldMatrix(true, false); g.D.copy(this.tasiyici.matrixWorld).invert().multiply(dal.matrixWorld); g.D.decompose(g.p, g.dq, g.s);
+    g.q.setFromEuler(g.e.copy(aci)); g.a.set(0, 1, 0).applyQuaternion(g.dq).applyQuaternion(g.q); g.h.setFromUnitVectors(g.a, g.yon).multiply(g.q);
+    g.p.set(0, -0.032, 0).applyMatrix4(g.D).applyQuaternion(g.h); g.s.set(0.005, -0.052, -0.055).sub(g.p);
+    konum.lerp(g.s, k); g.e.setFromQuaternion(g.q.slerp(g.h, k), aci.order ?? 'XYZ'); aci.set(g.e.x, g.e.y, g.e.z);
   }
 
   /* ------------------------------------------------------------

@@ -1,0 +1,325 @@
+1. Gövde ve kanat üretimi
+Ana yapı
+3–5 mm hafif kontrplak
+Kavak kontrplak
+Karbon fiber boru veya profil — ana kanat kirişi için
+Karbon fiber levha — bağlantı noktaları için
+Hafif ahşap çıta
+EPP/EPO veya benzeri hafif köpük
+Depron veya ince köpük levha
+Cam elyaf kumaş
+Epoksi reçine
+Epoksi sertleştirici
+Mikrobalon/dolgu malzemesi
+Zımpara
+Maskeleme bandı
+İnce alüminyum levha — motor ve bağlantı noktaları için
+Bağlantı elemanları
+M3/M4 vidalar
+Somunlar
+Kilitli somunlar
+Rondelalar
+Karbon bağlantı pimleri
+Servo bağlantı çubukları
+Rod end bağlantıları
+2. Üretim araçları
+
+Atölyede lazım olacaklar:
+
+Havya istasyonu
+Lehim teli
+Lehim pastası/flux
+Multimetre
+Pense seti
+Yan keski
+Kablo sıyırıcı
+Tornavida seti
+Alyan seti
+Matkap
+Matkap uçları
+Dremel veya mini taşlama
+Maket bıçağı
+Kesim cetveli
+Metal cetvel
+Kumpas
+Hassas terazi
+Dijital açı ölçer
+Su terazisi
+Mengene veya sabitleme aparatı
+Isı tabancası
+Epoksi karıştırma kapları
+Koruyucu eldiven
+Koruyucu gözlük
+Maske/respiratör
+İyi havalandırılan çalışma alanı
+3. Tahrik sistemi
+
+Mühür V1 tamamen elektrikli olacak.
+
+Gerekli parçalar:
+
+1× BLDC motor
+1× Uygun ESC
+1× Motor bağlantı aparatı
+1× Uygun pervane
+Yedek pervaneler
+Motor kabloları
+ESC güç kabloları
+XT60/XT90 gibi uygun güç konnektörleri
+Motor montaj vidaları
+ESC soğutma çözümü
+
+Burada motoru rastgele seçme. Önce:
+
+Toplam ağırlık → hedef hız → gerekli itki → motor → pervane → ESC → batarya
+
+sırasıyla boyutlandırmak gerekiyor.
+
+4. Batarya ve güç sistemi
+LiPo veya Li-ion batarya paketi
+Uygun BMS (Li-ion kullanılıyorsa)
+Batarya şarj cihazı
+Batarya güvenlik çantası
+Ana güç anahtarı
+Sigorta
+Güç dağıtım kartı
+DC-DC dönüştürücü
+Voltaj regülatörü
+Akım/voltaj sensörü
+Silikon güç kabloları
+Konnektörler
+Isı büzüşmeli makaron
+Kablo bağı
+Kablo spirali veya örgü
+
+Bataryayı gövdeye cırt cırtla rastgele sabitlemek yerine, mekanik olarak güvenli bir batarya yuvası yapmak daha doğru olur.
+
+5. Uçuş kontrol sistemi
+
+Mühür'ün ana uçuş kontrol sistemi:
+
+Pixhawk sınıfı uçuş kontrolcüsü
+Harici GPS/GNSS modülü
+Pusula/manyetometre
+IMU
+Barometre
+Güç modülü
+Telemetri modülü
+RC alıcı
+RC kumanda
+Servo kabloları
+
+Uçuş kontrolcüsünde kullanılabilecek yazılım altyapısı:
+
+ArduPilot
+PX4
+
+İlk prototipte bunlardan birini kullanmak, sıfırdan uçuş kontrolcüsü yazmaktan çok daha mantıklı.
+
+6. Kontrol yüzeyleri
+
+Mühür kuyruksuz olduğundan elevon sistemi gerekiyor.
+
+Gerekli:
+
+2× kaliteli servo
+Servo uzatma kabloları
+Servo horn
+Pushrod
+Clevis
+Servo yatağı
+Kontrol yüzeyi menteşeleri
+
+İlk prototipte kontrol yüzeylerinin boşluksuz ve simetrik hareket etmesi çok önemli.
+
+7. İniş takımı
+
+Senin V1 tasarımında sabit iniş takımı kullanılabilir.
+
+Gerekli:
+
+2–3× hafif tekerlek
+Alüminyum veya karbon iniş takımı bacağı
+Tekerlek mili
+Somun
+Rondela
+Bağlantı plakaları
+
+İniş takımı gövdenin taşıyıcı yapısına bağlanmalı; yalnızca dış kaplamaya vidalanmamalı.
+
+8. Kamera sistemi
+
+Mühür'ün görüntüleme sistemi için:
+
+Raspberry Pi uyumlu kamera
+Kamera modülü
+Kamera koruyucu pencere
+Raspberry Pi
+MicroSD kart
+Raspberry Pi güç regülatörü
+Kamera bağlantı kablosu
+
+İlk prototipte kamerayı:
+
+Burun/merkezi gövde içine yarı gömülü
+
+yerleştirmek daha kolay olur.
+
+9. Companion Computer
+
+Burada:
+
+Raspberry Pi 5 veya benzeri
+64 GB veya daha büyük kaliteli MicroSD
+Soğutucu
+Fan
+Güç regülatörü
+USB kablolar
+Wi-Fi/Bluetooth (gerekiyorsa)
+
+kullanılabilir.
+
+Yazılım:
+
+Linux
+Python
+OpenCV
+MAVLink kütüphaneleri
+
+olabilir.
+
+10. Haberleşme
+RC kontrol
+RC kumanda
+RC alıcı
+Anten
+Telemetri
+Telemetri modülü
+Yer istasyonu USB adaptörü
+Anten
+Video
+
+İlk prototipte:
+
+Wi-Fi
+Dijital video sistemi
+
+gibi çözümler değerlendirilebilir.
+
+11. GPS ve navigasyon
+GNSS/GPS modülü
+Harici pusula
+GPS montaj direği veya uygun konumlandırma aparatı
+
+GPS'i motor ve yüksek akım kablolarından mümkün olduğunca uzak konumlandırmak iyi olur.
+
+12. Sensörler
+
+İlk prototipte:
+
+IMU
+Barometre
+GPS
+Manyetometre
+Akım sensörü
+Voltaj sensörü
+
+yeterli olabilir.
+
+Opsiyonel:
+
+Hava hızı sensörü
+Pitot tüpü
+
+Eklenebilir.
+
+13. Yazılım geliştirme bilgisayarı
+
+Sen yazılımı geliştireceğin için:
+
+Orta seviye bir laptop/PC
+VS Code
+Python
+C/C++
+Git
+GitHub/GitLab
+QGroundControl veya Mission Planner
+ArduPilot/PX4 SITL
+Simülasyon yazılımı
+
+gerekecek.
+
+Bence Git kullanmayı ilk günden öğren. Projenin bütün yazılım geçmişini takip edebilirsin.
+
+14. Yer istasyonu
+
+Bir bilgisayar:
+
+Laptop
+Harici telemetri bağlantısı
+Gerekirse harici anten
+
+ile Mühür'ü takip edebilir.
+
+Kendi geliştireceğin yazılım:
+
+Mühür GCS
+
+olabilir.
+
+Burada:
+
+Harita
+GPS
+İrtifa
+Hız
+Batarya
+Uçuş modu
+Telemetri
+Kamera
+
+görüntülenebilir.
+
+15. Test ekipmanları
+
+Bunları özellikle unutma:
+
+Hassas terazi
+Multimetre
+Wattmetre
+LiPo batarya test cihazı
+ESC/motor test ekipmanı
+Servo test cihazı
+GPS testleri için açık alan
+Laptop
+Uçuş log analiz yazılımı
+
+Ayrıca her uçuş öncesi kontrol listesi oluştur:
+
+[ ] Kanat bağlantısı
+[ ] Elevon hareketleri
+[ ] Motor
+[ ] Pervane
+[ ] Batarya
+[ ] GPS
+[ ] RC bağlantısı
+[ ] Telemetri
+[ ] Kamera
+[ ] Fail-safe
+[ ] Ağırlık merkezi
+16. Üretim için 3D yazıcı
+
+Varsa çok faydalı olur.
+
+3D yazıcıyla:
+
+Kamera yuvası
+Servo bağlantıları
+GPS yuvası
+Kablo kanalları
+Elektronik kutuları
+İniş takımı bağlantıları
+
+üretilebilir.
+
+Ancak ana taşıyıcı parçaları sırf 3D yazıcıyla yapmak yerine, yapısal yükleri karbon/ahşap/kompozit parçalarla taşımak daha doğru olur.

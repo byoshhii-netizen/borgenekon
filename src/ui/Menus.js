@@ -7,6 +7,7 @@ import { ses } from '../core/Audio.js';
 import { oyun, RUTBELER } from '../core/GameState.js';
 import { $, $$, el, katmanGoster, sayiBicim, sureBicim, kareBekle, paraYaz } from '../core/Utils.js';
 import { GUNLER } from '../core/Takvim.js';
+import { ACIK } from '../cevrimici/Acik.mjs';
 
 /* ------------------------------------------------------------
    Rütbe nişanı: er ve erbaşlarda kol sırması, subaylarda yıldız
@@ -61,6 +62,7 @@ export class AnaMenu {
     this.kok = $('#ana-menu');
     this.liste = $('#menu-liste');
     this.detay = $('#menu-detay');
+    if (!ACIK) $('[data-eylem="online"]', this.liste)?.remove();
     this.ogeler = $$('.menu-ogesi', this.liste);
     this.secili = 0;
     this.acik = false;

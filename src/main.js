@@ -4,6 +4,7 @@
    ana oyun döngüsü.
    ============================================================ */
 
+import { ACIK } from './cevrimici/Acik.mjs';
 import { Ortme } from './core/Ortme.js';
 import { Yansima } from './core/Yansima.js';
 import { Hacim, hacimVar } from './core/Hacim.js';
@@ -375,7 +376,7 @@ class Oyun {
           this.hikayeBaslat();
           break;
         case 'takilma': this.takilmacaBaslat(); break;
-        case 'online': this.cephe.online.menuden(this); break;
+        case 'online': if (ACIK) this.cephe.online.menuden(this); break;
         case 'egitim': this.cephe._egitimIste = true; this.cepheBaslat(false); break;
         case 'hesap':
           if (!this.hesapMenusu.ac()) {

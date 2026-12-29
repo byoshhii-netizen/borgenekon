@@ -475,6 +475,11 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.1.1** — Çevrimiçi kapalı, zarlement düzeltmeleri.
+- Çevrimiçi mod devre dışı: kod ve kayıtlar yerinde, anahtarı `src/cevrimici/Acik.mjs`.
+- Envanterde zarlement paketi yeniden görünür.
+- Sigara ağza girer: yakarken ve içerken filtre görünmez.
+
 **s3.1.0** — Kasraq ülkesi, eğitim bölümü, mayın, düşman silahları ve çevrimiçi mod.
 
 - **Kasraq** (`world/KasraqUlke.js`, `modes/Kasraq.js`, `entities/Insansiz.js`): Volkarya'nın batısında çöl ülkesi. Askeri dağınık, silahı elden düşme; gücü sürü insansızları ve BAZ. Kendi generali, mektupları ve ilişki çubuğu var. Fethedilince camisinin adı değiştirilebilir.

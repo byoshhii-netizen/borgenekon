@@ -1,0 +1,444 @@
+MÜHÜR V1 — UÇAN ELEKTRİKLİ İHA PROTOTİPİ
+1. Genel teknik özellikler
+Parametre	Hedef değer
+Tip	Kuyruksuz elektrikli İHA teknoloji demonstratörü
+Görev	Keşif, görüntüleme, otonom uçuş testi
+Uzunluk	~2,0 m
+Kanat açıklığı	~3,2 m
+Gövde maksimum yüksekliği	~0,40–0,50 m
+Kanat alanı	~2,0 m²
+Boş ağırlık	8–10 kg
+Azami kalkış ağırlığı	15–20 kg
+Faydalı yük	1–2 kg
+Tahrik	Tam elektrikli
+Enerji	Li-ion veya LiPo batarya
+Kontrol	Manuel + otonom
+İniş	Sabit iniş takımı
+Silah	Yok
+Kamera	Gömülü/yarı gömülü
+Yapı	Hibrit hafif kompozit
+Prototip bütçesi	~100.000 TL hedef
+2. GÖVDE
+
+Senin son gönderdiğin tasarıma göre gövdenin en karakteristik bölümü, ortadaki ana "omurga/tünel" kısmı olacak.
+
+Burada istediğin karga burnu benzeri, öne doğru kavislenen ve gövdenin merkezinde daha hacimli bir burun-omurga geçişi kullanılabilir.
+
+Yapı
+
+Gövde üç ana bölüme ayrılır:
+
+A — Burun modülü
+
+Kamera
+Navigasyon sensörleri
+Aviyonik
+Ön gövde yapısal çerçevesi
+
+B — Merkezi omurga/tünel
+
+Batarya
+Uçuş bilgisayarı
+Güç dağıtımı
+Haberleşme
+Elektronik sistemler
+
+C — Arka tahrik bölümü
+
+Elektrikli motor
+Tahrik sistemi
+Motor kontrolcüsü
+Soğutma
+Hava akışı
+
+Merkezi omurga, kanatların ana yük taşıyan yapısıyla birleşir.
+
+3. GÖVDE MALZEMESİ
+
+100.000 TL bütçede tamamen karbon fiber üretim mantıklı değil.
+
+Önerilen yapı:
+
+Ana iskelet
+Kavak kontrplak
+Hafif ahşap çıtalar
+Alüminyum bağlantı plakaları
+Karbon fiber kirişler
+Dış kabuk
+EPP/EPO köpük
+Depron
+İnce cam elyaf
+Epoksi reçine
+Burun
+
+Burun kısmı:
+
+Köpük çekirdek
+Cam elyaf kaplama
+Lokal karbon fiber takviye
+
+şeklinde yapılabilir.
+
+Burun bölgesinde kamera ve sensörlerin görüşünü engelleyecek kalın veya opak bir kaplama kullanılmamalıdır.
+
+4. KANATLAR
+
+Kanatlar Mühür'ün en önemli yapısal parçalarından biri.
+
+Geometri
+Lambda benzeri planform
+Kuyruksuz yapı
+Kanat-gövde bütünleşik geçiş
+Düşük sürükleme hedefi
+İç yapı
+
+Her kanatta:
+
+Ana kiriş → ikincil kiriş → nervürler → dış kaplama
+
+sıralaması kullanılabilir.
+
+Ana kiriş
+Karbon fiber boru veya profil
+Nervürler
+3–5 mm hafif kontrplak
+Alternatif olarak köpük çekirdek
+Dış kaplama
+EPO/EPP
+Depron
+Cam elyaf
+Kanat kökü
+
+En güçlü bölge olmalıdır.
+
+Çünkü kanat kökünde:
+
+Aerodinamik yük
+İniş yükleri
+Torsiyon
+Motor titreşimi
+
+gibi yükler birleşebilir.
+
+5. KONTROL YÜZEYLERİ
+
+Kuyruksuz uçakta klasik:
+
+Yatay kuyruk
+Dikey kuyruk
+
+bulunmaz.
+
+Kontrol için kanatların arka bölümünde:
+
+Elevon
+
+kullanılır.
+
+Elevon:
+
+Yukarı/aşağı hareket ederek pitch kontrolü
+Diferansiyel hareket ederek roll kontrolü
+
+sağlar.
+
+Yaw kontrolü için tasarımın aerodinamiğine göre:
+
+Diferansiyel elevon
+Split drag rudder
+Alternatif hava frenleri
+
+kullanılabilir.
+
+İlk prototipte karmaşıklığı azaltmak için elevon tabanlı kontrol daha mantıklı.
+
+6. TAHRIK SİSTEMİ
+
+Mühür'ün tamamen elektrikli olması hedefleniyor.
+
+İki konsept var:
+
+V1-A — Klasik elektrikli pervane
+
+En verimli ve en ucuz seçenek.
+
+BLDC motor
+Kompozit pervane
+ESC
+Batarya
+V1-B — Kanallı fan
+
+Daha entegre görünüm sağlar.
+
+BLDC motor
+EDF/ducted fan
+Fan kanalı
+Hava giriş/çıkışı
+
+Ancak kanallı fan sistemleri düşük hızlarda klasik pervanelere göre daha az verimli olabildiğinden, ilk uçuş prototipinde klasik elektrikli pervane daha güvenli ve ekonomik olabilir.
+
+Tasarım görünümünü korumak istiyorsanız, pervane koruyucu bir aerodinamik muhafaza içinde değerlendirilebilir.
+
+7. MOTOR
+
+Hedef:
+
+BLDC
+Yaklaşık 3–8 kW sınıfı
+Uygun ESC
+Aktif soğutma
+
+Kesin motor seçimi:
+
+Toplam ağırlık + hedef hız + pervane çapı + statik itki
+
+hesaplandıktan sonra yapılmalı.
+
+Burada motoru sadece "kW" değerine göre seçmek doğru değildir.
+
+8. BATARYA
+
+Batarya sistemi:
+
+Li-ion veya LiPo
+Değiştirilebilir modül
+BMS
+Sigorta
+Ana güç kesici
+Hücre sıcaklık takibi
+
+İlk prototipte batarya, gövdenin merkezine ve ağırlık merkezine yakın konumlandırılmalıdır.
+
+Bu sayede uçuş sırasında ağırlık merkezi fazla değişmez.
+
+9. ELEKTRİK SİSTEMİ
+
+Temel mimari:
+
+Batarya → Ana sigorta → Güç dağıtımı → ESC → Motor
+
+Ayrıca:
+
+Batarya → DC-DC dönüştürücü → Aviyonik
+
+olmalıdır.
+
+Motor ve uçuş bilgisayarı mümkün olduğunca ayrı güç hatlarından beslenmelidir.
+
+Bu, motor kaynaklı elektriksel gürültünün uçuş kontrol sistemini etkileme riskini azaltır.
+
+10. UÇUŞ KONTROLÜ
+
+Önerilen sistem:
+
+Pixhawk sınıfı uçuş kontrolcüsü
+ArduPilot veya PX4
+IMU
+Barometre
+Manyetometre
+GPS/GNSS
+
+Modlar:
+
+Manuel
+Stabilize
+Altitude Hold
+Loiter
+Auto
+Return to Home
+
+İlk uçuşlarda mutlaka manuel kontrol + stabilize modları ile başlanması daha güvenlidir.
+
+11. GPS VE NAVİGASYON
+
+Sistem:
+
+GNSS/GPS modülü
+IMU
+Barometre
+Manyetometre
+
+Opsiyonel:
+
+Hava hızı sensörü
+
+Hava hızı sensörü, özellikle aerodinamik olarak alışılmadık kuyruksuz tasarımlarda uçuş zarfını daha iyi izlemek için faydalı olabilir.
+
+12. KAMERA
+
+Kamera:
+
+Raspberry Pi uyumlu
+Yüksek çözünürlük
+Dijital görüntü
+Sabit veya küçük gimbal
+
+İlk prototipte kamera:
+
+Burun/merkez omurga içine gömülü
+
+olabilir.
+
+Ancak kameranın optik görüşünü gövde kapatıyorsa, dışarıya küçük ve aerodinamik bir pencere verilmelidir.
+
+13. BİLGİSAYAR
+
+Raspberry Pi sınıfı bilgisayar:
+
+Görüntü kaydı
+Görüntü işleme
+Telemetri
+Kamera yönetimi
+
+için kullanılabilir.
+
+Uçuşun kritik kontrolü ise Raspberry Pi'ye bırakılmamalı; uçuş kontrolcüsü tarafından yürütülmelidir.
+
+14. HABERLEŞME
+RC kumanda
+Telemetri
+Video bağlantısı
+
+Yer istasyonunda:
+
+Uçuş durumu
+GPS
+Batarya
+Hız
+İrtifa
+
+izlenebilir.
+
+15. İNİŞ TAKIMI
+
+İlk prototipte:
+
+Sabit iniş takımı
+
+kullanmak daha mantıklı.
+
+Yapı:
+
+Alüminyum
+Karbon fiber çubuk
+Hafif kauçuk tekerlek
+
+Ön tekerlek veya kuyruk tekerleği konfigürasyonu, gövdenin ağırlık merkezi ve pervane konumuna göre belirlenmelidir.
+
+16. SOĞUTMA
+
+Soğutulması gerekenler:
+
+Motor
+ESC
+Batarya
+DC-DC dönüştürücü
+
+Gövdeye küçük hava girişleri ve kontrollü çıkışlar eklenebilir.
+
+Ancak dış yüzeye çok fazla çıkıntı eklemek yerine hava kanalları gövde içine entegre edilmelidir.
+
+17. AĞIRLIK DAĞILIMI
+
+Mühür için kritik konu CG (ağırlık merkezi).
+
+Ağır parçalar:
+
+Batarya
+Motor
+ESC
+
+gövdenin merkezine mümkün olduğunca yakın konumlandırılmalı.
+
+Kamera ve aviyonikler daha önde olabilir.
+
+Batarya mümkünse raylı/çıkarılabilir tasarlanmalı.
+
+Böylece farklı batarya seçenekleriyle ağırlık merkezi ayarlanabilir.
+
+18. TAHMİNİ AĞIRLIK BÜTÇESİ
+
+Örnek hedef:
+
+Sistem	Hedef ağırlık
+Gövde + kanatlar	4–5 kg
+Motor + tahrik	1–2 kg
+Batarya	2–4 kg
+Aviyonik	0,5–1 kg
+Kamera	0,2–0,5 kg
+İniş takımı	0,5–1 kg
+Kablolar/bağlantılar	0,3–0,5 kg
+Toplam	~8–14 kg
+
+Bu durumda 15–20 kg MTOW hedefi, prototip için daha makul bir tasarım alanı sağlar.
+
+19. ÜRETİM SIRASI
+
+Ben olsam Mühür'ü şu sırayla yapardım:
+
+1. CAD model
+
+Önce tüm gövde ve kanatlar 3D modellenir.
+
+2. Ağırlık merkezi
+
+Batarya, motor ve aviyoniklerin konumu belirlenir.
+
+3. Yapısal prototip
+
+Önce sadece ahşap/kompozit iskelet yapılır.
+
+4. Kanat testi
+
+Kanatların bağlantısı ve rijitliği kontrol edilir.
+
+5. Elektrik sistemi
+
+Motor, ESC ve batarya ayrı ayrı test edilir.
+
+6. Aviyonik entegrasyonu
+
+Uçuş kontrolcüsü ve GPS kurulur.
+
+7. Yer testleri
+
+Motor çalışması, titreşim, kumanda yüzeyleri ve frenleme test edilir.
+
+8. Düşük riskli ilk uçuş
+
+İlk uçuşta düşük hız ve kontrollü koşullar hedeflenir.
+
+9. Uçuş verisi
+
+Hız, akım, batarya tüketimi ve uçuş davranışı kaydedilir.
+
+10. V1.1 revizyonu
+
+Gerçek uçuş verilerine göre gövde ve kontrol sistemi güncellenir.
+
+20. 100.000 TL BÜTÇE DAĞILIMI
+
+Yaklaşık olarak:
+
+Gövde/kanat malzemeleri: 20.000 TL
+Motor/ESC/tahrik: 10.000 TL
+Batarya: 10.000 TL
+Uçuş kontrolü: 10.000 TL
+GPS/telemetri: 5.000 TL
+Kamera/Raspberry Pi: 5.000 TL
+Servo/elektronik: 5.000 TL
+İniş takımı: 3.000 TL
+Kablolar/konnektörler: 3.000 TL
+Üretim sarf malzemeleri: 7.000 TL
+Test ve yedek parçalar: 7.000 TL
+Beklenmeyen gider: 15.000 TL
+
+Toplam: yaklaşık 100.000 TL
+
+En önemli mühendislik notu
+
+Mühür'ün bu haliyle gerçekten uçması için en kritik üç konu:
+
+Ağırlık merkezi (CG)
+Kanat ve gövde yapısal dayanımı
+Kuyruksuz tasarımın kontrol edilebilirliği önemli.

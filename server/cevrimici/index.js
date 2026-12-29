@@ -16,6 +16,7 @@ const ipAl = (istek) => { const x = String(istek.headers['x-forwarded-for'] ?? '
 class Cevrimici {
   constructor(kok) { this.kok = kok; this.hazir = false; this.neden = 'Çevrimiçi açılıyor, birazdan dene.'; }
   async ac(sunucu, port) {
+    /* tek anahtar: src/cevrimici/Acik.mjs */ if (!(await import('../../src/cevrimici/Acik.mjs')).ACIK) { this.neden = 'Çevrimiçi şimdilik kapalı.'; console.log('[çevrimiçi] kapalı'); return; }
     this.port = port; bagla(sunucu, YOL, (i) => this._kim(i), (b, kim) => this.oyun.gir(b, kim)); const V = await import('../../src/cevrimici/Veri.mjs'), dene = async (n = 0) => {
       const d = new Depo(this.kok); try { await d.ac(); } catch (e) { this.neden = 'Kayıt sunucusuna ulaşılamıyor.'; console.error('[çevrimiçi] kapalı:', e.message); setTimeout(() => dene(n + 1), Math.min(60000, 4000 * (n + 1))).unref(); return; }
       this.depo = d; this.oyun = new Oyun(d, V); this.yonetim = new Yonetim(this.oyun, d, V); this.hazir = true; console.log('[çevrimiçi] açık');

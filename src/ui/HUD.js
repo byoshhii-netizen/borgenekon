@@ -193,7 +193,7 @@ export class HUD {
     if (!anahtar) { kap.replaceChildren(); return; } if (anahtar === 'bicak') anahtar = 'bicak:' + (oyun.kunye.bicak ?? 'sungu');
     const v = vitrin();
     /* erzak küçük ve karanlık bir gölge olarak okunmuyordu: kendi fotoğrafı konur */
-    if (v && /^(cay|kahve|sargi|sigara|molotof|dinamit|c4|mayinp?)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12 }); kap.replaceChildren(im); return; }
+    if (v && /^(cay|kahve|sargi|sigara|molotof|dinamit|c4|mayinp?)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12, yakin: anahtar === 'sigara' ? 0.86 : 1 }); kap.replaceChildren(im); return; }
     if (!v || anahtar === 'el') { kap.innerHTML = KUCUK[ikon] ?? ''; return; }
     try { v.siluetKoy(kap, anahtar, takili); } catch (e) { console.warn('[simge]', e); kap.innerHTML = KUCUK[ikon] ?? ''; }
   }

@@ -5,6 +5,7 @@
    ============================================================ */
 
 import { ayarlar, SEMA } from '../core/Settings.js';
+import { ACIK } from '../cevrimici/Acik.mjs';
 import { ses } from '../core/Audio.js';
 import { tusAdi } from '../core/Input.js';
 import { $, el, katmanGoster, kistir } from '../core/Utils.js';
@@ -140,10 +141,12 @@ export class AyarMenusu {
     if (!bolum) return;
 
     for (const grup of bolum.gruplar) {
+      if (!ACIK && grup.ad === 'Çevrimiçi') continue;
       const grupKutu = el('div', { class: 'ayar-grup' },
         el('div', { class: 'ayar-grup-baslik', metin: grup.ad })
       );
       for (const [anahtar, tanim] of Object.entries(grup.ayarlar)) {
+        if (!ACIK && anahtar === 'cvOku') continue;
         grupKutu.append(this._satir(anahtar, tanim));
       }
       this.panel.append(grupKutu);

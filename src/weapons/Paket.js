@@ -97,8 +97,8 @@ const DUR = { k: G(-0.030, -0.128, -0.285), q: Qe(0.06, 0.16, 0.16) }, GOS = { k
 const KIS = { p: [[0.66, 0.74, 0.30, 0.02], [0.80, 0.86, 0.40, 0.01], [0.96, 0.98, 0.46, -0.02], [1.08, 1.02, 0.48, -0.06]], b: [0.16, 0.02, 0.30, 0.22] }, KACIK = { p: [[0.42, 0.52, 0.22, 0.02], [0.62, 0.70, 0.34, 0.01], [0.86, 0.90, 0.44, -0.02], [1.00, 0.96, 0.46, -0.06]], b: [-0.10, 0.04, 0.18, 0.14] };
 const A_KIS = Qy([0.62, -0.62, -0.48], [0.62, 0.78, -0.05]), A_CEK = Qy([0.58, -0.30, -0.76], [0.66, 0.74, 0.12]), A_AGIZ = Qy([-0.10, 0.30, -0.95], [0.92, 0.38, 0.02]);
 const KAC = G(0.24, -0.34, -0.24), TUT_Y = -0.0215;
-/* dudaktaki dal: filtresi ekranın altında, ucu ileri ve biraz yukarıda */
-const DUDAK = G(0.004, -0.066, -0.120), DUDAK_YON = V(1, 0.20, 0.17).normalize();
+/* dudaktaki dal: filtresi ağzın içinde (ekranın altında, göze yakın), yalnız ucu görünür */
+const DUDAK = G(0.005, -0.052, -0.055), DUDAK_YON = V(1, 0.30, -0.05).normalize();
 
 export class PaketOyunu {
   /** @param {import('./Weapon.js').Silah} silah */

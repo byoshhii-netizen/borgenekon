@@ -1,0 +1,635 @@
+MÜHÜR V1 YAZILIM MİMARİSİ
+1. UÇUŞ KONTROL YAZILIMI
+
+Mühür'ün kalbi burası.
+
+Burada:
+
+IMU
+GPS
+Barometre
+Manyetometre
+Hava hızı sensörü
+
+gibi sensörlerden gelen bilgiler kullanılarak uçağın:
+
+Roll
+Pitch
+Yaw
+İrtifa
+Hız
+Konum
+
+durumu tahmin edilir.
+
+Burada iki seçeneğin var:
+Seçenek A — ArduPilot/PX4 kullanmak
+
+Ben bunu öneriyorum.
+
+Sen:
+
+"Uçuş kontrolcüsünü sıfırdan yazmayacaksın."
+
+Hazır autopilot sistemi:
+
+Sensörleri okur
+Stabilizasyon yapar
+PID kontrolü yürütür
+GPS kullanır
+Otopilot yapar
+Fail-safe yönetir
+
+Sen bunun üzerine kendi yazılımını eklersin.
+
+Bu, ilk uçan prototip için çok daha mantıklı.
+
+2. SENİN YAZACAĞIN KODLAR
+
+Mühür'ün özgün yazılımını burada geliştirebilirsin.
+
+Ben projeyi şöyle ayırırdım:
+
+MÜHÜR SOFTWARE
+│
+├── 01. Flight Controller Configuration
+│
+├── 02. Custom Flight Modes
+│
+├── 03. Mission Manager
+│
+├── 04. Telemetry System
+│
+├── 05. Ground Control Station
+│
+├── 06. Camera System
+│
+├── 07. Computer Vision
+│
+├── 08. Data Logger
+│
+├── 09. Health Monitoring
+│
+└── 10. Simulation
+
+Şimdi tek tek.
+
+3. UÇUŞ KONTROLCÜSÜ KONFİGÜRASYONU
+
+İlk işin burada doğrudan kod yazmak değil.
+
+Mühür'ün uçuş kontrolcüsüne:
+
+Uçak tipi
+Servo çıkışları
+Motor çıkışı
+GPS
+IMU
+Pusula
+Batarya
+RC kumanda
+
+tanımlanır.
+
+Örneğin:
+
+SERVO 1 → Sol elevon
+SERVO 2 → Sağ elevon
+MOTOR → ESC
+
+Senin ilk yazılım görevin:
+
+Mühür'ün fiziksel donanımını autopilot yazılımına tanıtmak.
+
+4. ELEVON KONTROLÜ
+
+Mühür kuyruksuz olduğu için klasik uçaklardan farklı.
+
+Senin sisteminde:
+
+Roll komutu
+      ↓
+Sol elevon ↑
+Sağ elevon ↓
+
+veya ters yönde:
+
+Roll komutu
+      ↓
+Sol elevon ↓
+Sağ elevon ↑
+
+Pitch için:
+
+Pitch komutu
+      ↓
+Sol elevon ↑
+Sağ elevon ↑
+
+veya aşağı.
+
+Bu karışımı uçuş kontrolcüsü yapabilir.
+
+Ama burada önemli olan:
+
+İlk uçuşta kendi kontrol algoritmanı yazmak yerine autopilotun elevon miksajını kullanmak.
+
+Sen daha sonra özel kontrol algoritmalarını geliştirebilirsin.
+
+5. PID KONTROL
+
+Mühür'ün uçuş stabilizasyonunda temel olarak:
+
+Hedef açı
+    ↓
+Mevcut açı
+    ↓
+Hata
+    ↓
+PID
+    ↓
+Elevon komutu
+
+mantığı vardır.
+
+Örneğin:
+
+Hedef Roll = 0°
+Gerçek Roll = 10°
+
+Hata = -10°
+
+Kontrolcü:
+
+"Uçak sağa fazla yatmış."
+
+der ve elevonları düzeltir.
+
+Burada senin öğrenmen gereken konular:
+
+PID
+Kalman filtresi
+Sensör füzyonu
+IMU
+Quaternion
+Euler açıları
+Coordinate frames
+
+Bunlar Mühür yazılımının temelidir.
+
+6. SENSÖR FÜZYONU
+
+Mühür'ün IMU'su:
+
+Gyroscope
+Accelerometer
+
+verir.
+
+GPS:
+
+Konum
+Hız
+
+verir.
+
+Barometre:
+
+İrtifa
+
+verir.
+
+Bunları tek tek kullanmak yerine:
+
+IMU
+ +
+GPS
+ +
+Barometre
+ +
+Manyetometre
+       ↓
+State Estimator
+       ↓
+Uçağın tahmini durumu
+
+oluşturulur.
+
+Burada hazır autopilotun EKF sisteminden yararlanabilirsin.
+
+Senin ilk aşamada kendi EKF'ni yazmana gerek yok.
+
+Ama EKF'nin nasıl çalıştığını öğrenmen çok önemli.
+
+7. MÜHÜR MİSYON YÖNETİCİSİ
+
+Burası tamamen senin geliştirebileceğin bir alan.
+
+Örneğin:
+
+MISSION START
+↓
+TAKEOFF
+↓
+CLIMB
+↓
+WAYPOINT 1
+↓
+WAYPOINT 2
+↓
+SURVEY
+↓
+RETURN
+↓
+LAND
+
+Sen burada:
+
+mission = [
+    "TAKEOFF",
+    "CLIMB",
+    "WAYPOINT_1",
+    "WAYPOINT_2",
+    "RETURN",
+    "LAND"
+]
+
+gibi bir görev mantığı oluşturabilirsin.
+
+Bu sistem autopilot ile haberleşir.
+
+8. ÖZEL UÇUŞ MODLARI
+
+Mühür için kendi uçuş modlarını geliştirebilirsin.
+
+Örneğin:
+
+MÜHÜR AUTO
+
+Tam otonom görev.
+
+MÜHÜR SURVEY
+
+Belirlenen alan üzerinde sistematik uçuş.
+
+MÜHÜR RETURN
+
+Görev iptal edilince başlangıç noktasına dönüş.
+
+MÜHÜR SAFE
+
+Sorun algılandığında güvenli moda geçiş.
+
+Burada amaç:
+
+Autopilotun temel fonksiyonlarını değiştirmek değil, onun üzerine kendi görev mantığını koymak.
+
+9. TELEMETRİ
+
+Mühür ile yer istasyonu arasında:
+
+Uçak
+ ↓
+Telemetri
+ ↓
+Yer bilgisayarı
+
+bağlantısı kurulur.
+
+Gönderilecek veriler:
+
+GPS
+İrtifa
+Hız
+Batarya
+Motor durumu
+Uçuş modu
+Roll
+Pitch
+Yaw
+Sistem uyarıları
+
+Sen burada kendi telemetry uygulamanı yazabilirsin.
+
+10. GROUND CONTROL STATION
+
+Bence Mühür projesinin en güzel yazılım taraflarından biri burası.
+
+Bilgisayarda kendi kontrol panelini yapabilirsin.
+
+Örneğin:
+
+┌─────────────────────────────┐
+│       MÜHÜR GCS             │
+├─────────────┬───────────────┤
+│             │               │
+│    HARİTA   │  KAMERA       │
+│             │               │
+├─────────────┼───────────────┤
+│ ALTITUDE    │ BATTERY       │
+│  120 m      │ 78 %          │
+├─────────────┴───────────────┤
+│ MODE: AUTO                   │
+│ GPS: FIXED                   │
+│ LINK: GOOD                   │
+└─────────────────────────────┘
+
+Bunu:
+
+Python
+Qt/PySide
+JavaScript/Electron
+
+gibi teknolojilerle yapabilirsin.
+
+Ben başlangıç için Python + PySide öneririm.
+
+11. KAMERA SİSTEMİ
+
+Mühür'de Raspberry Pi sınıfı bir bilgisayar kullanabilirsin.
+
+Burada Python kodu:
+
+Camera
+   ↓
+Video Stream
+   ↓
+Raspberry Pi
+   ↓
+Video Recording
+   ↓
+Telemetry Link
+   ↓
+Ground Station
+
+yapar.
+
+Sen:
+
+Kamera görüntüsü
+Video kayıt
+Fotoğraf çekme
+Kamera ayarları
+
+gibi yazılımları geliştirebilirsin.
+
+12. GÖRÜNTÜ İŞLEME
+
+Bir sonraki seviyede:
+
+Camera
+↓
+Image Processing
+↓
+Object Detection
+↓
+Metadata
+↓
+Ground Station
+
+yapabilirsin.
+
+Burada:
+
+OpenCV
+Python
+Raspberry Pi
+
+kullanılabilir.
+
+Örneğin sistem:
+
+"Görüntüde araç var."
+
+gibi basit sınıflandırmalar yapabilir.
+
+İlk prototipte bunu uçuş kontrolünden tamamen ayrı tutmanı öneririm.
+
+Yani:
+
+Uçuş Kontrolcüsü
+       │
+       │
+       └── Güvenli uçuş
+
+Raspberry Pi
+       │
+       └── Kamera + görüntü işleme
+
+Bu ayrım çok önemli.
+
+Raspberry Pi çökerse uçak uçmaya devam edebilmelidir.
+
+13. VERİ KAYDI
+
+Her uçuşta veri kaydetmelisin.
+
+Örneğin:
+
+TIME
+GPS
+ALTITUDE
+SPEED
+ROLL
+PITCH
+YAW
+BATTERY
+CURRENT
+VOLTAGE
+MOTOR
+MODE
+
+Sonra uçuş bittikten sonra:
+
+Uçuş
+ ↓
+Log
+ ↓
+Analiz
+ ↓
+Sorun tespiti
+ ↓
+Yeni yazılım
+ ↓
+Yeni uçuş
+
+döngüsünü kurarsın.
+
+Bence Mühür'ün gelişimini sağlayacak en önemli şeylerden biri uçuş logları olacak.
+
+14. HEALTH MONITORING
+
+Mühür sürekli kendi durumunu kontrol etmeli.
+
+Örneğin:
+
+Battery < 20%
+        ↓
+WARNING
+
+GPS LOST
+        ↓
+WARNING
+
+Telemetry LOST
+        ↓
+FAILSAFE
+
+Motor temperature HIGH
+        ↓
+WARNING
+
+Bu sistem:
+
+Batarya
+GPS
+Haberleşme
+Sensör
+Motor
+
+durumlarını izler.
+
+15. SİMÜLASYON
+
+Bence senin için en önemli yazılım geliştirme alanlarından biri bu.
+
+Gerçek Mühür'ü uçurmadan önce:
+
+MÜHÜR SOFTWARE
+      ↓
+SIMULATION
+      ↓
+TEST
+      ↓
+REAL AIRCRAFT
+
+şeklinde ilerle.
+
+Autopilot sistemini simülatörde çalıştırıp:
+
+Kalkış
+Dönüş
+GPS kaybı
+Haberleşme kaybı
+Batarya azalması
+
+gibi durumları test edebilirsin.
+
+Bu, gerçek uçakta deneme yapmaktan çok daha güvenlidir.
+
+16. YAZILIM ÖĞRENME SIRAN
+
+Ben senin yerinde olsam şu sırayla öğrenirdim:
+
+AŞAMA 1
+
+Python
+
+Öğren:
+
+Değişkenler
+Fonksiyonlar
+Class
+Dosya işlemleri
+JSON
+Socket
+Serial communication
+AŞAMA 2
+
+C/C++
+
+Öğren:
+
+Pointer
+Memory
+Struct
+Class
+Embedded programming
+
+Çünkü uçuş kontrolcülerinin dünyasında C/C++ çok önemli.
+
+AŞAMA 3
+
+Elektronik haberleşme
+
+Öğren:
+
+UART
+I2C
+SPI
+CAN
+PWM
+AŞAMA 4
+
+Uçuş kontrolü
+
+Öğren:
+
+PID
+IMU
+GPS
+EKF
+Quaternion
+Coordinate systems
+AŞAMA 5
+
+ArduPilot/PX4
+
+Burada:
+
+SITL
+Simulation
+MAVLink
+Mission Planner/QGroundControl
+
+öğren.
+
+AŞAMA 6
+
+Companion Computer
+
+Raspberry Pi:
+
+Linux
+Python
+OpenCV
+MAVLink
+AŞAMA 7
+
+Kendi GCS'in
+
+Python + PySide.
+
+17. SENİN YAZILIM PROJENİN KLASÖR YAPISI
+
+Ben şöyle bir proje oluştururdum:
+
+MUHUR-SOFTWARE/
+
+├── autopilot/
+│
+├── mission_manager/
+│   ├── mission.py
+│   ├── waypoints.py
+│   └── failsafe.py
+│
+├── telemetry/
+│   ├── telemetry.py
+│   └── parser.py
+│
+├── companion/
+│   ├── camera.py
+│   ├── vision.py
+│   └── logger.py
+│
+├── ground_station/
+│   ├── main.py
+│   ├── map.py
+│   ├── telemetry_ui.py
+│   └── video.py
+│
+├── simulation/
+│
+└── tests/
+
+Bu şekilde proje büyüdükçe kodun birbirine girmesini engellersin.

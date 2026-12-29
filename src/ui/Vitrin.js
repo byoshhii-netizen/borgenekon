@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { fuzeGrubu, parca } from '../entities/FuzeModel.js';
 import { parcaCiz } from '../world/Nukleer.js';
 import { modelYap } from '../weapons/ViewModel.js';
+import { paketYap } from '../weapons/Paket.js';
 import { torna, pahliKutu } from '../weapons/Shapes.js';
 import { tufekMalzemeleri } from '../weapons/TufekUstasi.js';
 import { yaklas, kistir } from '../core/Utils.js';
@@ -128,6 +129,7 @@ export class Vitrin {
     if (tur.startsWith('parca:')) { const g = parca((K) => parcaCiz(K, tur.slice(6)), { ad: 'parca' }); g.scale.setScalar(0.6); return { grup: g }; }
     if (tur === 'olcer') { const m = new OlcerModeli(new THREE.Group()); m._el.grup.removeFromParent(); m.tasiyici.removeFromParent(); return { grup: m.tasiyici }; }
     if (tur.startsWith('kutu:')) return { grup: kutuKur(tur.slice(5)) };
+    /* zarlement: elde ayrı takılan paketin kendisi, ön yüzü karşıya */ if (tur === 'sigara') { const g = new THREE.Group(), p = paketYap().g; p.rotation.y = Math.PI / 2; g.add(p); return { grup: g }; }
     return modelYap(tur, takviyeler);
   }
 
