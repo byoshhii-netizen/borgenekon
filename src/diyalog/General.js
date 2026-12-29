@@ -40,8 +40,8 @@ export const GENERAL = {
 
 /** Oyunun açılışı. */
 export const GIRIS = [
-  'Başkanım, hoş geldiniz. Sizi önce haritanın başına aldım, ikisi de burada görünüyor diye.',
-  'Şu taraf biziz. Korhartu. Karşıdaki sıradağın arkası Volkarya. Haritada başka ülke kalmadı. Büyük savaş hepsini sildi, ikimizi unuttu.',
+  'Başkanım, hoş geldiniz. Sizi önce haritanın başına aldım, üçü de burada görünüyor diye.',
+  'Şu taraf biziz. Korhartu. Karşıdaki sıradağın arkası Volkarya. Batıda, çölün ucunda bir de Kasraq var. Haritada başka ülke kalmadı. Büyük savaş hepsini sildi, üçümüzü unuttu.',
   { s: [['Ne kadar insan kaldı?', ['Bizde kırk bin. Onlarda da o kadar. İki büyük stadyum, Başkanım. İnsanlıktan kalan bu.']], ['Neden hâlâ savaşıyoruz?', ['Bunu size sormaya gelmiştim aslında. Dere bizde, demir onlarda. Biri "paylaşalım" demedikçe böyle gidiyor.']], ['(Uzun uzun bak)', ['Ben de ilk gün öyle bakmıştım.']]] },
   'Dün itibarıyla Genelkurmay Başkanı sizsiniz. Ordu, füzeler, kasaba, hazine, hepsi sizin imzanızla yürüyor. Ben dâhil.',
   { s: [['Senden ne bekleyebilirim?', ['Doğruyu söylerim. Hoşunuza gitmese de. Sonra ne derseniz onu yaparım.']], ['Karşı taraf ne istiyor?', ['Mareşal bugün size mektup yazacaktır. Yeni gelene hep yazar. Cevabınıza dikkat edin, her kelimeyi tartıyor. Yanlış bir cümleyle savaş da çıkar, doğru bir cümleyle barış da.']], ['Önce hattı görelim.', ['Beklediğim cevap buydu.']]] },

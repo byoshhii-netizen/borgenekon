@@ -15,6 +15,9 @@
    agir     öncelik; tek: bir kez gelir
    ============================================================ */
 
+import { KISILER_KAS, MEKTUPLAR_KAS } from './MektuplarKasraq.js';
+import { KISILER_DUNYA, MEKTUPLAR_DUNYA } from './MektuplarDunya.js';
+
 export const KISILER = {
   maresal: { ad: (d) => d.maresalAd, unvan: 'Volkarya Genelkurmayı', muhur: '#1f4a63' },
   kest: { ad: () => 'General Kest', unvan: 'Volkarya 2. Kolordu', muhur: '#5a4a2a' },
@@ -34,8 +37,8 @@ const DOSYA = [{ s: 'Dosyaya kaldır', c: null, e: {} }];
 
 export const MEKTUPLAR = {
   /* ============ 1. TANIŞMA ============ */
-  ilk: { kim: 'maresal', konu: 'Haritada kalan iki isim', tek: true, agir: 100,
-    m: (d) => ['Sayın Genelkurmay Başkanı,', 'Bu masaya oturduğumda önümde yüz doksan ülkenin adı yazan eski bir harita vardı. Hepsinin üstünü çizmişler. İki isim kalmış: sizinki ve bizimki.', 'Size düşman demeye alışığım. Yine de aklımdan çıkmıyor: Siz de biz de o büyük yıkımdan sağ çıkanlarız. Bundan sonra kim kimi yenerse yensin, haritada tek bir isim kalacak. Ve o ismin konuşacak kimsesi olmayacak.', 'Bir şey istemiyorum. Karşımda nasıl biri var, onu bilmek istiyorum.', `${d.maresalAd}`],
+  ilk: { kim: 'maresal', konu: 'Haritada kalan üç isim', tek: true, agir: 100,
+    m: (d) => ['Sayın Genelkurmay Başkanı,', 'Bu masaya oturduğumda önümde yüz doksan ülkenin adı yazan eski bir harita vardı. Hepsinin üstünü çizmişler. Üç isim kalmış: sizinki, bizimki ve batıdaki çölün adı. Çöldeki yazmaz, uçak yollar.', 'Size düşman demeye alışığım. Yine de aklımdan çıkmıyor: Siz de biz de o büyük yıkımdan sağ çıkanlarız. Bundan sonra kim kimi yenerse yensin, sonunda haritada tek bir isim kalacak. Ve o ismin konuşacak kimsesi olmayacak.', 'Bir şey istemiyorum. Karşımda nasıl biri var, onu bilmek istiyorum.', `${d.maresalAd}`],
     sec: [
       { s: 'Saygılı cevap ver', c: 'Sayın Mareşal, haritanız bende de var. Ben üstünü çizmedim, katlayıp çekmeceye koydum. Karşınızda halkını korumaya yemin etmiş biri var. Konuşmak isterseniz dinlerim. Ateş ederseniz karşılık veririm.', e: { iliski: 12 }, son: [['satranc', 150, 1]] },
       { s: 'Kısa ve sert yaz', c: 'Mareşal, edebiyatı sonraya bırakın. Askerlerinizi geçidin arkasına çekin, sonra tanışırız.', e: { iliski: -8, korku: 6 }, son: [['ilk_sert', 80, 1]] },
@@ -168,6 +171,8 @@ export const MEKTUPLAR = {
   r_ticaret_yok: { kim: 'maresal', konu: 'Ticaret', m: ['Satacak malım var, satacak adamım yok size. Biraz zaman geçsin.'], sec: DOSYA },
   r_teslim_yok: { kim: 'maresal', konu: 'Teslim çağrınız', m: ['Çağrınızı meclise okudum. Kimse gülmedi, bu iyiye işaret değil sizin için. Ciddiye aldılar ve reddettiler.'], sec: [{ s: 'Kendiniz bilirsiniz', c: 'Teklif masada duruyor.', e: { korku: 4 } }, ...DOSYA] }
 };
+
+Object.assign(KISILER, KISILER_KAS, KISILER_DUNYA); Object.assign(MEKTUPLAR, MEKTUPLAR_KAS, MEKTUPLAR_DUNYA);
 
 /** Bizim başlattığımız mektuplar. her tonda: cevap = [[mektup, saniye, ihtimal]] */
 export const KONULAR = [

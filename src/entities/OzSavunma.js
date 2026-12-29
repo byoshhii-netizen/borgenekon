@@ -39,7 +39,7 @@ export class OzSavunma {
   /** Havadaki düşman: [{a, tur}] */
   _tehdit() {
     const M = this.c.maresal, L = []; for (const m of this.c.dusmanFuze.ucan) if (m.canli && m.t > m.T * 0.3) L.push({ a: m, tur: 'fuze', p: m.p, o: 30 + m.t / m.T * 25 });
-    for (const j of M.jetler) if (j.havada && j.canli && !j.oyuncuda) L.push({ a: j, tur: 'ucak', p: j.p, o: j.p.z > -40 ? 26 : 14 }); for (const h of M.heliler) if (h.havada && h.canli) L.push({ a: h, tur: 'heli', p: h.p, o: h.p.z > -60 ? 22 : 8 }); return L;
+    for (const j of M.jetler) if (j.havada && j.canli && !j.oyuncuda) L.push({ a: j, tur: 'ucak', p: j.p, o: j.p.z > -40 ? 26 : 14 }); for (const h of M.heliler) if (h.havada && h.canli) L.push({ a: h, tur: 'heli', p: h.p, o: h.p.z > -60 ? 22 : 8 }); for (const a of this.c.kasraq?.dron.L ?? []) if (a.canli && a.havada && !a.is?.biz && a.p.x > -330) { if (a.tur === 'baz') L.push({ a, tur: 'ucak', p: a.p, o: 21 }); else if (a.tur === 'cerad') L.push({ a, tur: 'heli', p: a.p, o: 12 }); } return L;
   }
   _paylasildi(a) { const F = this.c.fuzeler; return F.ucan.filter((m) => m.ucak === a && !m.bitti).length; }
   _batarya(b, dt, H) {

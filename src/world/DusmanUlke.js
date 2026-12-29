@@ -70,7 +70,7 @@ export class DusmanUlke {
   _yollar() {
     const P = []; for (let z = -14; z >= -372; z -= 12) P.push([gecitX(z), z]); P.push([0, -386.4]);
     this.anaYol = P.map(([x, z]) => new THREE.Vector3(x, this.arazi.yukseklik(x, z), z)); this.gecitYolu = P; this._serit(P, 7.5, 0x66655f, 0.07, false, true);
-    this._serit([[0, -384], [0, -452]], 13); this._serit([[-190, MEYDAN_Z], [-24, MEYDAN_Z]], 9); this._serit([[24, MEYDAN_Z], [190, MEYDAN_Z]], 9); this._serit([[-24, -488], [-24, -545]], 8); this._serit([[24, -488], [24, -545]], 8); this._serit([[-90, -416], [-7, -416]], 7); this._serit([[7, -416], [90, -416]], 7); this._serit([[-120, -474], [-120, -590]], 8); this._serit([[120, -474], [120, -700]], 8); this._serit([[-116, -590], [-40, -616], [40, -616], [116, -590]], 8);
+    this._serit([[0, -384], [0, -452]], 13); this._serit([[-190, MEYDAN_Z], [-24, MEYDAN_Z]], 9); /* Kasraq yolu: dolgu buraya yapı kurmasın */ this.yolAlanlari.push(zeminKaydi(-252, MEYDAN_Z, PI / 2, 5.5, 62, 0, 0)); this._serit([[24, MEYDAN_Z], [190, MEYDAN_Z]], 9); this._serit([[-24, -488], [-24, -545]], 8); this._serit([[24, -488], [24, -545]], 8); this._serit([[-90, -416], [-7, -416]], 7); this._serit([[7, -416], [90, -416]], 7); this._serit([[-120, -474], [-120, -590]], 8); this._serit([[120, -474], [120, -700]], 8); this._serit([[-116, -590], [-40, -616], [40, -616], [116, -590]], 8);
     /* sokak lambaları: tek kollu, eğik beton */
     for (let z = -396; z > -452; z -= 18) for (const s of [-1, 1]) this._lamba(s * 8.4, z, -s); for (let x = 42; x < 186; x += 24) for (const s of [-1, 1]) this._lamba(s * x, MEYDAN_Z + 6, 0, PI); for (let z = -500; z > -590; z -= 24) for (const s of [-1, 1]) this._lamba(s * 125, z, -s);
   }

@@ -172,7 +172,7 @@ export class Maresal {
   /* ============================================================
      Konvoy: baskından önce geçitten inen kamyonlar
      ============================================================ */
-  _konvoyKur() { const M = yapiMalzemeleri(); this.konvoy = [0, 1].map((i) => { const g = new THREE.Group(), K = new Kurucu(KATMAN); askeriKamyon(K, 'VK-K ' + (i + 1)); K.bitir(g, M, { ad: 'konvoy' }); g.visible = false; g.rotation.order = 'YXZ'; this.c.motor.sahne.add(g); this.c.motor.golge?.hareketli.add(g); g.traverse((n) => { if (n.isMesh) n.userData.yuzey = 'metal'; }); return { n: g, i, durum: 'yok', s: 0 }; }); const Y = this.u.anaYol; this.yolBoy = [0]; for (let i = 1; i < Y.length; i++) this.yolBoy.push(this.yolBoy[i - 1] + Y[i].distanceTo(Y[i - 1])); }
+  _konvoyKur() { const M = yapiMalzemeleri(); this.konvoy = [].map((i) => { const g = new THREE.Group(), K = new Kurucu(KATMAN); askeriKamyon(K, 'VK-K ' + (i + 1)); K.bitir(g, M, { ad: 'konvoy' }); g.visible = false; g.rotation.order = 'YXZ'; this.c.motor.sahne.add(g); this.c.motor.golge?.hareketli.add(g); g.traverse((n) => { if (n.isMesh) n.userData.yuzey = 'metal'; }); return { n: g, i, durum: 'yok', s: 0 }; }); const Y = this.u.anaYol; this.yolBoy = [0]; for (let i = 1; i < Y.length; i++) this.yolBoy.push(this.yolBoy[i - 1] + Y[i].distanceTo(Y[i - 1])); }
   _yoldaYer(s, v) { const Y = this.u.anaYol, B = this.yolBoy; let i = 1; while (i < B.length - 1 && B[i] < s) i++; const t = kistir((s - B[i - 1]) / (B[i] - B[i - 1]), 0, 1); v.lerpVectors(Y[i - 1], Y[i], t); v.y = this.D.yukseklik(v.x, v.z) + 0.07; return Math.atan2(Y[i].x - Y[i - 1].x, Y[i].z - Y[i - 1].z); }
   _konvoyGuncelle(dt) {
     const d = this.c.dalgalar, son = this.yolBoy.at(-1), hazirla = this.c.modAdi === 'cephe' && d.dalgaDurumu === 'ara' && d.araSuresi < 15 && d.dogacakKalan > 0 && this.ayakta('yakit') && this.yakit > 6;
@@ -235,7 +235,7 @@ export class Maresal {
 
   /** Gece: ekonomi işler, onarım ilerler. @returns {boolean} bugün ateşkes mi */
   yeniGun() {
-    this.gun++; for (const t of this.u.tesisler) if (t.enCan && t.can <= 0) { t.onarim--; if (t.onarim <= 0) { t.can = t.enCan; this.u.yaraKapat(t); } } const c = this.ayakta('cephane'), y = this.ayakta('yakit'); const de = this.ayakta('vdemir'), pe = this.ayakta('vpetrol'); this.er = Math.min(240, this.er + (this.vekil > 0 ? 30 : 60)); this.muhimmat = Math.min(140, this.muhimmat + (c ? 26 : 5) + (de ? 20 : 0)); this.yakit = Math.min(140, this.yakit + (y ? 24 : 3) + (pe ? 22 : 0)); this.moral = kistir(this.moral + 6, 15, 100);
+    this.c.kasraq?.yeniGun(); this.gun++; for (const t of this.u.tesisler) if (t.enCan && t.can <= 0) { t.onarim--; if (t.onarim <= 0) { t.can = t.enCan; this.u.yaraKapat(t); } } const c = this.ayakta('cephane'), y = this.ayakta('yakit'); const de = this.ayakta('vdemir'), pe = this.ayakta('vpetrol'); this.er = Math.min(240, this.er + (this.vekil > 0 ? 30 : 60)); this.muhimmat = Math.min(140, this.muhimmat + (c ? 26 : 5) + (de ? 20 : 0)); this.yakit = Math.min(140, this.yakit + (y ? 24 : 3) + (pe ? 22 : 0)); this.moral = kistir(this.moral + 6, 15, 100);
     if (this.vekil > 0 && --this.vekil <= 0) { this.adNo++; this.maresalOldu = false; this.moral += 18; this.c.hud.bildirim('VOLKARYA YENİ MAREŞAL ATADI', this.ad, 'uyari', 6000, 'maresal'); } if (this.garnizonAcik === false) this._sirenli = false; this._yerDegis(); if (this.ateskes > 0) { this.ateskes--; return true; } /* bayrak bizdeyken baskın yok; şehri geri almaları için boş bırakılması gerekir (Direnis.js) */ return !!this.fetih;
   }
 

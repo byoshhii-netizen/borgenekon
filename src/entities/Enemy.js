@@ -17,6 +17,7 @@ import { ISKELET, TON_SAYISI, bedenGeometrisi, bedenMalzemesi, bedenleriBosalt }
 import { canlandir, yuzCanlandir, yuzKemigi } from './Devinim.js';
 import { askerSilahi, askerSilahMalzemesi } from './AskerSilahi.js';
 import { siperBul, siperiBirak, hedefKisiSec } from './Taktik.js';
+import { KAS_TURLERI } from './KasraqTurleri.js';
 
 const hizDur = (d) => Math.hypot(d.hedefNokta.x - d.konum.x, d.hedefNokta.z - d.konum.z) < 1.6 || d.durumSuresi > 5;
 
@@ -131,6 +132,7 @@ export const DUSMAN_TURLERI = {
     renkler: { ust: '#26323a', alt: '#1f2a31', yelek: '#11181d', bas: '#44483c' },
     baslik: 'kask', yelek: true, olcek: 1.14, silah: 'vk60'
   },
+  ...KAS_TURLERI,
   subay: {
     ad: 'VOLKARYA GENERALİ', ordu: true,
     can: 280, hiz: 3.2, odul: 2600,
@@ -159,6 +161,7 @@ const DOST_TEN = ['#ae8261', '#b98d6b', '#9c7352', '#b48662', '#a67a59', '#8f674
  * Aynı görünüm bir kez üretilir, bütün karakterler paylaşır.
  */
 export function gorunumSec(tur, taraf, turAnahtari, varyant = 0) {
+  if (tur.gorunum) { const { kalip, baslik, ozellik = '', desen = 'yok', yuz, ...renk } = tur.gorunum(varyant); return { kalip, baslik, ozellik, desen, yuz: /maske/.test(ozellik) ? [1, 4][varyant % 2] : yuz, renkler: { ...tur.renkler, ...renk } }; }
   let kalip, baslik = tur.baslik, ozellik = '', desen = 'tam', renkler_ = null;
   if (taraf === 'sivil') {
     desen = 'yok';
@@ -232,7 +235,7 @@ export function karakterMalzemeleriniUret() {
  * Uzun vadede atılan mermi sayısı aynıdır.
  */
 export function seriArasi(k, [a, b]) {
-  const o = (a + b) / 2; if (o > 0.9 || k.tur.roket) return rastgele(a, b); const m = k.tur.silah === 'makineli' || k.tur.silah === 'vk60';
+  const o = (a + b) / 2; if (o > 0.9 || k.tur.roket) return rastgele(a, b); const m = ['makineli', 'vk60', 'kasr'].includes(k.tur.silah);
   if ((k._sr = (k._sr ?? 0) - 1) > 0) { const s = m ? rastgele(0.085, 0.115) : rastgele(0.11, 0.17); k._srB = (k._srB ?? 0) + o - s; return s; }
   k._sr = m ? 4 + Math.floor(Math.random() * 6) : 1 + Math.floor(Math.random() * 4); const n = (k._srB ?? 0) + rastgele(a, b); k._srB = 0; return n * rastgele(0.8, 1.2);
 }
@@ -1067,7 +1070,7 @@ export class Dusman {
     this.dunya.carpismaCoz(this.konum, 0.42 * this.boyCarpan, 1.8 * this.boyCarpan, 0.55);
     /* Saldıran düşman üst kata çıkmaz: merdivene denk gelen damda
        korkuluğun ardında mahsur kalıyor ve baskın bitmiyordu. */
-    if (this.konum.y - this.dunya.yukseklik(this.konum.x, this.konum.z) > 1.4) {
+    if (this.konum.y > -30 && this.konum.y - this.dunya.yukseklik(this.konum.x, this.konum.z) > 1.4) {
       this.konum.x = eskiX; this.konum.z = eskiZ;
       this.konum.y = yurumeZemini(this, eskiX, this.konum.y - 0.6, eskiZ);
       this.hiz.set(0, 0, 0);
@@ -1181,7 +1184,7 @@ export class Dusman {
     const namluDunya = new THREE.Vector3();
     if (this.namluNoktasi) this.namluNoktasi.getWorldPosition(namluDunya);
     else namluDunya.copy(this.konum).setY(this.konum.y + 1.4);
-    ses.atis(this.tur.silah === 'nisanci' ? 'keskin' : this.tur.silah === 'makineli' ? 'makineli' : 'agir', namluDunya);
+    ses.atis(/nisanci|kasdrg/.test(this.tur.silah) ? 'keskin' : /makineli|kasr$/.test(this.tur.silah) ? 'makineli' : 'agir', namluDunya);
     baglam.dusmanAtesi?.(this, namluDunya, asker ?? null);
     this._geriTepme = 1;
 

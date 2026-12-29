@@ -289,6 +289,7 @@ export const SEMA = {
           efektSesi: { etiket: 'Efektler', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.9, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Silah, patlama, adım ve çevre sesleri.' },
           muzikSesi: { etiket: 'Müzik', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.45, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü ve harekât müziği.' },
           arayuzSesi: { etiket: 'Arayüz', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.7, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü tıklama, geçiş ve bildirim sesleri.' },
+          cvOku: { etiket: 'Çevrimiçi: yazıları seslendir', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Telsize yazılanı ve yakınındaki yazışmayı Türkçe ses okur. En doğal ses Edge tarayıcısındadır.' },
           diyalogSesi: { etiket: 'Diyalog', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 1, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'General ve telsiz konuşmaları.' }
         }
       },
@@ -478,6 +479,17 @@ export const SEMA = {
           maske: { etiket: 'Gaz maskesini tak / çıkar', tur: 'tus', varsayilan: 'KeyM' },
           makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
           canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' }
+        }
+      },
+      {
+        ad: 'Çevrimiçi',
+        ayarlar: {
+          cvKonus: { etiket: 'Telsizden konuş (basılı tut)', tur: 'tus', varsayilan: 'KeyV' },
+          cvYakin: { etiket: 'Yakın konuşmayı aç / kapa', tur: 'tus', varsayilan: 'Slash' },
+          cvYazi: { etiket: 'Yaz', tur: 'tus', varsayilan: 'KeyT' },
+          cvTelsizYaz: { etiket: 'Telsize yaz', tur: 'tus', varsayilan: 'KeyG' },
+          cvListe: { etiket: 'Oyuncu listesi', tur: 'tus', varsayilan: 'Backquote' },
+          cvSahis: { etiket: 'Karakterini gör', tur: 'tus', varsayilan: 'KeyK' }
         }
       },
       {

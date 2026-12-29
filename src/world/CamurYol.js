@@ -76,7 +76,7 @@ export class CamurYol {
   islaklik(x, z) { const o = this.yeri(x, z); if (!o) return 0; this.kesit(o.y, o.s, o.u); return kistir(0.45 + (this.d < 0.3 ? 0.25 : 0) + this.su * 9, 0, 1); }
 
   /** Çizilen arazi ağının kotu (üç metrelik kare, iki üçgen). */
-  _taban(x, z) {
+  _taban(x, z) { /* ızgara çölde de aynı adımla sürer */
     const A = this.A, s = A.boyut / ARAZI_BOLME, i = Math.floor((x + A.boyut / 2) / s), k = Math.floor((z + A.boyut / 2) / s), K = this._kose ??= new Map(), h = (a, b) => { const n = (i + a) * 8192 + k + b + 4096; let v = K.get(n); if (v === undefined) K.set(n, v = A.yukseklikHam((i + a) * s - A.boyut / 2, (k + b) * s - A.boyut / 2)); return v; };
     const u = (x + A.boyut / 2) / s - i, v = (z + A.boyut / 2) / s - k, a = h(0, 0), b = h(1, 0), c = h(0, 1), d = h(1, 1); return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   }
@@ -102,7 +102,7 @@ export class CamurYol {
       const g = [kur(sade ? 0.75 : 0.42, false), kur(2.2, true)], n = new THREE.Mesh(g[1], this.malzeme); n.position.set(bx, by, bz); n.receiveShadow = true; n.castShadow = false; n.raycast = () => {}; n.name = 'camur'; n.matrixAutoUpdate = false; n.updateMatrix(); this.nesne.add(n); this.parcalar.push({ n, g, x: bx, z: bz });
     }
   }
-  guncelle(k) { if (!k) return; const u = ayarlar.sade ? 1500 : 3600; for (const p of this.parcalar) { const m = (p.x - k.x) ** 2 + (p.z - k.z) ** 2, g = p.g[m < u ? 0 : 1]; if (p.n.geometry !== g) p.n.geometry = g; p.n.visible = m < 230000; } }
+  guncelle(k) { if (!k) return; const u = ayarlar.sade ? 1500 : 3600; for (const p of this.parcalar) { const m = (p.x - k.x) ** 2 + (p.z - k.z) ** 2, g = p.g[m < u ? 0 : 1]; if (p.n.geometry !== g) p.n.geometry = g; p.n.visible = m < 480000; } }
 
   /* ---------------- malzeme ---------------- */
   _malzeme() {

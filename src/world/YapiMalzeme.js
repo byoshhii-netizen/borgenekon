@@ -116,11 +116,11 @@ void yipran(inout vec3 r, int k, float u){
     } else {
       if (k == 1) {
         /* dökülen sıva: eşik keskindir, kıyısında ince gölge; altı tuğla */
-        float m = n + sic * .085 - .665, dk = smoothstep(.0, .012, m) * ya; if (m > -.03) { vec3 tg = texture(uDokular, vec3(p * ${(1 / yuzeyOlcek('tugla')).toFixed(5)}, 9.)).rgb * vec3(.40, .20, .135) * (.75 + n2 * .5); r = mix(r, tg, dk); float kn = smoothstep(.022, .0, abs(m + .004)) * yk; r *= 1. - kn * .35; ySe = vec2(on(p * 1.45 + vec2(.02, 0.)) - n1, on(p * 1.45 + vec2(0., .02)) - n1) * 14. * smoothstep(.03, .0, abs(m)) * yk; }
+        float m = n + sic * .085 - .665, dk = smoothstep(.0, .012, m) * ya; if (m > -.03) { vec3 tg = texture(uDokular, vec3(p * ${(1 / yuzeyOlcek('tugla')).toFixed(5)}, 9.)).rgb * vec3(.40, .20, .135) * (.75 + n2 * .5); /* çölde sıvanın altı kerpiçtir */ if (vYer.x < -330.) tg = mix(vec3(.225, .155, .090), vec3(.300, .215, .130), on(p * 9.)) * (.72 + .5 * smoothstep(.0, .12, abs(fract(p.y * 6.2) - .5))); r = mix(r, tg, dk); float kn = smoothstep(.022, .0, abs(m + .004)) * yk; r *= 1. - kn * .35; ySe = vec2(on(p * 1.45 + vec2(.02, 0.)) - n1, on(p * 1.45 + vec2(0., .02)) - n1) * 14. * smoothstep(.03, .0, abs(m)) * yk; }
       }
       r *= mix(vec3(1.), vec3(.60, .57, .52), akin * .50 * ya); r *= 1. - (b - .42) * .30 * ya;
       vec3 tp = mix(vec3(.175, .130, .088), vec3(.105, .080, .055), n2); r = mix(r, tp * (.8 + n3 * .4), sic * .62 * ya * (k == 10 ? .5 : 1.));
-      /* yosun: gölgede kalan kuzey dibinde */ float ys = smoothstep(.52, .70, n1 * .6 + n2 * .4) * smoothstep(1.7, .1, h) * smoothstep(.1, -.6, vYn.z) * smoothstep(.45, .62, b); r = mix(r, vec3(.070, .088, .030) * (.7 + n3 * .6), ys * .6 * ya);
+      /* yosun: gölgede kalan kuzey dibinde */ float ys = smoothstep(.52, .70, n1 * .6 + n2 * .4) * smoothstep(1.7, .1, h) * smoothstep(.1, -.6, vYn.z) * smoothstep(.45, .62, b) * step(-330., vYer.x); r = mix(r, vec3(.070, .088, .030) * (.7 + n3 * .6), ys * .6 * ya);
       /* demir izi: seyrek sütunlarda, bir noktadan aşağı uzar */
       if (k != 4 && k != 10) { float c = floor(a * .85), q = on(vec2(c * 3.7, floor(vYer.x * .11 + vYer.z * .07) * 5.3)), x = fract(a * .85) - .5 + (q - .5) * .5, y0 = 1.3 + fract(q * 37.) * 3.4, s = h - y0; if (q > .62) { float iz = smoothstep(.055 + n2 * .05, .0, abs(x + (on(vec2(c, y * 2.7)) - .5) * .05)) * smoothstep(.04, -.05, s) * smoothstep(-1.5 - q, -.1, s); r = mix(r, vec3(.250, .098, .034), iz * .62 * ya); } }
     }

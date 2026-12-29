@@ -193,7 +193,7 @@ export class HUD {
     if (!anahtar) { kap.replaceChildren(); return; } if (anahtar === 'bicak') anahtar = 'bicak:' + (oyun.kunye.bicak ?? 'sungu');
     const v = vitrin();
     /* erzak küçük ve karanlık bir gölge olarak okunmuyordu: kendi fotoğrafı konur */
-    if (v && /^(cay|kahve|sargi|sigara|molotof|dinamit|c4)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12 }); kap.replaceChildren(im); return; }
+    if (v && /^(cay|kahve|sargi|sigara|molotof|dinamit|c4|mayinp?)$/.test(anahtar)) { const im = document.createElement('img'); im.alt = ''; im.className = 'renkli'; im.src = v.resim(anahtar, [], { en: 150, boy: 100, aci: -0.35, egim: 0.12 }); kap.replaceChildren(im); return; }
     if (!v || anahtar === 'el') { kap.innerHTML = KUCUK[ikon] ?? ''; return; }
     try { v.siluetKoy(kap, anahtar, takili); } catch (e) { console.warn('[simge]', e); kap.innerHTML = KUCUK[ikon] ?? ''; }
   }
@@ -410,7 +410,8 @@ export class HUD {
     const k = this._ik ??= { kutu: $('#itibar-kutu'), a: $('#ik-itibar'), b: $('#ik-iliski') }; if (!k.kutu) return; if (k.kutu.hidden) k.kutu.hidden = false; const x = `${Math.round(v)}|${ad}|${Math.round(il)}|${ilAd}`; if (x === k.son) return; k.son = x;
     k.a.querySelector('i').style.width = v + '%'; k.a.classList.toggle('kotu', v < 30); k.a.title = ad; const i = k.b.querySelector('i'); i.style.width = Math.abs(il) / 2 + '%'; i.style.left = (il < 0 ? 50 + il / 2 : 50) + '%'; k.b.classList.toggle('kotu', il < 0); k.b.title = ilAd;
   }
-  itibarOynat(hangi, f) { const k = this._ik?.[hangi === 'itibar' ? 'a' : 'b'], b = k?.querySelector('b'); if (!b || Math.abs(f) < 0.5) return; b.textContent = (f > 0 ? '+' : '−') + Math.max(1, Math.round(Math.abs(f))); b.className = f > 0 ? 'arti' : 'eksi'; void b.offsetWidth; b.classList.add('acik'); }
+  kasraqYaz(il, ad, ittifak, fetih) { const k = this._ik; if (!k) return; const n = k.c ??= $('#ik-kasraq'), x = `${Math.round(il)}|${ad}|${ittifak}`; if (!n || k.sonK === x) return; k.sonK = x; const i = n.querySelector('i'), v = fetih ? 100 : il; i.style.width = Math.abs(v) / 2 + '%'; i.style.left = (v < 0 ? 50 + v / 2 : 50) + '%'; n.classList.toggle('kotu', v < 0); n.classList.toggle('muttefik', ittifak === 'biz' || fetih); n.classList.toggle('birlik', ittifak === 'volk'); n.title = ad; }
+  itibarOynat(hangi, f) { const k = this._ik?.[hangi === 'itibar' ? 'a' : hangi === 'kasraq' ? 'c' : 'b'], b = k?.querySelector('b'); if (!b || Math.abs(f) < 0.5) return; b.textContent = (f > 0 ? '+' : '−') + Math.max(1, Math.round(Math.abs(f))); b.className = f > 0 ? 'arti' : 'eksi'; void b.offsetWidth; b.classList.add('acik'); }
   guncelle(dt, veri) {
     const { oyuncu, silah, tecizhat, dalgalar, para, etkilesim, zaman,
             zamanSistemi } = veri;

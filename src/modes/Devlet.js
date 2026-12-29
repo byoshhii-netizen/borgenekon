@@ -17,6 +17,7 @@ import { kistir, rastgele, rastgeleSec, isaretliRastgele } from '../core/Utils.j
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { MEKTUPLAR, KISILER, KONULAR } from '../diyalog/Mektuplar.js';
+import { KONULAR_KAS } from '../diyalog/MektuplarKasraq.js';
 import { VOLK_HALK, mahkumKisi } from '../diyalog/Volkarya.js';
 import { Sehirli } from '../entities/Civilian.js';
 
@@ -38,6 +39,7 @@ export class Devlet {
 
   /* ---------------- okunan değerler (mektup koşulları) ---------------- */
   get M() { return this.c.maresal; }
+  get K() { return this.c.kasraq; }
   get maresalAd() { return this.M.ad === 'Vekil komutan' ? 'Vekil Mareşal' : this.M.ad; }
   get maresalYok() { return this.mahkumVar || this.M.vekil > 0; }
   get gun() { return Math.max(0, (this.c.takvim?.gun ?? 1) - 1) + (this.c.zaman > 900 ? 1 : 0) + (this.c.zaman > 2100 ? 1 : 0); }
@@ -55,7 +57,7 @@ export class Devlet {
   _zincir(L) { let ek = 0; for (const [k, s, p] of L ?? []) { ek = Math.max(ek, s); if (Math.random() < (typeof p === 'function' ? p(this) : p)) { this.kuyruk.push({ k, s: Math.max(20, ek * rastgele(0.8, 1.2)) }); return; } } }
   /** Mektup masaya düşer. */
   gelsin(k) {
-    const M = MEKTUPLAR[k]; if (!M || (M.tek && this.gorulen.has(k))) return; if (this.mahkumVar && M.kim === 'maresal' && !M.yonetim && !/^nuk/.test(k)) return; this.gorulen.add(k); const P = KISILER[M.kim]; this.gelen.unshift({ id: this.no++, k, ad: P.ad(this), unvan: P.unvan, muhur: P.muhur, konu: M.konu, metin: this._metin(M), saat: this.D.zaman?.saatMetni ?? '', gun: this.c.takvim?.gun ?? 1, okundu: false, cevap: null }); if (this.gelen.length > MAX_KUTU) this.gelen.length = MAX_KUTU;
+    const M = MEKTUPLAR[k]; if (!M || (M.tek && this.gorulen.has(k))) return; if (this.mahkumVar && M.kim === 'maresal' && !M.yonetim && !/^nuk/.test(k)) return; if (M.kim === 'kgeneral' && (this.K.fetih || this.K.vekil > 0 && k !== 'k_yeni')) return; if (/^k_/.test(k) && this.K.fetih !== !!M.fetih && KISILER[M.kim]?.unvan.startsWith('Rimal')) return; this.gorulen.add(k); const P = KISILER[M.kim]; this.gelen.unshift({ id: this.no++, k, ad: P.ad(this), unvan: P.unvan, muhur: P.muhur, konu: M.konu, metin: this._metin(M), saat: this.D.zaman?.saatMetni ?? '', gun: this.c.takvim?.gun ?? 1, okundu: false, cevap: null }); if (this.gelen.length > MAX_KUTU) this.gelen.length = MAX_KUTU;
     if (M.e) this.etki(M.e); ses.sayfa?.(this.c.oyuncu.konum.clone().setY(this.c.oyuncu.konum.y + 1.4)); this.c.hud.bildirim('MEKTUP VAR', `${P.ad(this)}: ${M.konu} · J ile aç`, 'mektup', 6500, 'mektup'); this.degisti?.(); this.c._oturumKaydet?.();
   }
   secenekler(m) { return MEKTUPLAR[m.k]?.sec ?? []; }
@@ -65,13 +67,13 @@ export class Devlet {
   }
   /** Bizim yazdığımız mektup. */
   gonder(konu, ton) {
-    if (this.yazS > 0) return `Kurye yolda. ${Math.ceil(this.yazS)} saniye sonra yenisini gönderebilirsin.`; const K = KONULAR.find((q) => q.k === konu), t = K?.ton[ton]; if (!t || (K.sart && !K.sart(this))) return 'Bu mektup şu an gönderilemez.'; this.yazS = 75; this.giden.unshift({ kime: this.maresalAd, konu: K.ad, metin: t.c, saat: this.D.zaman?.saatMetni ?? '', gun: this.c.takvim?.gun ?? 1 }); this.etki(t.e); this._zincir(t.son); ses.sayfa?.(null); this.degisti?.(); this.c._oturumKaydet?.(); return null;
+    const kas = KONULAR_KAS.some((q) => q.k === konu); if (this.yazS > 0) return `Kurye yolda. ${Math.ceil(this.yazS)} saniye sonra yenisini gönderebilirsin.`; const K = (kas ? KONULAR_KAS : KONULAR).find((q) => q.k === konu), t = K?.ton[ton]; if (!t || (K.sart && !K.sart(this))) return 'Bu mektup şu an gönderilemez.'; this.yazS = 45; this.giden.unshift({ kime: kas ? this.K.ad : this.maresalAd, konu: K.ad, metin: t.c, saat: this.D.zaman?.saatMetni ?? '', gun: this.c.takvim?.gun ?? 1 }); this.etki(t.e); this._zincir(t.son); ses.sayfa?.(null); this.degisti?.(); this.c._oturumKaydet?.(); return null;
   }
 
   /* ---------------- etkiler ---------------- */
   etki(e = {}) {
-    const c = this.c, M = this.M, k100 = (v) => kistir(v, 0, 100); if (!e) return; if (e.iliski) this.iliski = kistir(this.iliski + e.iliski, -100, 100); if (e.korku) this.korku = k100(this.korku + e.korku); if (e.guven) this.guven = kistir(this.guven + e.guven, -8, 8); if (e.halk) this.halk = k100(this.halk + e.halk); if (e.sempati) this.sempati = k100(this.sempati + e.sempati);
-    if (e.moral) M.moral = kistir(M.moral + e.moral, 5, 100); if (e.er) M.er = Math.max(5, M.er + e.er); if (e.muhimmatV) M.muhimmat = Math.max(0, M.muhimmat + e.muhimmatV); if (e.bayrak) this.b[e.bayrak] = 1; if (e.gelir) this.gelir += e.gelir; if (e.demir) this.demir++; if (e.istihbarat) this.istihbarat++; if (e.zayif) this.zayif = e.zayif; if (e.can) c.oyuncu.canVer?.(e.can);
+    const c = this.c, M = this.M, k100 = (v) => kistir(v, 0, 100); if (!e) return; c.kasraq?.etki(e); if (e.iliski) this.iliski = kistir(this.iliski + e.iliski, -100, 100); if (e.korku) this.korku = k100(this.korku + e.korku); if (e.guven) this.guven = kistir(this.guven + e.guven, -8, 8); if (e.halk) this.halk = k100(this.halk + e.halk); if (e.sempati) this.sempati = k100(this.sempati + e.sempati);
+    if (e.itibar) c.itibar?.degis(e.itibar, 'Verdiğin karar', true); if (e.moral) M.moral = kistir(M.moral + e.moral, 5, 100); if (e.er) M.er = Math.max(5, M.er + e.er); if (e.muhimmatV) M.muhimmat = Math.max(0, M.muhimmat + e.muhimmatV); if (e.bayrak) this.b[e.bayrak] = 1; if (e.gelir) this.gelir += e.gelir; if (e.demir) this.demir++; if (e.istihbarat) this.istihbarat++; if (e.zayif) this.zayif = e.zayif; if (e.can) c.oyuncu.canVer?.(e.can);
     if (e.para) { if (e.para > 0) oyun.paraEkle?.(e.para, 'diplomasi'); else { const h = Math.min(-e.para, oyun.kunye.para); oyun.paraHarca(h); } }
     if (e.politika) Object.assign(this.politika, e.politika); if (e.y) for (const [k, v] of Object.entries(e.y)) this.y[k] = k100(this.y[k] + v); if (e.kasaAl) this.kasaAktar(); if (e.kasaYari) { const t = this.kasaToplam; this.kasaAktar(0.5); void t; } if (e.askerMoral) for (const a of c.birlik?.askerler ?? []) a.moral = kistir((a.moral ?? 1) + e.askerMoral * 0.2, 0.3, 1.5);
     if (e.ateskes) this.ateskesYap(e.ateskes); if (e.saldiri) this.saldir(e.saldiri); if (e.asker) this._askerDon(e.asker); if (e.generalSil) { const g = M.gen.find((q) => q.ad === e.generalSil); if (g) g.sag = false; if (!M.gen.some((q) => q.sag)) M.gen[0].sag = true; } if (e.yeniMaresal) M.adNo++; if (e.sokum) { c.nukleer.stok = 0; c.nukleer.uretim = 0; c.atomGorevi.asama = 3; c.nukleer._rampaYaz(); this.b.sokuldu = 1; }
@@ -144,9 +146,9 @@ export class Devlet {
     if (this.durum === 'ateskes' && this.M.ateskes <= 0) this.durum = 'savas'; this.korku = kistir(this.korku - 0.02, 0, 100); this.kasa += this.gelir / 240;
     for (const q of [...this.kuyruk]) if ((q.s -= g) <= 0 && this.okunmamis < 4) { this.kuyruk.splice(this.kuyruk.indexOf(q), 1); this.gelsin(q.k); this.sonra = Math.max(this.sonra, 90); break; }
     if (this.c.nukleer?.hazir && !this.b.tufanMektup && !this.yonetimde && this.durum !== 'baris') { this.b.tufanMektup = 1; this.kuyruk.push({ k: 'tufanHazir', s: 60 }); }
-    if ((this.sonra -= g) <= 0) { this.sonra = rastgele(200, 380); if (this.okunmamis < 2 && this.kuyruk.length < 3) this._rastgeleMektup(); } if (this.yonetimde) this._yonetimAdim(g); if (this.isyan > 0 && (this.isyan -= g) <= 0) { if (!this.M.garnizon.some((q) => q.canli)) { this.y.huzur = kistir(this.y.huzur + 15, 0, 100); this.y.direnis = kistir(this.y.direnis - 20, 0, 100); } }
+    if ((this.sonra -= g) <= 0) { this.sonra = rastgele(105, 210); if (this.okunmamis < 3) this._rastgeleMektup(); } if (this.yonetimde) this._yonetimAdim(g); if (this.isyan > 0 && (this.isyan -= g) <= 0) { if (!this.M.garnizon.some((q) => q.canli)) { this.y.huzur = kistir(this.y.huzur + 15, 0, 100); this.y.direnis = kistir(this.y.direnis - 20, 0, 100); } }
   }
-  _rastgeleMektup() { if (!this.gorulen.has('ilk') && !this.yonetimde) { this.gelsin('ilk'); return; } const L = Object.entries(MEKTUPLAR).filter(([k, m]) => m.sart && !!m.yonetim === this.yonetimde && (this.durum !== 'baris' || ['elif', 'muhtar', 'genel', 'anne'].includes(k)) && !(m.tek && this.gorulen.has(k)) && this._sonK !== k && m.sart(this)); if (!L.length) return; const t = L.reduce((a, [, m]) => a + (m.agir ?? 3), 0); let r = Math.random() * t; for (const [k, m] of L) if ((r -= m.agir ?? 3) <= 0) { this._sonK = k; this.gelsin(k); return; } }
+  _rastgeleMektup() { if (!this.gorulen.has('ilk') && !this.yonetimde) { this.gelsin('ilk'); return; } const L = Object.entries(MEKTUPLAR).filter(([k, m]) => m.sart && (!!m.yonetim === this.yonetimde || (/^[kd]_/.test(k) && !m.yonetim)) && (this.durum !== 'baris' || ['elif', 'muhtar', 'genel', 'anne'].includes(k) || /^k_|^d_(izin|yemek|gazete|hasat|fuze|cocuk)/.test(k)) && (!KISILER[m.kim]?.kas || !this.K.fetih) && !(m.tek && this.gorulen.has(k)) && !(this._sonKs ??= []).includes(k) && m.sart(this)); if (!L.length) return; const t = L.reduce((a, [, m]) => a + (m.agir ?? 3), 0); let r = Math.random() * t; for (const [k, m] of L) if ((r -= m.agir ?? 3) <= 0) { this._sonKs.push(k); if (this._sonKs.length > 9) this._sonKs.shift(); this.gelsin(k); return; } }
   _yonetimAdim(g) {
     const y = this.y, p = this.politika, s = g / 60, n = this.sehirdekiAsker; let huzur = (n >= 10 ? 2 : n >= 6 ? 0.6 : n >= 3 ? -1 : -4), guven = 0, erzak = -4, direnis = n >= 6 ? -0.4 : 1.6, para = 0;
     if (p.erzak === 'karne') { erzak += 4.6; guven += 0.5; para -= 400; } if (p.erzak === 'bol') { erzak += 10; guven += 1.8; direnis -= 1; para -= 1100; } if (p.vergi === 'hafif') { para += 900; guven -= 0.4; } if (p.vergi === 'agir') { para += 2600; guven -= 2.6; direnis += 2.2; } if (p.vergi === 'yok') guven += 0.4; if (p.sokak) { huzur += 2.4; guven -= 1; direnis += 0.5; } if (p.okul) { guven += 1.2; huzur += 0.4; para -= 200; } if (p.imar) { guven += 1.6; direnis -= 0.8; para -= 900; }

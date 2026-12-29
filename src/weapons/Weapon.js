@@ -406,7 +406,7 @@ export class Silah {
       return;
     }
 
-    if (this.model.patlayici) { const c4 = this.anahtar === 'c4'; this.belKonum.set(c4 ? 0.135 : 0.150, -0.135, -0.370); this.belAci.set(0.06, c4 ? 0.10 : 0.22, -0.08); }
+    if (this.model.patlayici) { const c4 = this.anahtar === 'c4' || this.anahtar.startsWith('mayin'); this.belKonum.set(c4 ? 0.135 : 0.150, -0.135, -0.370); this.belAci.set(0.06, c4 ? 0.10 : 0.22, -0.08); }
     if (this.tanim.nisanAlabilir) {
       /* Nişan alırken gez/dürbün tam ekran merkezine gelmeli.
          Model (x,y,z) -> taşıyıcı (z, y, -x) olduğundan nişan

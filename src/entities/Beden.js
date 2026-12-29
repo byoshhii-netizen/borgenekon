@@ -55,8 +55,8 @@ const cift = (fn) => { fn(1); fn(-1); };
 function govdeParcalari(tip) {
   const p = [];
   const ek = (f, k, b, x) => p.push({ f, k, b, ...x });
-  const sivil = tip.startsWith('sivil'), kadin = tip === 'sivilKadin', cocuk = tip === 'sivilCocuk';
-  const en = kadin ? 0.88 : cocuk ? 0.86 : 1;
+  const sivil = tip.startsWith('sivil'), entari = tip === 'sivilEntari', kadin = tip === 'sivilKadin' || entari, cocuk = tip === 'sivilCocuk';
+  const en = entari ? 0.98 : kadin ? 0.88 : cocuk ? 0.86 : 1;
 
   /* göğüs, omuz kuşağı, bel */
   ek(kr(S.elips(0, 1.315, -0.004, 0.176 * en, 0.165, 0.121), 0.003, 48), 0.05, B.UST);
@@ -68,9 +68,9 @@ function govdeParcalari(tip) {
   ek(S.kapsul(0, 1.43, -0.02, 0, sivil ? 1.485 : 1.51, -0.012, 0.075, 0.06), 0.05, B.UST);
   if (kadin) {
     /* uzun pardösü: etek aşağı doğru açılır */
-    const et = kr(S.kapsul(0, 0.95, 0, 0, 0.3, 0, 0.168, 0.205), 0.006, 30);
-    ek((a, b, c) => Math.max(et(a, b, c * (1.32 - 0.3 * yumusak(0.95, 0.3, b))), 0.27 - b), 0.04, B.UST);
-    ek(S.elips(0, 1.33, 0.07, 0.115, 0.06, 0.05), 0.04, B.UST);
+    const et = kr(S.kapsul(0, 0.95, 0, 0, entari ? 0.24 : 0.3, 0, entari ? 0.178 : 0.168, entari ? 0.192 : 0.205), entari ? 0.008 : 0.006, 30);
+    ek((a, b, c) => Math.max(et(a, b, c * (1.32 - 0.3 * yumusak(0.95, 0.3, b))), (entari ? 0.17 : 0.27) - b), 0.04, B.UST);
+    if (!entari) ek(S.elips(0, 1.33, 0.07, 0.115, 0.06, 0.05), 0.04, B.UST);
   } else {
     /* ceket eteği, kalça */
     ek(kr(S.elips(0, sivil ? 0.95 : 0.965, -0.002, 0.162 * en, sivil ? 0.115 : 0.088, 0.124), 0.004, 52), 0.045, B.UST);
@@ -485,14 +485,15 @@ const KALIPLAR = {
   sivil:      { govde: 'sivil', kol: 'sivilKol', bacak: 'sivilBacak' },
   sivilYelek: { govde: 'sivilYelek', kol: 'sivaliKol', bacak: 'sivilBacak' },
   sivilKadin: { govde: 'sivilKadin', kol: 'kadinKol', bacak: 'sivilBacak' },
+  sivilEntari: { govde: 'sivilEntari', kol: 'sivilKol', bacak: 'sivilBacak' },
   sivilCocuk: { govde: 'sivilCocuk', kol: 'cocukKol', bacak: 'sivilBacak' }
 };
 
 function parcalariTopla(kalip, baslik, yuz, ozellik, lod) {
   const q = KALIPLAR[kalip] ?? KALIPLAR.hafif, kaba = lod === 1 || lod === 2, tl = lod === 3 ? 0 : lod, L = [];
   const ekle = (m, w) => L.push({ m, w });
-  ekle(ag(`g|${q.govde}|${lod}`, () => yont(govdeParcalari(q.govde), [-0.27, q.govde === 'sivilKadin' ? 0.12 : 0.74, -0.33, 0.27, 1.6, 0.24], IZGARA.govde[lod], { boya: GOVDE_BOYA[q.govde] })),
-    q.govde === 'sivilKadin' ? AGIRLIK.etek : AGIRLIK.govde);
+  ekle(ag(`g|${q.govde}|${lod}`, () => yont(govdeParcalari(q.govde), [-0.27, q.govde === 'sivilKadin' || q.govde === 'sivilEntari' ? 0.12 : 0.74, -0.33, 0.27, 1.6, 0.24], IZGARA.govde[lod], { boya: GOVDE_BOYA[q.govde] })),
+    q.govde === 'sivilKadin' || q.govde === 'sivilEntari' ? AGIRLIK.etek : AGIRLIK.govde);
   const kol = ag(`k|${q.kol}|${lod}`, () => yont(kolParcalari(q.kol), [0.09, 0.84, -0.11, 0.3, 1.55, 0.11], IZGARA.kol[lod]));
   ekle(kol, AGIRLIK.kol(KEMIK.sagOmuz, KEMIK.sagDirsek));
   ekle(ag(`ka|${q.kol}|${lod}`, () => aynala(kol)), AGIRLIK.kol(KEMIK.solOmuz, KEMIK.solDirsek));
@@ -507,9 +508,9 @@ function parcalariTopla(kalip, baslik, yuz, ozellik, lod) {
      önlük ya da gözlük için yeniden yontulmaz. */
   const ko = ['kadin', 'cocuk', 'maske', 'atki'].filter((x) => ozellik.includes(x)).join(' ');
   /* Yüz bir kez yontulur, her başlık onu paylaşır; başlık ayrı ağdır. */
-  const yt = yuzTanimi(yuz, ko), yk = ko.includes('cocuk') ? 'c' : ko.includes('kadin') ? 'k' : yuz, sacli = baslik === 'yok' && !ko.includes('kadin'), kodlu = (m) => L.push({ m, w: AGIRLIK.kafa, yuz: yt });
+  const yt = yuzTanimi(yuz, ko), yk = ko.includes('cocuk') ? 'c' : ko.includes('kadin') ? 'k' : yuz >= 1000 ? (yuz - 1000) % 10 : yuz, ykk = yuz >= 1000 && yk !== 'k' ? `${yk}k${Math.floor((yuz - 1000) / 10) % 10}` : yk, sacli = baslik === 'yok' && !ko.includes('kadin'), kodlu = (m) => L.push({ m, w: AGIRLIK.kafa, yuz: yt });
   kodlu(ag(`y|${yk}|${sacli}|${lod}`, () => yont(yuzYontusu(yt, sacli), [-0.11, 1.44, -0.13, 0.11, 1.82, 0.125], IZGARA.yuz[lod])));
-  if (lod !== 2) for (const e of ag(`ye|${yk}|${tl}`, () => yuzParcalari(yt, { kaba: kaba }))) kodlu(e);
+  if (lod !== 2) for (const e of ag(`ye|${ykk}|${tl}`, () => yuzParcalari(yt, { kaba: kaba }))) kodlu(e);
   { const bas = basParcalari(baslik, ko); if (bas.length) ekle(ag(`h|${baslik}|${ko}|${lod}`, () => yont(bas, [-0.18, ko.includes('atki') ? 1.33 : 1.42, -0.19, 0.18, 1.9, 0.18], IZGARA.bas[lod])), AGIRLIK.kafa); }
   if (lod !== 2 && ozellik.includes('gozluk')) for (const e of gozlukParcalari(ozellik, kaba)) ekle(e, AGIRLIK.kafa);
   if (lod !== 2 && !q.govde.startsWith('sivil')) {

@@ -27,7 +27,7 @@ const MODEL = {
 const ERZAK = ['cay_bardagi', 'kahve_fincani', 'sihhiye_paketi', 'sigara_paket', 'saglik_paketi'];
 const KUCUK_FOTO = { en: 300, boy: 130 };
 /* elle atılanlar: tanesi kaç para, bir alışta kaç tane */
-const PATLAYICI = [['molotof', 150, 3], ['dinamit', 260, 3], ['c4', 520, 2]];
+const PATLAYICI = [['molotof', 150, 3], ['dinamit', 260, 3], ['c4', 520, 2], ['mayin', 480, 2], ['mayinp', 190, 3]];
 
 export class Market {
   constructor() {

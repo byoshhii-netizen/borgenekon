@@ -1,0 +1,132 @@
+/* ============================================================
+   Veri.mjs — ÇEVRİMİÇİ KURALLARIN TEK KAYNAĞI
+
+   Hem sunucu (server/cevrimici) hem tarayıcı aynı dosyayı okur:
+   ülkeler, rütbeler, silahlar, eşyalar, yetki bölgeleri, ikili
+   ileti biçimi. Bir kural değişecekse yalnız burada değişir.
+   ============================================================ */
+export const SURUM = 1;
+export const ULKELER = {
+  korhartu: { ad: 'Korhartu', kisa: 'KRH', renk: '#a51820', renk2: '#e9c46a', not: 'Köy, kasaba ve hudut hattı. Düzenli ordu, sağlam sığınaklar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, 60], telsiz: 'ASKERÎ EL TELSİZİ PRC-K', dil: 'tr' },
+  volkarya: { ad: 'Volkarya', kisa: 'VLK', renk: '#1b3a4b', renk2: '#d9691e', not: 'Drenova şehri. Zırhlı birlikler, ağır topçu, taş binalar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, -470], telsiz: 'VK-R3 BLOK TELSİZ', dil: 'tr' },
+  kasraq: { ad: 'Kasraq', kisa: 'KSR', renk: '#1c1c1a', renk2: '#d8c48a', not: 'Rimal şehri. Çöl, tüneller, kamyonetler ve gökyüzündeki insansızlar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [-620, -600], telsiz: 'ÇÖL TELSİZİ (ELDEN DÜŞME)', dil: 'tr' },
+  bagimsiz: { ad: 'Bağımsız', kisa: 'BĞM', renk: '#59564c', renk2: '#cfc9b6', not: 'Ülken yok, kulüben var. Bir AK, birkaç sigara, hurda bir araba, tuşlu bir telefon.', dogus: [[-216, 303]], merkez: [-216, 298], telsiz: 'TUŞLU TELEFON', dil: 'tr' }
+};
+export const SAVASAN = ['korhartu', 'volkarya', 'kasraq'];
+
+/** Rütbeler: ad, dolması gereken çubuk (xp), saatlik maaş, yetki. */
+const R = (L) => L.map(([ad, xp, maas], i) => ({ ad, xp, maas, yetki: i }));
+export const RUTBELER = {
+  korhartu: R([['Er', 300, 250], ['Onbaşı', 600, 320], ['Çavuş', 1000, 400], ['Üstçavuş', 1600, 500], ['Asteğmen', 2400, 620], ['Teğmen', 3400, 760], ['Üsteğmen', 4600, 920], ['Yüzbaşı', 6200, 1100], ['Binbaşı', 8400, 1350], ['Albay', 12000, 1700], ['General', 0, 2400]]),
+  volkarya: R([['Nefer', 300, 250], ['Kıdemli Nefer', 600, 320], ['Manga Başı', 1000, 400], ['Başçavuş', 1600, 500], ['Subay Adayı', 2400, 620], ['Leytnant', 3400, 760], ['Üst Leytnant', 4600, 920], ['Kapitan', 6200, 1100], ['Mayor', 8400, 1350], ['Polkovnik', 12000, 1700], ['Mareşal', 0, 2400]]),
+  kasraq: R([['Milis', 300, 220], ['Kıdemli Milis', 600, 290], ['Onluk Başı', 1000, 370], ['Yüzlük Başı', 1600, 470], ['Muhafız', 2400, 590], ['Muhafız Başı', 3400, 730], ['Reis', 4600, 900], ['Kum Reisi', 6200, 1080], ['Vaha Emiri', 8400, 1320], ['Konsey Üyesi', 12000, 1650], ['General', 0, 2400]]),
+  bagimsiz: R([['Serseri', 400, 0], ['Avcı', 900, 0], ['Kaçakçı', 1800, 0], ['Paralı Asker', 3600, 0], ['Çöl Kurdu', 7000, 0], ['Efsane', 0, 0]])
+};
+export const rutbe = (ulke, no) => { const L = RUTBELER[ulke] ?? RUTBELER.bagimsiz; return L[Math.max(0, Math.min(L.length - 1, no | 0))]; };
+
+/** Silahlar: hasar, dakikada atış, menzil, fiyat (0 = bedava verilir), rütbe */
+export const SILAH = {
+  el: { d: 14, h: 100, m: 2.4 }, bicak: { d: 60, h: 90, m: 2.8, f: 0 }, glock19: { d: 24, h: 420, m: 60, f: 600, r: 0 }, magnum: { d: 58, h: 150, m: 80, f: 2200, r: 1 },
+  m416: { d: 29, h: 760, m: 260, f: 4800, r: 1 }, mpt76: { d: 40, h: 620, m: 320, f: 5600, r: 2 }, akm: { d: 36, h: 600, m: 240, f: 0, r: 0 }, aug: { d: 30, h: 700, m: 260, f: 5200, r: 2 }, g3a7: { d: 42, h: 560, m: 320, f: 5400, r: 2 }, scarH: { d: 43, h: 560, m: 320, f: 7200, r: 3 },
+  sar109t: { d: 22, h: 860, m: 110, f: 2600, r: 0 }, mp5: { d: 21, h: 820, m: 120, f: 2900, r: 0 }, vektor: { d: 21, h: 1100, m: 110, f: 4200, r: 2 }, pompali: { d: 88, h: 75, m: 34, f: 2400, r: 0 },
+  m249: { d: 29, h: 820, m: 320, f: 11000, r: 4 }, pkm: { d: 38, h: 700, m: 360, f: 11500, r: 4 }, knt76: { d: 72, h: 260, m: 560, f: 12500, r: 4 }, m24: { d: 98, h: 50, m: 700, f: 9800, r: 3 }, barrett: { d: 145, h: 60, m: 900, f: 26000, r: 6 },
+  vk9: { d: 31, h: 720, m: 260, f: 4800, r: 1, u: 'volkarya' }, vks: { d: 68, h: 260, m: 560, f: 9600, r: 3, u: 'volkarya' }, kas47: { d: 36, h: 580, m: 240, f: 0, r: 0, u: 'kasraq' }, kasr: { d: 35, h: 650, m: 300, f: 7800, r: 2, u: 'kasraq' }
+};
+export const SILAH_NO = Object.keys(SILAH);
+export const BOLGE_CARPAN = { kafa: 2.6, govde: 1, kol: 0.75, bacak: 0.7 };
+/** Ülkenin askere verdiği ilk takım. */
+export const ILK_TAKIM = {
+  korhartu: { silah: ['mpt76', 'glock19', 'bicak'], esya: { telsiz: 1, sigara: 6, sargi: 2, su: 1, ekmek: 2 } }, volkarya: { silah: ['vk9', 'glock19', 'bicak'], esya: { telsiz: 1, sigara: 4, sargi: 2, su: 1, ekmek: 2 } }, kasraq: { silah: ['kas47', 'bicak'], esya: { telsiz: 1, sigara: 8, sargi: 2, su: 1, ekmek: 2 } }, bagimsiz: { silah: ['akm', 'bicak'], esya: { telefon: 1, sigara: 4, su: 1, ekmek: 1 } }
+};
+export const ESYA = {
+  ekmek: { ad: 'Ekmek', f: 40, tok: 28, sure: 3 }, konserve: { ad: 'Konserve', f: 90, tok: 48, sure: 4 }, su: { ad: 'Su', f: 25, su: 40, sure: 2 }, cay: { ad: 'Çay', f: 15, su: 18, tok: 2, sure: 4 }, sigara: { ad: 'Sigara', f: 12, sure: 0 }, sargi: { ad: 'Sargı bezi', f: 120, can: 35, sure: 4 }, telsiz: { ad: 'Telsiz', f: 900 }, telefon: { ad: 'Tuşlu telefon', f: 300 }, mayin: { ad: 'Tanksavar mayın', f: 700, r: 2 }, mayinp: { ad: 'Piyade mayını', f: 320, r: 2 }, c4: { ad: 'C4', f: 1600, r: 4 }, anahtar: { ad: 'Araba anahtarı', f: 0 }
+};
+
+/* ------------------------------------------------------------
+   Yetki bölgeleri: zırhlı kapılar. r: en düşük rütbe
+   ------------------------------------------------------------ */
+export const KAPILAR = [
+  { id: 'krh-kapi', ulke: 'korhartu', ad: 'Korhartu Hudut Kapısı', x: 0, z: 0, aci: 0, g: 13, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'krh-bati', ulke: 'korhartu', ad: 'Batı Kapısı', x: -58, z: 0, aci: 0, g: 8, r: 1, tur: 'sinir', can: 6000 },
+  { id: 'krh-dogu', ulke: 'korhartu', ad: 'Doğu Kapısı', x: 58, z: 0, aci: 0, g: 8, r: 1, tur: 'sinir', can: 6000 },
+  { id: 'krh-ucbati', ulke: 'korhartu', ad: 'Uç Batı Kapısı', x: -124, z: 0, aci: 0, g: 9, r: 1, tur: 'sinir', can: 6000 },
+  { id: 'krh-ucdogu', ulke: 'korhartu', ad: 'Uç Doğu Kapısı', x: 124, z: 0, aci: 0, g: 9, r: 1, tur: 'sinir', can: 6000 },
+  { id: 'vlk-kapi', ulke: 'volkarya', ad: 'Volkarya Sınır Kapısı', x: -2, z: -308, aci: 0, g: 13, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'ksr-kapi', ulke: 'kasraq', ad: 'Kasraq Sınır Kapısı', x: -310, z: -471, aci: 1.5708, g: 11, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'krh-harekat', ulke: 'korhartu', ad: 'Harekât Karargâhı', x: -110, z: 145, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
+  { id: 'vlk-harekat', ulke: 'volkarya', ad: 'Volkarya Genelkurmayı', x: 94, z: -545, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
+  { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -560, z: -494, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 }
+];
+/** Araçların çıktığı garajlar. */
+export const ARACLAR = {
+  araba: { ad: 'Hurda araba', f: 0, r: 0 }, cip: { ad: 'Cip', f: 6000, r: 2 }, pikapbos: { ad: 'Kamyonet', f: 4500, r: 1 }, pikap: { ad: 'Uçaksavarlı kamyonet', f: 14000, r: 3 }, kamyon: { ad: 'Askerî kamyon', f: 9000, r: 2 }, tulgar: { ad: 'Tulgar 8x8', f: 34000, r: 5 }, kalkan: { ad: 'Tank', f: 60000, r: 6 }
+};
+
+/* ------------------------------------------------------------
+   Görünüm: karakter yaratma seçenekleri
+   ------------------------------------------------------------ */
+export const GORUNUM = {
+  ten: ['#e0b592', '#cfa07a', '#b98d6b', '#a67a59', '#8f6748', '#7a5233', '#5f3f28'], goz: ['Kahve', 'Ela', 'Mavi', 'Yeşil'], gozRenk: ['#4a2c17', '#7a6a34', '#7f9bb0', '#5f8a4c'],
+  sacRenk: ['#120d0a', '#2b1d12', '#4a2f18', '#7a5228', '#b08a4a', '#8a3a1c', '#8d8780', '#dcd6ca'], sac: ['Kazınmış', 'Kısa', 'Topuz', 'Uzun'], kil: ['Tıraşlı', 'Bıyık', 'Dolu sakal', 'Kısa sakal', 'Kirli sakal', 'Uzun sakal'],
+  yuz: ['Köşeli', 'İnce', 'Yuvarlak', 'Uzun', 'Sert', 'Yaşlı'], ustRenk: ['#59633f', '#4a5a64', '#8b7a57', '#2e2c27', '#6d6256', '#3f5a6b', '#7a4a38', '#d8d0bc', '#51503c', '#6a4a52'], altRenk: ['#464f32', '#36444d', '#5a5340', '#23221f', '#3a3630', '#2f3540', '#4b4a3a', '#7d7050']
+};
+/** Kıyafetler: sivil herkese, askerî ülkesine ve rütbesine göre. */
+export const KIYAFET = {
+  sivil: { ad: 'Mont', kalip: 'sivil' }, yelekli: { ad: 'Yelek', kalip: 'sivilYelek' }, entari: { ad: 'Entari', kalip: 'sivilEntari' }, pardosu: { ad: 'Pardösü', kalip: 'sivilKadin' },
+  gunluk: { ad: 'Günlük üniforma', kalip: 'hafif', asker: 1, r: 0 }, hucum: { ad: 'Hücum yeleği', kalip: 'hucum', asker: 1, r: 0 }, zirh: { ad: 'Plaka taşıyıcı', kalip: 'zirh', asker: 1, r: 1 }, agir: { ad: 'Ağır zırh', kalip: 'agir', asker: 1, r: 4 }
+};
+export const BASLIK = { yok: { ad: 'Yok' }, kasket: { ad: 'Kasket' }, bere: { ad: 'Yün bere' }, 'poşu': { ad: 'Poşu' }, takke: { ad: 'Takke' }, basortu: { ad: 'Örtü' }, askerBere: { ad: 'Bere', asker: 1, r: 0 }, bonnie: { ad: 'Arazi şapkası', asker: 1, r: 0 }, kask: { ad: 'Miğfer', asker: 1, r: 0 } };
+export const AKSESUAR = { gozluk: 'Gözlük', maske: 'Kar maskesi', atki: 'Atkı' };
+const sinir = (v, n) => Math.max(0, Math.min(n - 1, v | 0));
+/** Gelen görünümü temizler: yalnız bilinen değerler kalır. */
+export function gorunumDuzelt(g = {}, ulke = 'bagimsiz', rtb = 0) {
+  const G = GORUNUM, kadin = !!g.kadin, k = KIYAFET[g.kiyafet], b = BASLIK[g.baslik], ok = (q) => q && (!q.asker || (ulke !== 'bagimsiz' && rtb >= (q.r ?? 0)));
+  if (kadin && !(g.sac >= 2)) g = { ...g, sac: 3 };
+  return { kadin, ten: sinir(g.ten, G.ten.length), goz: sinir(g.goz, G.goz.length), sacRenk: sinir(g.sacRenk, G.sacRenk.length), sac: sinir(g.sac, G.sac.length), kil: kadin ? 0 : sinir(g.kil, G.kil.length), yuz: sinir(g.yuz, G.yuz.length), boy: Math.max(0.93, Math.min(1.07, Number(g.boy) || 1)), ses: Math.max(0.7, Math.min(1.35, Number(g.ses) || (kadin ? 1.18 : 0.95))), ust: sinir(g.ust, G.ustRenk.length), alt: sinir(g.alt, G.altRenk.length), kiyafet: ok(k) ? g.kiyafet : 'sivil', baslik: ok(b) ? g.baslik : 'yok', aks: Array.isArray(g.aks) ? g.aks.filter((a) => AKSESUAR[a]).slice(0, 3) : [] };
+}
+
+/* ------------------------------------------------------------
+   İkili ileti: konum 13 bayt
+   ------------------------------------------------------------ */
+export const ILETI = { DURUM: 1, TOPLU: 2, SES: 3, PING: 4, PONG: 5, ARAC: 6 };
+export const BAYRAK = { kos: 1, egil: 2, yat: 4, nisan: 8, ates: 16, konus: 32, telsiz: 64, sigara: 128, arac: 256, olu: 512, sargi: 1024, icecek: 2048, silahsiz: 4096 };
+const s16 = (v) => Math.max(-32767, Math.min(32767, Math.round(v)));
+export function durumYaz(dv, o, q) { dv.setInt16(o, s16(q.x * 32), true); dv.setInt16(o + 2, s16(q.y * 64), true); dv.setInt16(o + 4, s16(q.z * 32), true); dv.setUint16(o + 6, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 8, Math.max(-127, Math.min(127, Math.round(q.pitch / 1.6 * 127)))); dv.setUint16(o + 9, q.f, true); dv.setUint8(o + 11, q.s); return o + 12; }
+export function durumOku(dv, o, q = {}) { q.x = dv.getInt16(o, true) / 32; q.y = dv.getInt16(o + 2, true) / 64; q.z = dv.getInt16(o + 4, true) / 32; q.yaw = dv.getUint16(o + 6, true) / 65535 * 6.283185; q.pitch = dv.getInt8(o + 8) / 127 * 1.6; q.f = dv.getUint16(o + 9, true); q.s = dv.getUint8(o + 11); return q; }
+export const DURUM_BOY = 12;
+
+/** Telsiz: altı haneli frekans. */
+export const frekansGecerli = (f) => /^\d{6}$/.test(String(f));
+export const YAKIN_SES = 28, YAZI_MENZIL = 40;
+export const FREKANS_ILK = { korhartu: '100100', volkarya: '200200', kasraq: '300300', bagimsiz: '000000' };
+
+/** Araç durumu: 15 bayt */
+export const ARAC_BOY = 15;
+export function aracYaz(dv, o, id, q) { dv.setUint16(o, id, true); dv.setInt16(o + 2, s16(q.x * 32), true); dv.setInt16(o + 4, s16(q.y * 64), true); dv.setInt16(o + 6, s16(q.z * 32), true); dv.setUint16(o + 8, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 10, Math.max(-127, Math.min(127, q.egim * 100))); dv.setInt8(o + 11, Math.max(-127, Math.min(127, q.yatis * 100))); dv.setInt8(o + 12, Math.max(-127, Math.min(127, q.v * 3))); dv.setInt16(o + 13, Math.round(((q.kule ?? 0) % 6.283185) * 5000), true); return o + 15; }
+export function aracOku(dv, o, q = {}) { q.id = dv.getUint16(o, true); q.x = dv.getInt16(o + 2, true) / 32; q.y = dv.getInt16(o + 4, true) / 64; q.z = dv.getInt16(o + 6, true) / 32; q.yaw = dv.getUint16(o + 8, true) / 65535 * 6.283185; q.egim = dv.getInt8(o + 10) / 100; q.yatis = dv.getInt8(o + 11) / 100; q.v = dv.getInt8(o + 12) / 3; q.kule = dv.getInt16(o + 13, true) / 5000; return q; }
+/** Hava akınları: türü, canı, hızı, ödülü */
+export const HAVA = { cerad: { ad: 'Cerad sürüsü', can: 60, sure: 30, n: [4, 8], para: 350, xp: 40, R: 7, h: 62, y: 34 }, baz: { ad: 'Baz insansızı', can: 760, sure: 46, n: [1, 1], para: 3200, xp: 260, R: 9, h: 80, y: 105 }, ucak: { ad: 'Taarruz uçağı', can: 520, sure: 22, n: [1, 3], para: 2600, xp: 220, R: 9, h: 78, y: 70 }, heli: { ad: 'Taarruz helikopteri', can: 640, sure: 44, n: [1, 2], para: 2400, xp: 210, R: 7, h: 60, y: 40 }, fuze: { ad: 'Balistik füze', can: 240, sure: 26, n: [1, 3], para: 2900, xp: 240, R: 11, h: 96, y: 220 } };
+/** Akındaki i. aracın t (0-1) anındaki yeri: her tarayıcı aynı hesabı yapar. */
+export function havaYeri(a, i, t, o = {}) {
+  const n = a.n, k = i - (n - 1) / 2, H = a.H[i % a.H.length], dx = H[0] - a.P[0], dz = H[1] - a.P[1], L = Math.hypot(dx, dz) || 1, yx = -dz / L, yz = dx / L, T = HAVA[a.tur]; let u = Math.max(0, Math.min(1, t));
+  if (a.tur === 'fuze') { o.x = a.P[0] + dx * u + yx * k * 26 * (1 - u); o.z = a.P[1] + dz * u + yz * k * 26 * (1 - u); o.y = H[2] + Math.sin(Math.PI * Math.min(1, u * 0.985 + 0.015)) * T.y * 1.5; }
+  else if (a.tur === 'cerad') { const s = Math.sin(u * 19 + i * 1.7) * 16 * (1 - u); o.x = a.P[0] + dx * u + yx * (k * 13 * (1 - u) + s); o.z = a.P[1] + dz * u + yz * (k * 13 * (1 - u) + s); o.y = H[2] + (u > 0.93 ? T.y * (1 - u) / 0.07 : T.y + Math.sin(u * 23 + i) * 3); }
+  else if (a.tur === 'heli') { const g = Math.min(1, u / 0.42), d = u > 0.8 ? (u - 0.8) / 0.2 : 0; o.x = a.P[0] + dx * (g * 0.86 - d * 0.86) + yx * (k * 30 + Math.sin(u * 14 + i) * 9 * (g >= 1 ? 1 : 0)); o.z = a.P[1] + dz * (g * 0.86 - d * 0.86) + yz * (k * 30 + Math.sin(u * 14 + i) * 9 * (g >= 1 ? 1 : 0)); o.y = H[2] + T.y; }
+  else { const w = u * 1.9; o.x = a.P[0] + dx * w + yx * k * 34; o.z = a.P[1] + dz * w + yz * k * 34; o.y = H[2] + T.y + Math.abs(w - 1) * 46; }
+  return o;
+}
+/** Vuruşun yapıldığı an (0-1). */
+export const havaVurus = (tur) => (tur === 'ucak' ? 0.526 : tur === 'baz' ? 0.526 : tur === 'heli' ? 0.6 : 1);
+export const MESLEK = { asker: { ad: 'Piyade', not: 'Cephede savaşır.' }, sihhiye: { ad: 'Sıhhiyeci', not: 'Düşenleri kaldırır, çağrılara koşar. Her kurtarış para ve çubuk kazandırır.' }, hava: { ad: 'Hava savunmacı', not: 'Gökten gelene karşı durur, düşürdüğünden bir buçuk kat kazanır.' }, ikmal: { ad: 'İkmalci', not: 'Depodan hatta sandık taşır.' } };
+/** İkmal işi: alınacak ve bırakılacak yerler. */
+export const IKMAL = { korhartu: [[-92, 84], [14, 12]], volkarya: [[-146, -414], [14, -330]], kasraq: [[-598, -668], [-330, -462]], bagimsiz: [[-228, 304], [-150, 60]] };
+
+/* ------------------------------------------------------------
+   Lojman: her ülkenin askerî evi. Kapıdan giren kendi dairesine çıkar.
+   ------------------------------------------------------------ */
+export const LOJMAN = { korhartu: [-50, 78, 0], volkarya: [-124, -434, 0], kasraq: [-642, -668, 0], bagimsiz: [-216, 298, 0] };
+/** Büyük sığınakların yer üstü ağızları: [x, z, yön]. Salon ilk ağzın altındadır. */
+export const SIGINAK_AGZI = { korhartu: [[86, 80, 0], [34, 116, 0]], volkarya: [[-40, -512, 0], [42, -532, 0]], kasraq: [[-702, -566, 0], [-734, -538, 0]] };
+export const GARAJ = { korhartu: [-74, 97, 3.1416], volkarya: [-108, -406, 0], kasraq: [-622, -640, 0], bagimsiz: [-202, 306, 0] };
+/** Atış alanları: [x, z, yön] */
+export const ATIS_ALANI = { korhartu: [-204, 101, 0], volkarya: [194, -528, 0], kasraq: [-702, -640, 0] };

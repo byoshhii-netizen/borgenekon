@@ -131,6 +131,7 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
 /* Gövde ölçüleri ve biçimleri TufekUstasi.js'teki tariflerdedir;
    burada yalnız fabrika çıkışı donanımı yazar. */
 export const TUFEK_VARYANTLARI = {
+  vk9: { optik: 'durbun', optikBuyutme: 1.5 }, vks: { optik: 'durbun', optikBuyutme: 6 }, kas47: {}, kasr: { bipod: true },
   mpt76: {}, sar109t: {}, akm: {}, pompali: {}, mp5: {}, vektor: {}, scarH: {}, g3a7: {},
   m24: { optik: 'durbun', optikBuyutme: 8, bipod: true },
   aug: { optik: 'durbun', optikBuyutme: 1.5 },
@@ -148,11 +149,12 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'kahve': return kahveYap();
     case 'sargi': return sargiYap();
     case 'sigara': return sigaraYap();
+    case 'vk9': case 'vks': case 'kas47': case 'kasr':
     case 'mpt76': case 'sar109t': case 'akm': case 'm24': case 'pompali':
     case 'mp5': case 'vektor': case 'scarH': case 'g3a7': case 'aug':
     case 'm249': case 'pkm': case 'barrett': case 'knt76':
       return tufekVaryantiYap(silahAnahtari, TUFEK_VARYANTLARI[silahAnahtari], takviyeler);
-    case 'molotof': case 'dinamit': case 'c4': return patlayiciYap(silahAnahtari);
+    case 'molotof': case 'dinamit': case 'c4': case 'mayin': case 'mayinp': return patlayiciYap(silahAnahtari);
     case 'rpg7': case 'sapan': return roketatarYap(silahAnahtari);
     case 'magnum': return glock19Yap(takviyeler, { buyuk: true });
     case 'bicak': return bicakYap();

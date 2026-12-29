@@ -170,6 +170,88 @@ export const SILAHLAR = {
     ses: 'tufek'
   },
 
+  /* ---- düşman cephaneliklerinden alınanlar ---- */
+  vk9: {
+    ad: 'VK-9',
+    tamAd: 'VK-9 · 5.45×39 MM (VOLKARYA)',
+    ganimet: true, sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'aug', fiyat: 3600,
+    hasar: 35,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 0.84, bacak: 0.78 },
+    atisHizi: 720, sarjor: 30, yedekSarjor: 180, enFazlaYedek: 420,
+    reloadSure: { dolu: 2.4, bos: 3.0 },
+    menzil: { tam: 78, dusus: 260, enAz: 0.56 },
+    mermiHizi: 900,
+    atisModlari: ['OTOMATIK', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 54, nisanSuresi: 0.26, nisanMesafe: 0.34,
+    geriTepme: { dikey: 1.22, yatay: 0.5, toparlanma: 6.8, kick: 0.030 },
+    sacilma: { bel: 1.6, nisan: 0.24, hareket: 1.4, atesBuyume: 0.2, enFazla: 3.3, soguma: 6.4 },
+    kovan: { boy: 0.039, cap: 0.0113, renk: 0xb08b30 },
+    namluAlev: 1.35,
+    aciklama: 'Volkarya piyadesinin ana tüfeği. Kısa, dengeli, sarsmaz; üstünde kendi dürbünü var.',
+    ozellikler: { hasar: 0.66, atisHizi: 0.76, isabet: 0.74, geriTepme: 0.62, hareket: 0.78 },
+    ses: 'tufek'
+  },
+  vks: {
+    ad: 'VK-S',
+    tamAd: 'VK-S · 7.62×54 MM (VOLKARYA NİŞANCISI)',
+    ganimet: true, sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'knt76', fiyat: 5200,
+    hasar: 74,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 0.84, bacak: 0.78 },
+    atisHizi: 260, sarjor: 10, yedekSarjor: 60, enFazlaYedek: 420,
+    reloadSure: { dolu: 2.4, bos: 3.0 },
+    menzil: { tam: 260, dusus: 640, enAz: 0.7 },
+    mermiHizi: 830,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 22, nisanSuresi: 0.26, nisanMesafe: 0.24,
+    geriTepme: { dikey: 2.5, yatay: 0.7, toparlanma: 4.6, kick: 0.062 },
+    sacilma: { bel: 2.9, nisan: 0.08, hareket: 2.6, atesBuyume: 0.6, enFazla: 4.8, soguma: 4.2 },
+    kovan: { boy: 0.039, cap: 0.0113, renk: 0xb08b30 },
+    namluAlev: 1.35,
+    aciklama: 'İskelet dipçikli yarı otomatik nişancı tüfeği. Uzakta tek atışta yıkar.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.3, isabet: 0.94, geriTepme: 0.34, hareket: 0.52 },
+    ses: 'agir'
+  },
+  kas47: {
+    ad: 'KS-47',
+    tamAd: 'KS-47 · 7.62×39 MM (KASRAQ)',
+    ganimet: true, sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'akm', fiyat: 1200,
+    hasar: 41,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 0.84, bacak: 0.78 },
+    atisHizi: 580, sarjor: 30, yedekSarjor: 210, enFazlaYedek: 420,
+    reloadSure: { dolu: 2.4, bos: 3.0 },
+    menzil: { tam: 58, dusus: 210, enAz: 0.5 },
+    mermiHizi: 715,
+    atisModlari: ['OTOMATIK', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 54, nisanSuresi: 0.26, nisanMesafe: 0.34,
+    geriTepme: { dikey: 2.05, yatay: 1.02, toparlanma: 5.4, kick: 0.047 },
+    sacilma: { bel: 2.05, nisan: 0.52, hareket: 1.7, atesBuyume: 0.32, enFazla: 4.5, soguma: 5.4 },
+    kovan: { boy: 0.039, cap: 0.0113, renk: 0xb08b30 },
+    namluAlev: 1.35,
+    aciklama: 'Elden ele dolaşmış, bezle sarılmış çöl tüfeği. Hiçbir kumda tutukluk yapmaz, omuzda durmaz.',
+    ozellikler: { hasar: 0.74, atisHizi: 0.64, isabet: 0.5, geriTepme: 0.3, hareket: 0.66 },
+    ses: 'tufek'
+  },
+  kasr: {
+    ad: 'KS-R',
+    tamAd: 'KS-R · 7.62×39 MM HAFİF MAKİNELİ (KASRAQ)',
+    ganimet: true, sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'pkm', fiyat: 3000,
+    hasar: 40,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 0.84, bacak: 0.78 },
+    atisHizi: 650, sarjor: 75, yedekSarjor: 225, enFazlaYedek: 450,
+    reloadSure: { dolu: 3.2, bos: 3.9 },
+    menzil: { tam: 58, dusus: 210, enAz: 0.5 },
+    mermiHizi: 715,
+    atisModlari: ['OTOMATIK', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 54, nisanSuresi: 0.36, nisanMesafe: 0.34,
+    geriTepme: { dikey: 1.5, yatay: 0.9, toparlanma: 5.2, kick: 0.038 },
+    sacilma: { bel: 2.4, nisan: 0.4, hareket: 2.3, atesBuyume: 0.16, enFazla: 4.2, soguma: 4.6 },
+    kovan: { boy: 0.039, cap: 0.0113, renk: 0xb08b30 },
+    namluAlev: 1.35,
+    aciklama: 'Uzun namlu, çatal ayak, yetmiş beş fişek. Yere yatınca susmaz.',
+    ozellikler: { hasar: 0.72, atisHizi: 0.7, isabet: 0.56, geriTepme: 0.46, hareket: 0.4 },
+    ses: 'makineli'
+  },
+
   m24: {
     ad: 'M24',
     tamAd: 'M24 SWS · 7.62×51 MM',
@@ -590,6 +672,32 @@ export const SILAHLAR = {
     ses: 'yok'
   },
 
+  mayin: {
+    ad: 'TANKSAVAR', tamAd: 'TANKSAVAR MAYIN',
+    sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 460, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 12,
+    reloadSure: { dolu: 0.6, bos: 0.6 }, menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false, hareketCarpan: 0.97,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Yere bak, sol tıkla kur. Kadranı basılı tutarak sonuna kadar çevir. Tank, tır, kamyonet geçince patlar.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.2, isabet: 0.5, geriTepme: 1, hareket: 0.97 },
+    ses: 'yok'
+  },
+
+  mayinp: {
+    ad: 'PİYADE MAYINI', tamAd: 'PİYADE MAYINI',
+    sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 460, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 12,
+    reloadSure: { dolu: 0.6, bos: 0.6 }, menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false, hareketCarpan: 0.97,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Yere bak, sol tıkla kur. Kadranı çevir, üstünü ört. Üstüne basan herkese patlar, sana da.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.2, isabet: 0.5, geriTepme: 1, hareket: 0.97 },
+    ses: 'yok'
+  },
+
   bicak: {
     ad: 'BIÇAK',
     tamAd: 'KOMANDO SÜNGÜSÜ',
@@ -833,7 +941,7 @@ export const ESYALAR = {
   cephane_tufek: {
     ad: 'TÜFEK CEPHANESİ', ikon: 'cephane', fiyat: 180, tur: 'sarf',
     aciklama: '90 adet 5.56 mm fişek. Tüfek yedeğine eklenir.',
-    etki: { cephane: { m416: 90, sar109t: 90, aug: 90, m249: 120 } }
+    etki: { cephane: { m416: 90, sar109t: 90, aug: 90, vk9: 90, m249: 120 } }
   },
   cephane_tabanca: {
     ad: 'TABANCA CEPHANESİ', ikon: 'cephane', fiyat: 110, tur: 'sarf',
@@ -866,7 +974,7 @@ export const ESYALAR = {
   cephane_762: {
     ad: '7.62 MM CEPHANE', ikon: 'cephane', fiyat: 240, tur: 'sarf',
     aciklama: '80 adet 7.62 mm fişek. MPT-76, AKM, M24 ve Bixi yedeğine eklenir.',
-    etki: { cephane: { mpt76: 80, akm: 80, m24: 25, pkm: 100, scarH: 80, g3a7: 80, knt76: 50 } }
+    etki: { cephane: { mpt76: 80, akm: 80, kas47: 80, kasr: 100, vks: 30, m24: 25, pkm: 100, scarH: 80, g3a7: 80, knt76: 50 } }
   },
   cephane_pdw: {
     ad: '4.6 MM PDW CEPHANESİ', ikon: 'cephane', fiyat: 210, tur: 'sarf',

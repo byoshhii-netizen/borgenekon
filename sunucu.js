@@ -53,7 +53,11 @@ function enYeniKaynak(kok) {
   return enYeni;
 }
 
+/* çevrimiçi mod ve yönetim paneli: bu bilgisayarda denemek için */
+const cevrimici = (() => { try { const c = require('./server/cevrimici').kur(KOK); c.yerel = true; return c; } catch (e) { console.log('  cevrimici kapali: ' + e.message); return null; } })();
+
 const sunucu = http.createServer((istek, cevap) => {
+  if (cevrimici?.isle(istek, cevap)) return;
   let yol = decodeURIComponent(istek.url.split('?')[0]);
   if (yol === '/' || yol === '') yol = '/index.html';
 
@@ -82,6 +86,9 @@ const sunucu = http.createServer((istek, cevap) => {
     cevap.end(JSON.stringify(govde));
     return;
   }
+
+  /* kayıtlar ve sunucu kodu dışarı verilmez */
+  if (/^[\\/]+(veri|server|node_modules|\.)/i.test(path.posix.normalize(yol))) { cevap.writeHead(404); cevap.end(); return; }
 
   // dizin dışına çıkmayı engelle
   const tamYol = path.normalize(path.join(KOK, yol));
@@ -113,6 +120,7 @@ const sunucu = http.createServer((istek, cevap) => {
 });
 
 sunucu.listen(PORT, '127.0.0.1', () => {
+  cevrimici?.ac(sunucu, PORT).catch((e) => console.log('  cevrimici acilamadi: ' + e.message));
   console.log('');
   console.log('  BORGENEKON yerel sunucusu calisiyor');
   console.log('  http://localhost:' + PORT + '/index.html');

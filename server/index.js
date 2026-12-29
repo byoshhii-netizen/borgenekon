@@ -20,6 +20,7 @@ const cookieParser = require('cookie-parser');
 
 const vt = require('./veritabani');
 const api = require('./api');
+const cevrimici = require('./cevrimici').kur(path.join(__dirname, '..'));
 
 const KOK = path.join(__dirname, '..');
 const PORT = Number(process.env.PORT) || 8731;
@@ -29,6 +30,10 @@ const uygulama = express();
 /* Railway proxy arkasında: gerçek IP ve https bilgisi için. */
 uygulama.set('trust proxy', 1);
 uygulama.disable('x-powered-by');
+
+/* Çevrimiçi mod ve yönetim paneli (server/cevrimici). Gövdeyi kendi
+   okuduğu için öbür katmanlardan önce durur. */
+uygulama.use((istek, cevap, sonraki) => { if (!cevrimici.isle(istek, cevap)) sonraki(); });
 
 uygulama.use(compression());
 uygulama.use(cookieParser());
@@ -198,8 +203,11 @@ async function basla() {
     console.log(`[sunucu] hesap sistemi: ${vt.baglantiVarMi() ? 'açık' : 'kapalı (DATABASE_URL yok)'}`);
   });
 
+  cevrimici.ac(sunucu, PORT).catch((e) => console.error('[çevrimiçi] açılamadı:', e.message));
+
   const kapat = async (sinyal) => {
     console.log(`[sunucu] ${sinyal} alındı, kapanıyor…`);
+    await cevrimici.kapat().catch(() => {});
     sunucu.close(async () => {
       await vt.kapat().catch(() => {});
       process.exit(0);

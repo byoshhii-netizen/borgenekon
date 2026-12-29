@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { pahliKutu } from './Shapes.js';
 import { tufekMalzemeleri } from './TufekUstasi.js';
 import { elYonu } from './El.js';
+import { mayinGovde } from './MayinModel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 let M = null;
@@ -23,6 +24,7 @@ const alevKur = (g, y, o = 1) => { const a = new THREE.Group(); for (let i = 0; 
 
 /** Eldeki ve atılan ortak gövde. @returns {{g, alev, lamba}} */
 export function patlayiciGovde(tur) {
+  if (tur.startsWith('mayin')) { const m = mayinGovde(tur); m.toprak.visible = false; m.g.rotation.set(0.10, 0.25, 1.12); m.g.position.set(0.03, -0.075, -0.07); m.g.scale.setScalar(0.74); const g = new THREE.Group(); g.add(m.g); return { g }; }
   const T = mal(), g = new THREE.Group(), c = { g };
   if (tur === 'molotof') {
     g.add(lathe([[0.001, -0.088], [0.028, -0.088], [0.031, -0.083], [0.031, 0.028], [0.029, 0.046], [0.016, 0.075], [0.0125, 0.092], [0.0125, 0.122], [0.0145, 0.124], [0.0145, 0.131], [0.0115, 0.132]], T.cam)); g.add(lathe([[0.001, -0.084], [0.0275, -0.084], [0.0285, -0.080], [0.0285, 0.012], [0.001, 0.013]], T.sivi)); const e = new THREE.Mesh(new THREE.CylinderGeometry(0.0315, 0.0315, 0.050, 24, 1, true, -1.3, 2.6), T.etiket); e.position.y = -0.028; e.rotation.y = -PI / 2; g.add(e);
@@ -41,7 +43,7 @@ export const alevSaati = (z) => { if (M) M.alev.uniforms.uZ.value = z; };
 
 /** Birinci şahıs modeli. */
 export function patlayiciYap(tur) {
-  const kok = new THREE.Group(), T = mal(), c = patlayiciGovde(tur); kok.name = tur; kok.add(c.g); c.g.position.set(0, tur === 'c4' ? 0.010 : 0.024, 0); const h = { govde: c.g, alev: c.alev };
+  const kok = new THREE.Group(), T = mal(), c = patlayiciGovde(tur); kok.name = tur; kok.add(c.g); c.g.position.set(tur === 'mayin' ? -0.010 : 0, tur === 'mayin' ? 0.150 : tur === 'mayinp' ? 0.052 : tur === 'c4' ? 0.010 : 0.024, tur === 'mayin' ? -0.045 : tur === 'mayinp' ? -0.02 : 0); const h = { govde: c.g, alev: c.alev };
   const el = (r) => ({ aci: elYonu([0.955, -0.27, -0.10], [0.06, 0.16, 1]), konum: V(-0.012 - (r - 0.017) * 0.3, -0.008, 0.013 + r), parmakBukumu: [[0.42, 0.90, 0.50, 0.05], [0.62, 0.98, 0.52], [0.66, 1.0, 0.52], [0.70, 1.0, 0.52]], basparmakBukumu: [0.16, -0.12, 0.28, 0.24] });
   const tut = { sag: el(tur === 'c4' ? 0.036 : 0.032), sol: null };
   if (tur === 'c4') { /* sol elde kumanda */ const k = h.kumanda = new THREE.Group(); k.add(pahliKutu(0.030, 0.100, 0.034, T.siyah, 0, 0, 0, 0.006)); k.add(pahliKutu(0.024, 0.016, 0.020, T.kirmizi, 0.002, 0.056, 0, 0.004)); const a = new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0020, 0.10, 6), T.siyah); a.position.set(-0.008, 0.098, 0.010); k.add(a); const l = h.kLamba = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 8, 6), T.lamba); l.position.set(0.016, 0.030, 0); k.add(l); k.position.set(0.030, 0.006, -0.235); k.rotation.set(0.15, 0, 0); kok.add(k); tut.sol = { aci: elYonu([0.955, -0.27, 0.10], [0.06, 0.16, -1]), konum: V(0.018, -0.022, -0.235 - 0.031), parmakBukumu: [[0.62, 1.10, 0.62, 0.05], [0.80, 1.16, 0.62], [0.84, 1.16, 0.62], [0.88, 1.16, 0.62]], basparmakBukumu: [0.10, -0.20, 0.30, 0.24] }; }

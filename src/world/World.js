@@ -10,6 +10,7 @@ import { ORTAM as ORTAM_U } from '../core/Ortam.js';
 import { SIGINAK_DUZLUK, buyukSiginakta } from './BuyukSiginak.js';
 import { KatiKabuk } from '../core/KatiKabuk.js';
 import { KoyYolu, asinmaHaritasi } from './KoyYolu.js';
+import { EgitimAlani } from './EgitimAlani.js';
 import { ayarlar } from '../core/Settings.js';
 import { agacSifirla, agaclariKur, agacSec, karsiCalilar, RUZGAR } from './Bitki.js';
 import * as THREE from 'three';
@@ -36,6 +37,7 @@ import { KarargahAletleri } from './KarargahAletleri.js';
 import { Kasaba, SEHIR_MERKEZ } from './Sehir.js';
 import { Havalimani } from './Havalimani.js';
 import { DusmanUlke } from './DusmanUlke.js';
+import { KasraqUlke } from './KasraqUlke.js';
 import { ucaksavarKur } from './Meydan.js';
 import { donatimBitir } from './Mimar.js';
 import { kapiKaydi, KapiYonetici } from './Kapilar.js';
@@ -70,6 +72,12 @@ export const BOLGE = {
   xMin: -72, xMax: 72,
   zMin: 4, zMax: 58
 };
+
+/* Volkarya'nın uzaktan ilk görünen yerleri: kapı, sur boyu, yüksek binalar, anıt, pist. */
+const ULKE_GOZ = [[0, -352, 11], [0, -300, 5], [6, -322, 9], [-60, -352, 14], [60, -352, 14], [-130, -372, 16], [130, -372, 16], [0, -520, 34], [-40, -470, 18], [40, -470, 18]];
+
+/* Kasraq'ın geçitlerden görünen ilk yerleri */
+const KAS_GOZ = [[-384, -470, 3], [-440, -500, 6], [-514, -600, 9], [-388, -151, 3], [-400, -250, 3], [-622, -648, 26]];
 
 /* Sızma çizgisi: düşman bu z değerini geçerse sızmış sayılır */
 export const SIZMA_Z = 72;
@@ -222,7 +230,10 @@ export class Dunya {
     this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.fabrikalar = new Fabrikalar(this.arazi); this.okul = new AskeriOkul(this.arazi); this.devlet = [this.fabrikalar, this.okul, this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
+    /* Batıdaki çöl devleti */
+    this.kasraq = new KasraqUlke(this.arazi); this.devlet.push(this.kasraq);
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
+    this.egitimAlani = new EgitimAlani(this.arazi); this.devlet.push(this.egitimAlani);
     this.koyYolu = new KoyYolu(this.arazi); this.devlet.push(this.koyYolu); this.buyukSiginaklar = this.koyYolu.buyukSiginaklar; for (const s of this.buyukSiginaklar) this.yapilar.siginakKapilari.push(s.kapi);
     this.arazi.bitir(); this.dekor.yereOturt(); this.disArazi = new DisArazi(this.arazi); this.kok.add(this.disArazi.nesne);
     /* Sığınak içlerine ve sahaya serpiştirilmiş sıhhiye paketleri. */
@@ -414,6 +425,7 @@ export class Dunya {
    * değilse arazi yüksekliği döner.
    */
   zemin(x, y, z) {
+    if (y < -30) { const t = this._icZemin(x, y, z); return t?.tunel ? t.y : -58; }      /* tünel ağı */
     const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
     if (h && y < h.tavan - 0.05) return h.taban;
     const oda = this._icZemin(x, y, z);
@@ -440,6 +452,7 @@ export class Dunya {
 
   /** Nokta bir sığınağın iç hacminde mi? */
   siginaktaMi(x, y, z) {
+    if (y < -30) return true;
     if (buyukSiginakta(this.buyukSiginaklar, x, y, z)) return true;
     const h = siginakIcHacim(x, z, (a, b) => this.arazi.yukseklikHam(a, b));
     return !!(h && y < h.tavan - 0.05 && y > h.taban - 1.5);
@@ -447,6 +460,7 @@ export class Dunya {
 
   /** Ayağın bastığı yer: adım sesi buna göre seçilir. */
   adimYuzeyi(x, y, z) {
+    if (y < -30) return 'toprak';
     if (this.siginaktaMi(x, y, z)) return 'beton'; const oda = this._icZemin(x, y, z); if (oda) return oda.acik || oda.basamak ? 'beton' : 'ahsap'; const ot = this.cimen?.A.ADIM ?? 0.64, i = Math.round(x / ot), k = Math.round(z / ot); if (this.cimen?.dolu?.has(i * 4096 + k)) return 'beton'; return this.arazi.yesillik(x, z) > 0.45 ? 'ot' : 'toprak';
   }
   akustikKapaliMi(x, y, z) {
@@ -621,6 +635,7 @@ export class Dunya {
   }
 
   gorusAcikMi(a, b) {
+    if (this.aracKeser?.(a, b)) return false;
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const uzunluk = Math.hypot(dx, dy, dz);
     if (uzunluk < 0.001) return true;
@@ -872,7 +887,7 @@ export class Dunya {
   oyuncuSiniriUygula(konum) {
     const r = this.arazi.sinirYaricap, a = DUNYA.zMin + 40, b = DUNYA.zMax - 40;
     let degisti = false;
-    if (konum.x < -r) { konum.x = -r; degisti = true; }
+    if (konum.x < -r) { if (konum.z > -46 || (konum.x > -312 && konum.z > -60 && konum.z > -46)) { /* güneyde sırt kapalı */ if (konum.x < -312 && konum.z < -20) konum.z = -46; else konum.x = -r; degisti = true; } else if (konum.x < DUNYA.xMin + 40) { konum.x = DUNYA.xMin + 40; degisti = true; } }
     if (konum.x > r) { konum.x = r; degisti = true; }
     if (konum.z < a) { konum.z = a; degisti = true; }
     if (konum.z > b) { konum.z = b; degisti = true; }
@@ -943,6 +958,7 @@ export class Dunya {
       }
     }
     this.karargahAletleri.guncelle(dt, zaman);
+    if (kameraKonumu?.y < -30) { const m = this.motor; m.gunes.intensity = 0; m.gokIsigi.intensity *= 0.24; if (m.sahne.environmentIntensity !== undefined) m.sahne.environmentIntensity = 0.12; m._yeralti = true; } else if (this.motor._yeralti) { this.motor._yeralti = false; if (this.motor.sahne.environmentIntensity !== undefined) this.motor.sahne.environmentIntensity = 1; }
     this.motor.isiklariTazele?.(dt, kameraKonumu, this.zaman?.geceOrani ?? 0);
     this._ortamSayaci = (this._ortamSayaci ?? 0) + dt;
     if (this._ortamSayaci > 1.1) {
@@ -954,6 +970,7 @@ export class Dunya {
     this.fuzeUssu.guncelle(dt);
     this.havalimani.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6);
     this.sanayi.guncelle(dt, this.sanayi.guc); this.fabrikalar.guncelle(dt);
+    this.kasraq.guncelle(dt, this.zaman.aktifHava?.ruzgar ?? 0.4, this.zaman?.geceOrani ?? 0);
     this.ulke.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6, this.zaman?.geceOrani ?? 0);
     this._bolgeleriSec(dt, kameraKonumu); Kumas.goz = kameraKonumu; this.motor.dugumler?.ufaklariGizle(this.motor.kamera, this.motor.hedef.height, (ayarlar.sade ? 4 : 2.2) * (this.motor.sisKat < 1 ? 3.6 : 1));      /* havadan bütün harita görünür: birkaç piksellik eşya çizilmez */
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
@@ -977,9 +994,13 @@ export class Dunya {
     const E = (this._bolgeYer ??= new THREE.Vector3(1e6, 0, 0)), uzak = E.distanceToSquared(k) > 900; if (this._bolgeSayac > 0 && !uzak) return; if (E.distanceToSquared(k) > 3600 && this.motor.dugumler) this.motor.dugumler.acele = 8; E.copy(k); this._bolgeSayac = 0.3; if (agacSec(k)) this.motor.golge?.tazele?.(); const yuksek = k.y > 34 || this.motor.sisKat < 1, sis = this.motor.kamera.far;
     this.havalimani.nesne.visible = yuksek || k.z > 60 || k.z > 268 - sis * 0.5;
     this.kasaba.nesne.visible = yuksek || k.z > -210;
-    this.ulke.nesne.visible = yuksek || k.z < -196;
-    for (const s of this.devlet) s.nesne.visible = yuksek || (s.volk ? k.z < 130 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150));
+    /* Volkarya: geçitten ya da sırttan görünüyorsa çizilir; mesafe çizgisiyle bir anda belirmez */
+    this.ulke.nesne.visible = yuksek || k.z < -196 || (Math.hypot(k.x, k.z + 350) < this.motor.kamera.far * 1.05 && this._gorunur(k, ULKE_GOZ));
+    for (const s of this.devlet) s.nesne.visible = yuksek || (s.kas ? k.x < -215 || k.y < -30 || (k.x < -40 && k.z < -40 && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150)));
   }
+
+  /** Noktalardan biri görünüyor mu? [x, z, yerden yükseklik] */
+  _gorunur(k, L) { const A = this.arazi; for (const [x, z, h] of L) if (A.gorur(k, x, A.kabaKot(x, z) + h, z)) return true; return false; }
 
   /** Kare sonu: hiçbir NPC duvardan geçmiş ya da sığınağa sızmış olamaz. */
   yuruyenleriDenetle(...gruplar) { for (const G of gruplar) if (G) for (const n of G) if (n?.konum && n.canli !== false && n.kok?.visible !== false) denetle(n); }

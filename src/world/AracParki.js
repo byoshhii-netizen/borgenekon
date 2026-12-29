@@ -18,7 +18,8 @@ export const ARAC_PARKI = { x: -38, z: 82, g: 46, d: 21 };
 /** Park yerleri: burun kuzeye (cepheye) bakar. */
 export const PARK_YERLERI = [
   { tip: 'kalkan', x: -57, z: 84 }, { tip: 'kalkan', x: -51.6, z: 84 }, { tip: 'tir', x: -45.6, z: 79 }, { tip: 'kamyon', x: -39.4, z: 84.5 }, { tip: 'kamyon', x: -35, z: 84.5 }, { tip: 'cip', x: -30.8, z: 85.5 }, { tip: 'cip', x: -27.6, z: 85.5 }, { tip: 'araba', x: -21.6, z: 84.8 },
-  { tip: 'gokperde', x: -82, z: 90 }, { tip: 'yildiran', x: -76, z: 90 }, { tip: 'saganak', x: -70, z: 90.6 }
+  { tip: 'gokperde', x: -82, z: 90 }, { tip: 'yildiran', x: -76, z: 90 }, { tip: 'saganak', x: -70, z: 90.6 },
+  { tip: 'tulgar', x: -63.6, z: 90.4 }, { tip: 'tulgar', x: -63.6, z: 79.6 }
 ].map((y) => ({ yaw: PI, ...y }));
 
 /** Saha ve yanındaki kışla kamyonlarının yeri: hiçbir yapı kurulmadan önce düzlenir (bkz. World.js). */

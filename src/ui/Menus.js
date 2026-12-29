@@ -119,15 +119,16 @@ export class AnaMenu {
     const saat = (s) => String(Math.floor(s)).padStart(2, '0') + '.' + String(Math.floor((s % 1) * 60)).padStart(2, '0');
     const gun = o?.takvim?.gun;
     const D = {
-      cephe: ['Serbest mod', o ? 'Harekât kaldığın yerden sürer: birliğin, silahların ve hattaki durum olduğu gibi bekliyor.' : 'Korhartu\'nun başında sen varsın. Hat, kasaba, füzeler, mektuplar ve Volkarya tek haritada.',
+      cephe: ['Serbest mod', o ? 'Harekât kaldığın yerden sürer: birliğin, silahların ve hattaki durum olduğu gibi bekliyor.' : 'Korhartu\'nun başında sen varsın. Hat, kasaba, füzeler, mektuplar, Volkarya ve Kasraq tek haritada.',
         o ? [['Gün', gun ? `${gun}. gün, ${GUNLER[(gun - 1) % 7]?.toLocaleLowerCase('tr-TR') ?? ''}` : `${o.dalga ?? 1}. baskın`], ['Saat', o.zaman ? saat(o.zaman.saat) : '—'], ['Hattaki asker', String(o.birlik?.askerler?.length ?? '—')], ['Sızan', String(o.sizan ?? 0)]]
           : [['En uzun direniş', k.rekorDalga ? `${k.rekorDalga}. baskın` : 'Henüz yok'], ['En çok etkisiz', String(k.rekorKill ?? 0)]]],
       hikaye: ['Hikâye', 'Yakında. Üzerinde çalışılıyor.', []],
       takilma: ['Takılmaca', 'Asker yok, halk yok, para yok. Boş haritada bütün silahlar, araçlar, füzeler ve bombalar açık. Volkarya\'nın savunmasını da sen yönetirsin.', []],
+      egitim: ['Eğitim', 'Acemi sahasında on altı kısa ders: yürü, vur, sar, sür, mayın kur, emir ver. Sonunda küçük bir tatbikat. İlk bitirişte ödenek var.', k.egitim ? [['Durum', 'Tamamlandı']] : [['Süre', 'Yaklaşık 6 dakika']]],
       hesap: ['Hesap', $('#menu-hesap-alt')?.textContent ?? '', []],
       ayarlar: ['Ayarlar', 'Görüntü kalitesi, ses, fare ve tuşlar.', []],
       kunye: ['Künye', 'Oyunu yapanlar ve sürüm.', []],
-      online: ['Çok oyunculu', 'Bu mod henüz oynanamıyor.', []]
+      online: ['Çevrimiçi', 'Karakterini kur, ülkeni seç, gerçek oyuncularla aynı haritada yaşa: rütbe, telsiz, lojman, araç, hava akınları.', []]
     }[e];
     if (!D) return;
     this.detay.replaceChildren(el('h3', { metin: D[0] }), el('p', { metin: D[1] }),

@@ -100,7 +100,7 @@ export class Pilot {
     o.konum.set(kistir(a.p.x, -300, 300), a.p.y, kistir(a.p.z, -900, 520)); o.hiz.set(0, 0, 0); o.yerde = true; o.gozYuksekligi = 1.6; this._kamera(a, o, dt, k); if (!kapali && !this.oto) this._atesler(a, g, dt, k); this._panelYaz();
   }
   /** Bina çarpışması. Oyuncuyu haritada tutan görünmez sınır uçan makineye uygulanmaz. */
-  _coz(k, r, h, a) { const y = this.D.arazi.sinirYaricap - 7; if (Math.abs(k.x) < y && k.z > -884 && k.z < 510) { this.D._aracsiz = true; this.D.carpismaCoz(k, r, h, a); this.D._aracsiz = false; } }
+  _coz(k, r, h, a) { const y = this.D.arazi.sinirYaricap - 7; if (k.x < y && k.x > (k.z < -46 ? -890 : -y) && k.z > -884 && k.z < 510) { this.D._aracsiz = true; this.D.carpismaCoz(k, r, h, a); this.D._aracsiz = false; } }
   _sinirla(a) { const x = Math.abs(a.p.x) > SINIR.x ? -Math.sign(a.p.x) : 0, z = a.p.z < SINIR.z0 ? 1 : a.p.z > SINIR.z1 ? -1 : 0; return x || z ? A.set(x, 0, z).normalize() : null; }
 
   _heli(a, g, dt, kapali, o) {

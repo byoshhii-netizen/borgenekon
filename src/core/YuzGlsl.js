@@ -25,7 +25,7 @@ export const YUZ_GLSL = /* glsl */`
     /* göz: beyaz, damar, iris lifleri, gözbebeği, kapak gölgesi */
     vec2 e = vec2(ax - .0315 - sign(f.x) * vYd.z, f.y - .0002 - vYd.w); float r = length(e), w = fwidth(r) + .00015;
     vec3 ak = vec3(.375, .335, .305); ak *= 1. - .30 * smoothstep(.0055, .0125, abs(e.x)); ak = mix(ak, vec3(.30, .13, .10), smoothstep(.0085, .0130, -e.x) * .75 + smoothstep(.60, .75, yzN(vec3(e.x * 260., e.y * 1500., 4.))) * smoothstep(.0065, .012, abs(e.x)) * .30);
-    vec3 ic = gzr < .5 ? vec3(.052, .024, .010) : gzr < 1.5 ? vec3(.070, .056, .022) : vec3(.058, .086, .105); float lf = yzN(vec3(atan(e.y, e.x) * 11., r * 420., 2.)); ic *= .55 + 1.0 * lf; ic *= mix(1.35, .30, smoothstep(.0034, .0060, r));
+    vec3 ic = gzr < .5 ? vec3(.052, .024, .010) : gzr < 1.5 ? vec3(.070, .056, .022) : gzr < 2.5 ? vec3(.058, .086, .105) : vec3(.040, .082, .040); float lf = yzN(vec3(atan(e.y, e.x) * 11., r * 420., 2.)); ic *= .55 + 1.0 * lf; ic *= mix(1.35, .30, smoothstep(.0034, .0060, r));
     vec3 g = mix(ak, ic, smoothstep(.0061 + w, .0061 - w, r)); g = mix(g, vec3(.004), smoothstep(.0026 + w, .0026 - w, r)); g *= mix(.30, 1., smoothstep(.0052, .0012, f.y)) * mix(.65, 1., smoothstep(-.0052, -.0028, f.y));
     diffuseColor.rgb = vYd.x > .985 && vYd.y < .001 ? mix(vec3(.17, .095, .065), vec3(.05, .025, .02), smoothstep(.0012, .0003, abs(f.y + .0030))) : g;
   } else if (vYz.y > .54 && vYz.y < .60) {

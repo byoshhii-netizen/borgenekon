@@ -27,6 +27,10 @@ const PI = Math.PI, BET = 0x9a9c98, BETK = 0x7b7f7d, KAY = 0x3c444b, TUR = 0xc96
 const TB = { zemin: '#15303d', yazi: '#ece7da', kenar: '#d9691e' };
 /** Zırhlı parkı: karşı ordunun araçları buradan çıkar. */
 export const ZIRHLI_PARK = { x: -34, z: -650, yaw: 0 };
+/** Sevkiyat alanı: asker tırları kışlanın doğusunda, yola bakar. */
+export const SEVK_ALANI = { x: -135.5, z: -544, g: 20, d: 60 };
+/** Volkarya'nın araçlarının durduğu yerler (bkz. entities/UlkeFilosu.js). */
+export const VOLK_PARK = [...['kamyon', 'kalkan', 'kalkan', 'tulgar', 'kalkan', 'kalkan', 'tulgar', 'cip', 'cip'].map((tip, i) => ({ tip, x: ZIRHLI_PARK.x + (i - 4) * 5.66, z: ZIRHLI_PARK.z - 9, yaw: 0 })), ...[0, 1, 2, 3].map((i) => ({ tip: 'tir', x: SEVK_ALANI.x - 7.2 + i * 4.6, z: SEVK_ALANI.z - 14, yaw: 0 })), ...[0, 1, 2].map((i) => ({ tip: 'kamyon', x: SEVK_ALANI.x - 6 + i * 5, z: SEVK_ALANI.z + 22, yaw: 0 }))];
 const rnd = (() => { let s = 7741; return () => (s = (s * 16807) % 2147483647) / 2147483647; });
 
 /** Karşı ülkenin çevresinde yer düzlükleri: arazi bitmeden çağrılır. */
@@ -118,6 +122,7 @@ export function dusmanCevreKur(S, Y0) {
   /* ---------- zırhlı parkı ---------- */
   { const { x, z } = ZIRHLI_PARK; for (const q of [-1, 0, 1]) donatim(S, x + q * 17, z, (b, K) => { K.kutu(17.02, 0.24, 30, 0, -0.06, 0, 'beton', 0x7d817c, { atla: 'alt' }); for (let i = 0; i < 3; i++) K.kutu(0.14, 0.006, 8, -5.6 + i * 5.6, 0.064, -9, 'saten', 0xd9b23a); }, { y: Y0, ad: 'park' });
     for (const q of [-1, 1]) donatim(S, x + q * 13, z - 10.5, (b, K) => { for (const s of [-1, 1]) for (const e of [-4.4, 4.4]) K.cubuk([s * 12.2, 0, e], [s * 12.2, 4.6, e], 0.12, 'metal', 0x4a5256); K.kutu(25.4, 0.16, 10, 0, 4.75, 0, 'boyaSac', KAY, { rx: 0.04 }); K.kutu(25, 3.6, 0.12, 0, 1.9, -4.8, 'boyaSac', SAC); b.carp(0, 1.9, -4.8, 25, 3.8, 0.3); for (const s of [-1, 1]) b.carp(s * 12.2, 2, 4.4, 0.3, 4, 0.3); b.isik(0, 4.2, 0, { guc: 18, menzil: 16, dis: true, renk: 0xdfe9ff }); }, { y: Y0, ad: 'sundurma', yik: [25.6, 10.4, 380] });
+    { const { x: X, z: Z, g, d } = SEVK_ALANI; for (const q of [-1, 0, 1]) donatim(S, X, Z + q * d / 3, (b, K) => { K.kutu(g, 0.24, d / 3 + 0.02, 0, -0.06, 0, 'beton', 0x7d817c, { atla: 'alt' }); if (q < 1) for (let i = 0; i < 5; i++) K.kutu(0.13, 0.006, d / 3 - 2, -9.5 + i * 4.6, 0.064, 0, 'saten', 0xd9b23a); for (const s of [-1, 1]) { if (q) continue; K.cubuk([s * (g / 2 - 0.3), 0, 0], [s * (g / 2 - 0.3), 7.2, 0], 0.09, 'metal', 0x4a5256); K.kutu(0.9, 0.16, 0.34, s * (g / 2 - 0.8), 7.2, 0, 'metal', 0x3a4044); b.carp(s * (g / 2 - 0.3), 3, 0, 0.25, 6, 0.25); } if (!q) b.isik(0, 7, 0, { guc: 22, menzil: 22, dis: true, renk: 0xdfe9ff }); }, { y: Y0, ad: 'sevk-alani' }); yolSerit(S, [[X + g / 2, Z + 16], [-122, Z + 16]], 7, { cizgi: false }); S.yolAlanlari.push(zeminKaydi(X, Z, 0, g / 2, d / 2, 0, 0)); }
     yolSerit(S, [[x, z + 15], [-40, -616]], 7, { cizgi: false }); S.yolAlanlari.push(zeminKaydi(x, z, 0, 26, 15, 0, 0)); S.noktalar.zirhli = new THREE.Vector3(x, Y0, z + 8); }
 
   /* ---------- orman ve kaya ---------- */

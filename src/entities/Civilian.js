@@ -11,6 +11,7 @@
 import { Siginma } from '../modes/Siginma.js';
 import { yolla, yurumeZemini } from './Yuruyus.js';
 import * as THREE from 'three';
+import { KAS_SIVIL } from './KasraqTurleri.js';
 import { Dusman, gorunumSec } from './Enemy.js';
 import { KASABALILAR } from '../diyalog/Kasabali.js';
 import { ESNAF, PAZARCI } from '../diyalog/Esnaf.js';
@@ -23,6 +24,7 @@ import { rastgele, rastgeleTam, yaklas } from '../core/Utils.js';
    Hepsinin kıyafeti sade ve mahalleli; üniforma yok.
    ------------------------------------------------------------ */
 export const SIVIL_TURLERI = {
+  ...KAS_SIVIL,
   esnaf: {
     ad: 'ESNAF',
     can: 100, hiz: 1.25, odul: 0,

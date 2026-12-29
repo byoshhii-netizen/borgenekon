@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Yönetim</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<main id="giris" hidden>
+  <form id="gf"><h1>Yönetim</h1>
+    <label>Şifre<input id="gs" type="password" autocomplete="current-password" required></label>
+    <button class="ana">Gir</button><p class="hata" role="alert" id="gh"></p></form>
+  <form id="yf" hidden><h1>Yeni şifre belirle</h1><p>İlk şifre yalnız buraya girmeye yarar. Kendi şifreni belirleyince bir daha kullanılamaz.</p>
+    <label>Yeni şifre<input id="y1" type="password" autocomplete="new-password" minlength="10" required></label>
+    <label>Tekrar<input id="y2" type="password" autocomplete="new-password" minlength="10" required></label>
+    <button class="ana">Kaydet ve gir</button><p class="hata" role="alert" id="yh"></p></form>
+</main>
+<div id="panel" hidden>
+  <nav id="menu" aria-label="Bölümler"></nav>
+  <section id="govde" tabindex="-1"></section>
+</div>
+<aside id="yan" hidden aria-label="Oyuncu"></aside>
+<div id="bildirim" role="status"></div>
+<dialog id="onay"><form method="dialog"><h2></h2><div></div><footer><button value="hayir">Vazgeç</button><button value="evet" class="ana">Onayla</button></footer></form></dialog>
+<script src="panel.js"></script>
+</body></html>

@@ -99,6 +99,19 @@ F-16'nın tekerleri sen karışmazsan kendiliğinden açılıp kapanır. `G` ile
 kapatırsan inmeden önce açman gerekir; açmazsan gövde üstü iner ve hasar alır.
 Pistte durunca bütün mühimmat yenilenir. Işıldak uçaksavarı 4,5 saniye şaşırtır.
 
+### Çevrimiçi
+
+| Tuş | İşlev |
+|---|---|
+| `V` basılı | Telsizden konuş, telsiz elinde olmasa da |
+| `.` | Yakın konuşmayı aç / kapa |
+| `T` / `G` | Yaz / doğrudan telsize yaz (`Tab` kanal değiştirir) |
+| `6` | Telsiz: altı haneli frekansı yaz, bağlan |
+| `"` | Oyuncu listesi (tablet) |
+| `I` | Çanta: ye, iç, sar, yak |
+| `K` | Karakterini dışarıdan gör |
+| Oyuncuya bakarken `Sağ tık` | Kartı: rütbe çubuğu, terfi, bir şey ver |
+
 ### Telefonda
 
 Aynı adres telefondan açılınca dokunmatik kumanda gelir (`mobil.html`). Ekranın
@@ -461,6 +474,19 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s3.1.0** — Kasraq ülkesi, eğitim bölümü, mayın, düşman silahları ve çevrimiçi mod.
+
+- **Kasraq** (`world/KasraqUlke.js`, `modes/Kasraq.js`, `entities/Insansiz.js`): Volkarya'nın batısında çöl ülkesi. Askeri dağınık, silahı elden düşme; gücü sürü insansızları ve BAZ. Kendi generali, mektupları ve ilişki çubuğu var. Fethedilince camisinin adı değiştirilebilir.
+- **Tüneller** (`modes/Tuneller.js`): ağızları her oyunda başka yerde ve haritada hiç görünmez. Füzeyle vurulana kadar durur.
+- **Harita işaretleri** (`ui/HaritaEtiket.js`): kalıcıdır; `Sağ tık` ekler, üstüne tıklayınca düzenlenir, taşınır, silinir.
+- **Mayın** (`modes/Mayin.js`): yere konur, kadranı çevrilir, gömülür, sökülür.
+- **İtibar** (`modes/Itaat.js`, `diyalog/GeneralItibar.js`): düştükçe asker emri dinlemez, general soğur; çok düşükse nükleeri reddeder.
+- **Mektuplar**: 213 mektup, altmış dördü duruma göre gelir. İki ülkeye ayrı yazılır.
+- **Eğitim** (`modes/Egitim.js`): on altı adım, sonunda tatbikat. Yeni oyunda kendiliğinden açılır.
+- **Araçlar**: silahlı kamyonetler, üç ordunun sekiz tekerlekli Tulgar'ı. Düşman askeri tırla gelir; boş aracı ve cephaneliği alınabilir.
+- **Çevrimiçi** (`src/cevrimici`, `modes/Cevrimici.js`, `server/cevrimici`): karakter kurma, dört taraf, sığınak, lojman, sürgülü zırhlı kapılar, rütbe, para, telsiz ve yakın ses, yazıyı okuyan ses, araçlar, hava akınları.
+- **Yönetim paneli** (`/lulubadumdum`): ilk giriş şifresi yalnız yeni şifre belirlemeye yarar. Sunucuyu yükler yüklemez gir ve kendi şifreni koy.
 
 **s3.0.0** — Yeni eldiven ve silah dokusu, iki yeni tank, tablet, hava ve rüzgâr, ses, eşli füze atışı, en hafif ayar.
 

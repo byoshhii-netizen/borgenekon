@@ -186,8 +186,8 @@ export class Balistik {
 
     /* --- uçan araçlar --- */
     for (const a of this.havaAraclari?.() ?? []) {
-      if (!a.havada || !a.canli) continue; const v = a.p.clone().sub(baslangic), t = v.dot(yon); if (t < 0 || t > (enYakin?.mesafe ?? menzil) || v.addScaledVector(yon, -t).length() > 9) continue;
-      const h = this.isin.intersectObject(a.nesne, true).find((q) => q.object.isMesh && !q.object.material.transparent); if (h && (!enYakin || h.distance < enYakin.mesafe)) enYakin = { tur: 'dunya', hava: a, nokta: h.point.clone(), normal: yon.clone().negate(), mesafe: h.distance, yuzey: 'metal' };
+      if (!a.havada || !a.canli) continue; const v = a.p.clone().sub(baslangic), t = v.dot(yon); if (t < 0 || t > (enYakin?.mesafe ?? menzil) + 2 || v.addScaledVector(yon, -t).length() > 9) continue;
+      const h = this.isin.intersectObject(a.nesne, true).find((q) => q.object.isMesh && !q.object.material.transparent); if (h && (!enYakin || h.distance < enYakin.mesafe + 0.03)) enYakin = { tur: 'dunya', hava: a, nokta: h.point.clone(), normal: yon.clone().negate(), mesafe: h.distance, yuzey: 'metal' };
     }
 
     /* ---- bastırma ----
@@ -433,7 +433,7 @@ export class Balistik {
     const konumAttr = this.parcacikGeo.attributes.position;
     const renkAttr = this.parcacikGeo.attributes.color;
     const boyutAttr = this.parcacikGeo.attributes.size;
-    let canliVar = false;
+    let canliVar = false; this._sira = (this._sira ?? 0) + 1;
     for (let i = 0; i < EN_FAZLA_PARCACIK; i++) {
       const p = this.parcacikDurum[i];
       if (!p.canli) { boyutAttr.array[i] = 0; continue; }
@@ -449,7 +449,8 @@ export class Balistik {
       p.konum.addScaledVector(p.hiz, dt);
 
       // zeminde dur
-      const zemin = this.dunya.yukseklik(p.konum.x, p.konum.z);
+      if (p.omur <= dt * 1.01 || (i + this._sira & 3) === 0) p.zemin = this.dunya.yukseklik(p.konum.x, p.konum.z);   /* zemin dört karede bir sorulur */
+      const zemin = p.zemin;
       if (p.konum.y < zemin + 0.01) {
         p.konum.y = zemin + 0.01;
         p.hiz.set(0, 0, 0);

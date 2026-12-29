@@ -34,7 +34,9 @@ export const YUZLER = [
 ];
 const KADIN = { ce: 0.86, cb: 0.94, bu: 0.80, bk: 0.1, el: 0.98, ka: 0.15, ya: 1.02, du: 1.22, kil: 6, gz: 0 };
 const COCUK = { ce: 0.84, cb: 0.86, bu: 0.78, bk: 0, el: 0.92, ka: 0, ya: 1.12, du: 1.0, kil: 7, gz: 0 };
-export const yuzTanimi = (yuz, ozellik = '') => (ozellik.includes('cocuk') ? COCUK : ozellik.includes('kadin') ? KADIN : YUZLER[yuz % YUZLER.length] ?? YUZLER[0]);
+/** Oyuncunun kurduğu yüz: 1000 + kalıp + 10·kıl + 100·göz */
+const OZEL = new Map(), ozelYuz = (n) => { let q = OZEL.get(n); if (!q) { const s = n - 1000, z = s % 10, kil = Math.floor(s / 10) % 10, gz = Math.floor(s / 100) % 10; q = z === 9 ? { ...KADIN, gz } : { ...YUZLER[z % YUZLER.length], kil, gz }; OZEL.set(n, q); } return q; };
+export const yuzTanimi = (yuz, ozellik = '') => (yuz >= 1000 ? ozelYuz(yuz) : ozellik.includes('cocuk') ? COCUK : ozellik.includes('kadin') ? KADIN : YUZLER[yuz % YUZLER.length] ?? YUZLER[0]);
 const cift = (fn) => { fn(1); fn(-1); };
 
 /** Ten: kafa, boyun. yont() parçaları. */

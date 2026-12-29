@@ -18,7 +18,14 @@ export const ARAZI_BOLME = 200;     // ızgara bölmesi
 /* Dünyanın gerçek sınırları. Cephe çevresi (620 m kare) eskisi gibi
    ortadadır; güneye havalimanı ovası, kuzeye sıradağın ardındaki
    düşman ülkesi eklenir. Ek parçalar ayrı ağdır: görünmeyen çizilmez. */
-export const DUNYA = { xMin: -310, xMax: 310, zMin: -930, zMax: 558 };
+export const DUNYA = { xMin: -930, xMax: 310, zMin: -930, zMax: 558 };
+/** Kasraq: Volkarya'nın batısındaki çöl. Sıradağın iki geçidinden girilir. */
+export const COL = { xMin: -930, xMax: -310, zMin: -930, zMax: 0 };
+/** Sırttaki geçitler: Drenova caddesinin ucu ve hattın batısındaki kaçakçı yolu. */
+export const COL_GECIT = [-470, -150];
+export const coldeMi = (x) => x < -318;
+/** 0 bozkır … 1 çöl. */
+export const colOrani = (x) => { const t = kistir((-322 - x) / 66, 0, 1); return t * t * (3 - 2 * t); };
 /** Sıradağın geçidi: sınırdan düşman ülkesine giden yolun ekseni. */
 /** Geçit yolunun ortası. Volkarya kapısına (z = -342'den sonra) dosdoğru girer. */
 export const gecitX = (z) => Math.sin((z + 60) * 0.0135) * 22 * kistir((-60 - z) / 90, 0, 1) * kistir((z + 342) / 52, 0, 1);
@@ -75,6 +82,7 @@ export class Arazi {
 
   /** Sığınak çukurları uygulanmamış ham arazi yüksekliği. */
   yukseklikHam(x, z) {
+    if (x < -310 && z > COL.zMax) z = COL.zMax;
     x = x < DUNYA.xMin ? DUNYA.xMin : x > DUNYA.xMax ? DUNYA.xMax : x; z = z < DUNYA.zMin ? DUNYA.zMin : z > DUNYA.zMax ? DUNYA.zMax : z;
     const g = this.gurultu;
     // büyük tepeler
@@ -84,6 +92,7 @@ export class Arazi {
     // ince pürüz
     const ince = fbm(g, x * 0.06 + 120, z * 0.06 + 90, 2, 0.5, 2) - 0.5;
 
+    if (x < -309.9) return this._duzle(x, z, this._colHam(x, z, buyuk, orta, ince));
     let y = buyuk * 26 + orta * 5.2 + ince * 0.9;
     /* düşman ovası ve havalimanı ovası: geniş, yumuşak düzlük */
     const ova = Math.max(yumusat((-322 - z) / 46), yumusat((z - 262) / 30));
@@ -98,7 +107,8 @@ export class Arazi {
     if (kenar > 0.74) {
       const t = (kenar - 0.74) / 0.26;
       /* pistin iki ucunda vadi: uçak dağın içinden kalkmaz */
-      y += t * t * 42 * (1 - 0.94 * yumusat(1.6 - Math.abs(z - 400) / 46));
+      y += t * t * 42 * (1 - 0.94 * yumusat(1.6 - Math.abs(z - 400) / 46)) * (x < 0 ? 1 - this._colGecit(z) : 1);
+      if (x < 0) { const g = this._colGecit(z) * yumusat(t * 2.2); if (g > 0) y = karistir(y, 4.2, g); }
     }
     if (z > 462) { const t = (z - 462) / 96; y += t * t * 46; }
     if (z < -846) { const t = (-846 - z) / 84; y += t * t * 46; }
@@ -110,6 +120,9 @@ export class Arazi {
       /* sırtlar ve oyuklar: iki ölçekte keskin gürültü, yalnız yamaçta */
       const k = s1 * p * yumusat(p * 1.6); if (k > 0.01) { const r1 = 1 - Math.abs(fbm(g, x * 0.021 + 7, z * 0.021 + 31, 2, 0.5, 2) * 2 - 1), r2 = 1 - Math.abs(fbm(g, x * 0.061 + 80, z * 0.061 + 5, 2, 0.5, 2) * 2 - 1); y += k * ((r1 * r1 - 0.62) * 17 + (r2 * r2 - 0.6) * 5.5); }
     }
+    return this._duzle(x, z, y);
+  }
+  _duzle(x, z, y) {
     const L = this._duzHucre?.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
     if (L) for (let i = 0; i < L.length; i++) {
       const alan = L[i];
@@ -121,6 +134,19 @@ export class Arazi {
     }
     for (const o of this.ocaklar ?? []) y -= this.ocakDerin(x, z, o);
     return y;
+  }
+
+  /** Sırtı kesen iki geçit: 0 dağ, 1 yol. */
+  _colGecit(z) { let k = 0; for (const g of COL_GECIT) k = Math.max(k, yumusat(1.75 - Math.abs(z - g) / 15)); return k; }
+  /** Çöl: rüzgârın dizdiği kumullar, taş ova, kuzeyde ve güneybatıda yalçın cebel. */
+  _colHam(x, z, buyuk, orta, ince) {
+    const g = this.gurultu, u = x * 0.83 + z * 0.56, w = -x * 0.56 + z * 0.83, egri = fbm(g, x * 0.006 + 40, z * 0.006 + 12, 2, 0.5, 2) * 5.5;
+    /* kumul: rüzgâr yüzü yatık, arkası dik */ const f1 = u * 0.021 + egri, t1 = f1 - Math.floor(f1), k1 = t1 < 0.72 ? t1 / 0.72 : (1 - t1) / 0.28, guc = kistir((fbm(g, x * 0.0045 + 90, z * 0.0045 + 70, 2, 0.5, 2) - 0.40) * 3.2, 0, 1);
+    let y = 3 + buyuk * 9 + orta * 1.3 + ince * 0.35 + k1 * k1 * (3 - 2 * k1) * guc * 7.5 + Math.sin(w * 0.05 + egri * 2) * guc * 0.7;
+    /* cebel: kat kat aşınmış kumtaşı kayalıkları */ const J = [[-820, -300, 105, 1], [-430, -800, 80, 0.8], [-830, -850, 100, 0.9], [-470, -190, 62, 0.55], [-690, -120, 90, 0.7]]; let s = 0; for (const [a, b, r, h] of J) s = Math.max(s, yumusat(1.25 - Math.hypot(x - a, z - b) / r + (fbm(g, x * 0.02 + a, z * 0.02 + b, 3, 0.5, 2) - 0.5) * 1.1) * h);
+    if (s > 0.003) { const kat = s * 7, i = Math.floor(kat), q = i + yumusat((kat - i - 0.30) / 0.42); y += q * 5.6 + s * orta * 7; }
+    /* kenarlar: sınır sırtı ve dış dağlar */ const sg = kistir((x + 392) / 82, 0, 1), gc = this._colGecit(z); y += sg * sg * (42 + orta * 16) * (1 - gc); if (gc > 0) y = karistir(y, 4.2, gc * yumusat(sg * 2.2));
+    const kb = kistir((-846 - x) / 84, 0, 1), kk = kistir((-846 - z) / 84, 0, 1), kg = kistir((z + 84) / 84, 0, 1); y += (kb * kb + kk * kk + kg * kg) * 46; return y;
   }
 
   /** Basamaklı açık ocak: yarı eksenler rx, rz; doğudan inen düz rampa. */
@@ -170,16 +196,17 @@ export class Arazi {
   _normalle(m) {
     const g = m.geometry; g.computeVertexNormals(); const N = g.attributes.normal, p = g.attributes.position, k = m.userData.kapsam, v = new THREE.Vector3();
     /* parça dikişinde ışık kırılmasın: kenar normali yükseklikten gelir */
-    for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (Math.abs(z - k[2]) < 0.1 || Math.abs(z - k[3]) < 0.1) { this.normal(p.getX(i), z, v); N.setXYZ(i, v.x, v.y, v.z); } }
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i), xx = p.getX(i); if (Math.abs(z - k[2]) < 0.1 || Math.abs(z - k[3]) < 0.1 || Math.abs(xx + 310) < 0.1) { this.normal(p.getX(i), z, v); N.setXYZ(i, v.x, v.y, v.z); } }
     N.needsUpdate = true; g.computeBoundingSphere(); m.userData.eski = false;
   }
   /** Bütün düzlükler bitince: bekleyen normaller bir kez hesaplanır. */
   bitir() { this.kuruldu = true; this.kotDokusu(); for (const m of this.parcalar) if (m.userData.eski) this._normalle(m); }
 
   /** 0 ova … 1 dağ: sıradağ ve kenar sırtları; düzü çimen, diki kayadır. */
-  dagEtkisi(x, z) { const s = 1 - Math.abs(z + 268) / 168, k = (Math.abs(x) / (this.boyut * 0.5) - 0.70) / 0.12, a = (z - 440) / 30, b = (-820 - z) / 30; return yumusat(Math.max(s * 2.4, k, a, b)); }
+  dagEtkisi(x, z) { if (x < -330) return 0; const s = 1 - Math.abs(z + 268) / 168, k = (Math.abs(x) / (this.boyut * 0.5) - 0.70) / 0.12, a = (z - 440) / 30, b = (-820 - z) / 30; return yumusat(Math.max(s * 2.4, k, a, b)); }
   /** 0 kuru bozkır … 1 yeşil: dere yatağı, kasaba çevresi, lekeler. */
   yesillik(x, z) {
+    if (x < -322) { let v = 0; for (const o of this.vahalar ?? []) v = Math.max(v, 1 - Math.hypot((x - o.x) / o.rx, (z - o.z) / o.rz)); const c = colOrani(x); if (c >= 1) return v > 0 ? kistir(v * 1.6, 0, 0.95) : -1; }
     const n = fbm(this.gurultu, x * 0.018 + 300, z * 0.018, 3, 0.5, 2), kasaba = kistir(1 - Math.hypot(x / 130, (z - 215) / 70), 0, 1);
     const kuzey = yumusat((-318 - z) / 60);          // düşman ülkesi sulak ve yeşildir
     return kistir((n - 0.34) * 2.1 + kasaba * 0.5 + kuzey * 0.42 + this.dagEtkisi(x, z) * 0.62, 0, 1);
@@ -202,9 +229,9 @@ export class Arazi {
   /* ---------------- geometri ---------------- */
 
   olustur() {
-    const parca = (z0, z1) => {
+    const parca = (z0, z1, x0 = -310) => {
     const geo = new THREE.PlaneGeometry(this.boyut, z1 - z0, ARAZI_BOLME, Math.round((z1 - z0) / (this.boyut / ARAZI_BOLME)));
-    geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (z0 + z1) / 2);
+    geo.rotateX(-Math.PI / 2); geo.translate(x0 + this.boyut / 2, 0, (z0 + z1) / 2);
 
     const konum = geo.attributes.position;
     const renkler = new Float32Array(konum.count * 3);
@@ -218,7 +245,7 @@ export class Arazi {
          b yükseklik açılması. Asıl renk gölgelendiricide kurulur. */
       const egim = this.egim(x, z);
       renkler[i * 3] = kistir((egim - 0.2) / 0.22, 0, 1);
-      renkler[i * 3 + 1] = this.yesillik(x, z);
+      renkler[i * 3 + 1] = Math.max(0, this.yesillik(x, z));
       renkler[i * 3 + 2] = kistir((y + 10) / 60, 0, 1);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(renkler, 3));
@@ -243,7 +270,7 @@ export class Arazi {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */`#include <common>
           precision highp sampler2DArray; uniform sampler2DArray uZr, uZk; uniform sampler2D uIz;
-          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg; float zOrt, zSu, zNem; vec3 zT, zB;
+          varying vec2 vAraziXZ; varying vec3 vAN; varying float vAY; vec2 zEg, zEgK = vec2(0.); float zOrt, zSu, zNem; vec3 zT, zB;
           /* hazır gürültü dokusu: her çağrı on altı çarpım yerine tek okuma */
           ${ISLAK_GLSL}
           float zn(vec2 p){ return textureLod(uGur, p * (1. / 64.), 0.).r; }`)
@@ -262,6 +289,7 @@ export class Arazi {
           float gKaya = smoothstep(.15, .27, dik + (l2 - .5) * .15 + (l3 - .5) * .10) * step(.02, dik);
           float gCak = smoothstep(.66, .74, l2 * .6 + l3 * .4 + (1. - vColor.g) * .06) * (1. - gYes * .6);
           float w[5]; w[0] = gCip; w[1] = (1. - gCip) * (1. - gYes); w[2] = (1. - gCip * .55) * gYes; w[4] = gCak * .55; w[3] = gKaya * 1.6;
+          /* çöl: ot çekilir, kum ve çakıl kalır */ float kum = smoothstep(-322., -388., zp.x + (l2 - .5) * 40.) * (1. - smoothstep(.10, .5, vColor.g)); w[0] = mix(w[0], .95, kum); w[1] *= 1. - kum; w[2] *= 1. - kum; w[4] = mix(w[4], smoothstep(.62, .72, l2 * .6 + l3 * .4) * .75, kum);
           for (int i = 0; i < 3; i++) w[i] *= 1. - gKaya * .8;
           int b1 = 0, b2 = 1; float w1 = -1., w2 = -1., w3 = -1.;
           for (int i = 0; i < 5; i++) { if (w[i] > w1) { w3 = w2; w2 = w1; b2 = b1; w1 = w[i]; b1 = i; } else if (w[i] > w2) { w3 = w2; w2 = w[i]; b2 = i; } else if (w[i] > w3) w3 = w[i]; }
@@ -299,7 +327,9 @@ export class Arazi {
             zr = mix(zr, zr * mix(vec3(1.22, 1.08, .74), vec3(.66, .80, .52), smoothstep(.38, .62, ad)), .52 * ot * (1. - kYk));
             /* çıplak yer: otun arasında kil lekesi */ float cp = smoothstep(.60, .70, zn(zp * .19 + 60.) * .55 + ad * .45) * (1. - gKaya) * (1. - iz); zr = mix(zr, vec3(.128, .098, .066) * (.85 + a1 * .4), cp * .62);
             if (zu < 130.) { /* gürültünün eğimi kabartma olur */ float e = .7, hx = zn(q * .5 + 13.7 + vec2(e, 0.)) - a1, hy = zn(q * .5 + 13.7 + vec2(0., e)) - a1; zEg -= (vec2(hx, hy) * dn) * (yan ? .35 : .85) * smoothstep(3., 11., zu) * smoothstep(130., 70., zu); zOrt *= 1. - max(0., -tane) * .7 * guc; } }
-          diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24);
+          if (kum > .01) { float ku = 1. - kYk, lg = dot(zr, vec3(.3, .55, .15)); vec3 kr0 = mix(vec3(.310, .222, .128), vec3(.395, .292, .176), l1 * .6 + l3 * .4) * (.55 + lg * 3.4), ky = mix(vec3(.225, .140, .082), vec3(.330, .222, .138), fract(vAY * .17 + l2 * .5)) * (.45 + lg * 3.2); zr = mix(zr, mix(kr0, ky, max(kYk, gKaya * .8)), kum); /* basılmış yol: sıkışmış, koyu, tekerlek izli */ zr *= mix(vec3(1.), mix(vec3(.80, .74, .66), vec3(.62, .55, .47), smoothstep(.42, .60, zn(vec2(dot(zp, vec2(.7, .71)), dot(zp, vec2(-.71, .7))) * vec2(.35, 2.2)) * .5 + l3 * .5)), iz * kum);
+            /* rüzgâr izi: kumun üstünde sıra sıra dalga */ if (zu < 60. && ku > .2) { vec2 rd = vec2(.83, .56); float fz = dot(zp, rd) * 5.2 + zn(zp * .55) * 7. + zn(zp * 2.1) * 1.6, si = sin(fz), kk = kum * ku * smoothstep(60., 18., zu) * smoothstep(.34, .56, l2 * .7 + l1 * .3) * (1. - iz); zEgK = rd * cos(fz) * .34 * kk; zr *= 1. + si * .10 * kk; } }
+          diffuseColor.rgb = zr * vec3(1.42, 1.36, 1.24); zEg += zEgK;
           if (uIslak > .01) { zNem = uIslak * (1. - kYk * .4); diffuseColor.rgb *= 1. - zNem * .36; if (uBirik > .01 && dik < .012 && zu < 110.) { zSu = birikinti(zp) * smoothstep(.012, .004, dik) * smoothstep(110., 70., zu) * (1. - gYes * .75) * step(.4, acikHava(vec3(zp.x, vAY, zp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.050, .040, .028), zSu * .8); } }
           if (kYk > .02 && zu < 420.) { vec4 n3 = textureGrad(uZk, vec3(uv2, 3.), ex, ey); vec2 e3 = n3.xy * 2. - 1.; zEg += mat2(.8, -.6, .6, .8) * e3 * 1.35 * kYk; zOrt *= mix(1., n3.z, kYk * .8); }
           if (zu < ${SADE ? '16.' : '48.'}) { float ya = clamp((${SADE ? '16.' : '48.'} - zu) * ${SADE ? '.12' : '.06'}, 0., 1.);
@@ -315,8 +345,8 @@ export class Arazi {
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= zOrt; reflectedLight.directDiffuse *= mix(1., zOrt, .45);');
     };
     this.nesne = new THREE.Group();
-    this.parcalar = [[-310, 310, 'orta'], [310, 558, 'guney'], [-620, -310, 'kuzey1'], [-930, -620, 'kuzey2']].map(([z0, z1, ad]) => {
-      const m = new THREE.Mesh(parca(z0, z1), this.malzeme); m.name = 'arazi-' + ad; m.userData.kapsam = [-310, 310, z0, z1]; m.userData.yuzey = 'toprak'; m.receiveShadow = true;
+    this.parcalar = [[-310, 310, 'orta'], [310, 558, 'guney'], [-620, -310, 'kuzey1'], [-930, -620, 'kuzey2'], [-310, 0, 'col1', -930], [-620, -310, 'col2', -930], [-930, -620, 'col3', -930]].map(([z0, z1, ad, x0 = -310]) => {
+      const m = new THREE.Mesh(parca(z0, z1, x0), this.malzeme); m.name = 'arazi-' + ad; m.userData.kapsam = [x0, x0 + 620, z0, z1]; m.userData.yuzey = 'toprak'; m.receiveShadow = true;
       m.matrixAutoUpdate = false; m.updateMatrix(); this._normalle(m); this.nesne.add(m);
       /* ışın sorusu ortak: grup bir kez cevaplar */
       m.raycast = () => {}; return m;
@@ -353,9 +383,15 @@ export class Arazi {
 
   /** Çizilen arazinin kotu, küçük bir doku olarak: duvar dibi, duman, ıslaklık yeri buradan bilir. */
   kotDokusu() {
-    const g = this.boyut / ARAZI_BOLME, n = ARAZI_BOLME + 1, z0 = -930, m = Math.round((558 - z0) / g) + 1, v = new Uint16Array(n * m); for (const p of this.parcalar) { const A = p.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const a = Math.round((A.getX(i) + this.boyut / 2) / g), b = Math.round((A.getZ(i) - z0) / g); if (b >= 0 && b < m) v[b * n + a] = THREE.DataUtils.toHalfFloat(A.getY(i)); } }
-    const d = new THREE.DataTexture(v, n, m, THREE.RedFormat, THREE.HalfFloatType); d.minFilter = d.magFilter = THREE.LinearFilter; d.needsUpdate = true; ORTAM.uKotT.value = d; ORTAM.uKotK.value.set(-this.boyut / 2 - g / 2, z0 - g / 2, 1 / (n * g), 1 / (m * g)); return d;
+    const g = this.boyut / ARAZI_BOLME, x0 = DUNYA.xMin, n = Math.round((DUNYA.xMax - x0) / g) + 1, z0 = -930, m = Math.round((558 - z0) / g) + 1, v = new Uint16Array(n * m).fill(THREE.DataUtils.toHalfFloat(40)); for (const p of this.parcalar) { const A = p.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const a = Math.round((A.getX(i) - x0) / g), b = Math.round((A.getZ(i) - z0) / g); if (b >= 0 && b < m) v[b * n + a] = THREE.DataUtils.toHalfFloat(A.getY(i)); } }
+    const F = this._kaba = new Float32Array(n * m); for (let i = 0; i < v.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(v[i]); this._kabaN = n; this._kabaM = m; this._kabaG = g; this._kabaZ = z0;
+    const d = new THREE.DataTexture(v, n, m, THREE.RedFormat, THREE.HalfFloatType); d.minFilter = d.magFilter = THREE.LinearFilter; d.needsUpdate = true; ORTAM.uKotT.value = d; ORTAM.uKotK.value.set(x0 - g / 2, z0 - g / 2, 1 / (n * g), 1 / (m * g)); return d;
   }
+
+  /** Ağ kotu, hazır diziden: görüş denetimi gibi sık sorulan işler için. */
+  kabaKot(x, z) { const g = this._kabaG; if (!g) return this.yukseklikHam(x, z); const i = Math.min(this._kabaN - 1, Math.max(0, Math.round((x - DUNYA.xMin) / g))), k = Math.min(this._kabaM - 1, Math.max(0, Math.round((z - this._kabaZ) / g))); return this._kaba[k * this._kabaN + i]; }
+  /** Arada dağ yoksa doğru. a: göz, (x,y,z): bakılan nokta. */
+  gorur(a, x, y, z) { const dx = x - a.x, dy = y - a.y, dz = z - a.z, u = Math.hypot(dx, dz), n = Math.max(2, Math.ceil(u / 9)); for (let i = 1; i < n; i++) { const t = i / n; if (this.kabaKot(a.x + dx * t, a.z + dz * t) > a.y + dy * t + 0.6) return false; } return true; }
 
   /** Zemin dokuları ekran kartında üretilir; motor hazır olunca çağrılır. */
   dokulariKur(render) {
@@ -368,7 +404,7 @@ export class Arazi {
 
   /** Verilen noktanın oynanabilir alanda olup olmadığı. */
   icerideMi(x, z) {
-    return Math.abs(x) < this.sinirYaricap && z > DUNYA.zMin + 38 && z < DUNYA.zMax - 38;
+    return x < this.sinirYaricap && x > (z < COL.zMax - 40 ? DUNYA.xMin + 40 : -this.sinirYaricap) && z > DUNYA.zMin + 38 && z < DUNYA.zMax - 38;
   }
 
   yikim() {

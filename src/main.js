@@ -375,6 +375,8 @@ class Oyun {
           this.hikayeBaslat();
           break;
         case 'takilma': this.takilmacaBaslat(); break;
+        case 'online': this.cephe.online.menuden(this); break;
+        case 'egitim': this.cephe._egitimIste = true; this.cepheBaslat(false); break;
         case 'hesap':
           if (!this.hesapMenusu.ac()) {
             this.anaMenu.yakindaBildir('HESAP SİSTEMİ KAPALI',
@@ -423,7 +425,7 @@ class Oyun {
           oyun.durumaGec(DURUM.AYARLAR);
           this.ayarMenusu.ac();
           break;
-        case 'yeniden':
+        case 'yeniden': if (this.cephe.online.acik) { this.devamEt(); break; }
           this.duraklatma.kapat();
           {
             const bolum = this.cephe.bolum, takil = this.cephe.serbestMod;
@@ -593,7 +595,7 @@ class Oyun {
       göre seçer. Oyuncu elle bir şey değiştirdiyse dokunmaz. */
   _duraklatmaBilgisi() {
     const c = this.cephe, z = this.dunya.zaman, A = c.birlik?.askerler ?? [], o = oyun.oturum;
-    const mod = c.serbestMod ? 'Takılmaca' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
+    const mod = c.online.acik ? 'Çevrimiçi' : c.serbestMod ? 'Takılmaca' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
     return {
       baslik: `${mod}, saat ${z.saatMetni ?? ''}`,
       hedef: c.hedefMetni?.() ?? '',

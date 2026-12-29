@@ -28,7 +28,7 @@ export class Tahliye {
   /** @returns {string|null} olmadıysa nedeni */
   cagir() {
     const d = this.durum, o = this.c.oyuncu, H = this.H; if (d === 'yedeği hazırlanıyor') return 'Helikopter düştü, yedeği hazırlanıyor.'; if (d !== 'hazır') return d === 'görevde' ? 'Helikopter şu an görevde.' : 'Helikopter zaten geliyor.';
-    if (o.konum.z < -905 || Math.abs(o.konum.x) > 296) return 'Oraya helikopter inemez.'; const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); if (!y) return 'Yakında inecek düzlük yok, biraz açığa çık.';
+    if (o.konum.z < -905 || o.konum.x > 296 || o.konum.x < (o.konum.z < -50 ? -900 : -296)) return 'Oraya helikopter inemez.'; const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); if (!y) return 'Yakında inecek düzlük yok, biraz açığa çık.';
     if (!this.aktif) { const b = this.b; b.p.copy(H.helikopter.position); this.P.bekleyen = null; H.helikopterDurum = 'tahliye'; H.helikopter.rotation.order = 'YZX'; Object.assign(this, { hz: V(), by: H.helikopter.rotation.y, w: 0, yunus: 0, yatis: 0, rotor: 0.1, yerde: true, t: 0 }); this._ses = ses.helikopter?.(b.p); this.aktif = true; }
     this.T = { is: 'gel', t: 0 }; this._git(y); return null;
   }
@@ -37,7 +37,7 @@ export class Tahliye {
   inisYeri(x0, z0, rEn = 46, rAz = 0) {
     const D = this.D, k = V(), r5 = 5.4;
     for (let r = rAz; r <= rEn; r += 3.5) for (let i = 0, n = Math.max(1, Math.round(r * 0.9)); i < n; i++) {
-      const a = i / n * PI * 2 + r, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (Math.abs(x) > 292 || z < -880 || z > 500) continue; const y = D.yukseklik(x, z); if (Math.abs(D.zemin(x, y + 0.6, z) - y) > 0.35) continue;
+      const a = i / n * PI * 2 + r, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (x > 292 || x < -890 || (x < -292 && z > -60) || z < -880 || z > 500) continue; const y = D.yukseklik(x, z); if (Math.abs(D.zemin(x, y + 0.6, z) - y) > 0.35) continue;
       let ok = true; for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (Math.abs(D.yukseklik(x + dx, z + dz) - y) > 0.75) { ok = false; break; } if (!ok) continue; const e = D.enYuksekEngel?.(x, z, r5); if (Number.isFinite(e) && e > y + 0.7) continue; k.set(x, y + 0.7, z); D.carpismaCoz(k, r5, 5, 0); if (Math.hypot(k.x - x, k.z - z) > 0.05) continue; return V(x, y, z);
     }
     return null;
@@ -82,5 +82,5 @@ export class Tahliye {
     const n = H.helikopter; n.visible = true; n.position.copy(p); n.rotation.set(this.yatis, this.by, this.yunus); H._rotorDondur(dt, this.rotor); b.yaw = this.by + PI / 2; b.v = v; b.yerde = this.yerde; b.havadaMi = !this.yerde;
     const agl = p.y - yer; if (agl < 9 && this.rotor > 0.6 && (this._tz = (this._tz ?? 0) - dt) <= 0) { this._tz = 0.12; const q = Math.random() * 6.28; this.c.patlama.toz(p.x + Math.cos(q) * 3.5, yer - PAY + 0.1, p.z + Math.sin(q) * 3.5, 4, 'toprak', { sure: 1.6, hx: Math.cos(q) * 9, hz: Math.sin(q) * 9, hy: 0.6, t: 0.3 * (1 - agl / 9) }); }
   }
-  _kot(x, z, agl) { return Math.abs(x) < 300 && z > -900 && z < 520 ? this.D.guvenliUcusKotu(x, z, agl, 8, 8) : this.P.yer(x, 0, z) + agl; }
+  _kot(x, z, agl) { return x < 300 && x > (z < -40 ? -920 : -300) && z > -900 && z < 520 ? this.D.guvenliUcusKotu(x, z, agl, 8, 8) : this.P.yer(x, 0, z) + agl; }
 }

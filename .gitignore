@@ -5,3 +5,4 @@ npm-debug.log*
 !.env.ornek
 .DS_Store
 Thumbs.db
+veri/

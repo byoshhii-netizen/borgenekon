@@ -70,7 +70,7 @@ export function siginaktanCikar(n, gorunur) {
 }
 
 /** Zemin: izinsiz yürüyen yer altı kotuna düşmez. */
-export function yurumeZemini(n, x, y, z) { const D = n.dunya; return n.siginakIzni ? D.zemin(x, y, z) : D.zemin(x, Math.max(y ?? -1e9, D.arazi.yukseklikHam(x, z) - 0.35), z); }
+export function yurumeZemini(n, x, y, z) { const D = n.dunya; return n.siginakIzni || y < -30 ? D.zemin(x, y, z) : D.zemin(x, Math.max(y ?? -1e9, D.arazi.yukseklikHam(x, z) - 0.35), z); }
 
 /** Kurtarma ışınlaması: yalnız duvar geçmeyen, durulabilen noktaya. */
 export function kurtar(n, r = 5) {

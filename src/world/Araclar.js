@@ -20,7 +20,7 @@ export function teker(K, x, y, z, r = 0.34, g = 0.2, jant = 0xb5b8b2, arazi = fa
   if (TEKER.liste && (x || z)) { TEKER.liste.push({ x, y, z, r, g, jant, arazi, bicim }); return; }
   AYRINTI.yan = Math.abs(x) > 0.3 ? Math.sign(x) : AYRINTI.ic ?? 0; K.it(x, y, z); tekerCiz(K, r, g, jant, bicim ?? (arazi ? (jant === 0xd8b63a ? 'tarla' : 'askeri') : jant === 0xd8b63a ? 'tarla' : 'celik')); K.cek(); AYRINTI.yan = 0;
 }
-const plaka = (K, y, z, ry, no) => K.yaprak(0.46, 0.11, 0, y, z, 'atlas', 0xffffff, { ry, uv: atlasCiz('plaka' + no, 128, 32, (c, w, h) => { c.fillStyle = '#f1f1ea'; c.fillRect(0, 0, w, h); c.strokeStyle = '#111'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); c.fillStyle = '#23408a'; c.fillRect(2, 2, 12, h - 4); c.fillStyle = '#111'; c.font = 'bold 21px Arial'; c.textAlign = 'center'; c.fillText(no, w / 2 + 6, 24); }) });
+export const plaka = (K, y, z, ry, no) => K.yaprak(0.46, 0.11, 0, y, z, 'atlas', 0xffffff, { ry, uv: atlasCiz('plaka' + no, 128, 32, (c, w, h) => { c.fillStyle = '#f1f1ea'; c.fillRect(0, 0, w, h); c.strokeStyle = '#111'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); c.fillStyle = '#23408a'; c.fillRect(2, 2, 12, h - 4); c.fillStyle = '#111'; c.font = 'bold 21px Arial'; c.textAlign = 'center'; c.fillText(no, w / 2 + 6, 24); }) });
 /* yan kesitten gövde: noktalar [z, y] */
 const govde = (K, nk, g, x, mal, renk) => K.profil(nk.map(([z, y]) => [-z, y]), g, x, 0, 0, mal, renk, { ry: PI / 2 });
 

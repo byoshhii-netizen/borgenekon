@@ -205,7 +205,7 @@ export class DalgaYoneticisi {
     }
   }
 
-  _dusmanDogur() {
+  _dusmanDogur(yer = null, gecit = null) {
     const agirliklar = turAgirliklari(this.dalga);
     for (const [k, v] of Object.entries(this.plan.tur ?? {})) agirliklar[k] = (agirliklar[k] ?? 0) * v;
     const tur = agirlikliSec(agirliklar);
@@ -218,10 +218,10 @@ export class DalgaYoneticisi {
         dalga: this.dalga
       });
     }
-    const G = this._gecici; if (this._manga) { G.copy(this._manga.p); const n = ++this._manga.n; G.x += ((n % 3) - 1) * 2.4 + rastgele(-0.5, 0.5); G.z -= Math.floor(n / 3) * 2.6 + rastgele(0, 0.6); G.y = this.dunya.yukseklik(G.x, G.z); this.dunya.carpismaCoz?.(G, 0.5, 1.7, 0.4); }
+    const G = this._gecici; if (yer) G.copy(yer); else if (this._manga) { G.copy(this._manga.p); const n = ++this._manga.n; G.x += ((n % 3) - 1) * 2.4 + rastgele(-0.5, 0.5); G.z -= Math.floor(n / 3) * 2.6 + rastgele(0, 0.6); G.y = this.dunya.yukseklik(G.x, G.z); this.dunya.carpismaCoz?.(G, 0.5, 1.7, 0.4); }
     else { if (!this.komutan?.dogmaNoktasi(G)) this.dunya.dogmaNoktasi(G); this._manga = { p: G.clone(), n: 0 }; }
     d.dogur(G);
-    this._goreviVer(d);
+    this._goreviVer(d, gecit);
     this.dusmanlar.push(d);
     this.toplamDogan++;
     this.olaylar.dogdu?.(d);
@@ -237,9 +237,9 @@ export class DalgaYoneticisi {
     const ic = [-58, 0, 58], tum = dalga > 2 ? [-124, ...ic, 124] : ic, asil = rastgeleSec(dalga > 2 && Math.random() < 0.24 ? [-124, 124] : ic), kalan = tum.filter((x) => x !== asil);
     return { asil, oyalama: rastgeleSec(kalan), oran: dalga > 1 ? rastgele(0.58, 0.72) : 0.55, saat: null };
   }
-  _goreviVer(d) {
+  _goreviVer(d, gecit = null) {
     const b = this.plan?.baskin; if (!b || d.tur.intihar) { if (b) d.gecit = b.asil; return; }
-    const r = Math.random(); d.gecit = r < b.oran ? b.asil : r < b.oran + 0.24 ? b.oyalama : undefined; const x = d.gecit ?? d.konum.x;
+    const r = Math.random(); d.gecit = gecit !== null ? (r < 0.86 ? gecit : undefined) : r < b.oran ? b.asil : r < b.oran + 0.24 ? b.oyalama : undefined; const x = d.gecit ?? d.konum.x;
     /* dörderli gruplar geçidin önünde toplanır */
     const G = this._gruplar ??= new Map(), a = d.gecit ?? 'serbest'; let g = G.get(a); if (!g || g.sayi >= g.gerek || g.dalga !== this.dalga || g.yuklen) G.set(a, g = { sayi: 0, gerek: 5 + ((Math.random() * 4) | 0), dalga: this.dalga, yuklen: false, x: x + rastgele(-10, 10), z: rastgele(-46, -30) });
     g.sayi++; const yer = new THREE.Vector3(g.x + rastgele(-6, 6), 0, g.z + rastgele(-4, 4)); yer.y = this.dunya.yukseklik(yer.x, yer.z); this.dunya.carpismaCoz?.(yer, 0.5, 1.7, 0.4); if (d.tur.silah !== 'nisanci') d.toplan = { grup: g, yer, bekliyor: false, bitti: false, sure: 0 }; d._hedefSec();
@@ -312,7 +312,8 @@ export class DalgaYoneticisi {
       }
     } else if (this.dalgaDurumu === 'aktif') {
       if (HILE.dalgaYok) this.dogacakKalan = 0;
-      if (this.dogacakKalan > 0) {
+      if (this.dogacakKalan > 0 && this.sevkiyat?.etkin) { /* erler tırla gelir (modes/Sevkiyat.js) */ }
+      else if (this.dogacakKalan > 0) {
         this.dogmaSayaci -= dt;
         if (this.dogmaSayaci <= 0 && this.aktifSayi < this.aktifSinir) {
           // küçük gruplar hâlinde doğsun
