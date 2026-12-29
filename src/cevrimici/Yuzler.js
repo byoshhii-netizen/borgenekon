@@ -8,9 +8,9 @@ import { Karakter } from './Karakterler.js';
 const N = 96, BOS = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#20261f"/></svg>');
 export class Yuzler {
   constructor(motor) { this.motor = motor; this.m = new Map(); this.sira = []; }
-  al(p) { const k = p.ulke + p.rutbe + JSON.stringify(p.gor); let u = this.m.get(k); if (u) return u; this.m.set(k, BOS); this.sira.push([k, p]); if (!this._t) this._t = setTimeout(() => this._cek(), 60); return BOS; }
+  al(p, im = null) { const k = p.ulke + p.rutbe + JSON.stringify(p.gor); let u = this.m.get(k); if (im && (!u || u === BOS)) { (this.bek ??= new Map()).has(k) || this.bek.set(k, []); this.bek.get(k).push(im); } if (u) return u; this.m.set(k, BOS); this.sira.push([k, p]); if (!this._t) this._t = setTimeout(() => this._cek(), 60); return BOS; }
   _cek() {
-    this._t = null; const s = this.sira.shift(); if (!s) return; try { this.m.set(s[0], this._foto(s[1])); if (this.m.size > 220) this.m.delete(this.m.keys().next().value); } catch (e) { console.warn('[vesikalık]', e); } if (this.sira.length) this._t = setTimeout(() => this._cek(), 50);
+    this._t = null; const s = this.sira.shift(); if (!s) return; try { const u = this._foto(s[1]); this.m.set(s[0], u); for (const im of this.bek?.get(s[0]) ?? []) im.src = u; this.bek?.delete(s[0]); if (this.m.size > 220) this.m.delete(this.m.keys().next().value); } catch (e) { console.warn('[vesikalık]', e); } if (this.sira.length) this._t = setTimeout(() => this._cek(), 50);
   }
   _foto(p) {
     const R = this.motor.render; if (!this.s) { this.s = new THREE.Scene(); const a = new THREE.DirectionalLight(0xfff0dc, 3.2); a.position.set(-1, 1.4, 2); this.s.add(a, new THREE.HemisphereLight(0xd5dde0, 0x55503f, 1.6)); this.s.environment = this.motor.silahSahnesi?.environment ?? null; this.s.environmentIntensity = 0.5; this.s.background = new THREE.Color(0x2a3129); this.k = new THREE.PerspectiveCamera(24, 1, 0.05, 10); this.h = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType }); }

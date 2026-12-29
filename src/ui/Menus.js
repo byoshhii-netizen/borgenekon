@@ -86,9 +86,9 @@ export class AnaMenu {
       /* üstte başka bir pencere açıksa oklar oraya aittir */
       if (document.querySelector('#market2.acik,#ayarlar-ekrani.aktif,#kunye-ekrani.aktif,#hesap-ekrani.aktif')) return;
       const etkin = this.ogeler.filter((d) => !d.classList.contains('devre-disi'));
-      if (ev.code === 'ArrowDown' || ev.code === 'ArrowUp') {
+      if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(ev.code)) {
         ev.preventDefault();
-        const yon = ev.code === 'ArrowDown' ? 1 : -1;
+        const yon = ev.code === 'ArrowDown' || ev.code === 'ArrowRight' ? 1 : -1;
         let i = etkin.indexOf(this.ogeler[this.secili]);
         if (i < 0) i = 0;
         i = (i + yon + etkin.length) % etkin.length;
@@ -131,7 +131,7 @@ export class AnaMenu {
       hesap: ['Hesap', $('#menu-hesap-alt')?.textContent ?? '', []],
       ayarlar: ['Ayarlar', 'Görüntü kalitesi, ses, fare ve tuşlar.', []],
       kunye: ['Künye', 'Oyunu yapanlar ve sürüm.', []],
-      online: ['Çevrimiçi', 'Karakterini kur, ülkeni seç, gerçek oyuncularla aynı haritada yaşa: rütbe, telsiz, lojman, araç, hava akınları.', []]
+      online: ['Çevrimiçi', 'Normal oyunun aynısı, karşında gerçek oyuncular. Karakterini kur, ülkeni seç; rütben yükseldikçe tank, uçak ve füze emrine girer.', []]
     }[e];
     if (!D) return;
     this.detay.replaceChildren(el('h3', { metin: D[0] }), el('p', { metin: D[1] }),

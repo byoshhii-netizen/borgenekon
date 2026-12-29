@@ -5,4 +5,4 @@
    kabul etmez, yönetim paneli açılmaz. Kod ve kayıtlar yerinde durur.
    Yeniden açmak için: true
    ============================================================ */
-export const ACIK = false;
+export const ACIK = true;

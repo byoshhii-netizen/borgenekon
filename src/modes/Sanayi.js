@@ -1,18 +1,12 @@
 /* ============================================================
    Sanayi.js — MADENİN VE PETROLÜN DÜZENİ
 
-   Oyun başladığı andan itibaren iki tesis de çalışır ve parasını
-   kendiliğinden cebe yollar. Düzeni tutmak bizim işimizdir:
-
-     işçi     kasabadan servisle gelir. Can güvenliği yoksa ya da
-              ücret azsa gelmez, gelen de gider.
-     muhafız  tesisin içindeki her askerimiz sayılır. Yağmacı
-              geldiğinde çarpışan da onlardır (gerçek çatışma).
-     bakım    makine kendiliğinden, yağmada ve bombada yıpranır.
-     vardiya, ücret, büyütme  Makam'daki Sanayi sayfasından.
+   İki tesis de oyunun başından beri kendiliğinden çalışır ve para
+   yollar. İşçisi, bakımı, vardiyası kendi derdidir. Bizden istenen
+   iki şey vardır: büyütmek ve istersek kapısına muhafız koymak.
 
    Yağmacılar içeride kimseye takılmadan yeterince kalırsa kasayı
-   alır, makineyi kırar, işçiyi kaçırır.
+   alamaz ama makineyi bozar; ekip birkaç dakikada onarır.
    ============================================================ */
 import * as THREE from 'three';
 import { kistir, rastgele, isaretliRastgele, rastgeleSec } from '../core/Utils.js';
@@ -29,22 +23,17 @@ import * as A from '../world/Araclar.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 export const TESISLER = { bor: { ad: 'Kızıltepe Bor Madeni', kisa: 'Bor madeni', taban: 640, kim: 'MÜDÜR NECDET' }, petrol: { ad: 'Karadere Petrol Sahası', kisa: 'Petrol sahası', taban: 480, kim: 'ŞEF GÜLAY' } };
-export const UCRET = [['Düşük', 2.5, 'İşçi zor gelir, çabuk gider'], ['Normal', 5, 'Giden kadar gelen olur'], ['İyi', 8, 'Kapıda sıra olur']];
-export const VARDIYA = [['Tek vardiya', 1, 0.16, 'Makine az yıpranır'], ['Çift vardiya', 1.4, 0.34, 'Çok para, çok bakım'], ['Üç vardiya', 1.7, 0.62, 'Fabrika hiç durmaz']];
-export const BUYUTME = [0, 9000, 21000, 42000, 80000], MUHAFIZ = 1400, MUHAFIZ_EN = 6;
+export const BUYUTME = [0, 4000, 10000, 24000, 50000], MUHAFIZ = 1000, MUHAFIZ_EN = 6;
 const YOL_AD = { bor: [[-246, 372, 'batı yolundan'], [-226, 447, 'ocağın arkasından'], [-150, 427, 'pist tarafından']], petrol: [[250, 442, 'doğu yolundan'], [206, 426, 'pist tarafından'], [120, 427, 'pist tarafından']] };
 const GELDI = ['Silahlı bir grup {yer} geliyor. {ad} tarafına!', '{ad}: kapıda eli silahlı adamlar var, {yer} girdiler!', 'Yağmacılar! {yer} {ad} üstüne yürüyorlar.'];
 
 export class Sanayi {
   constructor(c) { this.c = c; this.D = c.dunya; this.S = c.dunya.sanayi; this.arac = []; this.isciler = { bor: [], petrol: [] }; this._aracKur(); for (const g of [...(this.S?.oynak ?? []), ...(this.D.ulke?.sanayi?.oynak ?? [])]) c.motor.golge?.hareketli.add(g); this.sifirla(); }
   sifirla() {
-    this._yagmaTopla?.(); this.T = {}; for (const k in TESISLER) this.T[k] = { k, kat: 1, isci: 26, durum: 94, ucret: 1, vardiya: 0, kapali: false, korku: 0 }; this.yagma = null; this.sira = []; this.sonraki = rastgele(300, 430); this.birikim = 0; this.odeS = 0; this.toplam = 0; this.ozetS = 300; this.ozetP = 0; this.onlenen = 0; this.ulasan = 0; this.eskort = null; this._ilk = true; this.yazil = 0; for (const a of this.arac) { a.s = a.s0; a.dur = 0; a.durum = 'git'; }
+    this._yagmaTopla?.(); this.T = {}; for (const k in TESISLER) this.T[k] = { k, kat: 1, durum: 100 }; this.yagma = null; this.sira = []; this.sonraki = rastgele(480, 700); this.birikim = 0; this.odeS = 0; this.toplam = 0; this.ozetS = 300; this.ozetP = 0; this.onlenen = 0; this.ulasan = 0; this.eskort = null; this._ilk = true; this.yazil = 0; for (const a of this.arac) { a.s = a.s0; a.dur = 0; a.durum = 'git'; }
   }
   /* ---------------- hesap ---------------- */
-  gerek(k) { return 28 + (this.T[k].kat - 1) * 8; }
-  brut(k) { const t = this.T[k]; if (t.kapali || t.durum < 12) return 0; const y = this.yagma?.k === k && this.yagma.icerde ? 0.35 : 1; return TESISLER[k].taban * (1 + 0.45 * (t.kat - 1)) * VARDIYA[t.vardiya][1] * kistir(t.isci / this.gerek(k), 0, 1) * (0.35 + 0.65 * t.durum / 100) * y; }
-  gider(k) { const t = this.T[k]; return t.isci * UCRET[t.ucret][1]; }
-  net(k) { return this.brut(k) - this.gider(k); }
+  net(k, kat = this.T[k].kat) { const t = this.T[k]; return TESISLER[k].taban * (1 + 0.7 * (kat - 1)) * (0.4 + 0.6 * t.durum / 100) * (this.yagma?.k === k && this.yagma.icerde ? 0.4 : 1); }
   /** Drenova bizdeyse Volkarya'nın ocağı da bize çalışır. */
   get disGelir() { const M = this.c.maresal; return this.c.devlet?.yonetimde ? (M.tesis('vdemir')?.can > 0 ? 300 : 0) + (M.tesis('vpetrol')?.can > 0 ? 260 : 0) : 0; }
   get dakikalik() { return this.net('bor') + this.net('petrol') + this.disGelir; }
@@ -54,10 +43,7 @@ export class Sanayi {
   hedefler() { return this.S ? ['bor', 'petrol'].flatMap((k) => this.S.noktalar[k].hedef.map((p) => p.clone())) : []; }
 
   /* ---------------- emirler (Makam) ---------------- */
-  onarFiyat(k) { return Math.round((100 - this.T[k].durum) * 55 / 10) * 10; }
-  onar(k) { const f = this.onarFiyat(k); if (f <= 0) return 'Makineler zaten yeni gibi.'; if (!oyun.paraHarca(f)) return 'Para yetmiyor.'; this.T[k].durum = 100; ses.arayuz('satin'); return null; }
   buyut(k) { const t = this.T[k], f = BUYUTME[t.kat]; if (!f) return 'Daha fazla büyümez, vadi bu kadar.'; if (!oyun.paraHarca(f)) return 'Para yetmiyor.'; t.kat++; ses.arayuz('satinAlma'); this.c.hud.bildirim('TESİS BÜYÜDÜ', `${TESISLER[k].ad} artık ${t.kat}. seviye`, 'basari', 5000, 'sanayi'); return null; }
-  sec(k, ne, v) { this.T[k][ne] = v; }
   /** Yeni muhafız tutar; tesiste durur, emir verilirse gider. */
   muhafizAl(k, bedava = false) {
     const n = this.muhafizlar(k).length; if (n >= MUHAFIZ_EN && !bedava) return 'Burada yeterince muhafız var.'; if (!bedava && !oyun.paraHarca(MUHAFIZ)) return 'Para yetmiyor.'; const b = this.c.birlik, L = this.S.noktalar[k].nobet, p = L.find((q) => !b.askerler.some((a) => a.canli && a.emirNoktasi && a.emirNoktasi.distanceToSquared(q) < 9)) ?? L[n % L.length], y = this.D.yolAgi.acikYer(p.x, p.z, 8, true)?.clone() ?? p.clone(); y.y = this.D.yukseklik(y.x, y.z);
@@ -69,7 +55,7 @@ export class Sanayi {
   /* ---------------- zarar ---------------- */
   /** Patlama tesise düştü. */
   vuruldu(p, R, h) {
-    if (!this.S || p.z < 420) return; for (const k in this.T) { if (!this.icinde(k, p)) continue; const t = this.T[k], d = kistir(h / 260 * Math.min(1.6, R / 9), 1.5, 24); t.durum = Math.max(0, t.durum - d); t.isci = Math.max(4, Math.round(t.isci - d / 6)); t.korku = Math.max(t.korku, 60); if ((this._vb ?? 0) < performance.now()) { this._vb = performance.now() + 7000; this.c.hud.bildirim('TESİS VURULDU', `${TESISLER[k].ad} · makineler %${Math.round(t.durum)}`, 'uyari', 5000, 'sanayi-v'); } }
+    if (!this.S || p.z < 420) return; for (const k in this.T) { if (!this.icinde(k, p)) continue; const t = this.T[k], d = kistir(h / 260 * Math.min(1.6, R / 9), 1.5, 24); t.durum = Math.max(0, t.durum - d); if ((this._vb ?? 0) < performance.now()) { this._vb = performance.now() + 7000; this.c.hud.bildirim('TESİS VURULDU', `${TESISLER[k].ad} · ekip onarıyor`, 'uyari', 5000, 'sanayi-v'); } }
   }
 
   /* ---------------- yağma ---------------- */
@@ -95,9 +81,9 @@ export class Sanayi {
     if (!L.length) return; for (const a of this.muhafizlar(k)) { if (a.emir !== 'konumlan' || a.hedefDusman) continue; let en = null, u = 1e9; for (const d of L) { const q = d.konum.distanceToSquared(a.konum); if (q < u) { u = q; en = d; } } if (u > 12000 || u < 200) continue; a._nobetEv ??= a.emirNoktasi?.clone() ?? a.konum.clone(); const s = Math.sqrt(u), t = Math.max(0, s - 22) / s, p = this.D.yolAgi.acikYer(a.konum.x + (en.konum.x - a.konum.x) * t, a.konum.z + (en.konum.z - a.konum.z) * t, 8, true); if (p) { a.emirNoktasi = p.clone(); a.rotaKur?.(a.emirNoktasi); } }
   }
   _dagil() { for (const a of this.c.birlik?.askerler ?? []) if (a._nobetEv) { if (a.canli && a.emir === 'konumlan') { a.emirNoktasi = a._nobetEv; a.rotaKur?.(a.emirNoktasi); } a._nobetEv = null; } }
-  _kazandik() { const Y = this.yagma, T = TESISLER[Y.k], p = 900 + Y.n * 220; this.onlenen++; this.T[Y.k].korku = 0; this._yagmaTopla(); oyun.paraEkle(p, 'sanayi'); this.c.devlet?.etki({ halk: 2 }); ses.arayuz('satinAlma'); this.c.hud.bildirim('YAĞMA ÖNLENDİ', `${T.ad} · +${p.toLocaleString('tr-TR')} ₺`, 'basari', 5600, 'yagma'); this.c.hud.altyazi(`${T.kim}: ${rastgeleSec(['Hepsi gitti. Çocuklar işbaşı yapıyor.', 'Temiz. Bir şey götüremediler.', 'Kapıyı kapattık, bantlar dönüyor yine.'])}`, 3600); }
-  _kaybettik() { const Y = this.yagma, t = this.T[Y.k], T = TESISLER[Y.k], kayip = Math.min(oyun.kunye.para, Math.round(Math.max(600, this.brut(Y.k) * 4))); if (kayip > 0) oyun.paraHarca(kayip); t.durum = Math.max(8, t.durum - 20); t.isci = Math.max(5, Math.round(t.isci * 0.62)); t.korku = 260; Y.kacti = 26; for (const d of Y.D) if (d.canli) { d.gorevYeri = Y.y.clone(); d._hedefSec(); } this.c.devlet?.etki({ halk: -4 }); ses.arayuz('hata'); this.c.hud.bildirim('TESİS YAĞMALANDI', `${T.ad} · −${kayip.toLocaleString('tr-TR')} ₺, işçinin bir kısmı kaçtı`, 'uyari', 8000, 'yagma'); this.c.hud.altyazi(`${T.kim}: Kasayı aldılar. Burada silahlı adam olmadan bu iş yürümez Başkanım.`, 5200); }
-  _yagmaTopla() { for (const d of this.yagma?.D ?? []) { d.olay = null; } this._dagil(); this.yagma = null; if (this.sira) this.sira.length = 0; this.sonraki = rastgele(430, 820); }
+  _kazandik() { const Y = this.yagma, T = TESISLER[Y.k], p = 900 + Y.n * 220; this.onlenen++; this._yagmaTopla(); oyun.paraEkle(p, 'sanayi'); this.c.devlet?.etki({ halk: 2 }); ses.arayuz('satinAlma'); this.c.hud.bildirim('YAĞMA ÖNLENDİ', `${T.ad} · +${p.toLocaleString('tr-TR')} ₺`, 'basari', 5600, 'yagma'); this.c.hud.altyazi(`${T.kim}: ${rastgeleSec(['Hepsi gitti. Çocuklar işbaşı yapıyor.', 'Temiz. Bir şey götüremediler.', 'Kapıyı kapattık, bantlar dönüyor yine.'])}`, 3600); }
+  _kaybettik() { const Y = this.yagma, t = this.T[Y.k], T = TESISLER[Y.k]; t.durum = Math.max(8, t.durum - 30); Y.kacti = 26; for (const d of Y.D) if (d.canli) { d.gorevYeri = Y.y.clone(); d._hedefSec(); } this.c.devlet?.etki({ halk: -4 }); ses.arayuz('hata'); this.c.hud.bildirim('TESİS YAĞMALANDI', `${T.ad} · ekip onarana kadar az kazandırır`, 'uyari', 8000, 'yagma'); this.c.hud.altyazi(`${T.kim}: Makineleri kırıp gittiler. Kapıya iki muhafız koyarsanız bir daha giremezler Başkanım.`, 5200); }
+  _yagmaTopla() { for (const d of this.yagma?.D ?? []) { d.olay = null; } this._dagil(); this.yagma = null; if (this.sira) this.sira.length = 0; this.sonraki = rastgele(700, 1200); }
 
   /* ---------------- refakat ---------------- */
   /** Kamyon yanında sen varken yürür; yolda iki kez pusuya düşer. */
@@ -123,12 +109,11 @@ export class Sanayi {
   }
   _aracGuncelle(dt) {
     const o = this.c.oyuncu.konum, son = this.B.at(-1), dur = this.yagma && !this.yagma.kacti, q = this._aq ??= V(); this.arac.forEach((a, no) => {
-      const [h, bek] = a.d[a.i]; if (a.dur > 0) { a.dur -= dt; a.v = 0; if (a.dur <= 0) { a.i = (a.i + 1) % a.d.length; } } else { const f = h - a.s, yon = Math.sign(f) || 1; a.yon = yon; let en = Math.min(a.hiz, 1.2 + Math.abs(f) * 0.55); /* önüne çıkana çarpmaz */ const dx = o.x - a.n.position.x, dz = o.z - a.n.position.z, ile = Math.sin(a.n.rotation.y) * dx + Math.cos(a.n.rotation.y) * dz; if (ile > 0 && ile < 13 && Math.abs(Math.cos(a.n.rotation.y) * dx - Math.sin(a.n.rotation.y) * dz) < 2.6) en = 0; if (dur && a.s > 330) en = 0; if (this.eskort?.a === a) en = this.eskort.dur ? 0 : Math.min(en, 6.5); a.v += kistir(en - a.v, -9 * dt, 3.2 * dt); a.s = kistir(a.s + yon * a.v * dt, 0, son); if (Math.abs(f) < 0.7) { a.dur = bek; a.v = 0; if (a.ad === 'servis') this._servisVardi(h); } }
+      const [h, bek] = a.d[a.i]; if (a.dur > 0) { a.dur -= dt; a.v = 0; if (a.dur <= 0) { a.i = (a.i + 1) % a.d.length; } } else { const f = h - a.s, yon = Math.sign(f) || 1; a.yon = yon; let en = Math.min(a.hiz, 1.2 + Math.abs(f) * 0.55); /* önüne çıkana çarpmaz */ const dx = o.x - a.n.position.x, dz = o.z - a.n.position.z, ile = Math.sin(a.n.rotation.y) * dx + Math.cos(a.n.rotation.y) * dz; if (ile > 0 && ile < 13 && Math.abs(Math.cos(a.n.rotation.y) * dx - Math.sin(a.n.rotation.y) * dz) < 2.6) en = 0; if (dur && a.s > 330) en = 0; if (this.eskort?.a === a) en = this.eskort.dur ? 0 : Math.min(en, 6.5); a.v += kistir(en - a.v, -9 * dt, 3.2 * dt); a.s = kistir(a.s + yon * a.v * dt, 0, son); if (Math.abs(f) < 0.7) { a.dur = bek; a.v = 0; } }
       let i = 1; while (i < this.B.length - 1 && this.B[i] < a.s) i++; const p0 = this.Y[i - 1], p1 = this.Y[i], t = kistir((a.s - this.B[i - 1]) / (this.B[i] - this.B[i - 1]), 0, 1), n = a.n; q.lerpVectors(p0, p1, t); const gor = Math.hypot(q.x - o.x, q.z - o.z) < 230; if (n.visible !== gor) n.visible = gor; const yaw = Math.atan2(p1.x - p0.x, p1.z - p0.z) + (a.yon < 0 ? PI : 0), sag = 1.75; q.x -= Math.cos(yaw) * sag; q.z += Math.sin(yaw) * sag; n.position.x = q.x; n.position.z = q.z; if (!gor) { n.rotation.y = yaw; return; }
       n.position.y = this.D.yukseklik(q.x, q.z) + 0.09; const f = Math.atan2(Math.sin(yaw - n.rotation.y), Math.cos(yaw - n.rotation.y)); n.rotation.y += f * Math.min(1, dt * 2.4); const s = Math.sin(n.rotation.y) * 2.2, c = Math.cos(n.rotation.y) * 2.2; n.rotation.x = -Math.atan2(this.D.yukseklik(q.x + s, q.z + c) - this.D.yukseklik(q.x - s, q.z - c), 4.4); void no;
     });
   }
-  _servisVardi(h) { if (h <= 0) return; const k = h === this.arac[0].d[0][0] ? 'petrol' : 'bor', t = this.T[k], en = this.gerek(k); if (t.korku > 0 || t.kapali) return; if (t.isci < en) t.isci = Math.min(en, t.isci + [1, 4, 7][t.ucret]); }
 
   /* ---------------- içerideki insanlar ---------------- */
   _isciKur(k) { const H = this.c.halk; if (!H?.siviller || this.isciler[k].length) return; this.S.noktalar[k].isci.forEach((yol, i) => { const Y = yol.map((p) => { const q = this.D.yolAgi.acikYer(p.x, p.z, 7, true)?.clone() ?? p.clone(); q.y = this.D.yukseklik(q.x, q.z); return q; }), kisi = yetkiliKisi(`${k}Isci${i % 4 + 1}`); if (!kisi) return; const s = new Sehirli('isci', this.D, { kisi, yol: Y }); s.dogur(Y[0].clone()); s.konum.copy(Y[0]); s.resmi = 'sanayiIsci'; s.tesisIsci = k; H.siviller.push(s); this.isciler[k].push(s); }); }
@@ -138,9 +123,9 @@ export class Sanayi {
     const c = this.c; if (!this.S || c.modAdi !== 'cephe') return; this.S.guc ??= { bor: 1, petrol: 1 };
     if (this._ilk && c.birlik?.askerler.length) { this._ilk = false; for (const k in this.T) for (let i = this.muhafizlar(k).length; i < 2; i++) this.muhafizAl(k, true); }
     const o = c.oyuncu.konum; if (this.eskort) this._eskortGuncelle(dt); this._aracGuncelle(dt); if (this.yagma) this._yagmaGuncelle(dt); else if (this.gelebilir && (this.sonraki -= dt) <= 0) { if (!this.yagmaBaslat()) this.sonraki = 60; }
-    for (const k in this.T) { const t = this.T[k]; if (t.korku > 0) t.korku -= dt; this.S.guc[k] = this.yagma?.k === k && this.yagma.icerde ? 0 : t.kapali || t.durum < 12 ? 0 : 0.35 + 0.65 * kistir(t.isci / this.gerek(k), 0, 1); }
+    for (const k in this.T) this.S.guc[k] = this.yagma?.k === k && this.yagma.icerde ? 0 : 1;
     if (o.z > 250 && !this.isciler.bor.length) this._isciKur('bor'); else if (o.z > 250 && !this.isciler.petrol.length) this._isciKur('petrol'); this._duman(dt, o);
-    if ((this._s = (this._s ?? 0) - dt) > 0) return; const g = 1; this._s = g; for (const k in this.T) { const t = this.T[k]; this.birikim += this.net(k) / 60 * g; if (!t.kapali) t.durum = Math.max(0, t.durum - VARDIYA[t.vardiya][2] / 60 * g * 2.2); if (Math.random() < g / 90 * [2.4, 0.5, 0.15][t.ucret]) t.isci = Math.max(4, t.isci - 1); if (t.durum < 35 && !t.uy) { t.uy = true; c.hud.altyazi(`${TESISLER[k].kim}: Makineler dökülüyor Başkanım. Bakım parası çıkarsanız iyi olur.`, 4600); } else if (t.durum > 60) t.uy = false; } this.birikim += this.disGelir / 60 * g;
+    if ((this._s = (this._s ?? 0) - dt) > 0) return; const g = 1; this._s = g; for (const k in this.T) { const t = this.T[k]; this.birikim += this.net(k) / 60 * g; if (this.yagma?.k !== k) t.durum = Math.min(100, t.durum + 0.35 * g); } this.birikim += this.disGelir / 60 * g;
     if ((this.odeS += g) >= 20) { this.odeS = 0; const n = Math.floor(this.birikim); if (n > 0) { this.birikim -= n; this.toplam += n; this.ozetP += n; oyun.paraEkle(n, 'sanayi'); } else if (n < 0) { oyun.paraHarca(Math.min(-n, oyun.kunye.para)); this.birikim -= n; } }
     if ((this.ozetS -= g) <= 0) { this.ozetS = 300; if (this.ozetP > 0) c.hud.bildirim('MADEN VE PETROL', `Son beş dakikada +${this.ozetP.toLocaleString('tr-TR')} ₺`, 'basari', 3800, 'sanayi'); this.ozetP = 0; }
   }
@@ -151,6 +136,6 @@ export class Sanayi {
     for (const k in this.T) if (this.T[k].durum < 40 && Math.random() < dt * 4) { const h = S.noktalar[k].hedef[1]; B.parcacikEkle({ konum: h.clone().setY(6), hiz: V(0.7, 2.4, 0.2), renk: F[4], boyut: 3, sure: 5, yercekimi: -0.03, surukleme: 0.4 }); }
   }
 
-  durumuVer() { return { T: Object.values(this.T).map((t) => ({ k: t.k, kat: t.kat, i: t.isci, d: +t.durum.toFixed(1), u: t.ucret, v: t.vardiya, x: t.kapali ? 1 : 0, q: Math.round(t.korku) })), s: Math.round(this.sonraki), t: this.toplam, o: this.onlenen, l: this.ulasan, m: 1 }; }
-  durumuYukle(k) { this.sifirla(); if (!k) return; for (const q of k.T ?? []) if (this.T[q.k]) Object.assign(this.T[q.k], { kat: kistir(q.kat ?? 1, 1, 5), isci: q.i ?? 26, durum: q.d ?? 90, ucret: q.u ?? 1, vardiya: q.v ?? 0, kapali: !!q.x, korku: q.q ?? 0 }); this.sonraki = Math.max(120, k.s ?? 300); this.toplam = k.t ?? 0; this.onlenen = k.o ?? 0; this.ulasan = k.l ?? 0; if (k.m) this._ilk = false; }
+  durumuVer() { return { T: Object.values(this.T).map((t) => ({ k: t.k, kat: t.kat, d: +t.durum.toFixed(1) })), s: Math.round(this.sonraki), t: this.toplam, o: this.onlenen, l: this.ulasan, m: 1 }; }
+  durumuYukle(k) { this.sifirla(); if (!k) return; for (const q of k.T ?? []) if (this.T[q.k]) Object.assign(this.T[q.k], { kat: kistir(q.kat ?? 1, 1, 5), durum: q.d ?? 100 }); this.sonraki = Math.max(120, k.s ?? 300); this.toplam = k.t ?? 0; this.onlenen = k.o ?? 0; this.ulasan = k.l ?? 0; if (k.m) this._ilk = false; }
 }

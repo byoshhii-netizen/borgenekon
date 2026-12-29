@@ -1,18 +1,17 @@
 /* ============================================================
    cevrimici.css — ÇEVRİMİÇİ MODUN EKRANLARI
    ============================================================ */
-body.cevrimici .gorev-mini,body.cevrimici #itibar-kutu,body.cevrimici .destek-serit,body.cevrimici #telsiz-kisayol,body.cevrimici .bagir-kisayol,body.cevrimici #hud-bp-kutu,body.cevrimici #egitim-ui,body.cevrimici #tablet-cubuk nav,body.cevrimici .bh-sag{display:none!important;}
+body.cevrimici .gorev-mini,body.cevrimici #itibar-kutu,body.cevrimici #egitim-ui,body.cevrimici .bh-sag{display:none!important;}
 body.tabletli #cv-durum,body.tabletli #cv-sohbet{opacity:0;}
-body.cv-olu #nisangah,body.cv-olu .hud-sol-alt,body.cv-pencereli #nisangah{opacity:0;}
+body.cv-olu #nisangah,body.cv-olu .etkilesim,body.cv-olu .hud-sol-alt,body.cv-pencereli #nisangah{opacity:0;}
 #cv-ui{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;font-family:var(--f-govde);color:var(--kireç);}
 #cv-ui.acik{opacity:1;}
 #cv-ui button,#cv-yarat button,#cv-lobi button{font:600 15px/1.2 var(--f-govde);color:inherit;background:none;border:0;cursor:pointer;padding:0;}
 #cv-ui :focus-visible,#cv-yarat :focus-visible,#cv-lobi :focus-visible{outline:2px solid var(--vurgu);outline-offset:2px;}
 
 /* ---- durum köşesi ---- */
-#cv-durum{position:absolute;left:22px;bottom:22px;width:300px;display:grid;gap:8px;text-shadow:0 1px 3px #000;}
-body.aracta #cv-durum{bottom:158px;}
-.cv-rutbe{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;}
+#cv-durum{width:100%;display:grid;gap:11px;margin-top:12px;text-shadow:none;font-family:var(--f-govde);color:#e6e6dc;}
+.cv-rutbe{display:grid;gap:7px;}
 .cv-rutbe b{font:600 17px/1 var(--f-baslik);color:var(--beyaz);}
 .cv-cubuk,.cv-ihtiyac i{height:5px;background:rgba(255,255,255,.18);overflow:hidden;position:relative;}
 .cv-cubuk i{display:block;height:100%;background:var(--vurgu);transform-origin:left;transition:transform .4s;}
@@ -29,8 +28,7 @@ body.aracta #cv-durum{bottom:158px;}
 .cv-tel b{font:600 17px/1 var(--f-mono);font-variant-numeric:tabular-nums;color:var(--beyaz);}
 .cv-tel[data-ses=tel] b{color:#ffb35c;} .cv-tel[data-ses=kon] b,.cv-tel[data-ses=acik] b{color:var(--vurgu-parlak);}
 .cv-tel[data-ses=acik]::after,.cv-tel[data-ses=kon]::after{content:"yakın açık";font-size:13px;color:var(--vurgu);}
-body.cevrimici .hud-sol-alt{margin-bottom:104px;}
-#cv-konusan{position:absolute;right:26px;top:150px;display:grid;gap:6px;justify-items:end;}
+#cv-konusan{position:absolute;right:28px;top:226px;display:grid;gap:6px;justify-items:end;}
 #cv-konusan div{display:flex;gap:9px;align-items:center;background:rgba(9,12,10,.72);padding:7px 12px;font-size:15px;}
 #cv-konusan i{width:8px;height:8px;border-radius:50%;background:var(--vurgu);animation:cvNabiz .5s ease-in-out infinite alternate;} #cv-konusan .tel i{background:#ffb35c;}
 #cv-konusan span{color:var(--duman);font-size:13px;}
@@ -60,7 +58,7 @@ body.cevrimici .hud-sol-alt{margin-bottom:104px;}
 
 /* ---- ölüm ---- */
 #cv-olum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding-bottom:12vh;pointer-events:auto;background:linear-gradient(transparent 45%,rgba(0,0,0,.72));} #cv-olum[hidden]{display:none;}
-#cv-olum>span{font:500 19px/1 var(--f-govde);color:#e7dcd6;} #cv-olum small{font-size:15px;color:#b9aca6;min-height:18px;}
+#cv-olum>span{font:700 64px/1 var(--f-baslik);color:#fff;} #cv-olum small{font-size:19px;color:#f0d9d2;min-height:18px;}
 #cv-olum div{display:flex;gap:12px;margin-top:14px;} #cv-ui #cv-olum button{padding:14px 26px;background:rgba(9,12,10,.82);color:var(--beyaz);} #cv-ui #cv-olum button:hover{background:var(--çelik-2);} #cv-olum button[hidden]{display:none;} #cv-olum button:disabled{opacity:.5;}
 
 /* ---- pencereler ---- */
@@ -108,3 +106,11 @@ body.cevrimici .hud-sol-alt{margin-bottom:104px;}
 .cy-sol footer>div{display:flex;gap:8px;} #cv-yarat footer button,#cv-yarat .cy-yan{padding:14px 20px;background:var(--çelik);align-self:start;} #cv-yarat footer .cy-ileri{flex:1;background:var(--vurgu);color:#10130d;font-size:17px;} #cv-yarat footer .cy-ileri:hover{background:var(--vurgu-parlak);} .cy-hata{margin:0 0 10px;min-height:20px;color:var(--kan-açık);font-weight:600;} .cy-ipucu{position:absolute;right:34px;bottom:28px;font-size:14px;color:var(--duman);white-space:pre;pointer-events:none;}
 @media (max-width:760px),(max-height:520px){.cy-sol{padding:16px 40px 14px 18px;width:min(400px,62vw);} .cy-sol h2{font-size:24px;margin-bottom:8px;} .cy-govde{gap:12px;padding:10px 6px 10px 0;} #cv-sohbet{width:46vw;} #cv-durum{width:210px;} .cl-kisi{grid-template-columns:40px 1fr 60px;} .cl-ping,.cl-sus{display:none;} .cy-ipucu{display:none;}}
 @media (prefers-reduced-motion:reduce){#cv-ui *,#cv-lobi *{animation:none!important;}}
+
+/* telsiz: frekans */
+.at-frek{display:grid;grid-template-columns:1fr auto auto;gap:4px;margin-bottom:8px;} .at-frek input{min-width:0;height:42px;padding:0 12px;border:0;background:rgba(0,0,0,.4);color:#f2fffd;box-shadow:inset 0 0 0 1px var(--tb-cizgi);font:700 25px/1 var(--f-baslik);letter-spacing:.08em;font-variant-numeric:tabular-nums;outline:0;} .at-frek input:focus{box-shadow:inset 0 0 0 1px var(--vurgu);} #telsiz-panel .at-frek button{padding:0 14px;} .at-hat{display:grid;gap:4px;margin-bottom:14px;} .at-hat p,.ot-emirler p{margin:0 0 4px;font:400 14.5px/1.4 var(--f-govde);color:#b5cfd2;} #telsiz-panel .at-hat button{padding:8px 12px;text-align:left;} .ot-emirler p{grid-column:1/-1;}
+/* masa: rütben */
+#makam main.mk-cv{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);} .cv-basamak>div:not(.mk-olcu){display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:baseline;padding:8px 12px;} .cv-basamak b{font:600 18px/1.15 var(--f-baslik);color:#8fa9ac;} .cv-basamak span{font:400 14.5px/1.35 var(--f-govde);color:#8fa9ac;} .cv-basamak{gap:2px!important;} .cv-basamak .mk-olcu{margin-bottom:10px;} .cv-basamak .gecti b{color:#fff;} .cv-basamak .ben{background:rgba(111,240,220,.14);box-shadow:inset 0 0 0 1px var(--vurgu);} .cv-basamak .ben b,.cv-basamak .ben span{color:#fff;} #makam .cv-sec{box-shadow:inset 0 0 0 1px var(--vurgu)!important;background:rgba(111,240,220,.18)!important;}
+
+/* tablet eldeyken adlar üstüne binmesin */
+body.tabletli #cv-adlar,body.tabletli #cv-hedefler{display:none!important;}

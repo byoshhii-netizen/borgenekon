@@ -4,7 +4,7 @@
    Çevrimiçindeki tek yapay kişidir. Yeni gelene işleri öğretir,
    komşularla ilişkiyi anlatır; emir vermez, savaşı oyuncular yapar.
    ============================================================ */
-import { ULKELER, rutbe, RUTBELER, IKMAL } from './Veri.mjs';
+import { ULKELER, rutbe, RUTBELER, IKMAL, YETKI } from './Veri.mjs';
 const AD = { korhartu: 'General Selahattin Boran', volkarya: 'Mareşal Viktor Drenko', kasraq: 'General Harrak el-Rimali' };
 const SELAM = { korhartu: (r, a) => `Hoş geldin ${r} ${a}. Bu sığınak senin de evin. Sor, anlatayım.`, volkarya: (r, a) => `${r} ${a}. Dik dur. Drenova disiplin ister, karşılığını da verir. Ne soracaksın?`, kasraq: (r, a) => `Gel otur ${r} ${a}. Çöl acele edeni sevmez. Neyi merak ediyorsun?` };
 const KOMSU = {
@@ -15,12 +15,13 @@ const KOMSU = {
 export function KONUSMA(s, m) {
   const r = rutbe(s.ulke, s.rutbe).ad, R = RUTBELER[s.ulke], T = (k) => m.tusAd(k), dolu = s.xp >= rutbe(s.ulke, s.rutbe).xp && rutbe(s.ulke, s.rutbe).xp > 0, ik = IKMAL[s.ulke]; void ik;
   return { ad: AD[s.ulke] ?? 'General', selam: (SELAM[s.ulke] ?? SELAM.korhartu)(r, s.soyad), konular: [
-    { k: 'basla', soru: 'Nereden başlayayım?', cevap: `Önce depodan bir göreve yazıl: piyade, sıhhiyeci, hava savunmacı ya da ikmalci. Sonra çıkışa git, yukarıda ikmal deposunu bul, bir sandık alıp hatta götür. İlk paranı öyle kazanırsın. Akşama atış alanına uğra, elin alışsın.` },
+    { k: 'basla', soru: 'Nereden başlayayım?', cevap: `${T('makam')} ile masanı aç, kendine bir görev seç: piyade, sıhhiyeci, hava savunmacı ya da ikmalci. Yukarıda araç parkı var, kamyona bin, hatta git. Silahını cephanelikten alırsın. İkmal deposundan sandık taşırsan ilk puanlarını toplarsın.` },
     { k: 'rutbe', soru: 'Nasıl terfi alırım?', cevap: dolu ? `Çubuğun dolmuş. Üstündeki birinin yanına git, seni o terfi ettirir. Kimse yoksa bekle, gelir.` : `Düşman düşürdükçe, yaralı kaldırdıkça, sandık taşıdıkça çubuğun dolar. Dolunca üst rütbeli biri yanına gelir, sağ tıklar, seni ${R[Math.min(R.length - 1, s.rutbe + 1)].ad} yapar. Rütben yükseldikçe zırh, araç ve kapı açılır.` },
-    { k: 'telsiz', soru: 'Telsizi nasıl kullanırım?', cevap: `${T('telsiz')} ile cihazı aç, altı haneli frekansı yaz, bağlan. ${T('cvKonus')} tuşunu basılı tutup konuş, elinde olmasa da gider. Mikrofonun yoksa ${T('cvYazi')} ile yaz, telsiz senin sesinle okur. Düşman aynı frekansı bulursa o da duyar, unutma.` },
-    { k: 'hava', soru: 'Siren çalınca ne yapacağım?', cevap: `Üç ülke birbirine uçak, helikopter, füze ve insansız yollar. Siren çalınca gökte işareti göreceksin. Vurabiliyorsan vur, düşürene para da çubuk da yazılır. Vuramıyorsan sığınağa in, orası sağlamdır.` },
-    { k: 'yarali', soru: 'Vurulursam ne olur?', cevap: `Düştüğün yerde kalırsın. Görevde sıhhiyeci varsa çağır, gelip seni kaldırır, bir şey kaybetmezsin. Yoksa sığınakta uyanırsın, cebinden biraz para eksilir. Sargı bezi taşı: arkadaşını sen de kaldırabilirsin.` },
-    { k: 'ev', soru: 'Evim nerede?', cevap: `Lojmanda bir dairen var, haritada işaretli. Dolabında kıyafet, saç, sakal değiştirirsin. Ocakta çay, dolapta yemek var. Karnın aç hatta çıkma.` },
+    { k: 'telsiz', soru: 'Telsizi nasıl kullanırım?', cevap: `${T('telsiz')} ile tableti eline al, tıkla. Solda altı haneli frekansı yaz, bağlan. ${T('cvKonus')} tuşunu basılı tutup konuş. Mikrofonun yoksa ${T('cvYazi')} ile yaz, telsiz senin sesinle okur. ${R[YETKI.emir].ad} olunca haritadan emir de verirsin.` },
+    { k: 'hava', soru: 'Füze ve uçak kimin emrinde?', cevap: `Her kuvvet bir rütbenin elindedir, masandaki Kuvvet sayfasında yazar. Rütbesi yeten telsizden helikopter, uçak, füze ister; uçağı kendi de kaldırabilir. Üstüne bir şey geliyorsa sığınağa in, orası sağlamdır.` },
+    { k: 'yarali', soru: 'Vurulursam ne olur?', cevap: `Düştüğün yerde kalırsın. Görevde sıhhiyeci varsa çağır, gelip seni kaldırır, bir şey kaybetmezsin. Yanındaki asker de kaldırabilir. Kimse yoksa sığınakta uyanırsın, cebinden biraz para eksilir.` },
+    { k: 'ev', soru: 'Evim nerede?', cevap: `Lojmanda bir dairen var, haritada işaretli. Dolabında kıyafet, saç, sakal değiştirirsin.` },
+    { k: 'para', soru: 'Parayı nasıl kazanırım?', cevap: 'Hattın doğusunda sana ait bir arsa var. Yerdeki yeşil kareye bas, makine kurulsun. Kasadaki parayı altın karede toplarsın. Maaşın da yatar.' },
     { k: 'komsu', soru: 'Komşularla aramız nasıl?', cevap: KOMSU[s.ulke] ?? '' },
     { k: 'kapi', soru: 'Kapılar kime açılır?', cevap: `Sınır kapıları bizim askere, karargâhın zırhlı kapısı ${R[4].ad} ve üstüne açılır. Düşman karargâhına girmek istersen kapıyı C4 ya da topla kıracaksın. İçeride kasa var, ama uzun sürer ve herkes duyar.` }
   ] };

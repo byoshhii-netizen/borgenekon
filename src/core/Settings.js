@@ -488,7 +488,7 @@ export const SEMA = {
           cvKonus: { etiket: 'Telsizden konuş (basılı tut)', tur: 'tus', varsayilan: 'KeyV' },
           cvYakin: { etiket: 'Yakın konuşmayı aç / kapa', tur: 'tus', varsayilan: 'Slash' },
           cvYazi: { etiket: 'Yaz', tur: 'tus', varsayilan: 'KeyT' },
-          cvTelsizYaz: { etiket: 'Telsize yaz', tur: 'tus', varsayilan: 'KeyG' },
+          cvTelsizYaz: { etiket: 'Telsize yaz', tur: 'tus', varsayilan: 'KeyO' },
           cvListe: { etiket: 'Oyuncu listesi', tur: 'tus', varsayilan: 'Backquote' },
           cvSahis: { etiket: 'Karakterini gör', tur: 'tus', varsayilan: 'KeyK' }
         }

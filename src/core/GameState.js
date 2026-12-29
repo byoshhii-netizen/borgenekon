@@ -96,7 +96,7 @@ class OyunDurumu extends OlayYayici {
 
   /* ---------------- para ---------------- */
   paraEkle(miktar, sebep = '') {
-    if (SERBEST.acik) return;
+    if (SERBEST.acik) return; if (SERBEST.ag) { SERBEST.ag.ekle(miktar, sebep); return; }
     this.kunye.para += miktar;
     this.oturum.para += miktar;
     this.yay('para', { miktar, toplam: this.kunye.para, sebep });
@@ -107,7 +107,7 @@ class OyunDurumu extends OlayYayici {
   bpEkle(miktar) { this.kunye.bp = (this.kunye.bp ?? 0) + miktar; this.yay('para', { miktar: 0, toplam: this.kunye.para, bp: this.kunye.bp }); this.kaydetPlanla(); }
   bpHarca(miktar) { if (SERBEST.acik) return true; if ((this.kunye.bp ?? 0) < miktar) return false; this.bpEkle(-miktar); return true; }
   paraHarca(miktar) {
-    if (SERBEST.acik) return true;
+    if (SERBEST.acik) return true; if (SERBEST.ag) return SERBEST.ag.harca(miktar);
     if (this.kunye.para < miktar) return false;
     this.kunye.para -= miktar;
     this.yay('para', { miktar: -miktar, toplam: this.kunye.para });
@@ -129,7 +129,7 @@ class OyunDurumu extends OlayYayici {
   silahSahip(ad) { return this.kunye.sahipSilahlar.includes(ad); }
   silahAl(ad) {
     if (!this.silahSahip(ad)) {
-      this.kunye.sahipSilahlar.push(ad);
+      this.kunye.sahipSilahlar.push(ad); SERBEST.ag?.silah(ad);
       this.yay('envanter', { tur: 'silah', ad });
       this.kaydet();
     }
@@ -228,7 +228,7 @@ class OyunDurumu extends OlayYayici {
      Yerel kayıt her zaman yapılır; giriş yapılmışsa bulut
      kaydı ayrıca planlanır (gecikmeli, toplu). */
   kaydet() {
-    if (SERBEST.acik || this.silindi) return;      // takılmacada olan takılmacada kalır; silinen geri yazılmaz
+    if (SERBEST.acik || SERBEST.ag || this.silindi) return;      // takılmacada olan takılmacada kalır; silinen geri yazılmaz
     this._bekleyenKayit = false;
     try { localStorage.setItem(KAYIT, JSON.stringify(this.kunye)); }
     catch (e) { console.warn('Künye kaydedilemedi', e); }

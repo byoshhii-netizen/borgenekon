@@ -101,16 +101,22 @@ Pistte durunca bütün mühimmat yenilenir. Işıldak uçaksavarı 4,5 saniye ş
 
 ### Çevrimiçi
 
+Normal oyunun aynısı; farkı karşında gerçek oyuncuların olması ve kuvvetlerin rütbeyle açılması.
+Yapay asker ve kendiliğinden baskın yoktur.
+
 | Tuş | İşlev |
 |---|---|
-| `V` basılı | Telsizden konuş, telsiz elinde olmasa da |
+| `Tab` ya da `"` | Oyuncu listesi |
+| `6` | Telsiz: frekans, emir, füze / helikopter / uçak desteği |
+| `J` | Masa: rütben, kuvvetler, para |
+| `V` basılı | Telsizden konuş |
 | `.` | Yakın konuşmayı aç / kapa |
-| `T` / `G` | Yaz / doğrudan telsize yaz (`Tab` kanal değiştirir) |
-| `6` | Telsiz: altı haneli frekansı yaz, bağlan |
-| `"` | Oyuncu listesi (tablet) |
-| `I` | Çanta: ye, iç, sar, yak |
+| `T` / `O` | Yaz / doğrudan telsize yaz |
 | `K` | Karakterini dışarıdan gör |
-| Oyuncuya bakarken `Sağ tık` | Kartı: rütbe çubuğu, terfi, bir şey ver |
+| Oyuncuya bakarken `Sağ tık` | Kartı: rütbe çubuğu, terfi, para ver |
+
+Kalan bütün tuşlar normal oyundaki gibidir. Çevrimiçi ve admin paneli için Node kurulu olmalı
+(`BORGENEKON.bat` kendisi bulur).
 
 ### Telefonda
 
@@ -474,6 +480,18 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s3.2.0** — Çevrimiçi yeniden açık: normal oyunun aynısı, rütbelere bölünmüş.
+- **Aynı oyun** (`modes/Cevrimici.js`): çanta, telsiz tableti, masa, cephanelik, arsa, araçlar, uçaklar, rampalar normal oyundakilerdir; ağ katmanı üstüne biner. Dört taraf açık, yapay asker ve kendiliğinden akın yok (akın admin panelinden başlatılabilir).
+- **Rütbe** (`cevrimici/Veri.mjs`: YETKI, ARAC_YETKI): cip ve kamyon herkese, zırhlı, helikopter, savaş uçağı, rampalar ve Tufan sırayla açılır. Sınırlar sunucuda da denetlenir.
+- **Telsiz** (`cevrimici/AgTelsizi.js`): aynı ekran, karşısında gerçek oyuncular; frekans, emir ve haritadan destek.
+- **Gökyüzü** (`cevrimici/Gok.js`): başkasının uçağı, helikopteri, insansızı ve füzesi görünür, vurulabilir.
+- **Görünüm s3.1.3'teki hâline döndü**: ana menü, ayarlar, duraklatma, masa, telsiz, çanta, cephanelik, komuta ve saha göstergeleri. s3.1.4'ün `styles/masa.css`, `styles/yuz.css` ve `assets/resim/` dosyaları artık kullanılmaz, silinebilir. Para, Füze fabrikası ve Kuvvet sayfaları eski görünümle çizilir.
+
+**s3.1.4** — Arsa, kolay para, bütün ekranların yeni yüzü.
+- **Arsan** (`world/Arsa.js`, `modes/Tycoon.js`): hattın doğusunda. Yeşil kareye bas, makine insin; altın kareye bas, kasa cebine geçsin. Üç hat (bor, petrol, zırh), 22 parça; ilk ocak bedava. Kayaya `F` ile vurmak da para eder. Hepsi kurulunca baştan kurulabilir, kazanç kalıcı artar.
+- **Maden, petrol, çay, Zarlement**: kendiliğinden çalışır. İşçi, vardiya, bakım ve bütçe kalktı; tek düğme "Büyüt". Yağma cebinden para götürmez, tesis kendini onarır. Füze sipariş verince ödenir, vazgeçilirse geri gelir.
+- **Ekranlar** (`styles/masa.css`, `styles/yuz.css`, `assets/resim/`): ana menü, ayarlar, duraklatma, masa, telsiz, atış masası, komuta, çanta, cephanelik ve sahadaki göstergeler aynı dilde. Kart fotoğrafları oyunun içinden çekildi.
 
 **s3.1.3** — İHA ve SİHA, market, hareket paneli, Akgöl, araç koltukları.
 - **Hareket paneli** (`modes/Hareketler.js`, `entities/Pozlar.js`): `Alt` basılı. Asker selamı, şınav (sol tık basılı: in, bırak: kalk), bağdaş, normal hâl.

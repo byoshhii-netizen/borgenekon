@@ -5,7 +5,7 @@
    ülkeler, rütbeler, silahlar, eşyalar, yetki bölgeleri, ikili
    ileti biçimi. Bir kural değişecekse yalnız burada değişir.
    ============================================================ */
-export const SURUM = 1;
+export const SURUM = 2;
 export const ULKELER = {
   korhartu: { ad: 'Korhartu', kisa: 'KRH', renk: '#a51820', renk2: '#e9c46a', not: 'Köy, kasaba ve hudut hattı. Düzenli ordu, sağlam sığınaklar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, 60], telsiz: 'ASKERÎ EL TELSİZİ PRC-K', dil: 'tr' },
   volkarya: { ad: 'Volkarya', kisa: 'VLK', renk: '#1b3a4b', renk2: '#d9691e', not: 'Drenova şehri. Zırhlı birlikler, ağır topçu, taş binalar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, -470], telsiz: 'VK-R3 BLOK TELSİZ', dil: 'tr' },
@@ -30,6 +30,7 @@ export const SILAH = {
   m416: { d: 29, h: 760, m: 260, f: 4800, r: 1 }, mpt76: { d: 40, h: 620, m: 320, f: 5600, r: 2 }, akm: { d: 36, h: 600, m: 240, f: 0, r: 0 }, aug: { d: 30, h: 700, m: 260, f: 5200, r: 2 }, g3a7: { d: 42, h: 560, m: 320, f: 5400, r: 2 }, scarH: { d: 43, h: 560, m: 320, f: 7200, r: 3 },
   sar109t: { d: 22, h: 860, m: 110, f: 2600, r: 0 }, mp5: { d: 21, h: 820, m: 120, f: 2900, r: 0 }, vektor: { d: 21, h: 1100, m: 110, f: 4200, r: 2 }, pompali: { d: 88, h: 75, m: 34, f: 2400, r: 0 },
   m249: { d: 29, h: 820, m: 320, f: 11000, r: 4 }, pkm: { d: 38, h: 700, m: 360, f: 11500, r: 4 }, knt76: { d: 72, h: 260, m: 560, f: 12500, r: 4 }, m24: { d: 98, h: 50, m: 700, f: 9800, r: 3 }, barrett: { d: 145, h: 60, m: 900, f: 26000, r: 6 },
+  revolver: { d: 62, h: 160, m: 90, f: 0, r: 1 }, rpg7: { d: 0, h: 20, m: 420, f: 9500, r: 3 }, sapan: { d: 0, h: 12, m: 420, f: 26000, r: 5 },
   vk9: { d: 31, h: 720, m: 260, f: 4800, r: 1, u: 'volkarya' }, vks: { d: 68, h: 260, m: 560, f: 9600, r: 3, u: 'volkarya' }, kas47: { d: 36, h: 580, m: 240, f: 0, r: 0, u: 'kasraq' }, kasr: { d: 35, h: 650, m: 300, f: 7800, r: 2, u: 'kasraq' }
 };
 export const SILAH_NO = Object.keys(SILAH);
@@ -57,6 +58,24 @@ export const KAPILAR = [
   { id: 'vlk-harekat', ulke: 'volkarya', ad: 'Volkarya Genelkurmayı', x: 94, z: -545, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
   { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -560, z: -494, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 }
 ];
+/** Normal oyundaki her kuvvet burada bir rütbenin emrindedir: [en düşük rütbe no]. Bağımsızda sırası iki kat işler. */
+export const YETKI = { cip: 0, siha: 3, tb2: 5, zirhli: 4, heli: 4, ucak: 5, fuzearac: 6, pilot: 5, kizilelma: 7, dolu: 6, gokboru: 6, sahbaz: 7, alaz: 7, kesisleme: 8, zelzele: 8, tulpar: 9, tufan: 10, emir: 2, fuze: 6 };
+export const yetkiVar = (k, ulke, r) => (YETKI[k] ?? 0) <= (ulke === 'bagimsiz' ? r * 2 : r);
+/** Telsizden istenen destek: bekleme (sn) */
+export const DESTEK = { fuze: { ad: 'Füze', bek: 90 }, heli: { ad: 'Helikopter', bek: 120 }, ucak: { ad: 'Uçak', bek: 150 } };
+export const EMIR = { gel: 'Yanıma gelin', git: 'Buraya gidin', savun: 'Burayı savunun', saldir: 'Buraya saldırın', cekil: 'Buraya çekilin' };
+/** Üç ülkenin parkları: araçlar baştan oradadır, binen sürer. Yetki: aracın kendisi */
+export const ARAC_YETKI = { kalkan: 4, tulgar: 3, gokperde: 6, yildiran: 6, saganak: 6, pikap: 2 };
+export const ARAC_CAN = { araba: 300, kamyonet: 340, cip: 420, pikapbos: 360, pikap: 420, kamyon: 700, tir: 900, tulgar: 1700, kalkan: 2600, gokperde: 900, yildiran: 900, saganak: 900 };
+const P_ = (ulke, L) => L.map(([k, x, z, yaw = 0]) => ({ k, x, z, yaw, ulke }));
+export const PARK = [
+  ...P_('korhartu', [['kalkan', -57, 84], ['kalkan', -51.6, 84], ['tir', -45.6, 79], ['kamyon', -39.4, 84.5], ['kamyon', -35, 84.5], ['cip', -30.8, 85.5], ['cip', -27.6, 85.5], ['araba', -21.6, 84.8], ['gokperde', -82, 90], ['yildiran', -76, 90], ['saganak', -70, 90.6], ['tulgar', -63.6, 90.4], ['tulgar', -63.6, 79.6]].map(([k, x, z]) => [k, x, z, 3.1416])),
+  ...P_('volkarya', [...['kamyon', 'kalkan', 'kalkan', 'tulgar', 'kalkan', 'araba', 'tulgar', 'cip', 'cip'].map((k, i) => [k, -34 + (i - 4) * 5.66, -659]), ...[0, 1].map((i) => ['tir', -142.7 + i * 4.6, -558]), ...[0, 1, 2].map((i) => ['kamyon', -141.5 + i * 5, -522])]),
+  ...P_('kasraq', [...[0, 1, 2, 3, 4, 5].map((i) => ['pikap', -770 + (i % 3) * 5.2, -576 + (i > 2 ? 9 : 0)]), ...[0, 1, 2].map((i) => ['pikapbos', -770 + i * 5.2, -556]), ['tulgar', -752, -574], ['tulgar', -752, -560]]),
+  ...P_('bagimsiz', [['araba', -202, 308, 1.57], ['kamyonet', -202, 313, 1.57]])
+];
+/** Başkasının uçurduğu hava aracı: ARAC iletisinde kimlik = bu + oyuncu no */
+export const UCUS_NO = 60000;
 /** Araçların çıktığı garajlar. */
 export const ARACLAR = {
   araba: { ad: 'Hurda araba', f: 0, r: 0 }, cip: { ad: 'Cip', f: 6000, r: 2 }, pikapbos: { ad: 'Kamyonet', f: 4500, r: 1 }, pikap: { ad: 'Uçaksavarlı kamyonet', f: 14000, r: 3 }, kamyon: { ad: 'Askerî kamyon', f: 9000, r: 2 }, tulgar: { ad: 'Tulgar 8x8', f: 34000, r: 5 }, kalkan: { ad: 'Tank', f: 60000, r: 6 }
