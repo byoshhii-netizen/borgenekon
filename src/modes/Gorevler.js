@@ -12,6 +12,7 @@
      bitti / ilerleme / yer · senaryo  modes/Olaylar.js işletir
    ============================================================ */
 import { oyun } from '../core/GameState.js';
+import { bpKazan } from '../market/Market.js';
 import { ses } from '../core/Audio.js';
 
 const tesis = (id, ad, odul, soz) => ({ k: 'tesis-' + id, ad, odul, soz, sart: (c) => c.maresal.tesis(id)?.can > 0, bitti: (c) => c.maresal.tesis(id)?.can <= 0, yer: (c) => c.maresal.tesis(id)?.konum });
@@ -58,7 +59,7 @@ export class Gorevler {
     if (g.senaryo) { const O = this.c.olaylar; if (O.aktif) return; if (O.toplam > b.n) this.tamamla(); else { this.simdi = null; this.c.hud.bildirim('GÖREV BAŞARISIZ', g.ad, 'uyari', 5000, 'gorev'); this._yaz(); } return; }
     if (g.bitti(this.c, b)) this.tamamla(); else this._yaz();
   }
-  tamamla() { if (!this.simdi) return false; const { g } = this.simdi; this.biten.push(g.k); if (this.biten.length > 30) this.biten.shift(); this.simdi = null; oyun.paraEkle(g.odul, 'gorev'); ses.arayuz('satin'); this.c.hud.bildirim('GÖREV TAMAM', `${g.ad} · +${g.odul.toLocaleString('tr-TR')} ₺`, 'basari', 6000, 'gorev'); this._yaz(); return true; }
+  tamamla() { if (!this.simdi) return false; const { g } = this.simdi; this.biten.push(g.k); if (this.biten.length > 30) this.biten.shift(); this.simdi = null; oyun.paraEkle(g.odul, 'gorev'); const bp = bpKazan('gorev'); ses.arayuz('satin'); this.c.hud.bildirim('GÖREV TAMAM', `${g.ad} · +${g.odul.toLocaleString('tr-TR')} ₺${bp ? `, +${bp} BorParası` : ''}`, 'basari', 6000, 'gorev'); this._yaz(); return true; }
   durumuVer() { return { s: this.simdi && [this.simdi.g.k, this.simdi.b], b: this.biten }; }
   durumuYukle(k) { this.simdi = null; this.biten = k?.b ?? []; const g = k?.s && GOREVLER.find((x) => x.k === k.s[0]); if (g && !g.senaryo) this.simdi = { g, b: k.s[1] ?? {} }; this._yaz(); }
 }

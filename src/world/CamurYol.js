@@ -134,14 +134,14 @@ export class CamurYol {
             vec2 gu = vec2(dX.x * wY.y - dY.x * wX.y, dY.x * wX.x - dX.x * wY.x) / dt, gs = vec2(dX.y * wY.y - dY.y * wX.y, dY.y * wX.x - dX.y * wY.x) / dt; cEg -= (gu * hx + gs * hy) * .62 * di; cOrt *= 1. - .42 * di * (1. - h0); r *= 1. - .22 * di * (1. - h0); cIslak = min(1., cIslak + .18 * di * (1. - h0)); }
           r *= 1. - cIslak * .46;
           /* su: bulanık, dibi görünür kıyıda */
-          r = mix(r, mix(vec3(.060, .043, .027), vec3(.030, .024, .017), smoothstep(.0, .07, vYol.z)), cSu * .92); cEg *= 1. - cSu * .985; cOrt = mix(cOrt, 1., cSu);
+          r = mix(r, mix(vec3(.104, .078, .050), vec3(.066, .052, .036), smoothstep(.0, .07, vYol.z)), cSu * .88); cEg *= 1. - cSu * .985; cOrt = mix(cOrt, 1., cSu);
           if (cSu > .01) { vec2 w = p * 3.1; cEg += (vec2(cn(w + uZ * .9), cn(w.yx + 17. - uZ * .8)) - .5) * .035 * cSu; if (uYagis > .02) for (int i = 0; i < 2; i++) { vec2 g = p * (3.4 + float(i) * 1.7) + float(i) * 7.3, c = floor(g); float t = fract(uZ * 1.3 + cn(c * 3.7) * 9.), d = length(fract(g) - .5); cEg += normalize(fract(g) - .5 + 1e-4) * sin((d - t * .5) * 60.) * smoothstep(.07, .0, abs(d - t * .5)) * (1. - t) * .35 * uYagis; } }
           diffuseColor.rgb = r;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.95, .46, cIslak), .07, cSu);')
         .replace('#include <normal_fragment_maps>', '{ vec3 nx = (viewMatrix * vec4(1., 0., 0., 0.)).xyz, nz = (viewMatrix * vec4(0., 0., 1., 0.)).xyz; normal = normalize(normal + nx * cEg.x + nz * cEg.y); }')
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= cOrt; reflectedLight.directDiffuse *= mix(1., cOrt, .5) * (1. - cSu * .55);')
         .replace('#include <opaque_fragment>', /* glsl */`{ vec3 v = normalize(vViewPosition); float nv = clamp(dot(normal, v), 0., 1.), f = .02 + .98 * pow(1. - nv, 5.); vec3 y = reflect(-v, normal); float pz = mix(.62 - cIslak * .30, .0, cSu);
-            vec3 ya = cSu > .05 ? yansit(y, pz, vCy, cEg) : gokYansi(y, pz); outgoingLight = mix(outgoingLight, ya, clamp(mix(f * cIslak * cIslak * .62 + cIslak * .035, f * 1.05 + .045, cSu), 0., 1.) * mix(1., cOrt, .8)); }
+            vec3 ya = cSu > .05 ? yansit(y, pz, vCy, cEg) : gokYansi(y, pz); outgoingLight = mix(outgoingLight, ya, clamp(mix(f * cIslak * cIslak * .62 + cIslak * .035, f * 1.0 + .11, cSu), 0., 1.) * mix(1., cOrt, .8)); }
           #include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => 'camur-yol'; return m;

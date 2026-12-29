@@ -11,13 +11,14 @@
    80 metre içindeki iri nesneler girer; arazi, ot, çakıl girmez;
    gölge haritası yeniden kurulmaz. Gök payı HDR haritadan gelir.
    ============================================================ */
+import { sulariBul } from '../world/SuYuzeyi.js';
 import * as THREE from 'three';
 import { ayarlar } from './Settings.js';
 import { MOBIL } from './Donanim.js';
 import { ORTAM, BOS_DOKU } from './Ortam.js';
 import { HEPSI } from './Ortme.js';
 
-const ALMA = /^(arazi|dis-arazi|cimen|cali|camur|lastik|yol-|patlama|yagmur|teller|ortme|kaya-karsi|duman|kivilcim)/;
+const ALMA = /^(arazi|dis-arazi|cimen|cali|camur|lastik|yol-|su-|patlama|yagmur|teller|ortme|kaya-karsi|duman|kivilcim)/;
 
 export class Yansima {
   constructor(motor, dunya) {
@@ -36,13 +37,13 @@ export class Yansima {
     }; gez(this.m.sahne, false); this.liste = L;
   }
   /** Yakında su var mı? */
-  _gerek(p) { if (ORTAM.uBirik.value > 0.05) return true; const c = this.D.camur; if (!c) return false; for (const q of c.parcalar) if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 26 ** 2) return true; return false; }
+  _gerek(p) { this.su = sulariBul(p.x, p.z, 30); if (this.su || ORTAM.uBirik.value > 0.05) return true; const c = this.D.camur; if (!c) return false; for (const q of c.parcalar) if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 26 ** 2) return true; return false; }
 
   ciz(kam, dt = 1 / 60) {
     const p = kam.position; if ((this.t -= dt) <= 0) { this.t = 0.9; this.ist = !MOBIL && ayarlar.al('duzlemselYansima') !== false && this.m.sonIslem.kis < 2 && !this.D.siginaktaMi?.(p.x, p.y, p.z) && p.y - this.D.arazi.yukseklik(p.x, p.z) < 26 && this._gerek(p); if (this.ist) this._topla(p); }
     this.guc += ((this.ist ? 1 : 0) - this.guc) * Math.min(1, dt * 3); if (this.guc < 0.02) { ORTAM.uPlanG.value = 0; return; } ORTAM.uPlanG.value = Math.min(1, this.guc * 1.05);
     /* sade görüntüde iki karede bir: eski görüntü kendi matrisiyle okunur, kaymaz */ if (ayarlar.sade && (this.k++ & 1) && this.h && this._son && this._son.distanceToSquared(p) < 1) return; (this._son ??= new THREE.Vector3()).copy(p);
-    const a = this._a.set(0, 0, -1).transformDirection(kam.matrixWorld), x = p.x + a.x * 5, z = p.z + a.z * 5, yh = this.D.zemin(x, p.y, z) + 0.03; this.y = this.y === null || Math.abs(this.y - yh) > 1.5 ? yh : this.y + (yh - this.y) * 0.15; const y0 = this.y; if (p.y < y0 + 0.05) return;
+    const a = this._a.set(0, 0, -1).transformDirection(kam.matrixWorld), x = p.x + a.x * 5, z = p.z + a.z * 5, yh = this.su && (sulariBul(p.x + a.x * 9, p.z + a.z * 9, 5) || !(ORTAM.uBirik.value > 0.05)) ? this.su.y : this.D.zemin(x, p.y, z) + 0.03; this.y = this.y === null || Math.abs(this.y - yh) > 1.5 ? yh : this.y + (yh - this.y) * 0.15; const y0 = this.y; if (p.y < y0 + 0.05) return;
     /* aynadaki kamera */ const v = this.kam, b = this._b.copy(p).add(a); v.position.set(p.x, 2 * y0 - p.y, p.z); v.up.set(0, 1, 0).applyQuaternion(kam.getWorldQuaternion(this._qt ??= new THREE.Quaternion())); v.up.y *= -1; b.y = 2 * y0 - b.y; v.up.multiplyScalar(-1); v.lookAt(b); v.updateMatrix(); v.matrixWorld.copy(v.matrix); v.matrixWorldInverse.copy(v.matrixWorld).invert(); v.projectionMatrix.copy(kam.projectionMatrix); v.near = kam.near; v.far = kam.far;
     const M = ORTAM.uPlanM.value; M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     /* su altı kesilir: yakın düzlem suyun üstüne yatırılır */ const P = v.projectionMatrix, pl = this._pl.setFromNormalAndCoplanarPoint(this._c.set(0, 1, 0), b.set(0, y0 - 0.02, 0)).applyMatrix4(v.matrixWorldInverse), c = this._w.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = P.elements, q = this._q; q.x = (Math.sign(c.x) + e[8]) / e[0]; q.y = (Math.sign(c.y) + e[9]) / e[5]; q.z = -1; q.w = (1 + e[10]) / e[14]; c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(P).invert();

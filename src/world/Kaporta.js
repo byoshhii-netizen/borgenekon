@@ -13,7 +13,20 @@
 import * as THREE from 'three';
 
 /** Yol kenarında duran araçlar daha seyrek ızgarayla çizilir (tek ağda onlarcası var). */
-export const AYRINTI = { sade: false };
+export const AYRINTI = { sade: false, saydam: null };
+/* Saydam camlı gövde: cam, sacın önünde levha değil sacdaki gerçek
+   boşluktur. Çizim iki kez koşar: önce yalnız camların yeri toplanır,
+   sonra sac o yerlerden delinerek çizilir. Yer listesi tip başına bir
+   kez çıkar. */
+const DELIKLER = new Map(), BOS = new Proxy({}, { get: () => () => BOS });
+export function camliCiz(ad, K, ciz) {
+  const eski = AYRINTI.saydam; try { let L = DELIKLER.get(ad); if (!L) { L = []; AYRINTI.saydam = { hal: 'topla', L, i: 0 }; ciz(BOS, true); DELIKLER.set(ad, L); } AYRINTI.saydam = { hal: 'ciz', L, i: 0 }; ciz(K, false); } finally { AYRINTI.saydam = eski; }
+}
+/** Dışbükey çokgenden dışbükey deliği çıkarır; kalan dışbükey parçalar. */
+function cikar(P, D) {
+  const out = []; let ic = P; const n = D.length; for (let i = 0; i < n && ic.length > 2; i++) { const [ax, ay] = D[i], [bx, by] = D[(i + 1) % n], f = (p) => (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax), A = [], B = []; for (let k = 0; k < ic.length; k++) { const p = ic[k], q = ic[(k + 1) % ic.length], u = f(p), v = f(q); if (u >= 0) A.push(p); if (u <= 0) B.push(p); if (u * v < 0) { const t = u / (u - v), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; A.push(m); B.push(m); } } if (B.length > 2) out.push(B); ic = A; } return out;
+}
+const alan = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a; };
 const PI = Math.PI, KA = 0x161819, KROM = 0xc9ccc8;
 const kis = (v, a, b) => (v < a ? a : v > b ? b : v), kar = (a, b, t) => a + (b - a) * t;
 
@@ -29,7 +42,7 @@ export class Kabuk {
    * z0,z1: boy · y0: alt · y1: üst (kaput, bel ya da tavan) · w0,w1: alt ve üst yarı en
    * rx,ry: omuz yarıçapı · bom: yan bombe · tac: üst bombe · yay: tekerlek yuvaları [{z,y,R}]
    */
-  constructor(o) { this.o = o; for (const k of ['y0', 'y1', 'w0', 'w1', 'rx', 'ry', 'bom', 'tac']) this[k] = egri(o[k] ?? { rx: 0.06, ry: 0.05, bom: 0.02, tac: 0.02 }[k]); this.z0 = o.z0; this.z1 = o.z1; this.yay = o.yay ?? []; this._p = [0, 0, 0]; }
+  constructor(o) { this.o = o; for (const k of ['y0', 'y1', 'w0', 'w1', 'rx', 'ry', 'bom', 'tac']) this[k] = egri(o[k] ?? { rx: 0.06, ry: 0.05, bom: 0.02, tac: 0.02 }[k]); this.z0 = o.z0; this.z1 = o.z1; this.yay = o.yay ?? []; this._p = [0, 0, 0]; const S = AYRINTI.saydam; if (S) { const i = S.i++; this.delik = S.hal === 'topla' ? (S.L[i] = []) : S.L[i] ?? []; this._topla = S.hal === 'topla'; } }
   alt(z) { let y = this.y0(z); for (const a of this.yay) { const d = Math.abs(z - a.z); if (d < a.R) y = Math.max(y, a.y + Math.sqrt(a.R * a.R - d * d) * (a.k ?? 1)); } return y; }
   nokta(z, q, o = []) {
     z = kis(z, this.z0, this.z1); const s = q < 0 ? -1 : 1, v = 1 - Math.abs(q), yt = this.y0(z), yu = this.y1(z), ry = Math.min(this.ry(z), (yu - yt) * 0.9), w0 = this.w0(z), w1 = this.w1(z), rx = Math.min(this.rx(z), w1 * 0.9); let x, y;
@@ -39,26 +52,28 @@ export class Kabuk {
     o[0] = x * s; o[1] = y; o[2] = z; return o;
   }
   normal(z, q, o = []) {
-    const e = 0.004; /* yuva kenarına yığılan köşelerde eğim sıfırlanmasın: normal yuvasız yüzeyden */ this._duz = true; const a = this.nokta(Math.max(this.z0, z - e), q, []), b = this.nokta(Math.min(this.z1, z + e), q, []), c = this.nokta(z, kis(q - 0.012, -1, 1), []), d = this.nokta(z, kis(q + 0.012, -1, 1), []);
+    z = kis(z, this.z0, this.z1);    const e = 0.004; /* yuva kenarına yığılan köşelerde eğim sıfırlanmasın: normal yuvasız yüzeyden */ this._duz = true; const a = this.nokta(Math.max(this.z0, z - e), q, []), b = this.nokta(Math.min(this.z1, z + e), q, []), c = this.nokta(z, kis(q - 0.012, -1, 1), []), d = this.nokta(z, kis(q + 0.012, -1, 1), []);
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2]; let x = vy * uz - vz * uy, y = vz * ux - vx * uz, z2 = vx * uy - vy * ux; const m = Math.hypot(x, y, z2) || 1; const p = this.nokta(z, q, []); this._duz = false; const yon = x * p[0] + y * 0.6 >= 0 || y > 0.5 ? 1 : -1; o[0] = x / m * yon; o[1] = y / m * yon; o[2] = z2 / m * yon; return o;
   }
   /** y yüksekliğine düşen yan sac q'su. */
   qy(z, y, s = 1) { const yb = this.y1(z) - Math.min(this.ry(z), (this.y1(z) - this.y0(z)) * 0.9), ya = Math.min(this.y0(z), yb); return s * (1 - kis((y - ya) / Math.max(1e-4, yb - ya), 0, 1) * 0.5); }
 
   /** Izgarayı üçgene çevirir: Z sayıları, q sayıları, kabuktan taşma payı. */
-  _izgara(Z, Q, pay = 0) {
+  _izgara(Z, Q, pay = 0, delik = null, ters = false) {
     const P = [], N = [], I = [], n = Q.length, p = [], m = []; for (const zi of Z) for (let j = 0; j < n; j++) { const z = typeof zi === 'function' ? zi(j / (n - 1)) : zi; this.nokta(z, Q[j], p); this.normal(z, Q[j], m); P.push(p[0] + m[0] * pay, p[1] + m[1] * pay, p[2] + m[2] * pay); N.push(m[0], m[1], m[2]); }
-    for (let i = 0; i < Z.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; I.push(a, b, d, a, d, c); }
+    for (let i = 0; i < Z.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; if (delik) { const z0 = Z[i], z1 = Z[i + 1], q0 = Q[j], q1 = Q[j + 1], H = delik.filter((h) => h.k[0] < z1 && h.k[1] > z0 && h.k[2] < q1 && h.k[3] > q0); if (H.length) { let L = [[[z0, q0], [z1, q0], [z1, q1], [z0, q1]]]; for (const h of H) L = L.flatMap((p) => cikar(p, h.P)); for (const p of L) { if (Math.abs(alan(p)) < 1e-6) continue; const t = P.length / 3, e = [], f = []; for (const [z, q] of p) { this.nokta(z, q, e); this.normal(z, q, f); P.push(e[0] + f[0] * pay, e[1] + f[1] * pay, e[2] + f[2] * pay); N.push(f[0], f[1], f[2]); } for (let k = 1; k < p.length - 1; k++) I.push(t, t + k, t + k + 1); } continue; } } I.push(a, b, d, a, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
     /* sarım yönü normale uysun */ for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; if ((uy * vz - uz * vy) * (N[a] + N[b] + N[c]) + (uz * vx - ux * vz) * (N[a + 1] + N[b + 1] + N[c + 1]) + (ux * vy - uy * vx) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } }
+    if (ters) { for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } const m = g.attributes.normal.array; for (let i = 0; i < m.length; i++) m[i] = -m[i]; }
     g.setIndex(I); return g;
   }
   /** Gövdenin kendisi. kapat: uçlar düz sacla örtülür. adim: boyuna sıklık. */
-  ciz(K, mal, renk, { adim = 0.13, kapat = 'on arka', ek = [], q0 = -1, q1 = 1 } = {}) {
+  ciz(K, mal, renk, { adim = 0.13, kapat = 'on arka', ek = [], q0 = -1, q1 = 1, oyuk = null, ic = 0x24272a } = {}) {
+    if (this._topla) return this; const S = AYRINTI.saydam, dl = S ? this.delik.slice() : null; if (S && oyuk) { const [a, b, q = 0.31] = oyuk; dl.push({ k: [a, b, -q, q], P: [[a, -q], [b, -q], [b, q], [a, q]] }); }
     const Z = new Set([this.z0, this.z1, ...ek]); if (AYRINTI.sade) adim *= 2.2; const n = Math.ceil((this.z1 - this.z0) / adim); for (let i = 1; i < n; i++) Z.add(this.z0 + (this.z1 - this.z0) * i / n); for (const u of [0.02, 0.05, 0.1]) { Z.add(this.z0 + u); Z.add(this.z1 - u); }
     for (const a of this.yay) for (let i = 0, m = AYRINTI.sade ? 6 : 10; i <= m; i++) { const z = a.z - Math.cos(i / m * PI) * a.R; if (z > this.z0 && z < this.z1) Z.add(z); } for (const a of this.yay) for (const s of [-1, 1]) { const z = a.z + s * (a.R + 0.0015); if (z > this.z0 && z < this.z1) Z.add(z); }
-    const L = [...Z].sort((a, b) => a - b).filter((z, i, A) => !i || z - A[i - 1] > 0.0009), QQ = (AYRINTI.sade ? [-1, -0.8, -0.62, -0.5, -0.4, -0.3, 0, 0.3, 0.4, 0.5, 0.62, 0.8, 1] : [-1, -0.88, -0.75, -0.62, -0.5, -0.45, -0.4, -0.35, -0.3, -0.15, 0, 0.15, 0.3, 0.35, 0.4, 0.45, 0.5, 0.62, 0.75, 0.88, 1]).filter((q) => q >= q0 && q <= q1); K.ekle(this._izgara(L, QQ), mal, renk);
-    for (const [ad, z, s] of [['on', this.z1, 1], ['arka', this.z0, -1]]) { if (!kapat.includes(ad)) continue; const N = QQ.map((q) => this.nokta(z, q, [])); const p = [], no = [], I = []; const c = [0, (this.alt(z) + this.y1(z)) / 2, z]; p.push(...c); no.push(0, 0, s); for (const q of N) { p.push(...q); no.push(0, 0, s); } for (let i = 1; i < N.length; i++) I.push(...(s > 0 ? [0, i + 1, i] : [0, i, i + 1])); I.push(...(s > 0 ? [0, 1, N.length] : [0, N.length, 1])); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setIndex(I); K.ekle(g, mal, renk); }
+    const L = [...Z].sort((a, b) => a - b).filter((z, i, A) => !i || z - A[i - 1] > 0.0009), QQ = (AYRINTI.sade ? [-1, -0.8, -0.62, -0.5, -0.4, -0.3, 0, 0.3, 0.4, 0.5, 0.62, 0.8, 1] : [-1, -0.88, -0.75, -0.62, -0.5, -0.45, -0.4, -0.35, -0.3, -0.15, 0, 0.15, 0.3, 0.35, 0.4, 0.45, 0.5, 0.62, 0.75, 0.88, 1]).filter((q) => q >= q0 && q <= q1); K.ekle(this._izgara(L, QQ, 0, dl), mal, renk); /* sacın iç yüzü */ if (S) K.ekle(this._izgara(L.filter((z, i) => i % 2 === 0 || i === L.length - 1), QQ, -0.022, dl, true), 'duz', ic);
+    for (const [ad, z, s] of [['on', this.z1, 1], ['arka', this.z0, -1]]) { if (!kapat.includes(ad)) continue; const N = QQ.map((q) => this.nokta(z, q, [])); const p = [], no = [], I = []; if (S && ad === 'arka') { const w = this.w1(z) * 0.92, a = this.y0(z) + 0.02, b = this.y1(z) - 0.05; K.kutu(w * 2, b - a, 0.01, 0, (a + b) / 2, z + 0.02, 'duz', ic); } const c = [0, (this.alt(z) + this.y1(z)) / 2, z]; p.push(...c); no.push(0, 0, s); for (const q of N) { p.push(...q); no.push(0, 0, s); } for (let i = 1; i < N.length; i++) I.push(...(s > 0 ? [0, i + 1, i] : [0, i, i + 1])); I.push(...(s > 0 ? [0, 1, N.length] : [0, N.length, 1])); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setIndex(I); K.ekle(g, mal, renk); }
     /* tekerlek yuvası: içi siyah davlumbaz, ağzında kıvrık dudak */ for (const a of this.yay) { if (a.sade) continue; for (const s of [-1, 1]) { const x = this.nokta(a.z, s * 0.8)[0] - s * 0.012, P2 = [], N2 = [], I2 = [], m = AYRINTI.sade ? 7 : 12; for (let i = 0; i <= m; i++) { const u = i / m * PI, cz = -Math.cos(u), cy = Math.sin(u) * (a.k ?? 1); for (const w of [0, a.ic ?? 0.34]) { P2.push(x - s * w, a.y + cy * a.R, a.z + cz * a.R); N2.push(0, -cy, -cz); } } for (let i = 0; i < m; i++) { const q = i * 2; I2.push(...(s > 0 ? [q, q + 3, q + 1, q, q + 2, q + 3] : [q, q + 1, q + 3, q, q + 3, q + 2])); } /* iç duvar */ { const b = P2.length / 3, xi = x - s * (a.ic ?? 0.34); P2.push(xi, a.y, a.z); N2.push(s, 0, 0); for (let i = 0; i <= m; i++) { const u = i / m * PI; P2.push(xi, a.y + Math.sin(u) * (a.k ?? 1) * a.R, a.z - Math.cos(u) * a.R); N2.push(s, 0, 0); } for (let i = 1; i <= m; i++) I2.push(...(s > 0 ? [b, b + i, b + i + 1] : [b, b + i + 1, b + i])); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); g.setIndex(I2); K.ekle(g, 'duz', 0x0c0d0d);
       const D = []; for (let i = 0; i <= 14; i++) { const z = a.z - Math.cos(i / 14 * PI) * (a.R - 0.004); D.push([this.nokta(z, s)[0], a.y + Math.sqrt(Math.max(0, a.R * a.R - (z - a.z) ** 2)) * (a.k ?? 1), z]); } K.boru(D, a.dudak ?? 0.014, a.dudakMal ?? mal, a.dudakRenk ?? renk, { s: 4, n: AYRINTI.sade ? 8 : 14 }); } }
     return this;
@@ -74,7 +89,17 @@ export class Kabuk {
   }
   /** Lastik fitilli cam: önce kenarı, sonra camı. */
   cam(K, qa, qb, a, b, { renk = 0x51666f, fitil = 0.02, fitilRenk = KA, yuv = 0.05 } = {}) {
+    const S = AYRINTI.saydam; if (S) return this._saydamCam(K, qa, qb, a, b, renk, fitil, fitilRenk, yuv);
     const dq = (qb - qa), boy = Math.hypot(...[0, 1, 2].map((i) => this.nokta((a[0] + a[1]) / 2, qa, [])[i] - this.nokta((b[0] + b[1]) / 2, qb, [])[i])), e = fitil / Math.max(boy, 0.05) * dq; if (fitil) this.levha(K, qa - e, qb + e, [a[0] - fitil, a[1] + fitil], [b[0] - fitil, b[1] + fitil], 'duz', fitilRenk, { pay: 0.009, yuv: yuv + fitil }); return this.levha(K, qa, qb, a, b, 'parlak', renk, { pay: 0.014, yuv });
+  }
+  /** Gerçek boşluğa oturan cam: çevresinde fitil halkası, ortada ince cam. */
+  _saydamCam(K, qa, qb, a, b, renk, fitil, fitilRenk, yuv) {
+    const boy = Math.hypot(...[0, 1, 2].map((i) => this.nokta((a[0] + a[1]) / 2, qa, [])[i] - this.nokta((b[0] + b[1]) / 2, qb, [])[i])), T = [0, ...[0.05, 0.16, 0.36, 0.65, 1].map((u) => u * yuv / boy)], TT = [...T, ...T.map((t) => 1 - t).reverse()].filter((t, i, A) => !i || t > A[i - 1] + 1e-6), cek = (t, r) => { const d = Math.min(t, 1 - t) * boy; return d >= r ? 0 : r - Math.sqrt(Math.max(0, r * r - (r - d) ** 2)); };
+    const yan = (s, r, e, eq) => TT.map((t) => { const z = kar(a[s], b[s], t) + (s ? -1 : 1) * (cek(t, r) - e); return [z, kar(qa - eq, qb + eq, t)]; }), kapali = (e, eq) => [...yan(0, yuv, e, eq), ...yan(1, yuv, e, eq).reverse()], ic = kapali(0, 0), eq = fitil / Math.max(boy, 0.05) * (qb - qa);
+    if (this._topla) { const P = alan(ic) < 0 ? ic.slice().reverse() : ic.slice(), z = P.map((p) => p[0]), q = P.map((p) => p[1]); this.delik.push({ k: [Math.min(...z), Math.max(...z), Math.min(...q), Math.max(...q)], P }); return this; }
+    /* fitil: dışa taşan halka ve içeri dönen dudak */ const f = Math.max(fitil, 0.012), feq = f / Math.max(boy, 0.05) * (qb - qa) || eq, dis = kapali(f, feq), S = [[dis, 0.002], [dis, 0.010], [ic, 0.012], [ic, -0.03]], n = ic.length, P = [], N = [], I = [], p = [], m = []; for (let k = 0; k < 3; k++) { const o = P.length / 3; for (const [H, pay] of [S[k], S[k + 1]]) for (let i = 0; i < n; i++) { const [z, q] = H[i]; this.nokta(z, q, p); this.normal(z, q, m); P.push(p[0] + m[0] * pay, p[1] + m[1] * pay, p[2] + m[2] * pay); N.push(m[0], m[1], m[2]); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(o + i, o + j, o + n + j, o + i, o + n + j, o + n + i, o + i, o + n + j, o + j, o + i, o + n + i, o + n + j); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); K.ekle(g, 'duz', fitilRenk);
+    const Z = []; for (let i = 0; i <= 6; i++) Z.push((j) => { const t = TT[Math.round(j * (TT.length - 1))], c = cek(t, yuv); return kar(kar(a[0], b[0], t) + c, kar(a[1], b[1], t) - c, i / 6); }); K.ekle(this._izgara(Z, TT.map((t) => kar(qa, qb, t)), 0.004), 'araccam', renk, null, 0.18); return this;
   }
   /** Yüzeyde ince çizgi: kapı aralığı, kaput çizgisi, krom çıta. yol: [[z, q], ...] */
   cizgi(K, yol, en = 0.008, mal = 'duz', renk = 0x0a0b0b, pay = 0.0022) {

@@ -25,10 +25,12 @@
 <link rel="stylesheet" href="styles/emir.css" />
 <link rel="stylesheet" href="styles/cephanelik.css" />
 <link rel="stylesheet" href="styles/komuta.css" />
+<link rel="stylesheet" href="styles/market2.css">
 <link rel="stylesheet" href="styles/ordu.css" />
 <link rel="stylesheet" href="styles/fuze.css" />
 <link rel="stylesheet" href="styles/arac.css" />
 <link rel="stylesheet" href="styles/devlet.css" />
+<link rel="stylesheet" href="styles/siha.css" />
 <link rel="stylesheet" href="styles/tablet.css" />
 <link rel="stylesheet" href="styles/cevrimici.css" />
 <link rel="stylesheet" href="styles/mobil.css" />
@@ -82,6 +84,7 @@
     <button class="menu-ogesi" data-eylem="hikaye"><b>HİKÂYE</b></button>
     <button class="menu-ogesi" data-eylem="takilma"><b>TAKILMACA</b></button>
     <button class="menu-ogesi" data-eylem="egitim"><b>EĞİTİM</b></button>
+    <button class="menu-ogesi" data-eylem="market"><b>MARKET</b></button>
     <button class="menu-ogesi kucuk ayrac" data-eylem="ayarlar"><b>Ayarlar</b></button>
     <button class="menu-ogesi kucuk" data-eylem="hesap"><b>Hesap</b><i id="menu-hesap-alt">Giriş yap, ilerlemeni buluta kaydet</i></button>
     <button class="menu-ogesi kucuk" data-eylem="kunye"><b>Künye</b></button>
@@ -182,9 +185,9 @@
     <div class="gorev-mini"><b id="gorev-baslik"></b><span id="gorev-dalga"></span><i id="gorev-gun-durum"></i><span class="gm-sayac"><em>Leş</em> <u id="gorev-kill">0</u> <em>Sızan</em> <u id="gorev-sizan">0</u></span></div>
     <!-- itibar ve Volkarya ile ilişki (modes/Itibar.js) -->
     <div class="itibar-kutu" id="itibar-kutu" hidden>
-      <div class="ik" id="ik-itibar"><em>İtibar</em><span class="ik-cubuk"><i></i></span><b></b></div>
-      <div class="ik iki" id="ik-iliski"><em>Volkarya</em><span class="ik-cubuk"><i></i></span><b></b></div>
-      <div class="ik iki" id="ik-kasraq"><em>Kasraq</em><span class="ik-cubuk"><i></i></span><b></b></div>
+      <div class="ik" id="ik-itibar"><em>İtibarın</em><strong></strong><span class="ik-cubuk"><i></i></span><b></b></div>
+      <div class="ik iki" id="ik-iliski"><em>Volkarya</em><strong></strong><span class="ik-cubuk"><i></i></span><b></b></div>
+      <div class="ik iki" id="ik-kasraq"><em>Kasraq</em><strong></strong><span class="ik-cubuk"><i></i></span><b></b></div>
     </div>
   </div>
 
@@ -218,6 +221,7 @@
     <span class="bagir-kisayol" id="olcer-kisayol" aria-hidden="true"><kbd>7</kbd> ÖLÇER</span>
     <span class="bagir-kisayol" id="maske-kisayol" aria-hidden="true" style="display:none"><kbd>M</kbd> MASKE TAK</span>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>Tab</kbd> BAĞIR</span>
+    <span class="bagir-kisayol" aria-hidden="true"><kbd>Alt</kbd> HAREKET</span>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>I</kbd> ÇANTA</span>
     <span class="bagir-kisayol" aria-hidden="true"><kbd>J</kbd> MASA</span>
   </div>

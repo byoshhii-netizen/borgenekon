@@ -39,7 +39,7 @@ export class OzSavunma {
   /** Havadaki düşman: [{a, tur}] */
   _tehdit() {
     const M = this.c.maresal, L = []; for (const m of this.c.dusmanFuze.ucan) if (m.canli && m.t > m.T * 0.3) L.push({ a: m, tur: 'fuze', p: m.p, o: 30 + m.t / m.T * 25 });
-    for (const j of M.jetler) if (j.havada && j.canli && !j.oyuncuda) L.push({ a: j, tur: 'ucak', p: j.p, o: j.p.z > -40 ? 26 : 14 }); for (const h of M.heliler) if (h.havada && h.canli) L.push({ a: h, tur: 'heli', p: h.p, o: h.p.z > -60 ? 22 : 8 }); for (const a of this.c.kasraq?.dron.L ?? []) if (a.canli && a.havada && !a.is?.biz && a.p.x > -330) { if (a.tur === 'baz') L.push({ a, tur: 'ucak', p: a.p, o: 21 }); else if (a.tur === 'cerad') L.push({ a, tur: 'heli', p: a.p, o: 12 }); } return L;
+    for (const j of M.jetler) if (j.havada && j.canli && !j.oyuncuda) L.push({ a: j, tur: 'ucak', p: j.p, o: j.p.z > -40 ? 26 : 14 }); for (const h of M.heliler) if (h.havada && h.canli) L.push({ a: h, tur: 'heli', p: h.p, o: h.p.z > -60 ? 22 : 8 }); for (const a of this.c.volkIha?.L ?? []) if (a.canli && a.havada && a.p.z > -250) { if (a.tur !== 'zipkin') L.push({ a, tur: 'ucak', p: a.p, o: 21 }); else L.push({ a, tur: 'heli', p: a.p, o: 12 }); } return L;
   }
   _paylasildi(a) { const F = this.c.fuzeler; return F.ucan.filter((m) => m.ucak === a && !m.bitti).length; }
   _batarya(b, dt, H) {
@@ -47,7 +47,7 @@ export class OzSavunma {
     if (this.D.ozBatarya.nesne.visible && b.m.fir.radar) b.m.fir.radar.rotation.y += dt * (H.length ? 3.2 : 1.3);
     if (b.kalan < b.T.adet && (b.dol += dt) >= b.T.yenile / b.T.adet) { b.dol = 0; b.kalan++; this._gorunus(b); }
     if (b.kalan <= 0 || (b.t -= dt) > 0 || !H.length) { if (!H.length) b.goren = null; return; }
-    let en = null, s = -1e9; for (const h of H) { const u = h.p.distanceTo(b.konum); if (u > b.T.menzil) continue; const y = h.p.y - this.D.yukseklik(Math.max(-300, Math.min(300, h.p.x)), Math.max(-900, Math.min(540, h.p.z))); if (h.tur !== 'fuze' && y < b.T.taban) continue; if (this._paylasildi(h.a) || (h.a._ozN ?? 0) >= (h.tur === 'fuze' ? 2 : 3)) continue; const p = h.o - u * 0.045; if (p > s) { s = p; en = h; } }
+    let en = null, s = -1e9; for (const h of H) { const u = h.p.distanceTo(b.konum); if (u > b.T.menzil) continue; const y = h.p.y - this.D.yukseklik(Math.max(-920, Math.min(300, h.p.x)), Math.max(-900, Math.min(540, h.p.z))); if (h.tur !== 'fuze' && y < b.T.taban) continue; if (this._paylasildi(h.a) || (h.a._ozN ?? 0) >= (h.tur === 'fuze' ? 2 : 3)) continue; const p = h.o - u * 0.045; if (p > s) { s = p; en = h; } }
     if (!en) return; if (b.goren !== en.a) { b.goren = en.a; b.t = rastgele(...b.T.tepki); return; } this._at(b, en); b.t = b.T.ara; }
   _at(b, h) {
     const F = this.c.fuzeler, no = b.T.adet - b.kalan, vur = Math.random() < b.T.vurus[h.tur] - Math.max(0, this.H.length - 3) * 0.05; b.g.updateWorldMatrix(true, true); const y = b.m.fir.yuk[no]; if (y) y.visible = true;

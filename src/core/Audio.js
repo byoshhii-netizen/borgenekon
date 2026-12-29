@@ -730,6 +730,17 @@ export class SesMotoru {
   }
 
   /** İsabet: 'toprak' | 'metal' | 'beton' | 'et' */
+  /** Cam ve porselen: kırılma, kıymık tıkırtısı, tabağın düşmesi ve kenarında dönmesi. */
+  kirilma(tur = 'cay', konum = null) {
+    if (!this.hazir) return; const t = this.ctx.currentTime, buyuk = tur === 'cay' || tur === 'kahve', cam = tur === 'cay' || tur === 'tik';
+    const cin = (an, f, sure, kaz) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + an); g.gain.exponentialRampToValueAtTime(kaz, t + an + 0.0015); g.gain.exponentialRampToValueAtTime(0.0002, t + an + sure); o.connect(g); this._bagla(g, 'efekt', konum, 0.2); o.start(t + an); o.stop(t + an + sure + 0.02); };
+    if (buyuk) {
+      const k = this._gurultuKaynak(1.4), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = 'highpass'; f.frequency.value = cam ? 3400 : 1700; g.gain.setValueAtTime(0.42, t); g.gain.exponentialRampToValueAtTime(0.0006, t + 0.16); k.connect(f); f.connect(g); this._bagla(g, 'efekt', konum, 0.25); k.start(t); k.stop(t + 0.2);
+      for (let i = 0; i < 15; i++) cin(i < 6 ? rastgele(0, 0.02) : rastgele(0.02, 0.34), cam ? rastgele(2900, 9200) : rastgele(1500, 5200), rastgele(0.03, cam ? 0.22 : 0.10), rastgele(0.02, 0.085));
+    } else if (tur === 'tabak') { for (const [q, a] of [[1, 0.10], [2.32, 0.07], [3.9, 0.04]]) cin(0, rastgele(1380, 1520) * q, 0.24, a); }
+    else if (tur === 'tikirti') cin(0, rastgele(1650, 1900), 0.05, 0.035); else cin(0, rastgele(4200, 8800), 0.06, 0.022);
+  }
+
   isabet(yuzey = 'toprak', konum = null) {
     if (!this.hazir) return;
     const t = this.ctx.currentTime;

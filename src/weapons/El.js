@@ -69,7 +69,7 @@ function dinlenmeMatrisleri() {
    Renk ve doku gölgelendiricide, dinlenme duruşundaki konumdan
    piksel piksel kurulur (bkz. elYuzeyi); burada yalnız hangi
    parçanın hangi malzemeden olduğu yazılır. */
-const B = { orme: 0, deri: 1, ped: 2, kayis: 3, yen: 4, manset: 5, saat: 6, ekran: 7, kadran: 8, cirt: 9, cam: 10, kaucuk: 11, tulum: 12, bant: 13 };
+const B = { orme: 0, deri: 1, ped: 2, kayis: 3, yen: 4, manset: 5, saat: 6, ekran: 7, kadran: 8, cirt: 9, cam: 10, kaucuk: 11, tulum: 12, bant: 13, akrep: 14, yelkovan: 15, saniye: 16 };
 
 /* ---------------- yontma ---------------- */
 function avucParcalari() {
@@ -265,8 +265,8 @@ function geometriler(giysi = GIYSI) {
   for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; s(new THREE.BoxGeometry(0.0011, 0.0019, 0.0022), B.ped, X + Math.cos(a) * 0.0188, Y + 0.0036, Math.sin(a) * 0.0188, 0, -a, 0); }
   s(new THREE.CylinderGeometry(0.0152, 0.0152, 0.0006, 32), B.kadran, X, Y + 0.0031, 0);
   for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, on = i % 5 === 0, uc = i % 15 === 0; s(new THREE.BoxGeometry(uc ? 0.0034 : on ? 0.0024 : 0.0011, 0.0004, uc ? 0.0014 : on ? 0.0009 : 0.0003), B.ekran, X + Math.cos(a) * (0.0140 - (uc ? 0.0017 : on ? 0.0012 : 0.0005)), Y + 0.0036, Math.sin(a) * (0.0140 - (uc ? 0.0017 : on ? 0.0012 : 0.0005)), 0, -a, 0); }
-  /* 10:08 */
-  for (const [a, b, k] of [[-2.62, 0.0078, 0.0015], [-0.84, 0.0112, 0.0010], [1.9, 0.0118, 0.0004]]) s(new THREE.BoxGeometry(b, 0.0004, k), B.ekran, X + Math.cos(a) * b * 0.42, Y + 0.0040, Math.sin(a) * b * 0.42, 0, -a, 0);
+  /* akrep, yelkovan, saniye: hepsi 12'de kurulur, köşe gölgelendiricisi oyunun saatine çevirir */
+  for (const [q, b, k] of [[B.akrep, 0.0078, 0.0015], [B.yelkovan, 0.0112, 0.0010], [B.saniye, 0.0118, 0.0004]]) s(new THREE.BoxGeometry(b, 0.0004, k), q, X, Y + 0.0040 + (q - B.akrep) * 0.00006, -b * 0.42, 0, Math.PI / 2, 0);
   s(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0010, 10), B.saat, X, Y + 0.0042, 0);
   s(new THREE.CylinderGeometry(0.0019, 0.0019, 0.0044, 10), B.saat, X, Y - 0.0006, 0.0212, Math.PI / 2);
   for (const z of [0.0205, -0.0205]) s(new THREE.CylinderGeometry(0.0014, 0.0014, 0.0030, 8), B.saat, X + 0.0088, Y - 0.0006, z * 0.90, Math.PI / 2, 0, 0);
@@ -348,12 +348,15 @@ void eBoya(vec3 p, int b, float ny, float t){ b = eKol(p, b);
   if (b == ${B.kadran}) { eR = vec3(.010, .014, .013); eP = .16; return; }
   if (b == ${B.ekran}) { eR = vec3(.55, .80, .62); eP = .5; return; }
   eR = vec3(.2); }`;
+/* koldaki saat: oyunun saatini gösterir (akrep, yelkovan); saniye gerçek zamanla tıklar */
+const SAAT = { value: new THREE.Vector3(5.31, 0.84, 3.4) };
+export function kolSaati(saat, sn) { const T = Math.PI * 2, d = Math.floor(saat * 60) / 60; SAAT.value.set((d % 12) / 12 * T, (d % 1) * T, Math.floor(sn % 60) / 60 * T); }
 function elYuzeyi() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEl; attribute vec3 aDur; varying vec4 vEl; varying vec3 vDur;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEl = aEl; vDur = aDur;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEl; attribute vec3 aDur; varying vec4 vEl; varying vec3 vDur; uniform vec3 uSaat;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvEl = aEl; vDur = aDur;\nif (aEl.x > ${B.akrep}. - .5) { float a = aEl.x < ${B.yelkovan}. - .5 ? uSaat.x : aEl.x < ${B.saniye}. - .5 ? uSaat.y : uSaat.z, c = -cos(a), n = sin(a); vec2 q = vec2(transformed.x + .118, transformed.z); transformed.xz = vec2(q.x * c - q.y * n - .118, q.x * n + q.y * c); }`); s.uniforms.uSaat = SAAT;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + EL_GLSL)
-      .replace('#include <color_fragment>', /* glsl */`int eB = int(vEl.x + .5); eBoya(vDur, eB, vEl.y, vEl.z); diffuseColor.rgb = eR * mix(.42, 1., vEl.w);`)
+      .replace('#include <color_fragment>', /* glsl */`int eB = int(vEl.x + .5); if (eB >= ${B.akrep}) eB = ${B.ekran}; eBoya(vDur, eB, vEl.y, vEl.z); diffuseColor.rgb = eR * mix(.42, 1., vEl.w);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = eP;')
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = eB == ${B.saat} ? .55 : 0.;`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), dx = dFdx(vDur), dy = dFdy(vDur); float o = max(length(dx), length(dy)), k = clamp(1.5 - o * 1500., 0., 1.);
@@ -361,7 +364,7 @@ function elYuzeyi() {
       .replace('#include <opaque_fragment>', /* glsl */`{ /* kumaşın kenarında tüy parlaması */ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), tuy = eP > .8 ? pow(1. - nv, 3.) : 0.; outgoingLight += diffuseColor.rgb * tuy * reflectedLight.indirectDiffuse * 2.2; if (eB == ${B.ekran}) outgoingLight += vec3(.05, .16, .09); }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'el-yuzey4'; return m;
+  m.customProgramCacheKey = () => 'el-yuzey5'; return m;
 }
 function malzeme() { return (MALZEME ??= elYuzeyi()); }
 

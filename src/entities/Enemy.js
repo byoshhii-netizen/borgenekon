@@ -4,6 +4,7 @@
    isabet bölgeleri ve durum tabanlı yapay zekâ.
    ============================================================ */
 
+import { GORUS } from '../core/Ortam.js';
 import { kurtar as kurtarma, yaralanirMi, kanSuresi } from './DusmanSihhiye.js';
 import { yolla, kurtar, yurumeZemini } from './Yuruyus.js';
 import { HILE } from '../core/HileDurumu.js';
@@ -15,6 +16,7 @@ import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliR
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
 import { ISKELET, TON_SAYISI, bedenGeometrisi, bedenMalzemesi, bedenleriBosalt } from './Beden.js';
 import { canlandir, yuzCanlandir, yuzKemigi } from './Devinim.js';
+import { Dusme, dusmeSifirla } from './Dusme.js';
 import { askerSilahi, askerSilahMalzemesi } from './AskerSilahi.js';
 import { siperBul, siperiBirak, hedefKisiSec } from './Taktik.js';
 import { KAS_TURLERI } from './KasraqTurleri.js';
@@ -374,6 +376,7 @@ export class Dusman {
 
   /** Uzaklığa göre gövde ayrıntısı (yalnız geometri değişir). */
   _ayrintiSec(uzaklik2) {
+    uzaklik2 *= GORUS.k * GORUS.k;
     const c = ayarlar.al('gorusMesafesi') < 400 ? 0.6 : 1;
     const lod = uzaklik2 < 40 && c === 1 && !ayarlar.sade ? 3 : uzaklik2 < 210 * c ? 0 : uzaklik2 < 1500 * c ? 1 : 2;
     if (lod === this._lod) return;
@@ -648,7 +651,7 @@ export class Dusman {
     this.durum = DURUM.OLU;
     this.olumZamani = 0;
     this.olumYonu = yon ? yon.clone() : new THREE.Vector3(0, 0, 1);
-    this.olumBolgesi = bolge; this._olumKaynak = kaynakSilah; this._olumPoz = null;
+    this.olumBolgesi = bolge; this._olumKaynak = kaynakSilah; this._olumPoz = null; dusmeSifirla(this);
     this.canBariGrup.visible = false;
     this.hiz.set(0, 0, 0);
     // devrilme yönü
@@ -858,6 +861,7 @@ export class Dusman {
   _sikismayiCoz() { if (kurtar(this)) { this._kacinmaSure = 0; this._takiliSure = 0; return true; } return false; }
 
   guncelle(dt, baglam) {
+    if (this._rd && this.canli) dusmeSifirla(this);
     const { zaman } = baglam; if (this._dusuyor) return;
 
     if (!this.canli) {
@@ -1125,7 +1129,7 @@ export class Dusman {
       this._lodSayac = 0.25;
       const kam = baglam.kamera?.position;
       if (kam) {
-        const d2 = this.konum.distanceToSquared(kam);
+        const d2 = this.konum.distanceToSquared(kam) * (GORUS.k < 1 ? 0.12 : 1);
         const golge = d2 < 2025;            // 45 m
         if (this._golgeAcik !== golge) {
           this._golgeAcik = golge;
@@ -1273,7 +1277,13 @@ export class Dusman {
    */
   _olumAnimasyonu(dt) {
     this._yuzKemik.matrixWorld.elements[0] = yaklas(this._yuzKemik.matrixWorld.elements[0], this.yaraliD || this.durumKodu === 'yarali' ? 0.5 : 0.93, 5, dt);
-    this.olumZamani += dt; let P = this._olumPoz;
+    this.olumZamani += dt;
+    /* yakındaysa gerçek düşüş (Dusme.js); uzakta görülmeyen için hazır devrilme yeter */
+    if (!this.yaraliD) {
+      if (this._rd === undefined) { const kam = this.dunya.motor?.kamera?.position, u = kam ? kam.distanceToSquared(this.konum) : 0; this._rd = u < 14400 && this.kok.visible && !this._olumPoz?.uzak ? new Dusme(this) : null; if (this._rd && this.olumZamani > 3) for (let i = 0; i < 200 && !this._rd.adim(1 / 60); i++); }
+      if (this._rd) { this._rd.adim(dt); if (this.olumZamani > 42) this.kok.position.y -= dt * 0.12; return; }
+    }
+    let P = this._olumPoz;
     if (!P) {
       const r = Math.random, pat = this._olumKaynak === 'patlama' || this._olumKaynak === 'hava', bas = this.olumBolgesi === 'kafa', kosu = kistir((this._yuruHiz ?? 0) / 3.4, 0, 1), y = this.olumYonu ?? OLUM_Y_EKSEN;
       /* diz: önce çöküş payı; sav: savrulma; bur: düşerken dönme; sure: yere varış */
@@ -1295,7 +1305,7 @@ export class Dusman {
       if (this.silahTasiyici) { const s = this.silahTasiyici; s.position.y += (0.55 - s.position.y) * k * 0.7; s.rotation.x += (0.9 - s.rotation.x) * k * 0.6; s.position.z += (0.5 - s.position.z) * k * 0.6; }
     }
     // yerin içine kayma (bir süre sonra)
-    if (this.olumZamani > 8) { this.konum.y -= dt * 0.35; this.kok.position.copy(this.konum); }
+    if (this.olumZamani > 42) { this.konum.y -= dt * 0.35; this.kok.position.copy(this.konum); }
   }
 
   _canBariGuncelle(baglam, dt = 0) {
@@ -1353,16 +1363,18 @@ export class Dusman {
   sonNefes() { if (!this.yaraliD) return; this.yaraliD = false; this.olumZamani = Math.max(this.olumZamani, 2.5); if (this._saranD) { this._saranD._kurtar = null; this._saranD = null; } }
   /** Arkadaşı sardı: yavaşça doğrulur, zayıf canla döner. */
   ayagaKaldir() {
-    this.yaraliD = false; this._kalkti = true; this.canli = true; this.can = this.enFazlaCan * 0.45; this.durum = DURUM.YAKLASIYOR; this.durumSuresi = 0; this.olumZamani = 0; this._olumPoz = null; this._kalkis = this._kalkisT = 1.5; this._kalkQ = (this._kalkQ ?? new THREE.Quaternion()).copy(this.kok.quaternion); this.canBariGrup.visible = !this._canBariKapali; this.hiz.set(0, 0, 0); this.govde.rotation.z = 0; if (this.silahTasiyici && this._silah0) { this.silahTasiyici.position.copy(this._silah0.p); this.silahTasiyici.rotation.copy(this._silah0.r); } this._hedefSec();
+    this.yaraliD = false; dusmeSifirla(this); this._kalkti = true; this.canli = true; this.can = this.enFazlaCan * 0.45; this.durum = DURUM.YAKLASIYOR; this.durumSuresi = 0; this.olumZamani = 0; this._olumPoz = null; this._kalkis = this._kalkisT = 1.5; this._kalkQ = (this._kalkQ ?? new THREE.Quaternion()).copy(this.kok.quaternion); this.canBariGrup.visible = !this._canBariKapali; this.hiz.set(0, 0, 0); this.govde.rotation.z = 0; if (this.silahTasiyici && this._silah0) { this.silahTasiyici.position.copy(this._silah0.p); this.silahTasiyici.rotation.copy(this._silah0.r); } this._hedefSec();
   }
   _dogrul() { const u = 1 - Math.max(0, this._kalkis) / this._kalkisT, e = u * u * (3 - 2 * u), q = (this._dikQ ??= new THREE.Quaternion()).setFromAxisAngle(OLUM_Y_EKSEN, this.yaw); this.kok.quaternion.copy(this._kalkQ).slerp(q, e); this.kok.position.copy(this.konum); this.kok.position.y += 0.13 * (1 - e); for (const t of ['sol', 'sag']) { this.bacaklar[t].kalca.rotation.x *= 0.94; this.bacaklar[t].diz.rotation.x *= 0.95; } if (this._kalkis <= 0) this.kok.rotation.set(0, this.yaw, 0); }
 
   temizlensinMi() {
-    return !this.canli && !this.yaraliD && this.olumZamani > 14;
+    /* yerde yatan bir süre kalır; oyuncu uzaktaysa ya da hatta yer kalmadıysa erken kalkar */
+    if (this.canli || this.yaraliD || this.olumZamani < 14) return false; if (this.olumZamani > 46) return true; const o = this.dunya.motor?.kamera?.position; return !!o && o.distanceToSquared(this.konum) > 3600;
   }
 
   /** Havuza alınırken: sahneden gizle, güncellemeyi durdur. */
   uykuyaAl() {
+    dusmeSifirla(this);
     this.kok.visible = false;
     this.canBariGrup.visible = false;
     this.canli = false;
@@ -1389,7 +1401,7 @@ export class Dusman {
     this.siper = null;
     this._dusus = 0;
     this._olumEgim = 0;
-    if (this.kok) { this.kok.rotation.set(0, 0, 0); this.kok.scale.setScalar(this.boyCarpan); }
+    dusmeSifirla(this); if (this.kok) { this.kok.rotation.set(0, 0, 0); this.kok.scale.setScalar(this.boyCarpan); }
     this.canBariGrup.visible = true;
   }
 

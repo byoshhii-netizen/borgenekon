@@ -4,6 +4,7 @@
    mermi delikleri, kan sıçraması, namlu alevi.
    ============================================================ */
 
+import { NamluAlevi } from './NamluAlevi.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
@@ -13,6 +14,8 @@ import { rastgele, isaretliRastgele, kistir, Havuz } from '../core/Utils.js';
 const EN_FAZLA_IZ = 48;
 const EN_FAZLA_DELIK = 90;
 const EN_FAZLA_PARCACIK = 420;
+
+const _yon = new THREE.Vector3(), _ileri = new THREE.Vector3(0, 0, -1);
 
 export class Balistik {
   constructor(motor, dunya) {
@@ -121,19 +124,10 @@ export class Balistik {
 
   /* ---------------- namlu alevi ---------------- */
   _alevKur() {
-    this.alevMalzeme = new THREE.SpriteMaterial({
-      map: varliklar.namluAlevi(), color: 0xffffff,
-      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
-      transparent: true, opacity: 0
-    });
-    this.alev = new THREE.Sprite(this.alevMalzeme);
-    this.alev.scale.setScalar(0.2);
-    this.alev.visible = false;
-    // silah sahnesine ekle (silahla birlikte hareket eder)
-    this.motor.silahSahnesi.add(this.alev);
+    this.alev = new NamluAlevi(this.motor.silahSahnesi, this.kok);
 
     this.alevIsigi = this.motor.parlamaIsiklari?.[0] ?? new THREE.PointLight();
-    this.alevIsigi.color.setHex(0xffb060);
+    this.alevIsigi.color.setHex(0xffe0bd);
     this.alevIsigi.distance = 22; this.alevIsigi.decay = 2.2; this.alevIsigi.intensity = 0;
     this._alevSure = 0;
   }
@@ -235,6 +229,7 @@ export class Balistik {
     if (!ayarlar.al('izBirakma')) return;
     const uzunluk = baslangic.distanceTo(bitis);
     if (uzunluk < 0.4) return;
+    /* başkasının namlusu: ucunda bir anlık parlama */ const kam = this.motor.kamera?.position; if (kam) { const u = kam.distanceToSquared(baslangic); if (u > 2.2 && u < 40000) this.alev.dunya(baslangic, _yon.copy(bitis).sub(baslangic).multiplyScalar(1 / uzunluk), yogunluk); }
     this.izler.push({
       baslangic: baslangic.clone(), bitis: bitis.clone(),
       omur: 0, sure: kistir(0.04 + uzunluk * 0.0012, 0.05, 0.14)
@@ -360,19 +355,14 @@ export class Balistik {
   }
 
   /** Namlu alevi — silah sahnesinde, namlu ucunda. */
-  namluAlevi(yerelKonum, buyukluk = 1, dunyaKonumu = null) {
+  namluAlevi(yerelKonum, buyukluk = 1, dunyaKonumu = null, yon = null) {
     const yogunluk = ayarlar.al('parcacikYogunlugu') ?? 1;
     if (buyukluk <= 0.02) return;
-    this.alev.visible = true;
-    this.alev.position.copy(yerelKonum);
-    this.alev.material.rotation = rastgele(0, Math.PI * 2);
-    this.alev.scale.setScalar(rastgele(0.14, 0.24) * buyukluk);
-    this.alevMalzeme.opacity = 1;
-    this._alevSure = 0.055;
+    this.alev.at(yerelKonum, yon ?? _ileri, buyukluk); this._alevSure = 0.055;
 
     if (dunyaKonumu) {
       this.alevIsigi.position.copy(dunyaKonumu);
-      this.alevIsigi.intensity = 26 * buyukluk;
+      /* menüdeki ateş aynı ışığı kullanıyor: rengi her atışta yeniden yazılır */ this.alevIsigi.color.setHex(0xffe0bd); this.alevIsigi.distance = 22; this.alevIsigi.decay = 2.2; this.alevIsigi.intensity = 11 * buyukluk;
     }
 
     // namlu dumanı
@@ -417,17 +407,8 @@ export class Balistik {
     this.izMalzeme.opacity = 0.8;
 
     // namlu alevi sönümü
-    if (this._alevSure > 0) {
-      this._alevSure -= dt;
-      const t = kistir(this._alevSure / 0.055, 0, 1);
-      this.alevMalzeme.opacity = t;
-      this.alevIsigi.intensity *= Math.pow(0.0001, dt);
-      if (this._alevSure <= 0) {
-        this.alev.visible = false;
-        this.alevIsigi.intensity = 0;
-        this.alevIsigi.intensity = 0;
-      }
-    }
+    this.alev.guncelle(dt, this.isikOrani ?? 1);
+    if (this._alevSure > 0) { this._alevSure -= dt; this.alevIsigi.intensity *= Math.pow(0.0001, dt); if (this._alevSure <= 0) this.alevIsigi.intensity = 0; }
 
     // parçacıklar
     const konumAttr = this.parcacikGeo.attributes.position;
@@ -483,11 +464,10 @@ export class Balistik {
 
   yikim() {
     this.motor.sahne.remove(this.kok);
-    this.motor.silahSahnesi.remove(this.alev);
+    this.alev.yikim();
     this.motor.sahne.remove(this.alevIsigi);
     this.izOrnek.geometry.dispose(); this.izMalzeme.dispose();
     this.delikOrnek.geometry.dispose(); this.delikMalzeme.dispose();
     this.parcacikGeo.dispose(); this.parcacikMalzeme.dispose();
-    this.alevMalzeme.dispose();
   }
 }

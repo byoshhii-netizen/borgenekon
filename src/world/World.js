@@ -5,11 +5,12 @@
    koruma bölgesi mantığı burada yaşar.
    ============================================================ */
 
+import { Akgol } from './Akgol.js';
 import { Savrulan, esinti } from '../core/Ruzgar.js';
 import { ORTAM as ORTAM_U } from '../core/Ortam.js';
 import { SIGINAK_DUZLUK, buyukSiginakta } from './BuyukSiginak.js';
 import { KatiKabuk } from '../core/KatiKabuk.js';
-import { KoyYolu, asinmaHaritasi } from './KoyYolu.js';
+import { KoyYolu, asinmaHaritasi, temasHaritasi } from './KoyYolu.js';
 import { EgitimAlani } from './EgitimAlani.js';
 import { ayarlar } from '../core/Settings.js';
 import { agacSifirla, agaclariKur, agacSec, karsiCalilar, RUZGAR } from './Bitki.js';
@@ -234,6 +235,7 @@ export class Dunya {
     this.kasraq = new KasraqUlke(this.arazi); this.devlet.push(this.kasraq);
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
     this.egitimAlani = new EgitimAlani(this.arazi); this.devlet.push(this.egitimAlani);
+    this.akgol = new Akgol(this.arazi); this.devlet.push(this.akgol);
     this.koyYolu = new KoyYolu(this.arazi); this.devlet.push(this.koyYolu); this.buyukSiginaklar = this.koyYolu.buyukSiginaklar; for (const s of this.buyukSiginaklar) this.yapilar.siginakKapilari.push(s.kapi);
     this.arazi.bitir(); this.dekor.yereOturt(); this.disArazi = new DisArazi(this.arazi); this.kok.add(this.disArazi.nesne);
     /* Sığınak içlerine ve sahaya serpiştirilmiş sıhhiye paketleri. */
@@ -313,6 +315,7 @@ export class Dunya {
       ...this.savunmaS.carpisanlar,
       ...this.karargahAletleri.carpisanlar, ...this.yolKenari.carpisanlar
     ];
+    temasHaritasi(this._sabitCarpisanlar, (x, z) => this.arazi.kabaKot(x, z), MOBIL);
     for (const k of this.sinir.carpisanlar) k.sert = true;      // sınır duvarını tank da aşamaz
     this.carpisanlar = [...this._sabitCarpisanlar];
     this._icZeminKur();
@@ -996,7 +999,7 @@ export class Dunya {
     this.kasaba.nesne.visible = yuksek || k.z > -210;
     /* Volkarya: geçitten ya da sırttan görünüyorsa çizilir; mesafe çizgisiyle bir anda belirmez */
     this.ulke.nesne.visible = yuksek || k.z < -196 || (Math.hypot(k.x, k.z + 350) < this.motor.kamera.far * 1.05 && this._gorunur(k, ULKE_GOZ));
-    for (const s of this.devlet) s.nesne.visible = yuksek || (s.kas ? k.x < -215 || k.y < -30 || (k.x < -40 && k.z < -40 && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150)));
+    for (const s of this.devlet) s.nesne.visible = yuksek || (s.akgol ? k.x < -230 && k.z > -70 : s.kas ? k.x < -215 || k.y < -30 || (k.x < -40 && k.z < -40 && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150)));
   }
 
   /** Noktalardan biri görünüyor mu? [x, z, yerden yükseklik] */

@@ -84,7 +84,7 @@ export class AnaMenu {
     this._tusDinleyici = (ev) => {
       if (!this.acik) return;
       /* üstte başka bir pencere açıksa oklar oraya aittir */
-      if (document.querySelector('#ayarlar-ekrani.aktif,#kunye-ekrani.aktif,#hesap-ekrani.aktif')) return;
+      if (document.querySelector('#market2.acik,#ayarlar-ekrani.aktif,#kunye-ekrani.aktif,#hesap-ekrani.aktif')) return;
       const etkin = this.ogeler.filter((d) => !d.classList.contains('devre-disi'));
       if (ev.code === 'ArrowDown' || ev.code === 'ArrowUp') {
         ev.preventDefault();
@@ -127,6 +127,7 @@ export class AnaMenu {
       hikaye: ['Hikâye', 'Yakında. Üzerinde çalışılıyor.', []],
       takilma: ['Takılmaca', 'Asker yok, halk yok, para yok. Boş haritada bütün silahlar, araçlar, füzeler ve bombalar açık. Volkarya\'nın savunmasını da sen yönetirsin.', []],
       egitim: ['Eğitim', 'Acemi sahasında on altı kısa ders: yürü, vur, sar, sür, mayın kur, emir ver. Sonunda küçük bir tatbikat. İlk bitirişte ödenek var.', k.egitim ? [['Durum', 'Tamamlandı']] : [['Süre', 'Yaklaşık 6 dakika']]],
+      market: ['Market', 'Sekiz bıçak kasası, kırk bıçak. Kasalar BorParası ile açılır, şanslar kasanın yanında yazar.', [['BorParan', String(k.bp ?? 0)], ['Bıçakların', String((k.bicaklar ?? ['sungu']).length)]]],
       hesap: ['Hesap', $('#menu-hesap-alt')?.textContent ?? '', []],
       ayarlar: ['Ayarlar', 'Görüntü kalitesi, ses, fare ve tuşlar.', []],
       kunye: ['Künye', 'Oyunu yapanlar ve sürüm.', []],

@@ -18,6 +18,7 @@
    Eksen: +X doğu, +Z kuzey (ülkenin içi). Cadde z = 215.
    ============================================================ */
 
+import { suEkle } from './SuYuzeyi.js';
 import { agacEkle } from './Bitki.js';
 import * as THREE from 'three';
 import { telEkle } from './Teller.js';
@@ -224,8 +225,8 @@ export class Kasaba {
       for (let i = 0; i < 12; i++) K.kutu(2.6, 0.008, 0.22, Math.cos(i * PI / 6) * 5.55, 0.004, Math.sin(i * PI / 6) * 5.55, 'parke', 0x8a5a48, { ry: -i * PI / 6 });
       this.icZeminler.push(zeminKaydi(mx, mz, 0, g / 2, d / 2, Y, Y + 3, { acik: true }));
       /* sekizgen çeşme */
-      const su = 0x7fb2bd, T = 0xc9bda2; K.ekle(new THREE.CylinderGeometry(2.7, 2.85, 0.32, 8), 'tas', 0xa99c84, yerlestir(0, 0.14, 0, PI / 8));
-      K.torna([[2.25, 0.3], [2.3, 0.3], [2.3, 0.78], [2.36, 0.84], [2.36, 0.92], [1.98, 0.92], [1.98, 0.84], [2.02, 0.78], [2.02, 0.4], [0.5, 0.4]], 0, 0, 0, 'mermer', T, { s: 8, ry: PI / 8 }); K.ekle(new THREE.CylinderGeometry(1.86, 1.86, 0.02, 8), 'cam', su, yerlestir(0, 0.74, 0, PI / 8), 0.72);
+      const T = 0xc9bda2; K.ekle(new THREE.CylinderGeometry(2.7, 2.85, 0.32, 8), 'tas', 0xa99c84, yerlestir(0, 0.14, 0, PI / 8));
+      K.torna([[2.25, 0.3], [2.3, 0.3], [2.3, 0.78], [2.36, 0.84], [2.36, 0.92], [1.98, 0.92], [1.98, 0.84], [2.02, 0.78], [2.02, 0.4], [0.5, 0.4]], 0, 0, 0, 'mermer', T, { s: 8, ry: PI / 8 }); { const q = b.dunya(0, 0.75, 0); suEkle(this, { x: q.x, z: q.z, y: q.y, r: 1.96, derin: 0.34, s: 40 }); }
       K.torna([[0.001, 0.4], [0.62, 0.4], [0.62, 0.55], [0.42, 0.62], [0.34, 1.7], [0.42, 1.8], [0.42, 1.9], [0.95, 2.05], [1.0, 2.14], [0.92, 2.16], [0.4, 2.1], [0.2, 2.2], [0.16, 2.75], [0.26, 2.82], [0.05, 3.15], [0.001, 3.2]], 0, 0, 0, 'mermer', T, { s: 16 });
       for (let i = 0; i < 4; i++) { const a = i * PI / 2; K.it(0, 0, 0, a); K.kutu(0.3, 0.34, 0.05, 0, 1.36, 0.4, 'mermer', 0xb5a88c); K.boru([[0, 1.36, 0.42], [0, 1.38, 0.62], [0, 1.3, 0.7]], 0.026, 'metal', 0xb08d4a, { s: 8 }); K.cubuk([0, 1.3, 0.7], [0, 0.75, 0.92], 0.014, 'cam', 0xd6eef2, { s: 6, r2: 0.022 }); K.cek(); }
       b.carp(0, 0.5, 0, 4.5, 1.0, 4.5); b.carp(0, 1.6, 0, 0.9, 3.2, 0.9); b.etkilesim('cesme', 0, 0, 0, 4.0, 'ÇEŞMEDEN SU İÇ');
@@ -369,7 +370,7 @@ export class Kasaba {
     donatim(this, -78, 246, (b, K) => {
       for (let r = 0; r < 6; r++) for (let i = 0; i < 12; i++) { const x = -6 + i * 1.05, z = -4 + r * 1.5, y = b.arazi(x, z); K.kutu(1.06, 0.18, 0.7, x, y + 0.02, z, 'duz', 0x5a4028, { daralt: 0.25 }); if (r % 3 === 0) { K.kure(0.17, x, y + 0.22, z, 'kumas', 0x86a856, { s: 7, o: [1, 0.75, 1] }); } else if (r % 3 === 1) { K.cubuk([x, y, z], [x, y + 1.1, z], 0.012, 'ahsap', 0x9a7a4a, { s: 4 }); K.kure(0.2, x, y + 0.5, z, 'kumas', 0x4a7034, { s: 6, o: [0.8, 1.6, 0.8] }); K.kure(0.045, x + 0.14, y + 0.42, z + 0.08, 'saten', 0xc62a1c, { s: 6 }); K.kure(0.045, x - 0.1, y + 0.6, z + 0.13, 'saten', 0xc62a1c, { s: 6 }); } else for (let q = 0; q < 4; q++) K.kutu(0.05, 0.4, 0.01, x + (q - 1.5) * 0.12, y + 0.28, z, 'saten', 0x5a8a3a, { rx: (q - 1.5) * 0.2, ry: q }); }
       const y = b.arazi(0, 0); K.cubuk([0.5, y, -1.8], [0.5, y + 1.9, -1.8], 0.03, 'ahsap', 0x8a6a42); K.cubuk([-0.3, y + 1.4, -1.8], [1.3, y + 1.4, -1.8], 0.025, 'ahsap', 0x8a6a42); K.kutu(0.55, 0.75, 0.2, 0.5, y + 1.15, -1.8, 'kumas', 0x4a5f7a, { daralt: -0.1 }); K.kure(0.15, 0.5, y + 1.75, -1.8, 'kumas', 0xd8c08a, { s: 9 }); K.torna([[0.3, 0], [0.3, 0.02], [0.14, 0.04], [0.13, 0.18], [0.001, 0.2]], 0.5, y + 1.84, -1.8, 'kumas', 0xc9a85a, { s: 14 });
-      const wy = b.arazi(-6, 6.4); K.torna([[0.85, -0.3], [0.85, 0.8], [0.9, 0.84], [0.65, 0.84], [0.65, 0.2]], -6, wy, 6.4, 'tas', 0xa99c84, { s: 16 }); K.silindir(0.64, 0.64, 0.02, -6, wy + 0.3, 6.4, 'parlak', 0x1f3a44, { s: 16 }); for (const s of [-1, 1]) K.cubuk([-6 + s * 0.8, wy + 0.7, 6.4], [-6 + s * 0.8, wy + 2.1, 6.4], 0.045, 'ahsap', 0x8a6a42); K.cubuk([-6.8, wy + 1.7, 6.4], [-5.2, wy + 1.7, 6.4], 0.06, 'ahsap', 0x9a7a4a); K.cubuk([-6, wy + 1.65, 6.4], [-6, wy + 0.9, 6.4], 0.008, 'duz', 0xb9a26a, { s: 4 }); K.torna([[0.11, 0], [0.14, 0.24]], -6, wy + 0.68, 6.4, 'metal', 0x8a8d8a, { s: 12 }); K.kutu(2.2, 0.05, 0.9, -6, wy + 2.28, 6.05, 'tahta', 0x8a6a42, { rx: -0.6 }); K.kutu(2.2, 0.05, 0.9, -6, wy + 2.28, 6.75, 'tahta', 0x8a6a42, { rx: 0.6 }); b.carp(-6, wy + 0.4, 6.4, 1.7, 0.9, 1.7); b.etkilesim('cesme', -6, wy, 6.4, 2.4, 'KUYUDAN SU İÇ');
+      const wy = b.arazi(-6, 6.4); K.torna([[0.85, -0.3], [0.85, 0.8], [0.9, 0.84], [0.65, 0.84], [0.65, 0.2]], -6, wy, 6.4, 'tas', 0xa99c84, { s: 16 }); { const q = b.dunya(-6, wy + 0.3, 6.4); suEkle(this, { x: q.x, z: q.z, y: q.y, r: 0.65, derin: 2.4, s: 20 }); } for (const s of [-1, 1]) K.cubuk([-6 + s * 0.8, wy + 0.7, 6.4], [-6 + s * 0.8, wy + 2.1, 6.4], 0.045, 'ahsap', 0x8a6a42); K.cubuk([-6.8, wy + 1.7, 6.4], [-5.2, wy + 1.7, 6.4], 0.06, 'ahsap', 0x9a7a4a); K.cubuk([-6, wy + 1.65, 6.4], [-6, wy + 0.9, 6.4], 0.008, 'duz', 0xb9a26a, { s: 4 }); K.torna([[0.11, 0], [0.14, 0.24]], -6, wy + 0.68, 6.4, 'metal', 0x8a8d8a, { s: 12 }); K.kutu(2.2, 0.05, 0.9, -6, wy + 2.28, 6.05, 'tahta', 0x8a6a42, { rx: -0.6 }); K.kutu(2.2, 0.05, 0.9, -6, wy + 2.28, 6.75, 'tahta', 0x8a6a42, { rx: 0.6 }); b.carp(-6, wy + 0.4, 6.4, 1.7, 0.9, 1.7); b.etkilesim('cesme', -6, wy, 6.4, 2.4, 'KUYUDAN SU İÇ');
     }, { ad: 'bostan' });
   }
 

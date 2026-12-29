@@ -469,6 +469,7 @@ export const SEMA = {
         ayarlar: {
           etkilesim: { etiket: 'Etkileşim', tur: 'tus', varsayilan: 'KeyF' },
           harita: { etiket: 'Büyük harita', tur: 'tus', varsayilan: 'KeyH' },
+          hareketPaneli: { etiket: 'Hareket paneli (basılı tut)', tur: 'tus', varsayilan: 'AltLeft' },
           gorevListesi: { etiket: 'Yakındakilere bağır (basılı tut)', tur: 'tus', varsayilan: 'Tab' },
           havaDestegi: { etiket: 'Helikopter desteği / hedef işaretle', tur: 'tus', varsayilan: 'KeyG' },
           ucakDestegi: { etiket: 'Taarruz uçağı çağır', tur: 'tus', varsayilan: 'KeyU' },

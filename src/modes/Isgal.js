@@ -23,7 +23,7 @@ import { parca } from '../entities/FuzeModel.js';
 import { binek } from '../world/Araclar.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), MEYDAN = { x: -4.4, z: 233 };
-export const DUSTU_SOZU = 'Başaramadın Asker! Başaramadık. Bayrağımızı indirdiler ve artık onların bayrağı dalgalanıyor.';
+export const DUSTU_SOZU = 'Komutanım, hattı tutamadık. Bayrağımızı indirdiler, gönderde onların bayrağı var. Emrinizi bekliyoruz.';
 const KURTULUS = ['Bayrak yerinde. Dürbünle bakıyorum, valla yerinde.', 'Aferin lan sana. Aferin. Kaybettiklerimiz geri gelmez ama o direk boş kalmadı.', 'Biraz otur, su iç. Sonra hattı toparla.'];
 const HATIRLAT = ['Bayrak hâlâ onların. Bunu her sabah görmek istemiyorum. Göndere git.', 'O direğe bakıyorum, içim almıyor. Ne zaman çekeceksin bizimkini?', 'Kasabalı soruyor, "bayrağımız nerede" diye. Ne diyeyim?'];
 

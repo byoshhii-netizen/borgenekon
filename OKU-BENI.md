@@ -475,6 +475,27 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.1.3** — İHA ve SİHA, market, hareket paneli, Akgöl, araç koltukları.
+- **Hareket paneli** (`modes/Hareketler.js`, `entities/Pozlar.js`): `Alt` basılı. Asker selamı, şınav (sol tık basılı: in, bırak: kalk), bağdaş, normal hâl.
+- **Market** (`market/`): ana menüde ve cephanelikte. Sekiz bıçak kasası, otuz yeni bıçak (`weapons/BicakKoleksiyon.js`), şanslar açık yazılır. BorParası oynayarak kazanılır; TL ile satış kapalıdır. Fiyat, şans ve içerik admin panelinin Market sayfasından ayarlanır.
+- **Yer kontrol istasyonu** (`modes/Siha.js`, `entities/IhaModel.js`): havalimanında. MÜHÜR, TB2, KIZILELMA. Fare göz, sağ tık kilit, sol tık at, `T` ısıl, `V` görüntü, `R` tur, `X` ışıldak, `L` in, `F` bırak.
+- **Volkarya insansızları** (`modes/VolkIha.js`): ORKAN, ZIPKIN sürüsü, TURNA gözcüsü. Kasraq'ta insansız uçak kalmadı; yerine çok namlulu roketleri var (`world/RoketArabasi.js`).
+- **Akgöl ovası ve dış dünya** (`world/Akgol.js`, `world/DisArazi.js`): haritada boş köşe yok; çevrede köy, tarla, göl, yol.
+- **Su** (`world/SuYuzeyi.js`): göl, vaha, kuyu, havuz ve çeşme gerçek su gibi yansır, derinleşir, kırışır.
+- **Geniş ortam gölgesi** (`world/KoyYolu.js`: temasHaritasi): yapıların, çadırların, sandıkların dibi kararır; her kalite ayarında çalışır.
+- **Araç koltukları** (`entities/Koltuklar.js`): her askerin kendi yeri vardır, kapıda sıraya girer, dolu yere binmez, içeriden görünür.
+- **İtibar ve ilişki göstergeleri** baştan tasarlandı.
+
+**s3.1.2** — Yeni istek listesinin ilk bölümü.
+- **Hatalar**: haritanın güneybatısındaki siyah köşe, Kasraq hedefine "harita dışı" demesi, yerdeki siyah leke, eğitimde binilemeyen cip.
+- **Menüler**: market, makam, çanta ve füze masası beklemeden açılır; eşya resimleri arkadan gelir.
+- **Kol saati** (`weapons/El.js`): akrep, yelkovan ve saniye oyun saatini canlı gösterir.
+- **Araç camları** (`world/AracCami.js`, `world/Kaporta.js`): camlar gerçekten saydam. İçeride koltuk, direksiyon ve oturan kişi görünür.
+- **Uçak ve helikopterler** (`entities/UcakYuzeyi.js`, `entities/HavaAraclari.js`): panel çizgisi, perçin, solma ve keskin kamuflaj; yeni pilotlar.
+- **Roketatar ve omuz füzesi** (`weapons/RoketModel.js`, `entities/RoketIzi.js`): yeni omuz füzesi modeli, doldurma, ateşleme, açılan kanatçıklar, duman izi.
+- **Revolver** (`weapons/Revolver.js`): KIRAT .45, markette 2.600 ₺.
+- **Namlu alevi** (`weapons/NamluAlevi.js`), **düşen bedenler** (`entities/Dusme.js`), **bardak fırlatma** (`entities/Kirik.js`), **askerlerin sigara molası** (`entities/SigaraMolasi.js`).
+
 **s3.1.1** — Çevrimiçi kapalı, zarlement düzeltmeleri.
 - Çevrimiçi mod devre dışı: kod ve kayıtlar yerinde, anahtarı `src/cevrimici/Acik.mjs`.
 - Envanterde zarlement paketi yeniden görünür.
@@ -482,7 +503,7 @@ açıklama paneli var.
 
 **s3.1.0** — Kasraq ülkesi, eğitim bölümü, mayın, düşman silahları ve çevrimiçi mod.
 
-- **Kasraq** (`world/KasraqUlke.js`, `modes/Kasraq.js`, `entities/Insansiz.js`): Volkarya'nın batısında çöl ülkesi. Askeri dağınık, silahı elden düşme; gücü sürü insansızları ve BAZ. Kendi generali, mektupları ve ilişki çubuğu var. Fethedilince camisinin adı değiştirilebilir.
+- **Kasraq** (`world/KasraqUlke.js`, `modes/Kasraq.js`): Volkarya'nın batısında çöl ülkesi. Askeri dağınık, silahı elden düşme; gücü çok namlulu roketleri. Kendi generali, mektupları ve ilişki çubuğu var. Fethedilince camisinin adı değiştirilebilir.
 - **Tüneller** (`modes/Tuneller.js`): ağızları her oyunda başka yerde ve haritada hiç görünmez. Füzeyle vurulana kadar durur.
 - **Harita işaretleri** (`ui/HaritaEtiket.js`): kalıcıdır; `Sağ tık` ekler, üstüne tıklayınca düzenlenir, taşınır, silinir.
 - **Mayın** (`modes/Mayin.js`): yere konur, kadranı çevrilir, gömülür, sökülür.

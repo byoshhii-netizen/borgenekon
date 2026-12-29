@@ -4,7 +4,9 @@
    saçılma, sallanma, çekme/kaldırma ve yakın dövüş animasyonu.
    ============================================================ */
 
-import { icecekCiz, kadehiKaldir } from './Icecek.js';
+import { sapanEkrani } from './RoketModel.js';
+import { RevolverOyunu, revolverPozu } from './Revolver.js';
+import { icecekCiz, kadehiKaldir, kadehiFirlat, FIRLAT } from './Icecek.js';
 import { PaketOyunu } from './Paket.js';
 import { AN, Degisim, degisimPozu, kosuPozu } from './Degisim.js';
 import { HILE } from '../core/HileDurumu.js';
@@ -151,7 +153,7 @@ export class Silah {
       this._parmaklariKur(el, tutus);
       /* Bardak gibi elle birlikte kalkan parçaya bağlı eller */
       const ana = tutus.baglan ? this.model.hareketli[tutus.baglan] : null;
-      (ana ?? this.modelKok).add(el.grup);
+      (ana ?? this.modelKok).add(el.grup); el.grup.name = 'el-' + taraf;
       if (tutus.kiskac) { el.kiskacla(tutus.kiskac, !tutus.kiskacTek); tutus.konum.copy(el.grup.position); }
       if (this.model.sigara && taraf === 'sag') {
         this._sigaraPoz = JSON.parse(JSON.stringify({ p: tutus.parmakBukumu, b: tutus.basparmakBukumu }));
@@ -334,6 +336,14 @@ export class Silah {
     const kalanBardak = (this.sarjordaki ?? 0) + (this.yedek ?? 0);
     let olay = null;
 
+    /* sol tık basılı: kol geriye açılır, çubuk dolunca bardak gider */
+    const F = d.fir ??= { bar: 0, an: -1 }; if (F.an >= 0) {
+      F.an += dt; d.kaldirma = Math.max(0, d.kaldirma - dt * 4); if (!F.gitti && F.an >= FIRLAT.birak) { F.gitti = true; olay = { tur: 'firlat', dolu: Math.max(0, (d.kalanYudum - d.bar) / (t.yudumSayisi ?? 5)) }; } if (!F.tabak && F.an >= FIRLAT.tabak) { F.tabak = true; olay = { tur: 'tabak' }; }
+      if (F.an >= FIRLAT.son) { F.an = -1; F.bar = 0; F.gitti = F.tabak = false; d.bar = 0; d.kalanYudum = t.yudumSayisi ?? 5; if (this.sarjordaki > 0) this.sarjordaki--; else this.yedek = Math.max(0, (this.yedek ?? 0) - 1); olay = { tur: 'atildi', kalan: this.sarjordaki + (this.yedek ?? 0) }; }
+      this._icecekDurum = { ...(this._icecekDurum ?? {}), bar: 0, kaldirma: d.kaldirma, firlat: 0 }; return olay;
+    }
+    const kur = !!baglam.atesBasili && !sagBasili && kalanBardak > 0 && d.kaldirma < 0.05; F.bar = kur ? Math.min(1, F.bar + dt / 0.85) : Math.max(0, F.bar - dt * 3.2); if (F.bar >= 1) { F.an = 0; ses.arayuz('sec'); }
+
     if (sagBasili && !kosuyor && kalanBardak > 0) {
       d.bar = Math.min(1, d.bar + dt / (t.yudumSure ?? 1.2));
       d.kaldirma = Math.min(1, d.kaldirma + dt * 3.4);
@@ -357,7 +367,7 @@ export class Silah {
     const toplam = t.yudumSayisi ?? 5, doluluk = Math.max(0, (d.kalanYudum - d.bar) / toplam);
     this._icecekDurum = {
       bar: d.bar, kaldirma: d.kaldirma, doluluk,
-      kalanYudum: d.kalanYudum, kalanBardak
+      kalanYudum: d.kalanYudum, kalanBardak, firlat: F.bar
     };
     return olay;
   }
@@ -651,6 +661,7 @@ export class Silah {
     /* her silahın kendi sesi var (bkz. SesBankasi.SILAH) */
     const susturuculu = this.tanim.sesCarpan < 0.6; ses.atis(this.anahtar, baglam.konum, susturuculu); if (!susturuculu) baglam.atesDuyuldu?.(this);
 
+    this.revolver?.atis();
     /* ---- namlu alevi ---- */
     const alevBuyukluk = (this.tanim.namluAlev ?? 1) * (this.tanim.alevCarpan ?? 1);
     const yerel = new THREE.Vector3();
@@ -658,7 +669,7 @@ export class Silah {
     this.model.namluNoktasi.getWorldPosition(yerel);
     // silah sahnesi kameraya göre; yerel koordinat yeterli
     const dunyaNokta = baglam.namluDunyaKonumu ? baglam.namluDunyaKonumu : baglam.konum;
-    baglam.balistik?.namluAlevi(yerel, alevBuyukluk, dunyaNokta);
+    baglam.balistik?.namluAlevi(yerel, alevBuyukluk, dunyaNokta, new THREE.Vector3(1, 0, 0).applyQuaternion(this.model.namluNoktasi.getWorldQuaternion(new THREE.Quaternion())));
 
     /* ---- kovan ---- */
     if (this.tanim.kovan && this.model.kovanNoktasi) {
@@ -1047,7 +1058,7 @@ export class Silah {
       /* namlu içeri ve aşağı iner, roket ekranın ortasında takılır */ const p = this.sarjorIlerleme, k = Math.min(1, p / 0.16) * Math.min(1, (1 - p) / 0.16), e = k * k * (3 - 2 * k), s = this.anahtar === 'sapan', it = Math.exp(-(((p - 0.66) / 0.03) ** 2));
       hedefKonum.x -= (s ? 0.02 : 0.075) * e; hedefKonum.y -= (s ? 0.05 : 0.055) * e; hedefKonum.z -= ((s ? 0.04 : 0.02) - it * 0.022) * e; hedefAci.x -= 0.16 * e; hedefAci.y += (s ? 0.30 : 0.62) * e; hedefAci.z += (s ? 0.30 : 0.12) * e;
     } else if (this.sarjorDegistiriyor) {
-      const [k, a] = degisimPozu(this.sarjorIlerleme, this.bosSarjorMuydu, this.degisim?.pompa, this.degisim?.tabanca); hedefKonum.x += k[0]; hedefKonum.y += k[1]; hedefKonum.z += k[2]; hedefAci.x += a[0]; hedefAci.y += a[1]; hedefAci.z += a[2];
+      const [k, a] = this.model.hareketli.revolver ? revolverPozu(this.sarjorIlerleme) : degisimPozu(this.sarjorIlerleme, this.bosSarjorMuydu, this.degisim?.pompa, this.degisim?.tabanca); hedefKonum.x += k[0]; hedefKonum.y += k[1]; hedefKonum.z += k[2]; hedefAci.x += a[0]; hedefAci.y += a[1]; hedefAci.z += a[2];
     }
 
     /* elle atılan: kol geri gerilir, savrulur, yenisi alttan gelir */
@@ -1072,7 +1083,7 @@ export class Silah {
     if (this.model.icecek && this.model.hareketli.kadeh) {
       const a = this._icecekDurum?.kaldirma ?? 0, k = a * a * (3 - 2 * a);
       hedefKonum.y -= 0.045 * k; hedefKonum.z -= 0.02 * k;
-      kadehiKaldir(this, dt);
+      kadehiKaldir(this, dt); kadehiFirlat(this, hedefKonum, hedefAci);
     }
 
     /* ---- atölye duruşu ----
@@ -1227,9 +1238,9 @@ export class Silah {
   /** Roketatar: sol el roketi (Sapan'da dolu kovanı) alttan getirir, takar, çevirip oturtur. */
   _roketDoldur(dt, h) {
     const p = this.sarjorDegistiriyor ? kistir(this.sarjorIlerleme, 0, 1) : -1, yum = (a, b, x) => { const t = kistir((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, Y = h.yukYeri, rpg = this.anahtar === 'rpg7', el = this.eller?.sol, tut = this.model.elTutuslari.sol, tasi = this.model.elTutuslari.tasi;
-    if (p < 0) { h.yuk.position.copy(Y); h.yuk.rotation.x = 0; h.yuk.visible = rpg ? this.sarjordaki > 0 : true; if (h.ekran) h.ekran.visible = this.sarjordaki > 0; if (el) { el.grup.position.lerp(tut.konum, 1 - Math.exp(-13 * dt)); if (this._solBozuk) { this._solBozuk = false; el.grup.rotation.copy(tut.aci); this._parmaklariKur(el, tut); } } return; }
-    /* duraklar: [an, ileri, yukarı, yana, dönüş] */ const D = this._rkD ??= rpg ? [[0.10, 0.16, -0.62, -0.16, -0.5], [0.34, 0.34, -0.16, -0.05, -0.5], [0.46, 0.285, 0, 0, -1.1], [0.64, 0, 0, 0, -1.1], [0.76, 0, 0, 0, 0], [1, 0, 0, 0, 0]] : [[0.06, 0, 0, 0, 0], [0.14, 0.05, 0.05, -0.02, 0], [0.32, -0.02, -0.75, -0.32, 0.5], [0.40, -0.02, -0.75, -0.32, 0.5], [0.60, 0.06, 0.055, -0.02, 0.2], [0.68, 0, 0, 0, 0], [1, 0, 0, 0, 0]];
-    let i = 1; while (i < D.length - 1 && p > D[i][0]) i++; const a = D[i - 1], b = D[i], t = yum(a[0], b[0], p), g = (k) => karistir(a[k], b[k], t), x = g(1), y = g(2), z = g(3); h.yuk.visible = rpg ? p > 0.09 : true; h.yuk.position.set(Y.x + x, Y.y + y, Y.z + z); h.yuk.rotation.x = g(4); if (h.ekran) h.ekran.visible = p > 0.72;
+    if (p < 0) { h.yuk.position.copy(Y); h.yuk.rotation.x = 0; h.yuk.visible = rpg ? this.sarjordaki > 0 : true; if (h.ekranYaz) sapanEkrani(h, this.sarjordaki > 0 ? this.kilitDurum ?? 'hazir' : 'bos', this.kilitOran ?? 0); if (el) { el.grup.position.lerp(tut.konum, 1 - Math.exp(-13 * dt)); if (this._solBozuk) { this._solBozuk = false; el.grup.rotation.copy(tut.aci); this._parmaklariKur(el, tut); } } return; }
+    /* duraklar: [an, ileri, yukarı, yana, dönüş] */ const D = this._rkD ??= rpg ? [[0.10, 0.16, -0.62, -0.16, -0.5], [0.34, 0.34, -0.16, -0.05, -0.5], [0.46, 0.285, 0, 0, -1.1], [0.64, 0, 0, 0, -1.1], [0.76, 0, 0, 0, 0], [1, 0, 0, 0, 0]] : [[0.06, 0, 0, 0, 0], [0.11, 0, 0.012, 0, 0.18], [0.15, 0.03, 0.045, -0.03, 0.22], [0.34, 0.12, -0.66, 0.10, -0.9], [0.52, 0.15, 0.075, -0.02, -0.40], [0.60, 0.10, 0.050, 0, -0.10], [0.67, 0.004, 0.006, 0, 0], [0.70, 0, 0, 0, 0], [1, 0, 0, 0, 0]];
+    let i = 1; while (i < D.length - 1 && p > D[i][0]) i++; const a = D[i - 1], b = D[i], t = yum(a[0], b[0], p), g = (k) => karistir(a[k], b[k], t), x = g(1), y = g(2), z = g(3); h.yuk.visible = rpg ? p > 0.09 : true; h.yuk.position.set(Y.x + x, Y.y + y, Y.z + z); h.yuk.rotation.x = g(4); if (h.ekranYaz) sapanEkrani(h, p > 0.74 ? 'hazir' : 'bos'); if (!rpg && this.bosSarjorMuydu !== false) { /* boş kovan düşer, yenisi sağ alttan gelir */ if (p > 0.15 && !this._kvn) { this._kvn = true; this.kovanDustu?.(); } if (p < 0.05) this._kvn = false; h.yuk.visible = p < 0.15 || p > 0.34; }
     const tak = rpg ? 0.62 : 0.67; if (p > tak && !this._rkSes) { this._rkSes = true; ses.sarjor('tak'); } else if (p < 0.5) this._rkSes = false;
     if (!el) return; const k = rpg ? yum(0.02, 0.10, p) * (1 - yum(0.80, 0.94, p)) : 1, e = el.grup.position, yx = rpg ? x + Y.x : x, q = rpg ? Math.sin(kistir((p - 0.80) / 0.14, 0, 1) * Math.PI) * 0.05 : 0; e.set(karistir(tut.konum.x, tasi.konum.x + yx, k), karistir(tut.konum.y, tasi.konum.y + y, k) - q, karistir(tut.konum.z, tasi.konum.z + z, k)); el.kavra(karistir(0.78, 0.72, k)); this._solBozuk = true;
   }
@@ -1325,6 +1336,7 @@ export class Silah {
     if (this.model.roketatar) { this._roketDoldur(dt, h); this.kollariBagla(); return; }
 
     /* şarjör ve sol el: Degisim.js */
+    if (h.revolver) { (this.revolver ??= new RevolverOyunu(this)).guncelle(dt); this.kollariBagla(); return; }
     if (h.sarjor && this.eller?.sol && !this.savuruyor) { this.degisim ??= new Degisim(this); this.degisim.guncelle(dt); }
     else if (this.eller?.sol && !this.savuruyor) { const t = this.model.elTutuslari?.sol; if (t) this.eller.sol.grup.position.lerp(t.konum, 1 - Math.exp(-16 * dt)); }
 

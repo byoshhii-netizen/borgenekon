@@ -27,7 +27,7 @@ export class HavaAvi {
   get M() { return this.c.maresal; }
   /** Kaldıracak gücü var mı? Yoksa neden yok, senaryolar da sorar. */
   engel(yakit = 14) { const M = this.M, d = this.c.devlet; if (this.c.modAdi !== 'cephe') return 'mod'; if (d?.yonetimde || M.ateskes > 0) return 'barış'; if (!M.ayakta('yakit') && M.yakit < 30) return 'yakıt deposu yıkık'; if (M.yakit < yakit) return 'yakıt yok'; if (M.moral < 22) return 'moral çökük'; if (this.c.nukleer?.serpinti.tehlikeli({ x: 0, z: -700 }, 0.25)) return 'radyasyon'; if ((this.c.kalkan?.susS ?? 0) > 0) return 'elektrik kesik'; return null; }
-  goruyor(p) { return p.z < -40 || (this.c.kalkan?.radar && p.y - this.D.yukseklik(kistir(p.x, -300, 300), kistir(p.z, -900, 540)) > 32); }
+  goruyor(p) { return p.z < -40 || (this.c.kalkan?.radar && p.y - this.D.yukseklik(kistir(p.x, -920, 300), kistir(p.z, -900, 540)) > 32); }
 
   /** Uçakları peşine takar. @returns {number} kalkan sayısı */
   ucakKaldir(n = 1) {
@@ -36,10 +36,10 @@ export class HavaAvi {
   _avla(j, av, dt) {
     const a = this.c.pilot?.hedef; av.t += dt; if (!a) { av.kayip = (av.kayip ?? 0) + dt; if (av.kayip > 7) return true; j._hava(dt, j.p.x + Math.cos(j.yaw + 0.6) * 300, 110, j.p.z - Math.sin(j.yaw + 0.6) * 300, 92); return false; }
     av.kayip = 0; if (av.t > 150 || j.can < j.enCan * 0.36 || a.p.z > 700 || Math.abs(a.p.x) > 1500) return true;
-    const hz = this.c.pilot.hz ?? V(), u = A.copy(a.p).sub(j.p).length(), on = Math.abs(sar(Math.atan2(-(a.p.z - j.p.z), a.p.x - j.p.x) - j.yaw)), gor = B.copy(a.p).addScaledVector(hz, kistir(u / 210, 0, 1.6)), v = a.v ?? 60;
+    const hz = a.hz ?? this.c.pilot.hz ?? V(), u = A.copy(a.p).sub(j.p).length(), on = Math.abs(sar(Math.atan2(-(a.p.z - j.p.z), a.p.x - j.p.x) - j.yaw)), gor = B.copy(a.p).addScaledVector(hz, kistir(u / 210, 0, 1.6)), v = a.v ?? 60;
     if (av.kac > 0) { av.kac -= dt; j._hava(dt, j.p.x + Math.cos(j.yaw + av.yan) * 260, Math.max(50, a.p.y + 40), j.p.z - Math.sin(j.yaw + av.yan) * 260, 125, 1.4); }
     else { const sal = j.can < j.enCan * 0.7 ? Math.sin(av.t * 1.7 + av.faz) * 34 : 0; j._hava(dt, gor.x - Math.sin(j.yaw) * sal, gor.y, gor.z - Math.cos(j.yaw) * sal, kistir(v * 1.06 + (u > 260 ? 42 : 6), 74, 185), 1.75); j.p.y += kistir((a.p.y - j.p.y) * 0.5, -34, 34) * dt; if (u < 42) { av.kac = rastgele(2.6, 4.4); av.yan = Math.random() < 0.5 ? 0.9 : -0.9; } }
-    const yerY = this.D.yukseklik(kistir(j.p.x, -300, 300), kistir(j.p.z, -900, 540)); if (j.p.y < yerY + 18) j.p.y = yerY + 18; const dik = Math.abs(a.p.y - j.p.y) / Math.max(1, u);
+    const yerY = this.D.yukseklik(kistir(j.p.x, -920, 300), kistir(j.p.z, -900, 540)); if (j.p.y < yerY + 18) j.p.y = yerY + 18; const dik = Math.abs(a.p.y - j.p.y) / Math.max(1, u);
     /* füze: arkasından, uzaktan */ av.fb -= dt; if (av.fuze > 0 && av.fb <= 0 && u < 420 && u > 110 && on < 0.4 && dik < 0.6) { av.fb = rastgele(11, 17); av.fuze--; const K = this.c.kalkan, t = a._hk ??= { ucak: a, tip: a.tip === 'heli' ? 'heli' : 'ucak', p: a.p, atanan: 0, onem: 2, oyuncu: true, get canli() { return a.canli; } }; t.oyuncu = true; K._at({ konum: j.p.clone().setY(j.p.y - 5), T: FUZE, g: j.nesne, k: 'atmaca' }, t); K.onlem.at(-1).v.set(Math.cos(j.yaw), 0, -Math.sin(j.yaw)).multiplyScalar(90); }
     /* top */ if (u < 210 && on < 0.16 && dik < 0.3) { av.tb = (av.tb ?? 0) - dt; if (av.tb <= 0) { av.seri = (av.seri ?? 0) + 1; av.tb = av.seri % 11 === 0 ? rastgele(0.8, 1.5) : 0.085; const n = j.p.clone().add(V(Math.cos(j.yaw) * 6, -0.3, -Math.sin(j.yaw) * 6)), s = u * 0.045; this._mermi(n, a, s, 0.15 * kistir(1.25 - u / 210, 0.3, 1), 11); } }
     return false;

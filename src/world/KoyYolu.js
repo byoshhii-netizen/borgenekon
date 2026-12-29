@@ -15,6 +15,7 @@
    toprak kalır (bkz. asinmaHaritasi). Evlerin önü alçak taş
    duvarla çevrilir, köy bir köy gibi okunur.
    ============================================================ */
+import { ORTAM } from '../core/Ortam.js';
 import * as THREE from 'three';
 import { donatim, donatimBitir, zeminKaydi } from './Mimar.js';
 import { komutaCadiri } from './KomutaCadiri.js';
@@ -92,3 +93,15 @@ export function asinmaHaritasi(yollar, evler) {
   const T = new THREE.DataTexture(v, G, D, THREE.RedFormat, THREE.UnsignedByteType); T.unpackAlignment = 1; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearFilter; T.needsUpdate = true; return T;
 }
 void PI;
+/**
+ * Geniş ortam gölgesi: yere basan her şeyin çevresinde göğün ne
+ * kadarının kapandığı. Çarpışma kutularından bir kez çizilir; zemin ve
+ * duvar dibi oradan okur. Ekran gölgesi (GTAO) kapalıyken de durur.
+ */
+export function temasHaritasi(kutular, kot, sade = false) {
+  const o = sade ? 1 : 2, G = (DUNYA.xMax - DUNYA.xMin) * o, D = (DUNYA.zMax - DUNYA.zMin) * o, yeni = () => { const t = document.createElement('canvas'); t.width = G; t.height = D; return t; }, a = yeni(), c = a.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, G, D);
+  for (const k of kutular) { if (!k?.min || k.pasif) continue; const gx = k.max.x - k.min.x, gz = k.max.z - k.min.z; if (gx > 160 || gz > 160) continue; const mx = (k.min.x + k.max.x) / 2, mz = (k.min.z + k.max.z) / 2, y = kot(mx, mz), h = k.max.y - y, al = k.min.y - y; if (h < 0.35 || al > 3.4 || h > 60) continue; const g = Math.min(1, 0.58 + h * 0.24) * (al > 0.8 ? 0.4 : 1); c.fillStyle = `rgba(255,255,255,${g.toFixed(3)})`; if (k.aciY !== undefined && k.yx) { c.save(); c.translate((k.mx - DUNYA.xMin) * o, (k.mz - DUNYA.zMin) * o); c.rotate(-k.aciY); c.fillRect(-k.yx * o, -k.yz * o, k.yx * 2 * o, k.yz * 2 * o); c.restore(); } else c.fillRect((k.min.x - DUNYA.xMin) * o, (k.min.z - DUNYA.zMin) * o, gx * o, gz * o); }
+  /* iki ölçek: dar ve koyu temas, geniş ve yumuşak gölge */ const b = yeni(), q = b.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, G, D); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.80; q.filter = `blur(${0.55 * o}px)`; q.drawImage(a, 0, 0); q.globalAlpha = 1; q.filter = `blur(${2.3 * o}px)`; q.drawImage(a, 0, 0); q.filter = 'none';
+  const v = new Uint8Array(G * D), S = 512; for (let y = 0; y < D; y += S) { const n = Math.min(S, D - y), px = q.getImageData(0, y, G, n).data; for (let i = 0, j = y * G; i < G * n; i++, j++) v[j] = px[i * 4]; } a.width = b.width = 1;
+  const T = new THREE.DataTexture(v, G, D, THREE.RedFormat, THREE.UnsignedByteType); T.unpackAlignment = 1; T.magFilter = T.minFilter = THREE.LinearFilter; T.needsUpdate = true; ORTAM.uTemas.value = T; ORTAM.uTemasK.value.set(DUNYA.xMin, DUNYA.zMin, 1 / (DUNYA.xMax - DUNYA.xMin), 1 / (DUNYA.zMax - DUNYA.zMin)); return T;
+}

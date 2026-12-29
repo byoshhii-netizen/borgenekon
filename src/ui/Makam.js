@@ -55,8 +55,12 @@ export class Makam {
   }
   /** Masanın zemini: savaş alanının eşyükselti eğrileri, bir kere çizilir. */
   _zeminKur() {
-    const T = this.zeminT = el('canvas', { class: 'mk-zemin', 'aria-hidden': 'true' }), W = T.width = 640, H = T.height = 360, g = T.getContext('2d'), im = g.createImageData(W, H), A = this.c.dunya, h = new Float32Array((W + 1) * (H + 1));
-    for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) h[y * (W + 1) + x] = A.yukseklik((y / H - 0.5) * 540, -190 + (x / W - 0.5) * 960); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * (W + 1) + x, a = Math.floor(h[i] / 3), k = a !== Math.floor(h[i + 1] / 3) || a !== Math.floor(h[i + W + 1] / 3), o = (y * W + x) * 4; im.data[o] = 233; im.data[o + 1] = 226; im.data[o + 2] = 208; im.data[o + 3] = k ? (a % 5 ? 26 : 52) : 0; } g.putImageData(im, 0, 0);
+    if (this.zeminT) return; const T = this.zeminT = el('canvas', { class: 'mk-zemin', 'aria-hidden': 'true' }), W = T.width = 640, H = T.height = 360, g = T.getContext('2d'), A = this.c.dunya, B = 321, h = new Float32Array(B * 182); let s = 0;
+    /* arazi parça parça örneklenir: pano açılırken kare düşmez */
+    const oku = () => { const t = performance.now(); while (s < 182 && performance.now() - t < 3) { for (let x = 0; x < B; x++) h[s * B + x] = A.yukseklik((s * 2 / H - 0.5) * 540, -190 + (x * 2 / W - 0.5) * 960); s++; } if (s < 182) setTimeout(oku, 24); else ciz(); };
+    const kot = (x, y) => { const i = x >> 1, j = y >> 1, a = (x & 1) * 0.5, b = (y & 1) * 0.5, n = j * B + i; return (h[n] * (1 - a) + h[Math.min(n + 1, j * B + B - 1)] * a) * (1 - b) + (h[n + B] * (1 - a) + h[Math.min(n + B + 1, (j + 1) * B + B - 1)] * a) * b; };
+    const ciz = () => { const im = g.createImageData(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = Math.floor(kot(x, y) / 3), k = a !== Math.floor(kot(x + 1, y) / 3) || a !== Math.floor(kot(x, y + 1) / 3), o = (y * W + x) * 4; im.data[o] = 233; im.data[o + 1] = 226; im.data[o + 2] = 208; im.data[o + 3] = k ? (a % 5 ? 26 : 52) : 0; } g.putImageData(im, 0, 0); };
+    oku();
   }
   _hata(m) { if (!m) return false; ses.arayuz('hata'); this.not = m; clearTimeout(this._nt); this._nt = setTimeout(() => { this.not = ''; this._yaz(); }, 3200); this._yaz(); return true; }
   _notY() { return null; }

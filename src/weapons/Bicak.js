@@ -20,6 +20,7 @@ import { tufekMalzemeleri } from './TufekUstasi.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { grubuBirlestir } from '../core/Birlestir.js';
 import { BICAKLAR, bicakModeli } from './BicakTurleri.js';
+import { KOREO } from './BicakKoleksiyon.js';
 import { oyun } from '../core/GameState.js';
 import { ses } from '../core/Audio.js';
 
@@ -274,6 +275,35 @@ const HAREKET = {
     cek(o, p) { const f = yum(0.05, 0.92, p) * TUR, n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q), y = o._py ??= V(0, 0, 1).applyQuaternion(EL_Q); o._don(X_, f, 1 - yum(0.8, 1, p)); o.g.position.copy(n).multiplyScalar((Math.cos(f) - 1) * 0.05).addScaledVector(y, Math.sin(f) * 0.054); }
   }
 };
+
+/* ============================================================
+   KOREOGRAFİ — KOREO tablosundaki parçaları oynatır.
+   Her parça kendi el yolunu da getirir; yol tablodan bir kez
+   kurulur, aralar yumuşak eğriyle dolar.
+   ============================================================ */
+const YOL = { H: [[-0.066, 0.066, -0.01, 0.10, 0.08, 0.12]], T: [[-0.050, 0.030, 0, 0, 0, 0.18], [-0.056, 0.056, -0.01, 0.06, 0.12, -0.10]], A: [[-0.052, -0.010, 0, -0.06, 0, -0.08], [-0.052, 0.050, 0, 0.12, 0, 0.10], [-0.050, 0.004, 0, 0, 0, 0.04]], P: [[-0.078, 0.028, -0.03, 0, 0, 0]], Y: [[-0.074, 0.032, -0.02, 0, 0, 0]], R: [[-0.060, 0.052, 0, 0.05, 0, 0.16]], S: [[-0.074, 0.044, -0.01, 0.03, 0.04, 0.04]], D: [[-0.066, 0.058, -0.01, 0.08, 0.16, 0.06]], K: [[-0.050, 0.036, -0.04, 0, 0, 0.04]], F: [[-0.074, 0.066, 0, 0.06, 0.20, 0.10]], G: [[-0.028, 0.104, -0.05, 0.04, 0.10, 0.12]] };
+const yolKur = (L, tip) => { let t = 0; for (const c of tip) t = (t * 31 + c.charCodeAt(0)) % 997; const s = () => { t = (t * 37 + 11) % 997; return t / 997 - 0.5; }, Y = [[0, 0, 0, 0, 0, 0, 0]]; for (const [k, a, b] of L) { const n = YOL[k]; n.forEach((q, i) => { const u = n.length === 1 ? 0.45 : k === 'A' ? [0, 0.12, 0.96][i] : i / (n.length - 1) * 0.8 + 0.1; Y.push([a + (b - a) * u, q[0] + s() * 0.012, q[1] + s() * 0.014, q[2], q[3] + s() * 0.12, q[4] + s() * 0.22, q[5] + s() * 0.20]); }); } Y.push([1, 0, 0, 0, 0, 0, 0]); return Y; };
+const PARCA = {
+  H(o, t, w, n) { o._halkada(w, (t * t * (3 - 2 * t) * 0.65 + t * 0.35) * TUR * n); },
+  R(o, t, w, n) { o._don(Z_, t * t * (3 - 2 * t) * TUR * n, w, { m: V(-0.004, 0, 0) }); },
+  T(o, t, w) { const a = (yum(0, 0.30, t) - yum(0.70, 1, t)) * Math.PI; o._don(Z_, a, w * (0.35 + 0.65 * Math.abs(Math.sin(a))), { m: V(-0.004, 0, 0), yuk: Math.abs(Math.sin(a)) * 0.016 }); },
+  A(o, t, w, n, h = 1) { o._havada(4 * t * (1 - t) * h, -t * TUR * n, yum(0, 0.12, t) * (1 - yum(0.88, 1, t))); },
+  P(o, t, w, n) { const e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2, k = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q); o._don(k, (e * 0.7 + t * 0.3) * TUR * n, w, { yuk: 0.026 * w + Math.sin(t * Math.PI) * 0.022, m: V(0.012, 0, 0) }); },
+  Y(o, t, w, n) { o._don(X_, t * t * (3 - 2 * t) * TUR * n, w, { yuk: 0.018 * w + Math.sin(t * Math.PI) * 0.012, yan: Math.sin(t * TUR) * 0.020 }); },
+  S(o, t, w) { const f = t * t * (3 - 2 * t) * TUR, n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q), y = o._py ??= V(0, 0, 1).applyQuaternion(EL_Q); o._don(X_, f, w); o.g.position.copy(n).multiplyScalar((Math.cos(f) - 1) * 0.052).addScaledVector(y, Math.sin(f) * 0.055); o.g.quaternion.multiply(DQ.setFromAxisAngle(Y_, Math.sin(f) * 0.18)); },
+  D(o, t, w, n) { /* boğum boğum: her adımda yarım tur, arada duraklar */ const ad = n * 2, u = t * ad, i = Math.min(ad - 1, Math.floor(u)), f = u - i, e = f * f * (3 - 2 * f), git = i % 2 ? 1 - e : e, y = o._py ??= V(0, 0, 1).applyQuaternion(EL_Q); o._don(X_, (i + e) * Math.PI, w, { yuk: 0.010 * w + Math.sin(f * Math.PI) * 0.014 }); o.g.position.addScaledVector(y, (git - 0.5) * 0.034 * w); o.g.quaternion.multiply(DQ.setFromAxisAngle(Z_, Math.sin(f * Math.PI) * 0.35 * w)); },
+  K(o, t, w) { /* namlu göğe dikilir, avucun üstünde durur */ const d = yum(0, 0.26, t) * (1 - yum(0.78, 1, t)), y = Math.sin(t * 23) * 0.05 * (1 - t) + Math.sin(t * 9) * 0.05; o.g.quaternion.setFromUnitVectors(X_, o._yuk ??= V(0, 1, 0)); const q = o._dq ??= new THREE.Quaternion(), yk = o._yukari(); q.setFromUnitVectors(X_, yk.normalize()); o.g.quaternion.identity().slerp(q, d); o.g.quaternion.multiply(DQ.setFromAxisAngle(Z_, y * d)).multiply(DQ.setFromAxisAngle(X_, t * TUR * d)); const n = o._pn ??= V(0, -1, 0).applyQuaternion(EL_Q); o.g.position.copy(n).multiplyScalar(0.022 * d).addScaledVector(o._yukari(), 0.066 * d); o._tutus(KAVRA, ACIK, w); },
+  F(o, t, w, n) { o._halkada(w, t * TUR * n); const y = Math.sin(t * TUR * n * 0.5) * 0.75 * w; DONUS.multiply(DQ.setFromAxisAngle(Y_, y)); o.c[0] += Math.sin(t * TUR * n * 0.5) * 0.034 * w; o.c[1] += Math.sin(t * TUR * n) * 0.012 * w; },
+  G(o, t) { o.g.quaternion.setFromAxisAngle(X_, Math.sin(t * TUR) * 0.55); o.g.position.set(0, 0, 0); o._tutus(KAVRA, KAVRA, 0); }
+};
+for (const [tip, L] of Object.entries(KOREO)) {
+  const Y = yolKur(L, tip), T = []; for (const [k, a, b, n = 1] of L) if (k !== 'G') { const m = Math.max(1, Math.min(4, Math.round(Math.abs(n)))); for (let i = 0; i < m; i++) T.push(a + (b - a) * (i + 0.5) / m); if (k === 'A') T.push(b - 0.005); }
+  const ilk = L.find((q) => 'HRYPS'.includes(q[0])) ?? ['R', 0, 1, 1];
+  HAREKET[tip] = {
+    goster(o, p, c) { oku(Y, p, c); o._tik(p, ...T); let av = 0; for (const [k, a, b, n, g] of L) { const kn = 0.028; if (k === 'P' || k === 'Y' || k === 'K') av = Math.max(av, kem(a - 0.03, a + kn, b - kn, b + 0.03, p) * (k === 'Y' ? 0.94 : 1)); if (p >= a && p < b) { o._on = true; PARCA[k](o, pen(a, b, p), k === 'A' ? 1 : kem(a, a + Math.min(kn, (b - a) * 0.25), b - Math.min(kn, (b - a) * 0.25), b, p), n, g); } } if (av > 0.002) o._avucUst(av); if (!L.some(([, a, b]) => p >= a && p < b)) o._don(X_, 0, 0); },
+    cek(o, p, c, bos) { const k = ilk[0], n = Math.max(1, Math.min(2, Math.abs(Math.round(ilk[3] || 1)))) * Math.sign(ilk[3] || 1), w = bos ? kem(0, 0.14, 0.82, 1, p) : 1 - yum(0.80, 1, p); if (k === 'P' || k === 'Y') o._avucUst(w * 0.9); PARCA[k](o, bos ? yum(0.04, 0.94, p) : 1 - (1 - p) ** 2, w, n); }
+  };
+}
 
 /* ------------------------------------------------------------ */
 export class BicakOyunu {

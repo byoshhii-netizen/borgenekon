@@ -4,6 +4,7 @@
    Hiçbir harici model dosyası kullanılmaz.
    ============================================================ */
 
+import { revolverYap } from './Revolver.js';
 import { durbunYap } from './Durbun.js';
 import * as THREE from 'three';
 import { pahliKutu, torna } from './Shapes.js';
@@ -156,6 +157,7 @@ export function modelYap(silahAnahtari, takviyeler = []) {
       return tufekVaryantiYap(silahAnahtari, TUFEK_VARYANTLARI[silahAnahtari], takviyeler);
     case 'molotof': case 'dinamit': case 'c4': case 'mayin': case 'mayinp': return patlayiciYap(silahAnahtari);
     case 'rpg7': case 'sapan': return roketatarYap(silahAnahtari);
+    case 'revolver': return revolverYap();
     case 'magnum': return glock19Yap(takviyeler, { buyuk: true });
     case 'bicak': return bicakYap();
     case 'el': return yumrukYap();

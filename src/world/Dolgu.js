@@ -14,6 +14,7 @@
    hiç çizilmez; küçük ayrıntılar yalnız yakında görünür. Ekinler
    parsel başına tek örneklemeli ağdır.
    ============================================================ */
+import { suDortgen } from './SuYuzeyi.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { donatim, donatimBitir, icMekanlar, zeminKaydi } from './Mimar.js';
@@ -68,7 +69,7 @@ const PARSEL = {
   agil: { g: [16, 20], d: [14, 17], pay: 1, egim: 1.2, yik: 260, kur(b, K, I, r, P) {
     const { g, d } = P; tasDuvar(b, K, I, r, [[-1.6, d / 2], [-g / 2, d / 2], [-g / 2, -d / 2], [g / 2, -d / 2], [g / 2, d / 2], [1.6, d / 2]], { h: 1.15, k: 0.55 });
     /* saçak: direkler, kiremit */ const w = g * 0.62, z0 = -d / 2 + 0.5, y = 0; for (let i = 0; i <= 4; i++) { const x = -w / 2 + w * i / 4; K.cubuk([x, b.arazi(x, z0 + 4.2) - 0.3, z0 + 4.2], [x, 2.2, z0 + 4.2], 0.09, 'ahsap', 0x6f5b3f, { s: 8 }); K.cubuk([x, 2.12, z0 + 4.4], [x, 3.25, z0 - 0.1], 0.06, 'ahsap', 0x6f5b3f); b.carp(x, 1.1, z0 + 4.2, 0.2, 2.2, 0.2); } K.kutu(w + 0.6, 0.1, 5.0, 0, y + 2.76, z0 + 2.1, 'kiremit', 0xa85a3a, { rx: 0.245 }); K.kutu(w, 3.0, 0.4, 0, 1.4, z0, 'tas', TAS[1]); b.carp(0, 1.5, z0, w, 3, 0.4);
-    /* yemlik, saman, yalak */ K.kutu(w * 0.7, 0.08, 0.6, 0, 0.55, z0 + 1.0, 'ahsap', 0x7a6243); for (const s of [-1, 1]) K.kutu(w * 0.7, 0.34, 0.05, 0, 0.7, z0 + 1.0 + s * 0.3, 'ahsap', 0x8a7252); for (let i = 0; i < 6; i++) K.kutu(1.0, 0.44, 0.52, w / 2 - 0.7 - (i % 2) * 1.05, 0.24 + ((i / 2) | 0) * 0.45, z0 + 2.4, 'kumas', 0xc9a55c, { ry: (r() - 0.5) * 0.1 }); K.kutu(2.4, 0.6, 0.8, -g / 2 + 2.6, b.arazi(-g / 2 + 2.6, 3) + 0.3, 3, 'beton', BET); K.kutu(2.1, 0.02, 0.5, -g / 2 + 2.6, b.arazi(-g / 2 + 2.6, 3) + 0.61, 3, 'parlak', 0x33474c); b.carp(-g / 2 + 2.6, 0.3, 3, 2.4, 0.8, 0.8);
+    /* yemlik, saman, yalak */ K.kutu(w * 0.7, 0.08, 0.6, 0, 0.55, z0 + 1.0, 'ahsap', 0x7a6243); for (const s of [-1, 1]) K.kutu(w * 0.7, 0.34, 0.05, 0, 0.7, z0 + 1.0 + s * 0.3, 'ahsap', 0x8a7252); for (let i = 0; i < 6; i++) K.kutu(1.0, 0.44, 0.52, w / 2 - 0.7 - (i % 2) * 1.05, 0.24 + ((i / 2) | 0) * 0.45, z0 + 2.4, 'kumas', 0xc9a55c, { ry: (r() - 0.5) * 0.1 }); K.kutu(2.4, 0.6, 0.8, -g / 2 + 2.6, b.arazi(-g / 2 + 2.6, 3) + 0.3, 3, 'beton', BET); { const q = b.dunya(-g / 2 + 2.6, b.arazi(-g / 2 + 2.6, 3) + 0.615, 3); suDortgen(P.S, { x: q.x, z: q.z, y: q.y, g: 2.2, d: 0.6, aci: b.aci ?? 0, derin: 0.35 }); } b.carp(-g / 2 + 2.6, 0.3, 3, 2.4, 0.8, 0.8);
   } },
   ciftlik: { g: [24, 28], d: [20, 22], pay: 1.5, egim: 1.0, yik: 620, kur(b, K, I, r, P) {
     /* ahır: taş temel, tahta gövde, eğri çatı */ const R = sec(r, [0x7a3a2a, 0x6b6250, 0x5a4a38]), gx = -4; ortu(b, K, P.g, P.d, 14, 12, 'duz', 0x86775a); K.kutu(11.4, 1.2, 8.4, gx, 0.2, -4, 'tas', TAS[0]); K.kutu(11, 3.4, 8, gx, 2.4, -4, 'tahta', R); for (let i = 0; i < 22; i++) for (const s of [-1, 1]) K.kutu(0.07, 3.3, 0.04, gx - 5.3 + i * 0.505, 2.4, -4 + s * 4.02, 'ahsap', R); const q = Math.atan2(2.5, 4.4); for (const s of [-1, 1]) { K.it(gx, 5.32, -4 + s * 2.28, 0, s * q); K.kutu(11.9, 0.1, 5.3, 0, 0, 0, 'sac', 0x8a5a44); for (let i = 0; i < 5; i++) K.kutu(ara(r, 0.6, 1.5), 0.012, ara(r, 0.8, 2.4), (r() - 0.5) * 10, 0.06, (r() - 0.5) * 3, 'sac', sec(r, [0x7d827c, PAS])); K.cek(); } for (const s of [-1, 1]) K.profil([[-4, 0], [4, 0], [0, 2.4]], 0.1, gx + s * 5.45, 4.1, -4, 'tahta', R, { ry: PI / 2 });

@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { pahliKutu, yanProfil, torna } from './Shapes.js';
 import { tufekMalzemeleri } from './TufekUstasi.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
+import { YENI_BICAKLAR, YENI_KUR, kolMalzeme } from './BicakKoleksiyon.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 
@@ -26,14 +27,15 @@ export const BICAKLAR = {
   kukri: { ad: 'Kukri', fiyat: 6000, nadir: 2, sure: 3.7, savurma: 0.58, hasar: 88, menzil: 2.7, aciklama: 'Ucu ağır, öne kırık namlu. Kendi ağırlığıyla koca bir çember çizer.' },
   iskelet: { ad: 'İskelet', fiyat: 7200, nadir: 2, sure: 3.8, savurma: 0.42, hasar: 68, aciklama: 'Gövdesi boşaltılmış, iki halkalı. Bir ileri bir geri döner, eksenini şaşırtır.' },
   karambit: { ad: 'Pençe', fiyat: 8800, nadir: 3, sure: 4.0, savurma: 0.40, hasar: 76, aciklama: 'Pars pençesi gibi kıvrık. Halkası parmakta, durmadan döner; hızlanır, yavaşlar, ters yöne geçer.' },
-  yatagan: { ad: 'Yatağan hançer', fiyat: 12000, nadir: 3, sure: 4.2, savurma: 0.48, hasar: 84, menzil: 2.7, aciklama: 'Altın kakmalı şam çeliği, fildişi kabza. Elin sırtından aşar, avuca iner, bir daha aşar.' }
+  yatagan: { ad: 'Yatağan hançer', fiyat: 12000, nadir: 3, sure: 4.2, savurma: 0.48, hasar: 84, menzil: 2.7, aciklama: 'Altın kakmalı şam çeliği, fildişi kabza. Elin sırtından aşar, avuca iner, bir daha aşar.' },
+  ...YENI_BICAKLAR
 };
 export const BICAK_SIRASI = Object.keys(BICAKLAR);
 export const NADIRLIK = [{ ad: 'Sıradan', renk: '#a9b3ad', agirlik: 46 }, { ad: 'Nadir', renk: '#6fa8dc', agirlik: 33 }, { ad: 'Değerli', renk: '#c48be0', agirlik: 16 }, { ad: 'Efsane', renk: '#f0b34a', agirlik: 5 }];
 /** Bıçak kasası: yalnız oyun parasıyla açılır. İki taneden biri sende varsa bedelinin üçte biri geri döner. */
 export const KASA = { ad: 'Bıçak kasası', fiyat: 1500, iade: 0.33 };
 /** Her bıçağın çıkma olasılığı (0-1). */
-export function kasaOranlari() { const L = BICAK_SIRASI.filter((k) => k !== 'sungu'), n = [0, 0, 0, 0]; for (const k of L) n[BICAKLAR[k].nadir]++; return Object.fromEntries(L.map((k) => [k, NADIRLIK[BICAKLAR[k].nadir].agirlik / 100 / n[BICAKLAR[k].nadir]])); }
+export function kasaOranlari() { const L = BICAK_SIRASI.filter((k) => k !== 'sungu' && !BICAKLAR[k].kasalik), n = [0, 0, 0, 0]; for (const k of L) n[BICAKLAR[k].nadir]++; return Object.fromEntries(L.map((k) => [k, NADIRLIK[BICAKLAR[k].nadir].agirlik / 100 / n[BICAKLAR[k].nadir]])); }
 /** Kasadan her zaman bıçak çıkmaz: yarısına yakını teselli erzağıdır. yuzde: toplamdaki payı */
 export const KASA_BOS = { 'e:sigara': { ad: 'Bir paket Zarlement', model: 'sigara', yuzde: 19, etki: { sigara: 20 } }, 'e:cay': { ad: 'Üç bardak çay', model: 'cay', yuzde: 16, etki: { icecek: { tur: 'cay', adet: 3 } } }, 'e:kahve': { ad: 'İki fincan kahve', model: 'kahve', yuzde: 13, etki: { icecek: { tur: 'kahve', adet: 2 } } } };
 export const KASA_BICAK_PAYI = 100 - Object.values(KASA_BOS).reduce((t, q) => t + q.yuzde, 0);
@@ -150,4 +152,4 @@ const KUR = {
   }
 };
 /** @returns {{halka, uc, h}|null} yoksa eski süngü kurulur */
-export function bicakModeli(tip, s, kok) { return KUR[tip] ? KUR[tip](s, { ...tufekMalzemeleri(), ...malzemeler() }, kok) : null; }
+export function bicakModeli(tip, s, kok) { if (YENI_KUR[tip]) { const M = { ...tufekMalzemeleri(), ...malzemeler() }, U = { namlu, yanak, percin, halka, boruX, sargi, pahliKutu, yanProfil, torna, DIS_P, DIS_D, kucult, m: (a) => kolMalzeme(a) ?? M[a] ?? M.koyu }; return YENI_KUR[tip](U, s, kok); } return KUR[tip] ? KUR[tip](s, { ...tufekMalzemeleri(), ...malzemeler() }, kok) : null; }

@@ -24,6 +24,7 @@ import { yolla, kurtar, yurumeZemini, siginaktanCikar } from './Yuruyus.js';
 import { siginakYolu, siginakAlani } from '../world/YolAgi.js';
 import { mangaBul } from './Ordu.js';
 import * as THREE from 'three';
+import { Dusme, dusmeSifirla } from './Dusme.js';
 import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
@@ -475,7 +476,7 @@ export class Asker extends Dusman {
     this.hiz.set(0, 0, 0);
     this._selamAktif = false;
     this._yaralanmaYonu = yon ? yon.clone() : new THREE.Vector3(0, 0, 1);
-    this._yaralanmaZamani = 0;
+    this._yaralanmaZamani = 0; dusmeSifirla(this); this._olumKaynak = null; this.olumBolgesi = bolge;
     this._devrilmeEksen = new THREE.Vector3(
       this._yaralanmaYonu.z, 0, -this._yaralanmaYonu.x).normalize();
     if (this._devrilmeEksen.lengthSq() < 0.01) this._devrilmeEksen.set(1, 0, 0);
@@ -510,6 +511,7 @@ export class Asker extends Dusman {
     /* yatağın dibinden değil, hastanenin kapısından yola çıkar */
     if (kapi) { this.konum.copy(kapi); this.konum.y = yurumeZemini(this, kapi.x, kapi.y + 0.5, kapi.z); this.kok.position.copy(this.konum); }
     if (this.tedaviYatagi) { this.tedaviYatagi.dolu = false; this.tedaviYatagi = null; }
+    dusmeSifirla(this);
     this.durumKodu = 'gorevde';
     this.canli = true;
     this.can = this.enFazlaCan;
@@ -529,12 +531,13 @@ export class Asker extends Dusman {
      ============================================================ */
   /** Aracı artık yok (kayıttan dönüldü, araç kaldırıldı): asker bulunduğu yerde ayağa alınır. */
   aractanAl() {
-    this.arac = null; this.aracRol = null; this.durumKodu = 'gorevde'; const D = this.dunya, k = this.konum;
+    this.arac = null; this.aracRol = null; this.aracNo = -1; this._otA = null; this.durumKodu = 'gorevde'; const D = this.dunya, k = this.konum;
     if (D) { const q = D.yolAgi?.acikYer?.(k.x, k.z, 14, true) ?? k; k.set(q.x, D.yukseklik(q.x, q.z), q.z); }
     this.kok.visible = true; this.kok.rotation.set(0, this.yaw, 0); this.kok.position.copy(k); if (this.govde) { this.govde.position.y = 0; this.govde.rotation.set(0, 0, 0); } this._takiliSure = 0;
   }
 
   guncelle(dt, baglam) {
+    if (this._rd && (this.canli || this.durumKodu === 'tasiniyor' || this.durumKodu === 'tedavide')) dusmeSifirla(this);
     if (this._dusuyor || this._ceset) return;      // radyasyonda öldü, bkz. modes/Kayiplar.js
     /* --- hizmet dışı durumlar --- */
     if (this.durumKodu === 'yarali') return this._yaraliGuncelle(dt, baglam);
@@ -569,6 +572,8 @@ export class Asker extends Dusman {
       this.hedefDusman = null;
     }
 
+    /* sigara molasında: olduğu yerde durur, yalnız etrafa bakar (SigaraMolasi.js) */
+    if (this._sm && !this.hedefDusman) { this.hiz.set(0, 0, 0); this.taktik.sonVurulma += dt; this.yorgunluk = Math.max(0, (this.yorgunluk ?? 0) - dt * 2); this._etiketGorunurluk(baglam); this.kok.position.copy(this.konum); this.kok.rotation.set(0, this.yaw, 0); this._animasyonLOD(dt, baglam.zaman ?? 0, baglam.kamera ? this.konum.distanceTo(baglam.kamera.position) : 20); return; }
     /* sakin geçen her saniye yarasını toparlar, yorgunluğunu alır */
     this.taktik.sonVurulma += this.hedefDusman ? 0 : dt;
     if (this.taktik.sonVurulma > 7 && this.can < this.enFazlaCan) this.can = Math.min(this.enFazlaCan, this.can + dt * (this.hedefDusman ? 1.6 : 4.5));
@@ -746,6 +751,8 @@ export class Asker extends Dusman {
     this._etiketGorunurluk(baglam, true);
     /* Yere devrilme animasyonu; şehitten farkı yerin içine
        kaymaması ve etiketinin "YARALI" olmasıdır. */
+    if (this._rd === undefined) { const kam = this.dunya.motor?.kamera?.position; this.olumYonu = this._yaralanmaYonu ?? this.olumYonu; this._rd = kam && this.kok.visible && this.kok.parent && kam.distanceToSquared(this.konum) < 14400 && this._yaralanmaZamani < 1 ? new Dusme(this) : null; }
+    if (this._rd) { this._rd.adim(dt); if (this._rd.bitti) { const s = Math.sin(this._yaralanmaZamani * 2.1); this.govde.rotation.z = s * 0.018; this.kafaGrup.rotation.z += Math.cos(this._yaralanmaZamani * 0.8) * 0.0006; } return; }
     const t = Math.min(1, this._yaralanmaZamani / 1.0);
     const aci = (Math.PI / 2) * (1 - Math.pow(1 - t, 2.6));
     const eksen = this._devrilmeEksen ?? new THREE.Vector3(1, 0, 0);

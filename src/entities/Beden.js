@@ -619,9 +619,12 @@ export const TON_SAYISI = TONLAR.length;
 const MALZEMELER = [];
 export function bedenMalzemesi(ton = 0) {
   return MALZEMELER[ton] ?? (MALZEMELER[ton] = bedenYuzeyi(new THREE.MeshStandardMaterial({
-    color: TONLAR[ton], vertexColors: true, roughness: 0.9, metalness: 0
+    color: TONLAR[ton], vertexColors: true, roughness: 0.9, metalness: 0, emissive: ISI ? 0xffffff : 0x000000, emissiveIntensity: ISI
   }), !!ayarlar.sade));
 }
+let ISI = 0;
+/** Isıl kamera: canlılar parlar. */
+export function bedenIsisi(v) { ISI = v; for (const m of MALZEMELER) if (m) { m.emissive.setHex(v ? 0xffffff : 0); m.emissiveIntensity = v; } }
 
 /**
  * Yükleme ekranında bütün kalıpları önceden yontar. Pahalı olan

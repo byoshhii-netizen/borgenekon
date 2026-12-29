@@ -11,6 +11,8 @@
    çekilmiş fotoğrafıdır (bir kez çekilir, saklanır).
    ============================================================ */
 
+import { IHA, ihaYap } from '../entities/IhaModel.js';
+import { kasaKur } from '../market/KasaModeli.js';
 import { YENILER } from '../entities/FuzeArge.js';
 import { boya } from '../entities/Fuzeler.js';
 import { roketGovde } from '../weapons/RoketModel.js';
@@ -87,6 +89,11 @@ function kutuKur(tur) {
 }
 
 /* ============================================================ */
+/* Önceden çekilmiş kart fotoğrafları: menü açılırken model kurulmaz, resim
+   okunmaz. Listede olmayan (oyuncunun taktığı parçalar) oyunda çekilir. */
+let HAZIR = {}; fetch('assets/vitrin/liste.json').then((r) => (r.ok ? r.json() : {})).then((l) => { HAZIR = l; }).catch(() => {});
+export const vitrinCekilen = () => RESIM;
+
 export class Vitrin {
   constructor(motor) {
     this.motor = motor; this.acik = false; this.parca = null; this.yuk = null;
@@ -128,6 +135,8 @@ export class Vitrin {
     if (tur.startsWith('fuze:')) { const f = fuzeGrubu(tur.slice(5)), g = new THREE.Group(); f.rotation.z = -Math.PI / 2; g.add(f); g.scale.setScalar(0.12); return { grup: g }; }
     if (tur.startsWith('parca:')) { const g = parca((K) => parcaCiz(K, tur.slice(6)), { ad: 'parca' }); g.scale.setScalar(0.6); return { grup: g }; }
     if (tur === 'olcer') { const m = new OlcerModeli(new THREE.Group()); m._el.grup.removeFromParent(); m.tasiyici.removeFromParent(); return { grup: m.tasiyici }; }
+    if (tur.startsWith('iha:')) { const y = ihaYap(tur.slice(4)); y.grup.scale.setScalar(1.6 / Math.max(IHA[tur.slice(4)].g, IHA[tur.slice(4)].boy ?? 1)); return { grup: y.grup }; }
+    if (tur.startsWith('kutu:kasa:')) { const [, , ad, renk] = tur.split(':'); return kasaKur(ad, renk); }
     if (tur.startsWith('kutu:')) return { grup: kutuKur(tur.slice(5)) };
     /* zarlement: elde ayrı takılan paketin kendisi, ön yüzü karşıya */ if (tur === 'sigara') { const g = new THREE.Group(), p = paketYap().g; p.rotation.y = Math.PI / 2; g.add(p); return { grup: g }; }
     return modelYap(tur, takviyeler);
@@ -200,9 +209,10 @@ export class Vitrin {
   ciz(R) { R.render(this.sahne, this.kamera); }
 
   /* ---------------- kart fotoğrafı ---------------- */
+  _imza(tur, takviyeler = [], { en = 420, boy = 190, odak = null, yakin = 1, aci = -0.22 } = {}) { return [tur, [...takviyeler].sort().join(','), en, boy, odak, yakin, aci].join('|'); }
   /** Saydam zeminli resim adresi verir (bir kez çekilir). */
   resim(tur, takviyeler = [], { en = 420, boy = 190, odak = null, yakin = 1, aci = -0.22, egim = 0.05 } = {}) {
-    const imza = [tur, [...takviyeler].sort().join(','), en, boy, odak, yakin, aci].join('|'); if (RESIM.has(imza)) return RESIM.get(imza);
+    const imza = this._imza(tur, takviyeler, { en, boy, odak, yakin, aci }); if (RESIM.has(imza)) return RESIM.get(imza); if (HAZIR[imza]) return HAZIR[imza];
     const R = this.motor.render, y = Vitrin.model(tur, takviyeler), kap = new THREE.Group(); kap.add(y.grup); y.grup.updateMatrixWorld(true);
     const kutu = new THREE.Box3().setFromObject(y.grup), orta = kutu.getCenter(V()), b = kutu.getSize(V()); y.grup.position.sub(orta); y.grup.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
     const sak = { masa: this.masa.visible, fon: this.fon.visible, env: this.sahne.environment, oran: this.oranPay, boyG: this._boyG, uz: this.uzak, kay: this.kay.clone(), od: this.odak.clone(), a: this.aci, e: this.egim };
@@ -229,5 +239,5 @@ export class Vitrin {
   siluetKoy(kap, tur, takviyeler = []) { const s = this.siluet(tur, takviyeler), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d'); g.drawImage(s, 0, 0); setTimeout(() => { g.clearRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0); }, 120); kap.replaceChildren(c); }
 
   /** Resmi sıraya koyar: her karede en çok bir fotoğraf çekilir. */
-  resimIste(img, ...ist) { (this._sira ??= []).push([img, ist]); if (!this._bekliyor) { this._bekliyor = true; const is = () => { const s = this._sira.shift(); if (s && s[0].isConnected) { try { s[0].src = this.resim(...s[1]); s[0].classList.add('hazir'); } catch (e) { console.warn('[vitrin]', e); } } if (this._sira.length) requestAnimationFrame(is); else this._bekliyor = false; }; requestAnimationFrame(is); } }
+  resimIste(img, ...ist) { if (RESIM.has(this._imza(...ist)) || HAZIR[this._imza(...ist)]) { img.src = this.resim(...ist); img.classList.add('hazir'); return; } (this._sira ??= []).push([img, ist]); if (!this._bekliyor) { this._bekliyor = true; const is = () => { let s = this._sira.shift(); /* hazır resimler beklemez */ while (s && HAZIR[this._imza(...s[1])]) { s[0].src = this.resim(...s[1]); s[0].classList.add('hazir'); s = this._sira.shift(); } if (s && s[0].isConnected) { try { s[0].src = this.resim(...s[1]); s[0].classList.add('hazir'); } catch (e) { console.warn('[vitrin]', e); } } if (this._sira.length) setTimeout(() => requestAnimationFrame(is), 60); else this._bekliyor = false; }; setTimeout(() => requestAnimationFrame(is), 90); } }
 }

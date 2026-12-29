@@ -14,12 +14,15 @@ import * as THREE from 'three';
 
 const bos = (a = 0) => { const d = new THREE.DataTexture(new Uint8Array([0, 0, 0, a]), 1, 1); d.needsUpdate = true; return d; };
 export const BOS_DOKU = bos();
+/** Yakınlaştıran kamera (insansız uçak gözü): k görüş oranı, uzaklığa bağlı ayrıntı buna göre seçilir. */
+export const GORUS = { k: 1 };
 export const ORTAM = {
   uIslak: { value: 0 }, uBirik: { value: 0 }, uOz: { value: 0 }, uYagisG: { value: 0 },
   uGokT: { value: BOS_DOKU }, uGokG: { value: 0 },
   uPlanT: { value: BOS_DOKU }, uPlanM: { value: new THREE.Matrix4() }, uPlanG: { value: 0 },
   uCatiT: { value: BOS_DOKU }, uCatiK: { value: new THREE.Vector4(0, 0, 84, 0) },
   uKotT: { value: BOS_DOKU }, uKotK: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uTemas: { value: BOS_DOKU }, uTemasK: { value: new THREE.Vector4(0, 0, 0, 0) },
   uGur: { value: BOS_DOKU }
 };
 
@@ -55,7 +58,9 @@ vec3 yansit( vec3 r, float puruz, vec3 yer, vec2 egri ){
 
 /** Islak yüzey için ortak bildirimler: çatı altı kuru kalır. */
 export const ISLAK_GLSL = /* glsl */`
-uniform float uIslak, uBirik, uOz, uYagisG; uniform sampler2D uCatiT, uKotT, uGur; uniform vec4 uCatiK, uKotK;
+uniform float uIslak, uBirik, uOz, uYagisG; uniform sampler2D uCatiT, uKotT, uGur; uniform vec4 uCatiK, uKotK, uTemasK; uniform sampler2D uTemas;
+/* 0 açık yer … 1 duvarın dibi */
+float temas( vec2 p ){ float t = 1. - textureLod( uTemas, ( p - uTemasK.xy ) * uTemasK.zw, 0. ).r; return 1. - t * t * sqrt( t ); }
 float on( vec2 p ){ return textureLod( uGur, p * ( 1. / 64. ), 0. ).r; }
 /* 1: göğe açık, 0: üstü kapalı */
 float acikHava( vec3 p ){ vec2 q = ( p.xz - uCatiK.xy ) / uCatiK.z; if ( uCatiK.w < .5 || q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1. ) return 1.; return step( textureLod( uCatiT, q, 0. ).r, p.y + .55 ); }

@@ -27,7 +27,7 @@ const BUL = Object.fromEntries(KUVVETLER.map((q) => [q.k, q])), TL = (n) => n.to
 
 export class Kuvvet {
   constructor(cephe) { this.c = cephe; this.var = new Set(); }
-  acik(k) { return !BUL[k] || this.c.modAdi !== 'cephe' || HILE.kuvvet || this.var.has(k) || (BUL[k].rampa && HILE.fuzeSinirsiz); }
+  acik(k) { return !BUL[k] || this.c.modAdi !== 'cephe' || HILE.kuvvet || this.var.has(k) || (k === 'cip' && this.c.egitim?.etkin) || (BUL[k].rampa && HILE.fuzeSinirsiz); }
   /** Açılmamışsa neden ve nasıl açılacağı. */
   engel(k) { if (this.acik(k)) return null; const q = BUL[k]; return `${q.ad} henüz kurulmadı. Makamdaki Kuvvet sayfasından ${TL(q.fiyat)} ile kurulur, general de sana sunar.`; }
   /** Engel varsa söyler ve true döner. */

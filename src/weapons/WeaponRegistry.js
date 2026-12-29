@@ -514,6 +514,27 @@ export const SILAHLAR = {
     ses: 'tabanca'
   },
 
+  revolver: {
+    ad: 'KIRAT .45',
+    tamAd: 'KIRAT · .45 TOPLU TABANCA',
+    sinif: 'tabanca', tur: 'atesli', yuva: 4, ikon: 'glock19', fiyat: 2600,
+    hasar: 78,
+    carpanlar: { kafa: 2.6, govde: 1, kol: 0.86, bacak: 0.80 },
+    atisHizi: 145, sarjor: 6, yedekSarjor: 48, enFazlaYedek: 120,
+    reloadSure: { dolu: 4.2, bos: 4.2 },
+    menzil: { tam: 40, dusus: 150, enAz: 0.55 },
+    mermiHizi: 300,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 52, nisanSuresi: 0.20, nisanMesafe: 0.30,
+    geriTepme: { dikey: 4.4, yatay: 0.8, toparlanma: 5.4, kick: 0.115 },
+    sacilma: { bel: 1.9, nisan: 0.22, hareket: 1.8, atesBuyume: 0.6, enFazla: 4, soguma: 6 },
+    kovan: null,
+    namluAlev: 1.7,
+    aciklama: 'Nikel kaplı eski toplu. Altı fişek, her biri yeter. Horozunu her atışta başparmağın kurar.',
+    ozellikler: { hasar: 0.92, atisHizi: 0.16, isabet: 0.78, geriTepme: 0.10, hareket: 0.90 },
+    ses: 'agir'
+  },
+
   /* ---- içecekler ----
      Sigara gibi 5. yuvada dururlar; 5'e basarak sırayla geçilir.
      Sağ tık BASILI tutunca yudumlanır. */
@@ -946,7 +967,7 @@ export const ESYALAR = {
   cephane_tabanca: {
     ad: 'TABANCA CEPHANESİ', ikon: 'cephane', fiyat: 110, tur: 'sarf',
     aciklama: '45 adet 9 mm fişek. Tabanca yedeğine eklenir.',
-    etki: { cephane: { glock19: 45, mp5: 90, magnum: 28 } }
+    etki: { cephane: { revolver: 24, glock19: 45, mp5: 90, magnum: 28 } }
   },
   cay_bardagi: {
     ad: 'ÇAY (3 BARDAK)', ikon: 'cay', fiyat: 60, tur: 'sarf',

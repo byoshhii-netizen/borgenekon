@@ -116,7 +116,7 @@ void yipran(inout vec3 r, int k, float u){
     } else {
       if (k == 1) {
         /* dökülen sıva: eşik keskindir, kıyısında ince gölge; altı tuğla */
-        float m = n + sic * .085 - .665, dk = smoothstep(.0, .012, m) * ya; if (m > -.03) { vec3 tg = texture(uDokular, vec3(p * ${(1 / yuzeyOlcek('tugla')).toFixed(5)}, 9.)).rgb * vec3(.40, .20, .135) * (.75 + n2 * .5); /* çölde sıvanın altı kerpiçtir */ if (vYer.x < -330.) tg = mix(vec3(.225, .155, .090), vec3(.300, .215, .130), on(p * 9.)) * (.72 + .5 * smoothstep(.0, .12, abs(fract(p.y * 6.2) - .5))); r = mix(r, tg, dk); float kn = smoothstep(.022, .0, abs(m + .004)) * yk; r *= 1. - kn * .35; ySe = vec2(on(p * 1.45 + vec2(.02, 0.)) - n1, on(p * 1.45 + vec2(0., .02)) - n1) * 14. * smoothstep(.03, .0, abs(m)) * yk; }
+        float m = n + sic * .085 - .665, dk = smoothstep(.0, .012, m) * ya; if (m > -.03) { vec3 tg = texture(uDokular, vec3(p * ${(1 / yuzeyOlcek('tugla')).toFixed(5)}, 9.)).rgb * vec3(.40, .20, .135) * (.75 + n2 * .5); /* çölde sıvanın altı kerpiçtir */ if (vYer.x < -330. && vYer.z < 6.) tg = mix(vec3(.225, .155, .090), vec3(.300, .215, .130), on(p * 9.)) * (.72 + .5 * smoothstep(.0, .12, abs(fract(p.y * 6.2) - .5))); r = mix(r, tg, dk); float kn = smoothstep(.022, .0, abs(m + .004)) * yk; r *= 1. - kn * .35; ySe = vec2(on(p * 1.45 + vec2(.02, 0.)) - n1, on(p * 1.45 + vec2(0., .02)) - n1) * 14. * smoothstep(.03, .0, abs(m)) * yk; }
       }
       r *= mix(vec3(1.), vec3(.60, .57, .52), akin * .50 * ya); r *= 1. - (b - .42) * .30 * ya;
       vec3 tp = mix(vec3(.175, .130, .088), vec3(.105, .080, .055), n2); r = mix(r, tp * (.8 + n3 * .4), sic * .62 * ya * (k == 10 ? .5 : 1.));
@@ -126,6 +126,8 @@ void yipran(inout vec3 r, int k, float u){
     }
   } else if (u < 70. && k == 5) { float n = on(vYer.xz * 1.3 + vYer.y) * .5 + on(vYer.xz * 4.7) * .5; r *= 1. - smoothstep(.50, .80, n) * .34; r = mix(r, vec3(.115, .120, .070), smoothstep(.70, .82, n) * .55); }
   else if (yer && u < 90.) { float n = on(vYer.xz * .61) * .5 + on(vYer.xz * 2.9) * .32 + on(vYer.xz * 11.) * .18; r *= 1. - (n - .42) * .46 * smoothstep(90., 40., u); }
+  /* ortam gölgesi: yere yakın yüzey, çevresindeki duvarın, çadırın, sandığın dibinde kararır */
+  if (u < 130.) { float h = vYer.y - araziKot(vYer.xz); if (h > -1.2 && h < 1.6) { float tm = temas(vYer.xz) * smoothstep(1.6, .1, h) * smoothstep(-1.2, -.2, h); r *= 1. - tm * (ust ? .60 : .40); } if (dis && !ust) r *= mix(.64, 1., smoothstep(-.1, 1.15, h)); }
   if (uIslak > .01 && vYn.y > -.3) {
     float ac = ust ? acikHava(vYer) : acikHava(vYer + vec3(vYn.x, -.3, vYn.z) * .9), w = uIslak * ac * (ust ? 1. : .55); r *= 1. - w * (k == 0 ? .10 : .34); yCam = w * (ust ? .85 : .4);
     if (yer && ac > .5 && uBirik > .01) { ySu = birikinti(vYer.xz) * smoothstep(120., 80., u); r *= 1. - ySu * .42; if (ySu > .02) ySe = suDalga(vYer.xz, smoothstep(.3, .8, uIslak) * uYagisG) * ySu; }

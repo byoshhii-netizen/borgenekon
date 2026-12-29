@@ -3,14 +3,14 @@
 
    Kasraq'ın kazdığı tüneller. Yerin elli sekiz metre altında tek
    bir ağ vardır; mağara ağzından ya da bulunan herhangi bir gizli
-   kapaktan inilir. İçinde komuta odası, cephanelik, insansız uçak
+   kapaktan inilir. İçinde komuta odası, cephanelik, roket
    atölyesi, koğuş ve yukarı çıkan merdivenler bulunur.
    Ağızların nerede olduğuna oyun karar verir (modes/Tuneller.js).
    ============================================================ */
 import * as THREE from 'three';
 import { donatim, zeminKaydi } from './Mimar.js';
 import * as E from './Esya.js';
-import { insansizCiz } from '../entities/InsansizModel.js';
+import { roketCiz, roketYiginiCiz } from './RoketArabasi.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TUNEL = { x: -620, y: -58, z: -360 };
@@ -48,7 +48,7 @@ export function tunelKur(S) {
   /* komuta odası */ oda(S, 0, 30, 11, 9, [[PI, 0]], (b, K, I) => { E.masa(b, 0, 0.4, 0, { g: 3.0, d: 1.6, renk: 0x5a3f28, ust: (Q, y) => Q.yaprak(2.7, 1.4, 0, y + 0.01, 0, 'atlas', 0xffffff, { rx: -PI / 2, uv: E.haritaUV() }) }); E.telsizMasasi(b, -3.6, 3.7, PI); E.telsizMasasi(b, -1.2, 3.7, PI); E.haritaPanosu(I, 2.6, 1.5, 4.2, PI, 2.6); E.hali(b, 0, 0.4, 5, 3.4, 2); for (const s of [-1, 1]) E.sandalye(b, s, 1.9, PI); sandik(K, b, 4.6, 0, -2.2, 1.57, 2); E.tufekRafi(b, -5.0, -1, PI / 2, 6); }); g.noktalar.komuta = V(TUNEL.x, TUNEL.y, TUNEL.z + 31.5);
   /* cephanelik */ oda(S, -18, -23, 10, 9, [[0, 0]], (b, K) => { for (let i = 0; i < 3; i++) for (let q = 0; q < 2; q++) sandik(K, b, -3.6 + i * 1.5, 0, -3.6 + q * 0.9, 0, 2 + ((i + q) % 2)); for (let i = 0; i < 9; i++) { K.torna([[0.001, 0], [0.04, 0.05], [0.055, 0.28], [0.03, 0.5], [0.02, 0.95]], 2.2 + (i % 5) * 0.28, 0, -3.9 + (i > 4 ? 0.35 : 0), 'saten', 0x4f5a34, { s: 9 }); } for (let i = 0; i < 8; i++) K.silindir(0.14, 0.17, 0.12, 3.9 - (i % 2) * 0.4, 0.08 + Math.floor(i / 2) * 0.14, 1.2, 'saten', 0x6a6a3a, { s: 16 }); E.tufekRafi(b, 4.5, -1.5, -PI / 2, 8); sandik(K, b, -4.2, 0, 1.6, 1.57, 2); }); g.noktalar.cephane = V(TUNEL.x - 18, TUNEL.y, TUNEL.z - 22);
   /* koğuş */ oda(S, 16, -20, 10, 9, [[0, 0]], (b, K) => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { K.kutu(0.9, 0.16, 1.9, s * 3.9, 0.1, -2.9 + i * 2.4, 'kumas', [0x5a5f4a, 0x7a3a2a, 0x4a5a5f][i]); K.kutu(0.6, 0.12, 0.3, s * 3.9, 0.24, -3.7 + i * 2.4, 'kumas', 0xb8a27a); } E.hali(b, 0, -0.4, 3, 5, 1); K.silindir(0.45, 0.45, 0.03, 0, 0.2, -0.4, 'metal', 0xb08a3e, { s: 18 }); K.silindir(0.2, 0.24, 0.18, 0, 0.1, -0.4, 'ahsap', AHS); });
-  /* atölye */ oda(S, -35, 0, 10, 10, [[PI / 2, 0]], (b, K) => { for (const z of [-3.6, 3.6]) { K.kutu(7, 0.08, 1.1, 0, 0.88, z, 'ahsap', 0x7a5a38); for (const e of [-3.2, 0, 3.2]) K.kutu(0.09, 0.86, 1.0, e, 0.43, z, 'ahsap', AHS); b.carp(0, 0.45, z, 7, 0.95, 1.1); for (let i = 0; i < 5; i++) { K.it(-2.6 + i * 1.3, 1.02, z, i * 0.8); insansizCiz(K, 'dort', 1); K.cek(); } } K.it(-2.2, 0.55, 0, 0.3); insansizCiz(K, 'cerad'); K.cek(); for (const q of [-0.8, 0.8]) K.kutu(0.5, 0.45, 0.1, -2.2, 0.22, q, 'ahsap', AHS); b.carp(-2.2, 0.5, 0, 2.6, 1, 2.8); }); g.noktalar.atolye = V(TUNEL.x - 33, TUNEL.y, TUNEL.z);
+  /* atölye */ oda(S, -35, 0, 10, 10, [[PI / 2, 0]], (b, K) => { for (const z of [-3.6, 3.6]) { K.kutu(7, 0.08, 1.1, 0, 0.88, z, 'ahsap', 0x7a5a38); for (const e of [-3.2, 0, 3.2]) K.kutu(0.09, 0.86, 1.0, e, 0.43, z, 'ahsap', AHS); b.carp(0, 0.45, z, 7, 0.95, 1.1); for (let i = 0; i < 5; i++) { K.it(-2.6 + i * 1.3, 1.00, z, 0.15 * i - 0.3); roketCiz(K, 1.1, 0.074); K.cek(); } } K.it(-2.4, 0, 0, 0.3); roketYiginiCiz(K, 4); K.cek(); b.carp(-2.2, 0.5, 0, 2.6, 1, 2.8); }); g.noktalar.atolye = V(TUNEL.x - 33, TUNEL.y, TUNEL.z);
   /* çıkış odası: merdivenler */ oda(S, 36.6, 0, 9, 9, [[-PI / 2, 0]], (b, K) => { sandik(K, b, 0, 0, 0, 0, 1); }); [[36.0, -3.8, 0], [38.4, -3.8, 0], [36.0, 3.8, PI], [38.4, 3.8, PI], [40.6, 0, -PI / 2]].forEach(([x, z, ry], i) => g.cikislar.push(merdiven(S, x, z, ry, i))); return g;
 }
 /** Gizli kapağın yeryüzündeki görünüşü: çalı ve hasır örtülü tahta kapak. */

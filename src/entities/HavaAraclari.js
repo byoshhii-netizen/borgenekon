@@ -11,17 +11,40 @@
    Eksen: +X burun, +Y yukarı, +Z sağ. Ölçüler metredir.
    ============================================================ */
 
+import { ucakYuzeyi } from './UcakYuzeyi.js';
+import { aracCami } from '../world/AracCami.js';
 import { alevKur } from './UcakIzi.js';
 import * as THREE from 'three';
 import { Kurucu, kurucuMalzeme, renkAl } from '../core/Kurucu.js';
 
 let MAL = null;
-function malzemeler() {
+/**
+ * Koltukta oturan pilot. T: göğüs ortası, H: kafa ortası (burun +X).
+ * Kask kabuğu, kayar vizör, oksijen maskesi ve hortumu, askı kayışları,
+ * bükülü kollar (sağ el lövyede, sol el gazda), dizler.
+ */
+function pilotCiz(k, T, H, { tulum = 0x4d5440, kask = 0xa9ada9, vizor = 0x0b0c0e, maske = true, el = [0.46, -0.10, 0.20], serit = null } = {}) {
+  const [x, y, z] = T, [a, b, c] = H, koyu = 0x1d2019, V = (u, v, w) => [x + u, y + v, z + w], d = [a - x, b - y];
+  /* gövde: bel, göğüs, omuz, boyun */ k.it(0, 0, 0, 0, 0, Math.PI / 2); k.loft([[y - 0.30, -x + 0.02, 0.15, 0.10, 0.10, 2.4], [y - 0.12, -x, 0.165, 0.115, 0.11, 2.4], [y + 0.06, -(x + d[0] * 0.15), 0.20, 0.125, 0.12, 2.5], [y + 0.17, -(x + d[0] * 0.35), 0.205, 0.095, 0.10, 2.3], [y + 0.215, -(x + d[0] * 0.5), 0.10, 0.07, 0.075, 2], [b - 0.10, -(x + d[0] * 0.8), 0.062, 0.062, 0.062, 2]], 'mat', tulum, { halka: 16, ara: 3, z }); k.cek();
+  /* kask */ k.kure(0.138, a - 0.006, b + 0.012, c, 'boya', kask, { o: [1.10, 1.02, 0.96], s: 22 }); k.simit(0.128, 0.012, a - 0.01, b - 0.055, c, 'mat', koyu, { rx: Math.PI / 2, s: 22 }); if (serit) k.kutu(0.24, 0.03, 0.05, a - 0.02, b + 0.142, c, 'boya', serit);
+  k.kure(0.130, a + 0.026, b + 0.008, c, 'vizor', vizor, { o: [1.02, 0.66, 0.99], s: 20 }); k.kure(0.122, a + 0.018, b + 0.004, c, 'mat', 0x15110d, { o: [1, 0.62, 0.95], s: 16 });
+  for (const s of [-1, 1]) k.silindir(0.034, 0.036, 0.022, a - 0.012, b - 0.012, c + s * 0.132, 'mat', koyu, { rx: Math.PI / 2, s: 12 });
+  if (maske) { k.kure(0.052, a + 0.128, b - 0.068, c, 'mat', 0x23262a, { o: [0.9, 1.15, 1.05], s: 12 }); k.silindir(0.024, 0.030, 0.05, a + 0.165, b - 0.095, c, 'mat', 0x15171a, { rz: 0.9, s: 10 }); k.boru([[a + 0.17, b - 0.115, c], [a + 0.16, b - 0.21, c + 0.03], [x + 0.17, y + 0.06, c + 0.07], [x + 0.13, y - 0.10, c + 0.13]], 0.016, 'mat', 0x2a2d30, { s: 7, n: 14 }); }
+  else { k.kure(0.030, a + 0.105, b - 0.085, c, 'mat', 0xb58a6c, { o: [1, 1.2, 1.5], s: 10 }); k.cubuk([a + 0.02, b - 0.06, c + 0.12], [a + 0.13, b - 0.095, c + 0.03], 0.006, 'mat', koyu, { s: 5 }); }
+  /* askı ve kayış */ for (const s of [-1, 1]) { k.boru([V(-0.04 + d[0] * 0.4, 0.205, s * 0.10), V(0.105 + d[0] * 0.2, 0.12, s * 0.095), V(0.125, -0.06, s * 0.055), V(0.105, -0.20, 0.0)], 0.013, 'mat', koyu, { s: 5, n: 12 }); }
+  k.silindir(0.026, 0.026, 0.02, x + 0.128, y - 0.16, z, 'metal', 0x9aa0a0, { rz: Math.PI / 2, s: 12 }); k.kutu(0.05, 0.10, 0.10, x + 0.12, y + 0.0, z - 0.10, 'mat', 0x3a3f30);
+  /* kollar */ for (const s of [-1, 1]) { const o = V(d[0] * 0.35, 0.135, s * 0.205), dr = V(0.13, -0.10, s * 0.285), e = V(el[0], el[1], s * el[2]); k.kure(0.068, ...o, 'mat', tulum, { s: 12 }); k.cubuk(o, dr, 0.054, 'mat', tulum, { s: 10 }); k.kure(0.052, ...dr, 'mat', tulum, { s: 10 }); k.cubuk(dr, e, 0.043, 'mat', tulum, { s: 10 }); k.kure(0.043, ...e, 'mat', 0x2c2a22, { o: [1.25, 0.85, 0.95], s: 10 }); k.cubuk([e[0] + 0.01, e[1] - 0.10, e[2]], [e[0] + 0.02, e[1] + 0.045, e[2]], 0.018, 'mat', 0x101214, { s: 8 }); }
+  /* uyluk */ for (const s of [-1, 1]) { k.cubuk(V(0.02, -0.29, s * 0.10), V(0.44, -0.20, s * 0.13), 0.078, 'mat', tulum, { s: 10 }); k.kure(0.076, ...V(0.44, -0.20, s * 0.13), 'mat', tulum, { s: 10 }); }
+}
+const BOYALAR = new Map();
+/** Ortak takım; kamuflaj verilirse boyası o uçağa özel. */
+export function malzemeler(kam = null) {
+  if (kam) { const T = malzemeler(), an = JSON.stringify(kam); if (!BOYALAR.has(an)) BOYALAR.set(an, ucakYuzeyi(kurucuMalzeme(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.56, metalness: 0.22 })), kam)); return { ...T, boya: BOYALAR.get(an) }; }
   if (MAL) return MAL;
   const m = (r, me, ek = {}) => kurucuMalzeme(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: r, metalness: me, ...ek }));
   MAL = {
-    boya: m(0.62, 0.18), metal: m(0.38, 0.75), lastik: m(0.95, 0),
-    cam: kurucuMalzeme(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.46, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })),
+    boya: ucakYuzeyi(m(0.54, 0.22)), metal: m(0.38, 0.75), lastik: m(0.95, 0), mat: m(0.86, 0), vizor: m(0.10, 0.35),
+    cam: aracCami(),
     isik: new THREE.MeshBasicMaterial({ vertexColors: false, color: 0xffffff }),
     yazi: null
   };
@@ -38,25 +61,14 @@ function gur(x, y, z) {
     l(l(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), l(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w);
 }
 /** Lekeli kamuflaj + panel çizgisi + alt yüz solgunluğu + is. */
-const kamuflaj = (tonlar, olcek, paneller = [], is = null) => {
-  const T = tonlar.map(renkAl);
-  return (x, y, z, nx, ny) => {
-    const a = gur(x * olcek, y * olcek * 1.3 + 7, z * olcek * 1.3), b = gur(x * olcek * 0.8 + 31, y * olcek + 3, z * olcek + 11);
-    const t = a > 0.55 ? T[1] : b > 0.60 ? T[2] : T[0];
-    let k = 0.94 + gur(x * 5, y * 5, z * 5) * 0.12;
-    if (ny < -0.4) k *= 0.80;
-    for (const p of paneller) if (Math.abs(x - p) < 0.035) k *= 0.62;
-    if (is) k *= is(x, y, z);
-    return [t[0] * k, t[1] * k, t[2] * k];
-  };
-};
+export const kamuflaj = (is = null) => (x, y, z) => { const k = is ? is(x, y, z) : 1; return [k, 0, k]; };
 
 function yaziDoku(metin, renk, g = 512, y = 96, font = 'bold 76px "Arial Narrow", Arial') {
   const t = document.createElement('canvas'); t.width = g; t.height = y;
   const c = t.getContext('2d'); c.font = font; c.fillStyle = renk; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(metin, g / 2, y / 2 + 3);
   const d = new THREE.CanvasTexture(t); d.colorSpace = THREE.SRGBColorSpace; return d;
 }
-function yaziEkle(ana, metin, renk, g, y, x, yy, z, ry) {
+export function yaziEkle(ana, metin, renk, g, y, x, yy, z, ry) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(g, y), new THREE.MeshLambertMaterial({ map: yaziDoku(metin, renk), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.position.set(x, yy, z); m.rotation.y = ry; ana.add(m);
 }
@@ -67,10 +79,9 @@ const lamba = (ana, renk, r, x, y, z) => { const m = new THREE.Mesh(new THREE.Sp
    Tekerlek altı y = -1.38 (pist bu kota göre).
    ============================================================ */
 export function helikopterYap() {
-  const M = malzemeler(), grup = new THREE.Group(); grup.name = 'helikopter';
+  const M = malzemeler({ tur: 'leke', tonlar: [0x5d6748, 0x3c4532, 0x7d7255], olcek: 0.62 }), grup = new THREE.Group(); grup.name = 'helikopter';
   const k = new Kurucu();
-  const boya = kamuflaj([0x636d4e, 0x464f3a, 0x857a5b], 0.62, [3.55, 2.45, 0.75, -0.95, -1.95, -3.3, -4.7],
-    (x, y, z) => (y > 0.35 && x < -1.5 && x > -3.6 ? 0.62 + 0.38 * Math.min(1, (-1.5 - x) / 2.1) : 1));
+  const boya = kamuflaj((x, y, z) => (y > 0.35 && x < -1.5 && x > -3.6 ? 0.62 + 0.38 * Math.min(1, (-1.5 - x) / 2.1) : 1));
   const koyu = 0x23261f, gri = 0x4a4d4a;
 
   /* ---- gövde + kuyruk konisi ---- */
@@ -98,9 +109,7 @@ export function helikopterYap() {
   /* mürettebat, koltuk, gösterge */
   for (const [x, y] of [[2.95, 0.02], [1.55, 0.40]]) {
     k.kutu(0.16, 0.62, 0.44, x - 0.30, y + 0.12, 0, 'boya', 0x1b1d1a, { rz: 0.16 });
-    k.kure(0.21, x - 0.06, y + 0.05, 0, 'boya', 0x4d5440, { o: [0.8, 1.2, 1.05] });
-    k.kure(0.135, x, y + 0.40, 0, 'boya', 0x5b6148, { o: [1.05, 1.05, 0.95] });
-    k.kure(0.115, x + 0.052, y + 0.385, 0, 'cam', 0x11161a, { o: [0.95, 0.72, 0.92], s: 10 });
+    pilotCiz(k, [x - 0.08, y + 0.08, 0], [x - 0.01, y + 0.40, 0], { tulum: 0x4d5440, kask: 0x555b45, maske: false, el: [0.36, -0.12, 0.13] });
     k.kutu(0.20, 0.18, 0.56, x + 0.42, y - 0.02, 0, 'boya', 0x141613, { rz: -0.3 });
   }
 
@@ -220,8 +229,7 @@ function f16Boya() {
   return (x, y, z, nx, ny) => {
     const g = gur(x * 0.55 + 4, y + 9, z * 0.55 + 2) - 0.5; let c = ara(K, O, (x - 2.5 + g * 1.5) / 0.7);
     c = ara(c, A, (-ny - 0.02 + g * 0.22) / 0.34); if (x > 6.38) c = ara(c, R, 0.8);
-    let k = 0.955 + gur(x * 4.6, y * 4.6, z * 4.6) * 0.09; for (const p of P) if (Math.abs(x - p) < 0.022) k *= 0.74;
-    const az = Math.abs(z); if (x < 1.6 && x > -2.5 && az > 1.2) for (const p of [1.95, 2.9, 3.85]) if (Math.abs(az - p) < 0.02) k *= 0.78;
+    let k = 1; void P;
     if (x < -5.2) k *= 1 - Math.min(0.30, (-5.2 - x) * 0.22); return [c[0] * k, c[1] * k, c[2] * k];
   };
 }
@@ -266,9 +274,7 @@ export function ucakYap() {
   k.loft([[5.42, 0.45, 0.17, 0.03, 0.02, 2.4], [5.05, 0.46, 0.27, 0.17, 0.02, 2.5], [4.72, 0.46, 0.29, 0.19, 0.02, 2.6]], 'boya', 0x1a1d1f, { halka: 14, ara: 3 }); k.kutu(0.02, 0.17, 0.44, 4.71, 0.54, 0, 'boya', 0x0d2a22, { rz: 0.2 });
   k.yaprak(0.20, 0.24, 4.80, 0.77, 0, 'cam', 0x9fd8b4, { ry: Math.PI / 2, rx: 0 });
   k.kutu(0.17, 0.80, 0.42, 3.42, 0.62, 0, 'boya', 0x23272a, { rz: 0.50 }); k.kutu(0.20, 0.24, 0.30, 3.17, 1.0, 0, 'boya', 0x2c3134, { rz: 0.42 }); k.kutu(0.05, 0.05, 0.32, 3.16, 1.115, 0, 'boya', 0xc9a83a, { rz: 0.42 });
-  k.kure(0.205, 3.68, 0.60, 0, 'boya', 0x4b5340, { o: [0.85, 1.25, 1.15] }); k.kutu(0.05, 0.34, 0.05, 3.82, 0.62, 0.10, 'boya', 0x2a2e25, { rz: 0.4 }); k.kutu(0.05, 0.34, 0.05, 3.82, 0.62, -0.10, 'boya', 0x2a2e25, { rz: 0.4 });
-  for (const y of [-1, 1]) k.cubuk([3.72, 0.70, y * 0.2], [4.18, 0.52, y * 0.27], 0.055, 'boya', 0x4b5340, { s: 7 });
-  k.kure(0.145, 3.62, 0.925, 0, 'boya', 0xa9ada9, { o: [1.08, 1, 1] }); k.kure(0.120, 3.70, 0.918, 0, 'boya', 0x0b0c0e, { o: [0.9, 0.72, 1.02] }); k.silindir(0.045, 0.055, 0.13, 3.775, 0.83, 0, 'boya', 0x26292b, { rz: 1.1, s: 8 });
+  pilotCiz(k, [3.70, 0.62, 0], [3.63, 0.945, 0], { tulum: 0x4b5340, kask: 0xb4b8b3, el: [0.44, -0.14, 0.24], serit: 0xa51820 });
 
   /* kanatlar: önde 40° ok açısı, arka kenar düz */
   const cizgi = (x, z, y, b, ry) => k.kutu(0.022, 0.012, b, x, y, z, 'boya', 0x2b3135, { ry });
@@ -394,15 +400,6 @@ export function egitimUcagiYap(renk = 0xd8442a) {
    VOLKARYA BOYASI: kırık açılı "kıymık" kamuflaj. Yuvarlak lekeli
    bizimkilerden uzaktan bile ayrılır.
    ============================================================ */
-function kiymik(tonlar, olcek, { paneller = [], alt = 0x8fa3ac, altK = 0.55, is = null } = {}) {
-  const T = tonlar.map(renkAl), AL = renkAl(alt), DON = [[0.92, 0.39], [-0.55, 0.83], [0.31, -0.95]];
-  return (x, y, z, nx, ny) => {
-    const a = Math.abs(z) + y * 0.7, u = x * olcek, v = a * olcek * 1.25; let k0 = 0;
-    for (const [p, q] of DON) k0 += Math.floor(u * p + v * q + 0.17 + (z < 0 ? 0.43 : 0)) * 1.73; const id = h3(k0, k0 * 0.37 + 2, 5), c0 = T[id < 0.42 ? 0 : id < 0.72 ? 1 : id < 0.91 ? 2 : Math.min(3, T.length - 1)];
-    let t = (-ny - 0.35) / 0.3; t = t < 0 ? 0 : t > 1 ? altK * 1.6 : t * altK * 1.6; t = Math.min(1, t); let k = 0.95 + gur(x * 4.8, y * 4.8, z * 4.8) * 0.10; for (const p of paneller) if (Math.abs(x - p) < 0.024) k *= 0.70; if (is) k *= is(x, y, z);
-    return [(c0[0] + (AL[0] - c0[0]) * t) * k, (c0[1] + (AL[1] - c0[1]) * t) * k, (c0[2] + (AL[2] - c0[2]) * t) * k];
-  };
-}
 
 /* ============================================================
    VOLKARYA JETİ "VJ-31 KARGA"
@@ -411,8 +408,8 @@ function kiymik(tonlar, olcek, { paneller = [], alt = 0x8fa3ac, altK = 0.55, is 
    freni oynar. Burun +X, teker altı y = -2.0. Boy 18,6 m.
    ============================================================ */
 export function dusmanJetiYap() {
-  const M = malzemeler(), grup = new THREE.Group(); grup.name = 'vj31'; const k = new Kurucu(), koyu = 0x171d21, siyah = 0x08090a, TUR = 0xd9691e;
-  const boya = kiymik([0x46575f, 0x2b373e, 0x65767c, 0x1f292f], 0.42, { paneller: [7.4, 6.3, 5.2, 2.6, 1.2, -0.4, -2.1, -3.8, -5.3], is: (x) => (x < -5.6 ? 1 - Math.min(0.32, (-5.6 - x) * 0.24) : 1) });
+  const M = malzemeler({ tur: 'kiymik', tonlar: [0x46575f, 0x2b373e, 0x65767c, 0x1f292f], olcek: 0.42, altK: 0.55 }), grup = new THREE.Group(); grup.name = 'vj31'; const k = new Kurucu(), koyu = 0x171d21, siyah = 0x08090a, TUR = 0xd9691e;
+  const boya = kamuflaj((x) => (x < -5.6 ? 1 - Math.min(0.32, (-5.6 - x) * 0.24) : 1));
   /* ön gövde: yanlarında keskin sırt çizgisi */
   k.loft([
     [9.7, -0.16, 0.012, 0.012, 0.012, 1.5], [9.2, -0.14, 0.17, 0.10, 0.11, 1.45], [8.3, -0.08, 0.40, 0.24, 0.26, 1.45], [7.2, 0.0, 0.62, 0.38, 0.42, 1.5], [6.0, 0.06, 0.80, 0.48, 0.54, 1.6], [4.6, 0.10, 0.93, 0.54, 0.62, 1.75],
@@ -431,7 +428,7 @@ export function dusmanJetiYap() {
   k.loft(kan, 'cam', 0xa8762c, { halka: 26, ara: 5, acik: [0, Math.PI] }); for (const s of [-1, 1]) k.boru(kan.map(([x, y, w]) => [x, y + 0.012, s * (w + 0.008)]), 0.030, 'boya', koyu, { s: 5, n: 26 });
   { const P = []; for (let j = 0; j <= 14; j++) { const a = j / 14 * Math.PI; P.push([5.72, 0.42 + 0.60 * Math.sin(a), 0.46 * Math.cos(a)]); } k.boru(P, 0.034, 'boya', koyu, { s: 5, n: 22 }); }
   k.loft([[6.5, 0.36, 0.28, 0.02, 0.02, 2.2], [5.8, 0.40, 0.42, 0.02, 0.02, 2.2], [3.8, 0.48, 0.42, 0.02, 0.02, 2.2]], 'boya', 0x121517, { halka: 14, ara: 2 }); k.loft([[6.5, 0.37, 0.18, 0.04, 0.02, 2.4], [6.05, 0.40, 0.32, 0.20, 0.02, 2.5], [5.75, 0.40, 0.34, 0.22, 0.02, 2.6]], 'boya', 0x191d1f, { halka: 14, ara: 3 }); k.kutu(0.02, 0.18, 0.5, 5.74, 0.50, 0, 'boya', 0x2a1a08, { rz: 0.2 });
-  k.kutu(0.18, 0.86, 0.46, 4.42, 0.62, 0, 'boya', 0x202528, { rz: 0.42 }); k.kutu(0.2, 0.26, 0.32, 4.2, 1.02, 0, 'boya', 0x2a3034, { rz: 0.36 }); k.kure(0.21, 4.7, 0.60, 0, 'boya', 0x343c40, { o: [0.85, 1.25, 1.15] }); k.kure(0.148, 4.64, 0.95, 0, 'boya', 0x20282c, { o: [1.08, 1, 1] }); k.kure(0.122, 4.72, 0.945, 0, 'boya', 0x6a3a10, { o: [0.9, 0.7, 1.02] }); for (const s of [-1, 1]) k.cubuk([4.74, 0.70, s * 0.2], [5.2, 0.52, s * 0.28], 0.056, 'boya', 0x343c40, { s: 7 });
+  k.kutu(0.18, 0.86, 0.46, 4.42, 0.62, 0, 'boya', 0x202528, { rz: 0.42 }); k.kutu(0.2, 0.26, 0.32, 4.2, 1.02, 0, 'boya', 0x2a3034, { rz: 0.36 }); pilotCiz(k, [4.70, 0.63, 0], [4.64, 0.955, 0], { tulum: 0x343c40, kask: 0x20282c, vizor: 0x5a2f0c, el: [0.44, -0.14, 0.25], serit: 0xd9691e });
   /* burun altı gözcü küresi, hız çubukları */
   k.kure(0.13, 7.35, 0.40, 0, 'cam', 0x3a4a5a); k.silindir(0.14, 0.15, 0.05, 7.33, 0.35, 0, 'boya', koyu, { s: 14 }); for (const s of [-1, 1]) k.cubuk([8.2, -0.12, s * 0.42], [8.28, -0.13, s * 0.6], 0.013, 'metal', 0x8f9392);
 
@@ -477,8 +474,8 @@ export function dusmanJetiYap() {
    silah kanatları; arka bölmede on asker. Teker altı y = -1.85.
    ============================================================ */
 export function dusmanHelikopteriYap() {
-  const M = malzemeler(), grup = new THREE.Group(); grup.name = 'kuzgun'; const k = new Kurucu(), koyu = 0x171d21, TUR = 0xd9691e, gri = 0x4a4f50;
-  const boya = kiymik([0x41525a, 0x28343b, 0x5c6d73, 0x1d262b], 0.72, { paneller: [3.3, 2.2, 0.9, -0.5, -1.9, -3.3, -4.7], altK: 0.4, is: (x, y) => (y > 0.75 && x < -1.4 && x > -3.4 ? 0.66 + 0.34 * Math.min(1, (-1.4 - x) / 2) : 1) });
+  const M = malzemeler({ tur: 'kiymik', tonlar: [0x41525a, 0x28343b, 0x5c6d73, 0x1d262b], olcek: 0.72, altK: 0.4 }), grup = new THREE.Group(); grup.name = 'kuzgun'; const k = new Kurucu(), koyu = 0x171d21, TUR = 0xd9691e, gri = 0x4a4f50;
+  const boya = kamuflaj((x, y) => (y > 0.75 && x < -1.4 && x > -3.4 ? 0.66 + 0.34 * Math.min(1, (-1.4 - x) / 2) : 1));
   k.loft([
     [5.15, -0.62, 0.06, 0.06, 0.06, 2.4], [5.0, -0.60, 0.34, 0.24, 0.28, 2.6], [4.5, -0.54, 0.60, 0.36, 0.48, 3.0], [3.8, -0.44, 0.80, 0.44, 0.64, 3.4], [3.0, -0.30, 0.92, 0.32, 0.80, 3.7], [2.0, -0.16, 0.98, 0.24, 0.92, 3.8], [1.74, -0.14, 0.99, 0.27, 0.93, 3.8], [1.62, -0.13, 1.0, 1.04, 0.94, 3.8], [0.6, -0.08, 1.02, 1.06, 0.98, 3.8], [-1.2, -0.04, 1.0, 1.04, 0.94, 3.6],
     [-2.3, 0.12, 0.80, 0.84, 0.72, 3.2], [-3.3, 0.36, 0.50, 0.54, 0.46, 2.8], [-4.6, 0.52, 0.34, 0.38, 0.33, 2.5], [-6.3, 0.62, 0.25, 0.30, 0.25, 2.4], [-7.0, 0.66, 0.12, 0.16, 0.13, 2.3]
@@ -489,7 +486,7 @@ export function dusmanHelikopteriYap() {
   k.loft([[3.85, -0.06, 0.62, 0.02, 0.02, 3], [3.2, 0.0, 0.80, 0.02, 0.02, 3], [1.6, 0.05, 0.86, 0.02, 0.02, 3]], 'boya', 0x111416, { halka: 14, ara: 2 });
   for (const s of [-1, 1]) {
     pan([OA[0], OA[1], 0.02 * s], [OA[0] - 0.12, OA[1], s * 0.66], [OU[0], OU[1], s * 0.58], [OU[0] + 0.05, OU[1] + 0.02, 0.02 * s]); pan([OA[0] - 0.12, OA[1], s * 0.66], [2.86, 0.02, s * 0.93], [2.62, 0.90, s * 0.74], [OU[0], OU[1], s * 0.58]); pan([2.86, 0.02, s * 0.93], [1.78, 0.06, s * 0.98], [1.70, 0.92, s * 0.82], [2.62, 0.90, s * 0.74]); pan([OU[0], OU[1], s * 0.58], [2.62, 0.90, s * 0.74], [AU[0], AU[1], s * 0.72], [AU[0], AU[1] + 0.02, 0.02 * s], 0x24343a);
-    /* mürettebat yan yana */ k.kutu(0.18, 0.78, 0.5, 2.05, 0.36, s * 0.42, 'boya', 0x1c2022, { rz: 0.16 }); k.kure(0.21, 2.34, 0.22, s * 0.42, 'boya', 0x343c40, { o: [0.8, 1.25, 1.1] }); k.kure(0.14, 2.38, 0.60, s * 0.42, 'boya', 0x20282c, { o: [1.06, 1.04, 0.98] }); k.kure(0.118, 2.45, 0.59, s * 0.42, 'cam', 0x0c1012, { o: [0.95, 0.7, 0.95], s: 10 }); k.kutu(0.3, 0.26, 0.6, 3.22, 0.12, s * 0.38, 'boya', 0x15181a, { rz: -0.4 }); k.kutu(0.02, 0.15, 0.2, 3.10, 0.18, s * 0.38, 'boya', 0x123a28, { rz: -0.4 });
+    /* mürettebat yan yana */ k.kutu(0.18, 0.78, 0.5, 2.05, 0.36, s * 0.42, 'boya', 0x1c2022, { rz: 0.16 }); pilotCiz(k, [2.32, 0.26, s * 0.42], [2.38, 0.60, s * 0.42], { tulum: 0x343c40, kask: 0x2a3338, maske: false, el: [0.38, -0.14, 0.12] }); k.kutu(0.3, 0.26, 0.6, 3.22, 0.12, s * 0.38, 'boya', 0x15181a, { rz: -0.4 }); k.kutu(0.02, 0.15, 0.2, 3.10, 0.18, s * 0.38, 'boya', 0x123a28, { rz: -0.4 });
     /* zırh kapı, basamak, sürgülü bölme kapısı ve pencereleri */
     k.kutu(1.0, 0.72, 0.05, 2.34, -0.40, s * 0.955, 'boya', 0x323f46); k.kutu(0.16, 0.05, 0.05, 2.0, -0.22, s * 0.995, 'metal', 0x9aa0a0); k.kutu(1.75, 1.42, 0.05, 0.42, -0.02, s * 1.025, 'boya', 0x2c3940); k.kutu(2.0, 0.05, 0.05, 0.3, 0.74, s * 1.05, 'metal', gri); for (const x of [0.82, 0.05]) { k.kutu(0.52, 0.44, 0.03, x, 0.30, s * 1.056, 'boya', koyu); k.kutu(0.44, 0.36, 0.03, x, 0.30, s * 1.066, 'cam', 0x2c3c42); } k.kutu(0.14, 0.05, 0.05, -0.30, -0.05, s * 1.07, 'metal', 0x9aa0a0); k.kutu(1.5, 0.04, 0.22, 0.7, -1.0, s * 1.06, 'metal', gri);
     k.kutu(0.5, 0.12, 0.02, -1.35, 0.28, s * 1.0, 'boya', TUR); k.kutu(0.5, 0.04, 0.02, -1.35, 0.17, s * 1.003, 'boya', 0xe8e4d6);

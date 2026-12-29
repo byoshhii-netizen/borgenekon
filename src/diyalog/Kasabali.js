@@ -119,7 +119,7 @@ export const KASABALILAR = [
   {
     k: 'turgut', ad: 'ŞOFÖR TURGUT', tur: 'isci', perde: 0.88, ortam: HALK,
     gor: { biyik: true, baslik: 'kasket', renk: '#3a3a3a', ust: '#6a4a3a' },
-    tanis: ['Yolcu musun? ...Yok, asker. Pardon.', 'Turgut ben. İl\'e minibüs çalıştırıyorum, günde iki sefer. Yol açık olursa tabii.', { s: [['Yol nasıl bu aralar?', ['Bozuk. Geçen hafta bir top düşmüş, çukuru dolandık geçtik.'], { yakin: 1 }], ['İşler nasıl?', ['Yolcu yok pek. Gidecek olan gitti zaten.']]] }],
+    tanis: ['Yolcu musun? ...Yok, Başkanım bu. Kusura bakmayın, tanıyamadım.', 'Turgut ben. İl\'e minibüs çalıştırıyorum, günde iki sefer. Yol açık olursa tabii.', { s: [['Yol nasıl bu aralar?', ['Bozuk. Geçen hafta bir top düşmüş, çukuru dolandık geçtik.'], { yakin: 1 }], ['İşler nasıl?', ['Yolcu yok pek. Gidecek olan gitti zaten.']]] }],
     selam: { sabah: ['Günaydın. İlk sefer yarım saate kalkıyor.'], gun: ['Hoş geldin. Yolcu bekliyorum.', 'Selam Başkanım. Sıcak ha bugün.'], aksam: ['Son seferden döndüm. Yoruldum.'], gece: ['Lastiğe bakıyordum. Yarına kalmasın dedim.'] },
     konular: [
       { k: 'yol', s: 'Yolda garip bir şey gördün mü?', a: ['İkinci virajda taş dizmişler, üst üste. Bizimkiler yapmaz öyle şey.', 'İnmedim, elleme dedim kendi kendime. Devam ettim.', { s: [['İyi yapmışsın. Baktıracağım.', ['Baktır. Ama benden duyduğunu söyleme.'], { yakin: 2 }], ['Yine görürsen haber ver.', ['Veririm.']]] }], y: ['Taşları kaldırmışlar. Siz mi kaldırdınız?', 'Bugün yol boştu, bir şey yoktu.'] },

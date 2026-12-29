@@ -209,7 +209,20 @@ export function kadehiKaldir(silah, dt) {
   }
   for (const q of h.dipIsik ?? []) q.visible = k < 0.04;
 }
+/** Fırlatma akışı (saniye): bilek geriden gelir, bardak çıkar, sol el tabağı bırakır, eller iner. */
+export const FIRLAT = { birak: 0.115, tabak: 0.40, in: 0.62, son: 1.15 };
+/** Çubuk dolarken kol geriye ve yukarı kurulur; bırakınca öne savrulur. */
+export function kadehiFirlat(silah, konum, aci) {
+  const h = silah.model.hareketli, g = h.kadeh, F = silah._ic?.fir; if (!F) return; const kr = F.an >= 0 ? 1 : F.bar, b = kr * kr * (3 - 2 * kr); if (b < 0.001 && F.an < 0) { if (h.firG) { h.firG = false; g.visible = true; for (const n of h.tabakP ?? []) n.visible = true; } return; }
+  h.firG = true; const s = F.an < 0 ? 0 : kistir(F.an / FIRLAT.birak, 0, 1), sv = s * s, son = F.an < 0 ? 0 : kistir((F.an - FIRLAT.in) / (FIRLAT.son - FIRLAT.in), 0, 1), tak = F.an < 0 ? 0 : kistir((F.an - FIRLAT.birak) / 0.22, 0, 1), tt = 1 - (1 - tak) ** 2, tr = F.an < 0 ? Math.sin(F.bar * 60) * 0.0006 * F.bar : 0;
+  /* model uzayı: +X ileri, +Y yukarı, +Z sağ */ T1.set(-0.120, 0.105, 0.115).multiplyScalar(b).lerp(T2.set(0.205, 0.120, 0.015), sv).lerp(P.set(0.235, -0.120, -0.060), tt); g.position.add(T1); g.position.y += tr; g.rotation.z += b * 0.62 * (1 - sv) - sv * 0.95 - tt * 0.5; g.rotation.y += b * 0.35 * (1 - sv); g.rotation.x += b * 0.18 * (1 - sv);
+  /* içindeki sıvı görünmesin diye değil, el boş kalsın diye: yalnız kap gizlenir */ const cik = F.an >= FIRLAT.birak; for (const n of g.children) if (!n.userData.el && n.name !== 'el' && !/^el-/.test(n.name)) { if (cik) { if (n.visible) { n.userData.firV = true; n.visible = false; } } else if (n.userData.firV) { n.userData.firV = false; n.visible = true; } }
+  const tb = F.an >= FIRLAT.tabak; if (tb) for (const n of (h.tabakP ??= silah.model.grup.children.filter((n) => n !== g && n.isMesh | (n.isGroup && !/^el/.test(n.name) && n.children.length < 4)))) n.visible = false;
+  konum.y -= 0.30 * son * son; konum.z += 0.02 * b * (1 - sv) - 0.03 * sv * (1 - tt); aci.x += 0.05 * b * (1 - sv) - 0.10 * sv * (1 - tt); aci.y += 0.10 * b * (1 - sv) - 0.07 * sv * (1 - tt); if (tb) konum.y -= 0.02 * Math.sin(kistir((F.an - FIRLAT.tabak) / 0.2, 0, 1) * Math.PI);
+}
+/** Dünyaya bırakılacak kopyalar. */
+export function kapKopya(silah, tabak) { const m = silah.model, g = m.hareketli.kadeh, k = new THREE.Group(); const al = (n) => { const y = n.clone(true); y.visible = true; y.traverse((q) => { q.visible = true; }); return y; }; if (tabak) { for (const n of m.grup.children) if (n !== g && (n.isMesh || (n.isGroup && !/^el/.test(n.name))) && !(m.hareketli.dipIsik ?? []).includes(n)) k.add(al(n)); } else for (const n of g.children) if ((n.isMesh || n.isGroup) && !/^el/.test(n.name) && n !== m.hareketli.buharH && n !== m.hareketli.siviH) k.add(al(n)); return k; }
 /** Sıvı ve buhar: her karede, duruş uygulandıktan sonra. */
 export function icecekCiz(silah, dt, baglam) {
-  const h = silah.model.hareketli, d = silah._icecekDurum; h.siviH.guncelle(dt, (d?.kalanBardak ?? 1) > 0 ? d?.doluluk ?? 1 : 0); const dolu = d?.doluluk ?? 1; h.buharH.visible = dolu > 0.15 && (d?.kalanBardak ?? 1) > 0; if (h.buharH.visible) { h.buharH.position.y = h.siviH.seviye(dolu) + 0.002; h.buharH.guncelle(dt, kistir(baglam?.isikOrani ?? 0.85, 0, 1)); }
+  const h = silah.model.hareketli, d = silah._icecekDurum; if ((silah._ic?.fir?.an ?? -1) >= FIRLAT.birak) { h.siviH.visible = h.buharH.visible = false; return; } h.siviH.guncelle(dt, (d?.kalanBardak ?? 1) > 0 ? d?.doluluk ?? 1 : 0); const dolu = d?.doluluk ?? 1; h.buharH.visible = dolu > 0.15 && (d?.kalanBardak ?? 1) > 0; if (h.buharH.visible) { h.buharH.position.y = h.siviH.seviye(dolu) + 0.002; h.buharH.guncelle(dt, kistir(baglam?.isikOrani ?? 0.85, 0, 1)); }
 }

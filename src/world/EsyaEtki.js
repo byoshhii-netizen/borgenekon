@@ -66,7 +66,7 @@ export class EsyaEtki {
 
   /** Bakılan eşya. dar: yalnız tam üstüne bakınca. */
   bul(oyuncu, dar = false) {
-    const p = oyuncu.konum, goz = p.y + oyuncu.gozYuksekligi, i = oyuncu.ileriVektor; let en = null, u = dar ? 0.945 : 0.86; const hx = Math.floor(p.x / HUCRE), hz = Math.floor(p.z / HUCRE); if (oyuncu.oturma) return { tur: 'esya', esya: oyuncu.oturma.esya, konum: p, yaricap: 3, metin: 'KALK' };
+    const p = oyuncu.konum, goz = p.y + oyuncu.gozYuksekligi, i = oyuncu.ileriVektor; let en = null, u = dar ? 0.945 : 0.86; const hx = Math.floor(p.x / HUCRE), hz = Math.floor(p.z / HUCRE); if (oyuncu.hareket?.mod) return null; if (oyuncu.oturma) return { tur: 'esya', esya: oyuncu.oturma.esya, konum: p, yaricap: 3, metin: 'KALK' };
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const e of this.izgara.get(hx + a + ':' + (hz + b)) ?? []) { V.set(e.konum.x - p.x, e.konum.y - goz, e.konum.z - p.z); const m = V.length(); if (m > e.menzil || V.y < -2.2 || V.y > 1.9 || (e.tur === 'otur' && this._dolu(e))) continue; const n = V.dot(i) / m + (m < 1 ? 0.05 : 0); if (n > u && this._gorur(p, goz, e)) { u = n; en = e; } }
     return en ? { tur: 'esya', esya: en, konum: en.konum, yaricap: en.menzil, metin: this._metin(en) } : null;
   }

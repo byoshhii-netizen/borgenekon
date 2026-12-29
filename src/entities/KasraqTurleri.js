@@ -2,7 +2,7 @@
    KasraqTurleri.js — ÇÖL ÜLKESİNİN İNSANLARI
 
    Ordusu düzenli değildir: eldeki neyse giyilir, tüfek elden düşme.
-   Asıl gücü havadaki insansız araçlardır; onları süren operatör en
+   Asıl gücü çok namlulu roketleridir; atışı düzelten telsizci en
    değerli askeridir. Her türün kılığı gorunum alanında yazar.
    ============================================================ */
 const DOLAMA = ['#b9a684', '#7c2f26', '#2b2a27', '#8d7a56', '#d9d2c0', '#4d5b3c'], TEN = ['#8c623f', '#7a5233', '#9a6e49', '#6b4529', '#85593a', '#94683f'], SAC = ['#120d0a', '#1a120d', '#0f0b09', '#241812', '#15100c', '#5a524a'];
@@ -18,8 +18,8 @@ export const KAS_TURLERI = {
     gorunum: giy((v) => ({ kalip: 'hucum', baslik: 'poşu', ozellik: '', desen: 'alt', ust: KUM[(v + 4) % 6] })) },
   kasNisanci: { ad: 'KASRAQ NİŞANCISI', ulke: 'kas', can: 86, hiz: 3.2, odul: 360, atisAraligi: [2.6, 4.2], hasar: 34, menzil: 150, isabet: 1.2, renkler: { ust: '#9a8a66', alt: '#7d7050', yelek: '#6b5c3e', bas: TEN[3] }, baslik: 'poşu', yelek: false, olcek: 0.98, silah: 'kasdrg',
     gorunum: giy((v) => ({ kalip: 'hafif', baslik: 'poşu', ozellik: 'atki', desen: 'yok', ust: KUM[(v + 1) % 6], sargi: ['#b9a684', '#a08d68', '#8d7a56'][v % 3] })) },
-  /* sırtında telsiz, elinde kumanda: insansız araçları o sürer */
-  kasOperator: { ad: 'İNSANSIZ ARAÇ OPERATÖRÜ', ulke: 'kas', can: 105, hiz: 3.8, odul: 620, atisAraligi: [1.0, 1.8], hasar: 9, menzil: 44, isabet: 0.95, operator: true, renkler: { ust: '#4f5648', alt: '#3b3d33', yelek: '#25261f', bas: TEN[4] }, baslik: 'bere', yelek: true, olcek: 1, silah: 'kas47',
+  /* sırtında telsiz: roket atışını o düzeltir */
+  kasOperator: { ad: 'KASRAQ TELSİZCİSİ', ulke: 'kas', can: 105, hiz: 3.8, odul: 620, atisAraligi: [1.0, 1.8], hasar: 9, menzil: 44, isabet: 0.95, renkler: { ust: '#4f5648', alt: '#3b3d33', yelek: '#25261f', bas: TEN[4] }, baslik: 'bere', yelek: true, olcek: 1, silah: 'kas47',
     gorunum: giy((v) => ({ kalip: 'zirh', baslik: v % 2 ? 'bonnie' : 'poşu', ozellik: 'gozluk', desen: 'tam', ust: '#7a6f54', alt: '#6b6248', yelek: '#2c2b24' })) },
   /* sarayın muhafızı: ülkenin tek düzenli birliği */
   kasMuhafiz: { ad: 'KASR MUHAFIZI', ulke: 'kas', can: 175, hiz: 3.6, odul: 440, atisAraligi: [0.6, 1.2], hasar: 12, menzil: 60, isabet: 1.16, renkler: { ust: '#2e2c27', alt: '#23221f', yelek: '#141412', bas: TEN[0], bere: '#6d1a1a' }, baslik: 'askerBere', yelek: true, olcek: 1.05, silah: 'kas47',
@@ -43,7 +43,6 @@ export const KAS_SIVIL = {
 /** Çölün bağırışları: [Arapça, altyazı] */
 export const KAS_SOZ = {
   temas: [['عدو أمامنا!', 'Önümüzde düşman var!'], ['هناك، هناك!', 'Orada, orada!'], ['تحركوا يسارًا!', 'Sola yayılın!'], ['احذروا القناص!', 'Nişancıya dikkat!'], ['لا تتركوه يقترب!', 'Yaklaştırmayın!']],
-  dron: [['أطلقوا الطائرة!', 'Uçağı kaldırın!'], ['الجراد في السماء!', 'Cerad havada!'], ['ارفعوا المسيّرة!', 'İnsansızı kaldırın!']],
   kac: [['انسحبوا إلى النفق!', 'Tünele çekilin!'], ['تراجعوا!', 'Geri çekilin!']],
   yarali: [['أصبت!', 'Vuruldum!'], ['ساعدوني!', 'Yardım edin!']],
   tunel: [['من هنا، بسرعة!', 'Buradan, çabuk!'], ['أغلقوا الفتحة!', 'Kapağı kapatın!']]

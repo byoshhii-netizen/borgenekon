@@ -11,17 +11,18 @@ import * as THREE from 'three';
 import { kistir, isaretliRastgele, rastgele, el } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { roketGovde } from '../weapons/RoketModel.js';
+import { RoketIzi } from './RoketIzi.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V(), PI = Math.PI, KILIT = 1.25, ACI = 0.085, UZAK = 720;
 const T = { rpg7: { ilk: 105, hiz: 240, ivme: 420, dus: 2.4, omur: 4.6, R: 6.8, h: 320, tank: 950, arac: 3000, hava: 900, yikim: 980, ad: 'RPG-7' }, sapan: { ilk: 26, hiz: 205, ivme: 150, dus: 0, omur: 12, R: 6.2, h: 300, tank: 2600, arac: 4000, hava: 5000, yikim: 1250, ad: 'Sapan' } };
 
 export class Roketatar {
-  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.L = []; this.havuz = { rpg7: [], sapan: [] }; this.kilit = null; this.kt = 0; this._bip = 0; }
-  sifirla() { for (const r of this.L) this._birak(r); this.L.length = 0; this._kilitBirak(); }
+  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.L = []; this.havuz = { rpg7: [], sapan: [] }; this.kilit = null; this.kt = 0; this._bip = 0; this.iz = new RoketIzi(cephe.motor.sahne, cephe.dunya); this.bosL = []; }
+  sifirla() { for (const r of this.L) this._birak(r); this.iz.temizle(); for (const b of this.bosL) b.g.removeFromParent(); this.bosL.length = 0; this.L.length = 0; this._kilitBirak(); }
   /** Oyuna girerken bir kez çizilsin, ilk atışta takılmasın. */
   onKur() { for (const t of ['rpg7', 'sapan']) { const m = this._al(t); m.g.visible = false; this.havuz[t].push(m); } }
   _al(t) { let m = this.havuz[t].pop(); if (!m) { m = roketGovde(t, { ucan: true }); m.g.traverse((n) => { n.frustumCulled = false; }); this.D.kok.add(m.g); } m.g.visible = true; return m; }
-  _birak(r) { r.m.g.visible = false; this.havuz[r.tur].push(r.m); }
+  _birak(r) { this.iz.kapat(r.izi); r.izi = null; r.m.g.visible = false; this.havuz[r.tur].push(r.m); }
 
   /* ---------------- nişan ve kilit ---------------- */
   hedefler() {
@@ -45,7 +46,7 @@ export class Roketatar {
   at(silah, p0, y) {
     const c = this.c, t = silah.anahtar, a = T[t], o = c.oyuncu, m = this._al(t), p = V().copy(p0).addScaledVector(o.ileriVektor, 0.9).addScaledVector(o.sagVektor, 0.13); p.y -= 0.05;
     /* namlu nişan çizgisinin yanında: roket yolda ortaya döner */ const uc = V().copy(p0).addScaledVector(y, 140), h = uc.sub(p).normalize(); const r = { tur: t, T: a, m, p, v: h.multiplyScalar(a.ilk), t: 0, iz: 0, hedef: t === 'sapan' && this.kilit ? this.kilit : null, tepe: false, ben: true, don: 0 }; if (r.hedef) { r.d0 = r.hedef.p.distanceTo(p); r.v.y += r.hedef.kara ? 7 : 3; }
-    this.L.push(r); m.g.position.copy(p); this._yonel(r); c._benAttim = c.zaman; c.patlama.namlu(p.clone(), y.clone(), 0.55); this._arkaAlev(o, y); o.sarsintiEkle(0.38); if (this.kilit) this._kilitBirak(); return r;
+    r.izi = this.iz.ac(t === 'rpg7' ? 0.62 : 0.85); m.kanatAc(0); m.alev.visible = false; this.L.push(r); m.g.position.copy(p); this._yonel(r); c._benAttim = c.zaman; c.patlama.namlu(p.clone().addScaledVector(y, 0.5), y.clone(), t === 'rpg7' ? 0.22 : 0.15); silah.kovanDustu = () => this._bosKovan(silah); this._arkaAlev(o, y); o.sarsintiEkle(0.38); if (this.kilit) this._kilitBirak(); return r;
   }
   _arkaAlev(o, y) {
     const c = this.c, g = c.motor.kamera.position, a = A.copy(y).negate(), p = V().copy(g).addScaledVector(a, 0.9).addScaledVector(o.sagVektor, 0.16), yer = this.D.zemin(p.x, p.y, p.z); c.patlama.namlu(p.clone().addScaledVector(a, 0.3), a.clone(), 0.5);
@@ -55,12 +56,13 @@ export class Roketatar {
   _yonel(r) { const g = r.m.g; g.lookAt(B.copy(g.position).add(r.v)); g.rotateY(-PI / 2); g.rotateX(r.don); }
 
   guncelle(dt) {
-    this._kilitle(dt); for (let i = this.L.length - 1; i >= 0; i--) { const r = this.L[i]; if (!this._uc(r, dt)) continue; this.L.splice(i, 1); this._birak(r); }
+    this._kilitle(dt); this.iz.guncelle(dt); if (this.bosL.length) this._bosDus(dt); { const s = this.c.tecizhat?.aktif; if (s?.anahtar === 'sapan') { s.kilitDurum = this.kilit ? 'kilit' : this.aday ? 'ariyor' : 'hazir'; s.kilitOran = kistir(this.kt / KILIT, 0, 1); } } for (let i = this.L.length - 1; i >= 0; i--) { const r = this.L[i]; if (!this._uc(r, dt)) continue; this.L.splice(i, 1); this._birak(r); }
   }
   /** @returns {boolean} bitti mi */
   _uc(r, dt) {
     const a = r.T, c = this.c; r.t += dt; r.don += dt * (r.tur === 'rpg7' ? 13 : 1.4); const itki = r.t > (r.tur === 'sapan' ? 0.24 : 0.05); let v = r.v.length(); if (itki) v = Math.min(a.hiz, v + a.ivme * dt); else r.v.y -= 5 * dt; const y = r.v.normalize(); if (r.hedef && itki) this._gudum(r, y, dt); r.v.multiplyScalar(v); if (!r.hedef) r.v.y -= a.dus * dt * (r.tur === 'sapan' ? 2.5 : 1);
-    const al = r.m.alev; al.visible = itki; al.scale.set(0.8 + Math.random() * 0.5, 0.85 + Math.random() * 0.3, 1);
+    /* kanatlar yayla açılır, ucunda bir kere yaylanır */ const kt = kistir((r.t - 0.025) / 0.075, 0, 1); if (r.kt !== 1 || kt < 1) { r.m.kanatAc(kt < 1 ? kt * kt : 1 + Math.sin((r.t - 0.1) * 90) * Math.exp(-(r.t - 0.1) * 40) * 0.08); if (r.t > 0.25) { r.kt = 1; r.m.kanatAc(1); } }
+    const al = r.m.alev; al.visible = itki; if (itki) { if (!r.yan) { r.yan = true; ses.isabet?.('metal', r.p); c.patlama.namlu(r.p.clone(), r.v.clone().normalize().negate(), 0.28); } const gz = kistir((r.t - (r.tur === 'sapan' ? 0.24 : 0.05)) / 0.12, 0, 1); al.userData.ayar?.(1, gz * (0.75 + Math.random() * 0.25)); }
     const u = r.v.length() * dt, yon = A.copy(r.v).normalize().clone(); let vur = null; const H = r.hedef; if (H && !H.kara && H.p.distanceTo(r.p) < u + 5) vur = { nokta: H.p.clone(), hava: H.a };
     if (!vur) { for (const h of this.hedefler()) if (!h.kara) { const q = B.copy(h.p).sub(r.p), k = kistir(q.dot(yon), 0, u); if (q.addScaledVector(yon, -k).length() < h.b * 0.55) { vur = { nokta: h.p.clone(), hava: h.a }; break; } } }
     if (!vur) { vur = c.filo._isin(r.p, yon, u + 0.4, null); if (vur?.arac && vur.arac === c.filo.binili) vur = null; }
@@ -75,9 +77,12 @@ export class Roketatar {
     const h = r.hedef, a = h.a; if (a.canli === false || a.can <= 0) { r.hedef = null; return; } const hz = r.hz ??= V(), sp = r.sp ??= h.p.clone(); if (dt > 0) hz.lerp(B.copy(h.p).sub(sp).divideScalar(dt), Math.min(1, dt * 6)); sp.copy(h.p); const m = V().copy(h.p); m.y += h.y; const d = Math.hypot(m.x - r.p.x, m.z - r.p.z), v = 150; m.addScaledVector(hz, kistir(d / v, 0, 1.4));
     if (h.kara && !r.dal) { const yuk = kistir(r.d0 * 0.42, 14, 95); if (d < yuk * 0.95 + 8 || r.d0 < 45) r.dal = true; else m.y += yuk * 1.05; } m.sub(r.p); const u = m.length(); m.divideScalar(u || 1); const q = y.angleTo(m), en = (r.t < 0.5 ? 1.5 : r.dal || !h.kara ? 4.6 : 2.6) * dt * (u < 60 ? 2.2 : 1); if (q > 1e-4) y.lerp(m, Math.min(1, en / q)).normalize();
   }
-  _duman(r, dt) {
-    r.iz += r.v.length() * dt; const ad = 2.2, k = this.c.motor.kamera.position; let n = 0; while (r.iz > ad && n++ < 5) { r.iz -= ad; const s = r.iz, x = r.p.x - r.v.x / r.v.length() * s, y = r.p.y - r.v.y / r.v.length() * s, z = r.p.z - r.v.z / r.v.length() * s; if (Math.abs(x - k.x) + Math.abs(z - k.z) < 2.6) continue; this.c.patlama.toz(x, y, z, 0.62, 'beton', { sure: rastgele(1.2, 2.0), hy: 0.25, t: 0.34 }); }
+  _duman(r) { if (!r.izi) return; const y = A.copy(r.v).normalize(); this.iz.nokta(r.izi, B.copy(r.p).addScaledVector(y, r.m.lule), y); }
+  /** Boş kovan omuzdan yere düşer, bir süre yatar. */
+  _bosKovan(silah) {
+    const k = this.c.motor.kamera, y = silah.model.hareketli.yuk, g = new THREE.Group(); for (const n of y.children) { const q = n.clone(); q.visible = true; q.frustumCulled = true; q.raycast = () => {}; g.add(q); } g.quaternion.copy(k.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), PI / 2)); g.position.copy(k.position).add(V(-0.05, -0.30, -0.35).applyQuaternion(k.quaternion)); this.c.motor.sahne.add(g); this.bosL.push({ g, v: V(-0.9, 0.3, -0.7).applyQuaternion(k.quaternion), w: rastgele(1.2, 2.4), t: 0 }); while (this.bosL.length > 4) this.bosL.shift().g.removeFromParent();
   }
+  _bosDus(dt) { for (const b of this.bosL) { if (b.yat) continue; b.t += dt; b.v.y -= 9.8 * dt; b.g.position.addScaledVector(b.v, dt); if (!b.vur) b.g.rotateZ(b.w * dt); const z = this.D.zemin(b.g.position.x, b.g.position.y + 0.4, b.g.position.z), e = A.set(1, 0, 0).applyQuaternion(b.g.quaternion), pay = 0.085 + Math.abs(e.y) * 0.42; if (b.g.position.y < z + pay) { b.g.position.y = z + pay; if (!b.vur) { b.vur = true; ses.isabet?.('metal', b.g.position); } b.v.y = Math.abs(b.v.y) * 0.18; b.v.x *= 0.8; b.v.z *= 0.8; } if (b.vur) { const d = b._d ??= new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(-e.z, e.x)); b.g.quaternion.slerp(d, 1 - Math.exp(-9 * dt)); if (b.t > 2.4 && Math.abs(e.y) < 0.01) { b.yat = true; } } } }
   _patla(r, v) {
     const c = this.c, a = r.T, p = v.nokta; c._benAttim = c.zaman; if (v.hava) { c.havaDestegi._patlamaEfekti(p, 8, { hava: true, zemin: 'metal' }); v.hava.hasarAl(a.hava); c.hud.isabetIsareti(v.hava.can <= 0, false); return; } if (v.bos) { c.havaDestegi._patlamaEfekti(p, 4, { hava: true }); return; }
     if (v.arac) { const q = v.arac, once = q.canli, kayit = q.volk; q.hasarAl(q.T.tur === 'tank' ? a.tank : a.arac, 'top'); if (once && !q.canli && kayit) { c.filo._sayildi?.(q, null); c.hud.isabetIsareti(true, false); } else if (once) c.hud.isabetIsareti(false, false); }

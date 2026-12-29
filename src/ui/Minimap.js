@@ -15,7 +15,7 @@ import { ses } from '../core/Audio.js';
 import { $, el, kistir, katmanGoster } from '../core/Utils.js';
 import { BOLGE, SIZMA_Z, SINIR_Z, HAT_UZUNLUK } from '../world/World.js';
 import { SINIR_ACIKLIKLARI } from '../world/BorderLine.js';
-import { DUNYA } from '../world/Terrain.js';
+import { DUNYA, COL } from '../world/Terrain.js';
 import { KARAKOL_LISTESI } from '../world/Outpost.js';
 import { SEHIR_MERKEZ } from '../world/Sehir.js';
 import { agacKaydi } from '../world/Bitki.js';
@@ -66,7 +66,7 @@ export class Harita {
      ------------------------------------------------------------ */
   _zeminHazirla() {
     const K = this.kapsam = this.dunya.arazi.boyut;
-    this.zemin = this._fotografCek(K, 0, 0); this.xSol = Math.min(-K / 2, DUNYA.xMin ?? -K / 2); this.xSag = K / 2; this.uzak = [[0, -K, 1536], [0, K, 1024], ...(this.xSol < -K / 2 - 50 ? [[-K, -K, 1536], [-K, 0, 1024]] : [])].map(([x, z, b]) => ({ x, z, c: this._fotografCek(K, x, z, b) })); this.zUst = DUNYA.zMin ?? -930; this.zAlt = DUNYA.zMax ?? 558;
+    this.zemin = this._fotografCek(K, 0, 0); this.xSol = Math.min(-K / 2, DUNYA.xMin ?? -K / 2); this.xSag = K / 2; this.uzak = [[0, -K, 1536], [0, K, 1024], ...(this.xSol < -K / 2 - 50 ? [[-K, -K, 1536], [-K, 0, 1280], [-K, K, 1280]] : [])].map(([x, z, b]) => ({ x, z, c: this._fotografCek(K, x, z, b) })); this.genis = { k: 3000, x: -310, z: -186, c: this._fotografCek(3000, -310, -186, 2048) }; this.zUst = DUNYA.zMin ?? -930; this.zAlt = DUNYA.zMax ?? 558;
     /* çarpışmanın geçtiği yer yakından da net dursun diye ayrıca çekilir */
     this.ayrinti = { k: 236, x: 0, z: 30, c: this._fotografCek(236, 0, 30) };
 
@@ -87,8 +87,8 @@ export class Harita {
 
   _fotografCek(K, mx, mz, B = 2048) {
     const o = B / K; let c;
-    try { c = cekim(this.dunya.motor).kusbakisi(this.dunya, K, B, mx, mz); } catch (e) { console.error('[harita] fotoğraf çekilemedi', e); c = el('canvas', { width: B, height: B }); const g = c.getContext('2d'); g.fillStyle = '#4a4c3c'; g.fillRect(0, 0, B, B); }
-    const g = c.getContext('2d'), L = agacKaydi.map((a) => ({ r: (1.5 + (a.o ?? 1)) * o, x: (a.x - mx + K / 2) * o, y: (a.z - mz + K / 2) * o, t: a.x | 0 })).filter((a) => a.x > -60 && a.y > -60 && a.x < B + 60 && a.y < B + 60);
+    try { c = cekim(this.dunya.motor).kusbakisi(this.dunya, K, B, mx, mz, K > 300); } catch (e) { console.error('[harita] fotoğraf çekilemedi', e); c = el('canvas', { width: B, height: B }); const g = c.getContext('2d'); g.fillStyle = '#4a4c3c'; g.fillRect(0, 0, B, B); }
+    const g = c.getContext('2d'), L = [...agacKaydi, ...(this.dunya.akgol?.agaclar ?? [])].map((a) => ({ r: (1.5 + (a.o ?? 1)) * o, x: (a.x - mx + K / 2) * o, y: (a.z - mz + K / 2) * o, t: a.x | 0 })).filter((a) => a.x > -60 && a.y > -60 && a.x < B + 60 && a.y < B + 60);
     /* ağaç tepeleri: gölgesiyle birlikte yuvarlak taç */
     for (const { r, x, y } of L) { g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.arc(x + r * 0.34, y - r * 0.30, r, 0, 7); g.fill(); }
     for (const { r, x, y, t } of L) { const s = g.createRadialGradient(x - r * 0.3, y + r * 0.3, 0, x, y, r); s.addColorStop(0, '#5d6c40'); s.addColorStop(1, '#2b341f'); g.fillStyle = s; g.beginPath(); for (let i = 0; i < 13; i++) { const q = i / 13 * 6.283, rr = r * (0.82 + ((i * 7 + t) % 5) * 0.06); g.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); } g.fill(); }
@@ -97,14 +97,14 @@ export class Harita {
     return c;
   }
 
-  _zeminBas(g, o) { const K = this.kapsam, a = this.ayrinti; for (const u of this.uzak) g.drawImage(u.c, (u.x - K / 2) * o, (u.z - K / 2) * o, K * o, K * o + 1); g.drawImage(this.zemin, -K / 2 * o, -K / 2 * o, K * o, K * o); if (o > 3) g.drawImage(a.c, (a.x - a.k / 2) * o, (a.z - a.k / 2) * o, a.k * o, a.k * o); }
+  _zeminBas(g, o) { const K = this.kapsam, a = this.ayrinti, G = this.genis; g.drawImage(G.c, (G.x - G.k / 2) * o, (G.z - G.k / 2) * o, G.k * o, G.k * o); g.fillStyle = 'rgba(16,20,15,.34)'; g.fillRect((G.x - G.k / 2) * o, (G.z - G.k / 2) * o, G.k * o, G.k * o); for (const u of this.uzak) g.drawImage(u.c, (u.x - K / 2) * o, (u.z - K / 2) * o, K * o, K * o + 1); g.drawImage(this.zemin, -K / 2 * o, -K / 2 * o, K * o, K * o); if (o > 3) g.drawImage(a.c, (a.x - a.k / 2) * o, (a.z - a.k / 2) * o, a.k * o, a.k * o); }
 
   _yerleriTopla() {
     const d = this.dunya, L = this.yerler = [], ek = (k, ad, tur, oncelik = 1) => { if (k) L.push({ x: k.x, z: k.z, ad, tur, oncelik }); };
     for (const k of d.yapilar.siginakKapilari ?? []) ek(k.dunyaKonum, k.buyuk ? (k.buyuk.asker ? 'Kışla sığınağı' : 'Halk sığınağı') : k.merkez ? 'Komuta sığınağı' : `${k.no}. sığınak`, k.merkez ? 'komuta' : 'siginak', k.merkez ? 0 : 1);
     ek(d.depo.etkilesimKonumu, 'Cephanelik', 'ikmal', 0); ek(d.pist?.konum, 'Helikopter pisti', 'pist'); ek(d.dukkan?.konum, 'Bakkal', 'dukkan', 2); ek(d.tesisler?.kislaKapisi, 'Kışla', 'kisla', 0); ek(d.tesisler?.hastaneKapisi, 'Sahra hastanesi', 'hastane', 0); ek(SEHIR_MERKEZ, 'Közlüpınar', 'kasaba', 0);
     ek({ x: 0, z: 400 }, 'Hudut Havalimanı', 'kasaba', 0); ek({ x: 0, z: -470 }, 'DRENOVA', 'kasaba', 0); ek({ x: 0, z: -372 }, 'Drenova kapısı', 'vk', 1); for (const t of d.ulke?.tesisler ?? []) ek(t.konum, t.ad.toLocaleLowerCase('tr-TR').replace(/^./, (h) => h.toLocaleUpperCase('tr-TR')), 'vk', 1); ek({ x: 0, z: -768 }, 'Hava üssü', 'vk', 1);
-    ek({ x: -620, z: -626 }, 'RİMAL', 'kasaba', 0); ek({ x: -790, z: -600 }, 'Kasraq ordugâhı', 'vk', 1); ek({ x: -640, z: -790 }, 'Çöl pisti', 'vk', 1); ek({ x: -620, z: -700 }, 'KASRAQ', 'kasaba', 0); ek({ x: -505, z: -418 }, 'Vaha', 'vk', 2);
+    ek({ x: -620, z: -626 }, 'RİMAL', 'kasaba', 0); ek({ x: -790, z: -600 }, 'Kasraq ordugâhı', 'vk', 1); ek({ x: -640, z: -790 }, 'Roket mevzileri', 'vk', 1); ek({ x: -620, z: -700 }, 'KASRAQ', 'kasaba', 0); ek({ x: -505, z: -418 }, 'Vaha', 'vk', 2); ek({ x: -640, z: 262 }, 'AKGÖL', 'kasaba', 0); for (const k of d.akgol?.koyler ?? []) ek(k, k.ad, 'kasaba', 1);
     ek({ x: FUZE_USSU.x, z: FUZE_USSU.z }, 'Bozkır Füze Üssü', 'fuze', 0); ek({ x: ATOM_TESISI.x, z: ATOM_TESISI.z }, 'Atom Araştırma Merkezi', 'atom', 0); for (const b of RESMI_LISTESI) ek({ x: b.x, z: GARNIZON_Z }, { istihbarat: 'İstihbarat', garnizon: 'Garnizon Komutanlığı', askerlik: 'Askerlik Şubesi', jandarma: 'Jandarma' }[b.k], 'resmi', 1); ek({ x: 207, z: -640 }, 'Drenova Atom Enstitüsü', 'vk', 1);
     ek({ x: -128, z: 470 }, 'Kızıltepe Bor Madeni', 'resmi', 0); ek({ x: 124, z: 470 }, 'Karadere Petrol Sahası', 'resmi', 0); for (const b of d.ozBatarya?.L ?? []) ek(b.konum, b.ad.replace('SİPER', 'Siper bataryası').replace('GÖKPERDE', 'Gökperde bataryası'), 'fuze', 1);
     KARAKOL_LISTESI.forEach((k, i) => ek(k, i ? 'Doğu gözetleme' : 'Batı gözetleme', 'kule', 1));

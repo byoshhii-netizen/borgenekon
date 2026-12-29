@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { elYap } from '../weapons/El.js';
 import { Kurucu } from '../core/Kurucu.js';
 import { KATMAN, yapiMalzemeleri, atlasCiz } from '../world/YapiMalzeme.js';
+import { pahli } from '../world/Kaporta.js';
 
 const PI = Math.PI, KA = 0x23272a, PL = 0x3b4145, PL2 = 0x4a5155, DIK = 0x5a6165;
 const parca = (ciz, ad) => { const g = new THREE.Group(), K = new Kurucu(KATMAN); ciz(K); K.bitir(g, yapiMalzemeleri(), { ad, golge: false, golgesiz: ['atlas', 'isik', 'cam'] }); g.name = ad; return g; };
@@ -65,7 +66,7 @@ function ic(K, t, renk) {
   /* torpido gözü, tutamak */ K.kutu(0.40, 0.012, 0.012, -h2 + 0.34, Y - 0.135, yan + 0.018, 'duz', 0x08090a); K.kutu(0.40, 0.012, 0.012, -h2 + 0.34, Y - 0.215, yan + 0.05, 'duz', 0x08090a); K.kutu(0.07, 0.018, 0.016, -h2 + 0.34, Y - 0.15, yan + 0.014, 'metal', 0x6b7170);
   if (t.ordu) { K.boru([[-h2 + 0.18, Y - 0.01, D + 0.06], [-h2 + 0.18, Y + 0.05, D + 0.03], [-h2 + 0.46, Y + 0.05, D + 0.03], [-h2 + 0.46, Y - 0.01, D + 0.06]], 0.011, 'saten', KA, { s: 7 }); K.kutu(0.16, 0.08, 0.13, -h2 + 0.62, Y + 0.05, D + 0.16, 'saten', 0x39412c); K.cubuk([-h2 + 0.68, Y + 0.08, D + 0.18], [-h2 + 0.70, Y + 0.30, D + 0.2], 0.004, 'saten', KA, { s: 4 }); K.boru([[-h2 + 0.6, Y + 0.05, D + 0.09], [-h2 + 0.56, Y - 0.06, D + 0.0], [-h2 + 0.5, Y - 0.1, D + 0.02]], 0.007, 'duz', KA, { s: 5 }); }
   else { K.kutu(0.09, 0.005, 0.13, -0.2, Y + 0.012, D + 0.2, 'saten', 0xc9bfa2, { ry: 0.3 }); }
-  if (!t.acik) {
+  if (!t.acik && !t.dis) {
     const [uz, uy] = t.ust, eg = Math.atan2(C - uz, uy - Y), boy = Math.hypot(C - uz, uy - Y);
     /* ön direkler, cam çıtası, silecekler, tavan, güneşlik */
     for (const s of [-1, 1]) { K.cubuk([s * (h2 + 0.03), Y - 0.02, C + 0.01], [s * (h2 - 0.02), uy, uz], 0.036, 'saten', t.ordu ? sac : PL2, { s: 9 }); K.cubuk([s * h2 * 0.1, Y + 0.02, C + 0.03], [s * h2 * 0.1 + h2 * 0.62, Y + 0.02 + boy * 0.16 * Math.cos(eg), C + 0.035 - boy * 0.16 * Math.sin(eg)], 0.006, 'duz', KA, { s: 5 }); }
@@ -75,11 +76,15 @@ function ic(K, t, renk) {
     if (!t.ordu) { K.cubuk([0, uy - 0.1, uz - 0.06], [0, uy - 0.17, uz - 0.06], 0.0015, 'duz', 0xc9b27a, { s: 3 }); K.kure(0.014, 0, uy - 0.18, uz - 0.06, 'parlak', 0x2f6fb0, { s: 10 }); }
     /* kapılar: pencere altı, kolçak, kol, cam kolu, orta direk */
     for (const s of [-1, 1]) { const x = s * (h2 + 0.035), pa = Y + 0.02; K.kutu(0.05, pa - t.yer, t.on + 1.0, x, (pa + t.yer) / 2, ez + t.on * 0.5 - 0.42, 'saten', t.ordu ? sac : 0x4a4640); K.kutu(0.085, 0.03, t.on + 1.0, x, pa, ez + t.on * 0.5 - 0.42, 'saten', PL); K.kutu(0.07, 0.05, 0.42, s * (h2 - 0.02), pa - 0.24, ez + 0.05, 'kumas', PL2); K.kutu(0.02, 0.02, 0.1, s * (h2 - 0.005), pa - 0.13, ez + 0.3, 'metal', 0xaeb3ae); K.silindir(0.03, 0.03, 0.02, s * (h2 - 0.005), pa - 0.33, ez + 0.36, 'saten', KA, { rz: PI / 2, s: 12 }); K.cubuk([s * (h2 - 0.03), pa - 0.33, ez + 0.36], [s * (h2 - 0.03), pa - 0.27, ez + 0.3], 0.008, 'metal', 0x8b908c, { s: 6 }); K.kutu(0.05, uy - pa, 0.1, x, (uy + pa) / 2, ez - 0.36, 'saten', t.ordu ? sac : PL2); K.cubuk([s * (h2 + 0.02), uy + 0.0, uz], [s * (h2 + 0.02), uy + 0.0, ez - 0.9], 0.03, 'saten', PL2, { s: 8 }); if (t.kisa || t.ordu) { K.cubuk([s * (h2 + 0.06), uy - 0.12, uz + 0.1], [s * (h2 + 0.3), uy - 0.16, uz + 0.2], 0.011, 'metal', KA, { s: 6 }); K.kutu(0.17, 0.34, 0.06, s * (h2 + 0.33), uy - 0.3, uz + 0.22, 'duz', KA); K.kutu(0.145, 0.30, 0.006, s * (h2 + 0.33), uy - 0.3, uz + 0.187, 'parlak', 0x93a9b4); } }
-    /* arka duvar */ K.kutu(w + 0.1, uy - t.yer, 0.04, 0, (uy + t.yer) / 2, ez - 0.92, 'saten', t.ordu ? sac : PL2); K.kutu(w * 0.62, 0.24, 0.01, 0, uy - 0.2, ez - 0.895, 'parlak', 0x7d97a3);
+    if (t.sira) { /* arka sıralar: dönüp bakınca oturanlar, yan camlar ve arka cam görünür */
+      const zb = t.sira.at(-1)[0] - 0.44, za = ez - 0.90, u = za - zb, mz = (za + zb) / 2, pa = Y + 0.02, x = h2 + 0.035, sc = t.ordu ? sac : 0x4a4640, k2 = t.ordu ? 0x3f4633 : 0x5a5348; for (const s of [-1, 1]) { K.kutu(0.05, pa - t.yer, u, s * x, (pa + t.yer) / 2, mz, 'saten', sc); K.kutu(0.085, 0.03, u, s * x, pa, mz, 'saten', PL); K.cubuk([s * (h2 + 0.02), uy, za], [s * (h2 - 0.02), uy, zb], 0.03, 'saten', PL2, { s: 8 }); for (let i = 1; i <= Math.max(1, Math.round(u / 0.95)); i++) { const z = za - u * i / Math.max(1, Math.round(u / 0.95)); K.kutu(0.05, uy - pa, 0.09, s * x, (uy + pa) / 2, z + 0.045, 'saten', t.ordu ? sac : PL2); } }
+      K.kutu(w + 0.1, 0.045, u + 0.04, 0, uy + 0.035, mz, 'kumas', t.ordu ? 0x565b48 : 0x8d8a80); K.kutu(w + 0.1, 0.03, u, 0, t.yer, mz, 'duz', 0x24282a); K.kutu(w + 0.1, pa - t.yer + 0.05, 0.05, 0, (pa + t.yer) / 2, zb, 'saten', sc); K.kutu(w + 0.1, 0.10, 0.05, 0, uy - 0.04, zb, 'saten', PL2); K.cubuk([-w * 0.12, uy + 0.0, mz], [w * 0.12, uy + 0.0, mz], 0.014, 'isik', 0x6d6a58, { s: 6 });
+      for (const [z, g, X] of t.sira) koltukCiz(K, g, X, ey, z, k2, { kisi: g > 1.35 ? 3 : 2 }); }
+    else /* arka duvar */ { K.kutu(w + 0.1, uy - t.yer, 0.04, 0, (uy + t.yer) / 2, ez - 0.92, 'saten', t.ordu ? sac : PL2); K.kutu(w * 0.62, 0.24, 0.01, 0, uy - 0.2, ez - 0.895, 'parlak', 0x7d97a3); }
   }
-  /* taban, diz duvarı ve koltuklar */ K.kutu(w + 0.1, 0.03, t.on + 1.3, 0, t.yer, ez + t.on * 0.5 - 0.3, 'duz', 0x24282a); K.kutu(w + 0.1, Y - 0.03 - t.yer, 0.04, 0, (Y - 0.03 + t.yer) / 2, D + 0.27, 'duz', 0x24282a); if (!t.acik) for (const s of [-1, 1]) { const k = t.ordu ? 0x3f4633 : 0x5a5348; K.kutu(0.46, 0.13, 0.48, s * ex, ey - 0.66, ez - 0.12, 'kumas', k, { rx: -0.08 }); K.kutu(0.46, 0.62, 0.12, s * ex, ey - 0.36, ez - 0.42, 'kumas', k, { rx: -0.14 }); K.kutu(0.24, 0.16, 0.08, s * ex, ey + 0.03, ez - 0.49, 'kumas', k, { rx: -0.14 }); for (const q of [-1, 1]) K.kutu(0.05, 0.5, 0.05, s * ex + q * 0.215, ey - 0.38, ez - 0.35, 'kumas', PL, { rx: -0.14 }); }
+  /* taban, diz duvarı ve koltuklar */ K.kutu(w + 0.1, 0.03, t.on + 1.3, 0, t.yer, ez + t.on * 0.5 - 0.3, 'duz', 0x24282a); K.kutu(w + 0.1, Y - 0.03 - t.yer, 0.04, 0, (Y - 0.03 + t.yer) / 2, D + 0.27, 'duz', 0x24282a); if (!t.acik) for (const s of [-1, 1]) koltukCiz(K, 0.47, s * ex, ey, ez - 0.22, t.ordu ? 0x4a5239 : 0x5f584c, { sade: !!t.dis });
   for (const [x, u] of [[0.1, 0.05], [-0.02, 0.06], [-0.13, 0.06]]) K.kutu(u, 0.075, 0.012, ex + x, t.yer + 0.16, D + 0.12, 'metal', 0x4b504e, { rx: 0.5 });
-  /* camın önünde kaput */ if (t.kaput) { const [z0, y0, z1, y1, g] = t.kaput; kesit(K, [[z0, y0], [z0 + 0.12, y0 + 0.012], [z1 - 0.2, y1 + 0.03], [z1, y1 - 0.05], [z1, y1 - 0.3], [z0, y0 - 0.3]], g, 0, t.ordu ? 'saten' : 'parlak', renk); for (const s of [-1, 1]) kesit(K, [[z0 + 0.05, y0 + 0.012], [z1 - 0.25, y1 + 0.04], [z1 - 0.25, y1 + 0.02], [z0 + 0.05, y0 - 0.01]], 0.03, s * g * 0.33, t.ordu ? 'saten' : 'parlak', renk); if (t.ordu) for (const s of [-1, 1]) { K.cubuk([s * g * 0.49, y1 - 0.1, z1 - 0.05], [s * g * 0.5, y1 + 0.32, z1 - 0.02], 0.007, 'saten', KA, { s: 5 }); K.kure(0.02, s * g * 0.5, y1 + 0.33, z1 - 0.02, 'saten', 0xd9b23a, { s: 8 }); } }
+  /* camın önünde kaput */ if (t.kaput && !t.dis) { const [z0, y0, z1, y1, g] = t.kaput; kesit(K, [[z0, y0], [z0 + 0.12, y0 + 0.012], [z1 - 0.2, y1 + 0.03], [z1, y1 - 0.05], [z1, y1 - 0.3], [z0, y0 - 0.3]], g, 0, t.ordu ? 'saten' : 'parlak', renk); for (const s of [-1, 1]) kesit(K, [[z0 + 0.05, y0 + 0.012], [z1 - 0.25, y1 + 0.04], [z1 - 0.25, y1 + 0.02], [z0 + 0.05, y0 - 0.01]], 0.03, s * g * 0.33, t.ordu ? 'saten' : 'parlak', renk); if (t.ordu) for (const s of [-1, 1]) { K.cubuk([s * g * 0.49, y1 - 0.1, z1 - 0.05], [s * g * 0.5, y1 + 0.32, z1 - 0.02], 0.007, 'saten', KA, { s: 5 }); K.kure(0.02, s * g * 0.5, y1 + 0.33, z1 - 0.02, 'saten', 0xd9b23a, { s: 8 }); } }
 }
 /** Direksiyon: göbeği merkezde, sürücü −Z'de. */
 function simit(K, r, ordu) {
@@ -102,11 +107,26 @@ export class SurucuElleri {
 }
 const ibre = (K) => { K.kutu(0.0042, 0.052, 0.002, 0, 0.02, 0, 'isik', 0xff5b32); K.silindir(0.0075, 0.0075, 0.006, 0, 0, 0, 'saten', KA, { rx: PI / 2, s: 12 }); };
 
+/* Dışarıdan camların ardında görünen iç: göğüslük, koltuklar, direksiyon,
+   taban. Tip başına bir kez kurulur, araçlar aynı geometriyi paylaşır. */
+/** Döşemeli koltuk: yan destekli minder ve arkalık, dikişler, iki çubuklu başlık. kisi > 1: sıra koltuk. */
+function koltukCiz(K, g, x, ey, z, renk, { kisi = 1, sade = false } = {}) {
+  const o = new THREE.Color(renk), koyu = o.clone().multiplyScalar(0.72).getHex(), dik = o.clone().multiplyScalar(0.5).getHex(), n = sade ? 1 : 3; pahli(K, g, 0.14, 0.50, x, ey - 0.665, z + 0.1, 'kumas', renk, { pah: 0.045, rx: -0.08 }); pahli(K, g, 0.60, 0.13, x, ey - 0.36, z - 0.19, 'kumas', renk, { pah: 0.05, rx: -0.14 }); if (!sade) for (const s of [-1, 1]) { pahli(K, 0.075, 0.10, 0.44, x + s * (g / 2 - 0.03), ey - 0.60, z + 0.09, 'kumas', koyu, { pah: 0.032, rx: -0.08 }); pahli(K, 0.075, 0.44, 0.10, x + s * (g / 2 - 0.03), ey - 0.40, z - 0.125, 'kumas', koyu, { pah: 0.034, rx: -0.14 }); }
+  for (let k = 0; k < kisi; k++) { const X = x + (k - (kisi - 1) / 2) * g / kisi, w = Math.min(0.40, g / kisi - 0.08); if (!sade) for (let i = 0; i < n; i++) { K.kutu(w * 0.78, 0.006, 0.008, X, ey - 0.24 - i * 0.12, z - 0.133 + (0.12 - i * 0.12) * -0.14, 'kumas', dik, { rx: -0.14 }); K.kutu(w * 0.78, 0.006, 0.006, X, ey - 0.594, z + 0.0 + i * 0.12, 'kumas', dik); } pahli(K, 0.25, 0.15, 0.085, X, ey + 0.015, z - 0.255, 'kumas', renk, { pah: 0.036, rx: -0.14 }); for (const s of [-1, 1]) K.cubuk([X + s * 0.065, ey - 0.10, z - 0.235], [X + s * 0.065, ey - 0.03, z - 0.247], 0.006, 'metal', 0x9aa09d, { s: 6 }); if (!sade) K.kutu(0.05, 0.03, 0.03, X + 0.20, ey - 0.58, z - 0.08, 'saten', 0x8a2a20); }
+  if (!sade) K.kutu(g * 0.8, Math.max(0.03, 0.10), 0.40, x, ey - 0.77, z + 0.08, 'saten', 0x1a1c18);
+}
+const DIS = new Map();
+export const SIRALAR = { araba: [[-0.72, 1.16, 0]], cip: [[-1.02, 1.16, 0], [-1.62, 1.1, 0]], minibus: [[0.10, 1.3, -0.08], [-0.75, 1.3, -0.08], [-1.60, 1.4, 0]] };
+function disKur(tip, t) {
+  let g = DIS.get(tip); if (!g) { const [ex, ey, ez] = t.E, [f, a, r, eg] = t.dir; g = parca((K) => { ic(K, { ...t, dis: true, cam: t.cam - (tip === 'minibus' ? 0.24 : 0.06), w: t.w - 0.06, ...(tip === 'kamyon' ? { on: 0.33, cam: 0.46 } : null), hizli: 120 }, 0x59633f); K.it(ex, ey - a, ez + f, 0, eg); simit(K, r, t.ordu); K.cek(); const k = t.ordu ? 0x3f4633 : 0x5a5348; for (const [z, w, x] of SIRALAR[tip] ?? []) { koltukCiz(K, w, x, ey, z, k, { kisi: w > 1.35 ? 3 : 2, sade: true }); K.kutu(w + 0.1, 0.03, 1.0, x, t.yer, z, 'duz', 0x24282a); } }, 'arac-dis-ic'); DIS.set(tip, g); }
+  const n = new THREE.Group(); n.name = 'arac-dis-ic'; for (const m of g.children) { const q = new THREE.Mesh(m.geometry, m.material); q.name = m.name; q.castShadow = false; q.receiveShadow = true; q.raycast = () => {}; q.userData.birlestirme = false; q.matrixAutoUpdate = false; n.add(q); } return n;
+}
+
 /** @returns {{kokpit, kolon, dir, r, E, ibreler}} hepsi `kokpit` altında */
 export function kokpitKur(tip, renk) {
-  const t = KOKPITLER[tip]; if (!t) return null; const [ex, ey, ez] = t.E, [f, a, r, eg] = t.dir, D = ez + t.on, Y = ey - t.alt; const kokpit = parca((K) => ic(K, { ...t, hizli: tip === 'araba' ? 180 : 120 }, renk ?? 0x59633f), 'arac-kokpit');
+  const t = KOKPITLER[tip]; if (!t) return null; const [ex, ey, ez] = t.E, [f, a, r, eg] = t.dir, D = ez + t.on, Y = ey - t.alt; const kokpit = parca((K) => ic(K, { ...t, sira: SIRALAR[tip], hizli: tip === 'araba' ? 180 : 120 }, renk ?? 0x59633f), 'arac-kokpit'); /* kapalı kabinde yüzeyler birbirini aydınlatır: iç kaplama açık tutulur */ kokpit.traverse((n) => { const c = n.isMesh && n.geometry.attributes.color; if (!c || n.material.transparent) return; for (let i = 0; i < c.array.length; i++) if (c.itemSize < 4 || i % 4 < 3) c.array[i] = c.array instanceof Float32Array ? Math.min(1, c.array[i] * 1.7 + 0.012) : Math.min(255, c.array[i] * 1.7 + 3); });
   const kolon = new THREE.Group(); kolon.position.set(ex, ey - a, ez + f); kolon.rotation.x = eg; const dir = parca((K) => simit(K, r, t.ordu), 'direksiyon'); kolon.add(dir); kokpit.add(kolon);
-  const ibreler = [-1, 1].map((s) => { const g = parca(ibre, 'ibre'); g.position.set(ex - s * 0.1053, Y + 0.020, D + 0.018); g.rotation.order = 'XYZ'; kokpit.add(g); return g; }); kokpit.visible = false; return { kokpit, kolon, dir, r, E: t.E, ibreler, enHiz: tip === 'araba' ? 180 : 120 };
+  const ibreler = [-1, 1].map((s) => { const g = parca(ibre, 'ibre'); g.position.set(ex - s * 0.1053, Y + 0.020, D + 0.018); g.rotation.order = 'XYZ'; kokpit.add(g); return g; }); kokpit.visible = false; return { disIc: t.acik ? null : disKur(tip, t), kokpit, kolon, dir, r, E: t.E, ibreler, enHiz: tip === 'araba' ? 180 : 120 };
 }
 /** Direksiyon, eller ve ibreler. don: ön teker açısı, v: m/sn */
 export function kokpitGuncelle(k, don, v, gaz) {

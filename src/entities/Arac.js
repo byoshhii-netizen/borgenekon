@@ -13,6 +13,7 @@ import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { ARACLAR, aracKur, paletCiz } from './AracModel.js';
 import { kokpitGuncelle } from './Kokpit.js';
+import { koltuklariCiz } from './OturanEr.js';
 import { surusAdim, surusCarpti } from './Surus.js';
 import { tekAg } from '../core/Birlestir.js';
 import { aracYuzeyi, YAGIS } from './Camur.js';
@@ -137,6 +138,7 @@ export class Arac {
     if (m.kule) { m.kule.rotation.y = this.kuleYaw; m.namlu.rotation.x = -this.namluEgim; m.namlu.position.z = (T.tur === 'tank' ? 1.28 : T.namluYer?.[2] ?? 0) - (this.tepme ?? 0) * 0.34; }
     const yol = this.v * (this._kdt ?? 1 / 60); if (m.palet) { const f = this.donus * 1.42 * (this._kdt ?? 1 / 60); m.palet.s[0] += yol + f; m.palet.s[1] += yol - f; if (uzak < 130) paletCiz(m); } else if (uzak < 160) for (const t of m.tekerler) { t.d = (t.d ?? 0) + yol / t.r; t.m.rotation.x = t.d; if (t.k !== undefined) t.n.position.y = t.y + t.k; if (t.yon) t.n.rotation.y = this.donus; }
     if (m.dorse) { const i = this.ileri; m.dorse.position.set(0, 0, T.perno); m.dorse.rotation.y = fark(this.dorseYaw, this.yaw); const a = this.dorseYaw, px = this.p.x + i.x * T.perno, pz = this.p.z + i.z * T.perno, y0 = this._h(px, pz), y1 = this.kare % 3 === 0 || this._dy1 === undefined ? (this._dy1 = this._h(px - Math.sin(a) * 8, pz - Math.cos(a) * 8)) : this._dy1; m.dorse.rotation.x = -(Math.atan2(y0 - y1, 8) - this.egim); }
+    if (m.disIc) m.disIc.visible = uzak < 95 && m.govde.visible && this.canli; koltuklariCiz(this, uzak, this.f.kamTip !== 'ic' || this.f.binili !== this);
     if (m.ic && m.kokpit.visible) kokpitGuncelle(m.ic, this.donus, this.v, this.kum.gaz); if (m.fir) m.fir.guncelle?.(uzak);
   }
   _ses(uzak) { const cal = this.koltuk.surucu && !this.ters && uzak < 190; if (cal && !this._sm) this._sm = ses.aracMotoru?.(this.p, { kalin: this.T.ses, palet: this.T.tur === 'tank' }); else if (!cal && this._sm) { this._sm(); this._sm = null; } if (this._sm && this.kare % 4 === 0) this._sm(this.p, 0.18 + 0.82 * Math.min(1, Math.abs(this.v) / this.T.hiz * 0.75 + Math.abs(this.kum.gaz) * 0.3 + (this.T.tur === 'tank' ? Math.abs(this.donus) * 0.3 : 0))); }

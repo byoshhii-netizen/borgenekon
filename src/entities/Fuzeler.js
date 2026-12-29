@@ -16,6 +16,7 @@
    ============================================================ */
 import { ATOM_TESISI } from '../world/Nukleer.js';
 import * as THREE from 'three';
+import { haritadaMi } from '../world/Terrain.js';
 import { DUMAN_UNI, DUMAN_GLSL, PUF_ADIM } from '../core/Hacim.js';
 import { kistir, rastgele, isaretliRastgele, rastgeleSec } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
@@ -96,7 +97,7 @@ export class Fuzeler {
   /* ---------------- kural ---------------- */
   /** Hedef uygunsa null, değilse sebebi. */
   engel(k, x, z, { dost = true, yer = null, menzil = (yer ? this.arge.deger(k) : this.F(k)).menzil } = {}) {
-    const F = yer ? this.arge.deger(k) : this.F(k), r = yer ?? this.rampa[k].yer.konum, d = Math.hypot(x - r.x, z - r.z); if (F.ucus === 'hava') return 'Gökbörü yer hedefine atılmaz, uçakları kendisi kovalar.'; if (Math.abs(x) > 300 || z < -900 || z > 540) return 'Harita dışı.'; if (Math.abs(x - FUZE_USSU.x) < FUZE_USSU.g / 2 + 4 && Math.abs(z - FUZE_USSU.z) < FUZE_USSU.d / 2 + 4) return 'Orası füze üssü. Rampaların üstüne atılmaz.'; if (Math.abs(x - ATOM_TESISI.x) < ATOM_TESISI.g / 2 + F.R && Math.abs(z - ATOM_TESISI.z) < ATOM_TESISI.d / 2 + F.R) return 'Orası atom merkezi. Oraya atılmaz.';
+    const F = yer ? this.arge.deger(k) : this.F(k), r = yer ?? this.rampa[k].yer.konum, d = Math.hypot(x - r.x, z - r.z); if (F.ucus === 'hava') return 'Gökbörü yer hedefine atılmaz, uçakları kendisi kovalar.'; if (!haritadaMi(x, z, 12)) return 'Orası dağların arkası, füze oraya gitmez.'; if (Math.abs(x - FUZE_USSU.x) < FUZE_USSU.g / 2 + 4 && Math.abs(z - FUZE_USSU.z) < FUZE_USSU.d / 2 + 4) return 'Orası füze üssü. Rampaların üstüne atılmaz.'; if (Math.abs(x - ATOM_TESISI.x) < ATOM_TESISI.g / 2 + F.R && Math.abs(z - ATOM_TESISI.z) < ATOM_TESISI.d / 2 + F.R) return 'Orası atom merkezi. Oraya atılmaz.';
     if (d > menzil) return `Menzil dışında: ${Math.round(d)} m, en çok ${menzil} m gider.`;
     const tesis = this.D.ulke.tesisler.some((t) => t.can < 1e8 && Math.hypot(t.konum.x - x, t.konum.z - z) < t.r + 6); if (dost && !tesis && Math.abs(x) < 116 && z < -392 && z > -556) return 'Orası Drenova\'nın mahalleleri, evler var.'; if (Math.hypot(x - 207, z + 640) < 48) return 'Atom tesisi vurulmaz. Sızıntı bizim tarafa da gelir.';
     const o = this.c.oyuncu.konum; if (Math.hypot(o.x - x, o.z - z) < F.R + 5) return 'Hedef senin üstünde.'; if (dost) { const n = (this.c.birlik?.askerler ?? []).filter((a) => a.canli && a.sahadaMi && Math.hypot(a.konum.x - x, a.konum.z - z) < F.R + F.dagilim * 0.6).length; if (n) return `Hedefin yanında ${n} askerimiz var.`; if (z > 62) { const s = (this.c.halk?.siviller ?? []).filter((a) => a.canli !== false && a.konum && a.kok?.visible !== false && Math.hypot(a.konum.x - x, a.konum.z - z) < F.R + F.dagilim * 0.6).length; if (s) return `Hedefin yanında ${s} sivil var.`; } } return null;

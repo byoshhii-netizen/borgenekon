@@ -325,7 +325,7 @@ export class Oyuncu {
   kalk() { const s = this.oturma; if (!s) return; this.oturma = null; this.konum.copy(s.once); this.gozYuksekligi = GOZ_YUKSEKLIK; }
   _oturmaGuncelle(dt) {
     const s = this.oturma, g = this.girdi, v = g.hareketVektoru(); s.t += dt; const a = kistir(s.t / 0.55, 0, 1), e = a * a * (3 - 2 * a); this.konum.lerpVectors(s.bas, s.konum, e); this.konum.y = s.once.y; this.gozYuksekligi = karistir(s.goz0, s.goz, e); this.hiz.set(0, 0, 0); this.yerde = true;
-    if (a < 1) { const f = Math.atan2(Math.sin(s.yaw - s.yaw0), Math.cos(s.yaw - s.yaw0)); this.bakis.yaw = s.yaw0 + f * e; } else { this.bakisGuncelle(dt); if (v.x || v.z || g.eylemBasildi('zipla')) return this.kalk(); }
+    if (a < 1) { const f = Math.atan2(Math.sin(s.yaw - s.yaw0), Math.cos(s.yaw - s.yaw0)); this.bakis.yaw = s.yaw0 + f * e; } else { this.bakisGuncelle(dt); if (s.bagdas ? g.eylemBasildi('zipla') : v.x || v.z || g.eylemBasildi('zipla')) return s.bagdas ? this.hareket?.kalk() : this.kalk(); }
     /* çatışma varken dinlenilmez */
     if (a >= 1 && !(s.c?.dalgalar?.aktifSayi > 0)) { this.can = Math.min(this.enFazlaCan, this.can + dt * (s.yat ? 5 : 2)); this.dayaniklilik !== undefined && (this.dayaniklilik = Math.min(this.enFazlaDayaniklilik ?? 100, this.dayaniklilik + dt * 12)); }
   }

@@ -12,6 +12,7 @@
    Burası yalnız yeri kurar. Para, işçi, koruma ve yağma
    modes/Sanayi.js'tedir. Bütün adlar kurmacadır.
    ============================================================ */
+import { suEkle } from './SuYuzeyi.js';
 import * as THREE from 'three';
 import { Yapi, YON, donatim, donatimBitir, zeminKaydi } from './Mimar.js';
 import { buyukHangar } from './Meydan.js';
@@ -99,7 +100,7 @@ export class KorhartuSanayi {
     /* döner fırın, siklon, baca */
     donatim(this, -62, 509, (b, K) => { for (const q of [-9.4, 0, 9.4]) { K.kutu(2.4, 3.2 + q * 0.03, 3.4, q, 1.6, 0, 'beton', 0xa09c90); for (const s of [-1, 1]) K.silindir(0.42, 0.42, 0.7, q, 3.3, s * 1.1, 'metal', 0x3a3d3c, { rz: PI / 2, s: 18 }); } K.kutu(3.4, 4.8, 4.2, -15.4, 2.6, 0, 'tugla', 0x9a6a52); K.kutu(3.0, 5.4, 4.0, 15.6, 2.8, 0, 'saten', 0x8a7d70); K.kutu(0.06, 1.2, 1.4, -17.12, 2.6, 0, 'isik', 0xff8a3a); K.boru([[15.6, 5.4, 0], [15.6, 8.2, 0], [19.5, 8.6, 0], [24.2, 7.0, 0]], 0.6, 'metal', 0x8c928f, { s: 14, n: 24 }); b.carp(0, 2.4, 0, 34, 4.8, 3.6); }, { y: Y, ad: 'firin', yik: [34, 5, 900] });
     const f = P.firin(27, 1.5, BZ); f.position.set(-62, Y + 4.7, 509); f.rotation.z = -0.03; P.oynat(this, f); this.firin = f; donatim(this, -36, 508.5, (b, K) => { this.bacaBor = P.baca(b, K, 0, 0, 27, BZ); }, { y: Y, ad: 'baca', yik: [4, 4, 700] });
-    /* koyulaştırıcı havuzlar */ donatim(this, -22, 498, (b, K) => { for (const [x, z] of [[-1, -8], [5.4, 3.6]]) { K.torna([[5.0, 0], [5.0, 2.2], [4.7, 2.2], [4.7, 1.6]], x, 0, z, 'beton', 0xb3aea2, { s: 40 }); K.silindir(4.7, 4.7, 0.05, x, 1.75, z, 'parlak', 0xd9e2df, { s: 36 }); K.kutu(9.8, 0.2, 0.8, x, 2.5, z, 'metal', 0x59605d); for (const s of [-1, 1]) K.cubuk([x - 4.9, 3.4, z + s * 0.4], [x + 4.9, 3.4, z + s * 0.4], 0.025, 'saten', BZ.ana, { s: 5 }); K.silindir(0.4, 0.4, 1.0, x, 3.0, z, 'saten', BZ.yan, { s: 14 }); b.carp(x, 1.1, z, 8.6, 2.2, 8.6); } }, { y: Y, ad: 'havuz' });
+    /* koyulaştırıcı havuzlar */ donatim(this, -22, 498, (b, K) => { for (const [x, z] of [[-1, -8], [5.4, 3.6]]) { K.torna([[5.0, 0], [5.0, 2.2], [4.7, 2.2], [4.7, 1.6]], x, 0, z, 'beton', 0xb3aea2, { s: 40 }); suEkle(this, { x: b.x + x, z: b.z + z, y: b.y0 + 1.78, r: 4.72, tur: 'atik', derin: 2, s: 40 }); K.kutu(9.8, 0.2, 0.8, x, 2.5, z, 'metal', 0x59605d); for (const s of [-1, 1]) K.cubuk([x - 4.9, 3.4, z + s * 0.4], [x + 4.9, 3.4, z + s * 0.4], 0.025, 'saten', BZ.ana, { s: 5 }); K.silindir(0.4, 0.4, 1.0, x, 3.0, z, 'saten', BZ.yan, { s: 14 }); b.carp(x, 1.1, z, 8.6, 2.2, 8.6); } }, { y: Y, ad: 'havuz' });
     idare(this, { x: -112, z: 445, aci: PI, y: Y, ad: 'KIZILTEPE BOR MADENİ', alt: 'İŞLETME MÜDÜRLÜĞÜ', R: BZ, id: 'bor', tabela: 'KIZILTEPE BOR MADENİ' });
     /* park: servis, kamyonet, bir de boş damper */ donatim(this, -86, 441.6, (b, K) => { K.it(0, 0.05, 0, PI / 2); A.minibus(K, 0xe8e4d6, 0x1d4a34, '63 BOR 02'); K.cek(); b.carp(0, 1.1, 0, 5, 2.2, 2.1); K.it(8.6, 0.05, 0, PI / 2); A.kamyonet(K, 0x2f5a46, 'kasa', '63 BOR 11'); K.cek(); b.carp(8.6, 1, 0, 5, 2, 2); }, { y: Y, ad: 'park' });
     const d = P.damper(BZ); d.kok.position.set(-132, Y, 463); this.damper = d; P.oynat(this, d.kok); this.damperYol = [V(-188, 0, 477), V(-172, 0, 477), V(-140, 0, 477), V(-122, 0, 477), V(-114.6, 0, 474.6)].map((q) => { q.y = this.arazi.yukseklik(q.x, q.z); return q; });

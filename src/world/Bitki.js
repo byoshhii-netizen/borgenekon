@@ -208,6 +208,8 @@ export function agaclariKur(kok) {
     for (const { v, L } of T) { const Y = geo(t, v, 0), n = kok.children.length; ornekle(kok, Y.govde, gMal, L, 'agac-govde', true); ornekle(kok, Y.yaprak, yMal, L, 'agac-yaprak', true); const [g, y] = kok.children.slice(n), m = V(0, 0, 0); g.visible = y.visible = false; for (const a of L) m.add(V(a.x, a.y, a.z)); m.divideScalar(L.length); let r = 0; for (const a of L) r = Math.max(r, Math.hypot(a.x - m.x, a.z - m.z)); KAROLAR.push({ g, y, F, bas, n: L.length, m, r, u: 1 }); bas += L.length; }
   }
 }
+/** Yakınına gidilmeyen yerlerin ağaçları: tür başına iki çizim. */
+export function agacOrnekle(kok, L) { gMal ??= govdeMalzemesi(); yMal ??= bitkiMalzemesi({ esnek: 0.045 }); for (let t = 0; t < 4; t++) { const T = L.filter((a) => a.tur === t), G = agacGeo(t, 11 + t * 7, true); ornekle(kok, G.govde, gMal, T, 'uzakagac-govde', false); ornekle(kok, G.yaprak, yMal, T, 'uzakagac-yaprak', false); } }
 const _A = new THREE.Matrix4(), SIFIR = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Kameraya göre yakın ve uzak ağaçları seçer. @returns {boolean} yakın karo değişti mi */
 export function agacSec(k) {

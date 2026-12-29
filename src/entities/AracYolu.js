@@ -24,7 +24,7 @@ export class AracYolu {
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i, e = Math.hypot(y[k + 1] - y[k - 1], y[k + NX] - y[k - NX]) / (2 * H); if (e > 0.62) c[k] = 0; else c[k] += e * 7; }
     for (let i = 0; i < NX; i++) c[i] = c[(NZ - 1) * NX + i] = 0; for (let j = 0; j < NZ; j++) c[j * NX] = c[j * NX + NX - 1] = 0;
     /* yollar */
-    const Y = [...(D.ulke?.yolAlanlari ?? []), ...(D.kasaba?.yolAlanlari ?? []), ...(D.havalimani?.yolAlanlari ?? []), ...(D.devlet ?? []).flatMap((s) => s.yolAlanlari ?? [])];
+    const Y = [...(D.ulke?.yolAlanlari ?? []), ...(D.kasaba?.yolAlanlari ?? []), ...(D.havalimani?.yolAlanlari ?? []), ...(D.devlet ?? []).filter((s) => !s.akgol).flatMap((s) => s.yolAlanlari ?? [])];
     for (const o of Y) { const r = Math.hypot(o.yarimG, o.yarimD); this._gez(o.x - r, o.x + r, o.z - r, o.z + r, (k, x, z) => { const dx = x - o.x, dz = z - o.z; if (Math.abs(dx * o.c - dz * o.s) <= o.yarimG + 0.6 && Math.abs(dx * o.s + dz * o.c) <= o.yarimD + 1 && c[k]) c[k] = Math.min(c[k], 1); }); }
     this.taban = c.slice(); this.engel = new Uint8Array(N); this._engeller(D.carpisanlar, null); this.kuruldu = true; this.sureMs = performance.now() - t;
   }

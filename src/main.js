@@ -34,6 +34,8 @@ import { hesap, HESAP_DURUMU } from './core/Hesap.js';
 import { HesapMenusu } from './ui/HesapMenusu.js';
 import { MenuSahnesi } from './ui/MenuSahnesi.js';
 import { vitrin } from './ui/Vitrin.js';
+import { marketEkrani } from './market/MarketEkrani.js';
+import { bpGunluk, marketYukle } from './market/Market.js';
 import { DUSMAN_TURLERI, butunGorunumler, gorunumSec } from './entities/Enemy.js';
 import { kilikGorunumleri } from './entities/Rutbeler.js';
 import { ASKER_TURLERI } from './entities/Friendly.js';
@@ -388,6 +390,7 @@ class Oyun {
           oyun.durumaGec(DURUM.AYARLAR);
           this.ayarMenusu.ac();
           break;
+        case 'market': marketEkrani().ac({ kapandi: () => { this.anaMenu._detayYaz(); } }); break;
         case 'kunye':
           oyun.durumaGec(DURUM.KUNYE);
           this.anaMenu.kunyeEkraniGoster();
@@ -545,7 +548,7 @@ class Oyun {
           || this.cephe.telsiz.acik
           || this.cephe.emirCarki?.acik
           || this.cephe.atolye?.acik || this.cephe.canta?.acik || this.cephe.fuzeMasasi?.acik || this.cephe.aracAtis?.acik || this.cephe._fuzeIzle
-          || this.cephe.komutaMasasi?.acik || this.cephe.makam?.acik || this.cephe.hizliSecim?.acik || this.cephe.siginakOyunu?.acik
+          || this.cephe.komutaMasasi?.acik || this.cephe.makam?.acik || this.cephe.siha?.menuAcik || this.cephe.hizliSecim?.acik || this.cephe.siginakOyunu?.acik
           || this.cephe.diyalog?.aktif
           || this.cephe._isaretKipi
           || this.cephe._raporda) return;
@@ -561,7 +564,7 @@ class Oyun {
           && !this.girdi.kilitli && !this.harita.buyukAcik
           && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
           && !this.cephe.atolye?.acik && !this.cephe.canta?.acik && !this.cephe.fuzeMasasi?.acik && !this.cephe.aracAtis?.acik
-          && !this.cephe.komutaMasasi?.acik && !this.cephe.makam?.acik && !this.cephe.hizliSecim?.acik && !this.cephe.siginakOyunu?.acik
+          && !this.cephe.komutaMasasi?.acik && !this.cephe.makam?.acik && !this.cephe.siha?.menuAcik && !this.cephe.hizliSecim?.acik && !this.cephe.siginakOyunu?.acik
           && !this.market.acik) {
         this._tamEkranSagla();
         this.girdi.kilitle();
@@ -709,7 +712,7 @@ class Oyun {
      Menünün canlı arka planı (MenuSahnesi.js)
      ============================================================ */
   _menuKamerasi() {
-    (this.menuSahnesi ??= new MenuSahnesi(this)).ac();
+    (this.menuSahnesi ??= new MenuSahnesi(this)).ac(); marketYukle().then(() => { const b = bpGunluk(); if (b) this.anaMenu.yakindaBildir?.(`+${b.n} BORPARASI`, b.m + '. Marketten kasa açabilirsin.'); });
   }
 
   /* ============================================================
