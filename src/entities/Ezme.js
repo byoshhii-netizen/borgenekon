@@ -22,6 +22,7 @@ import { damga } from './Yikim.js';
 import { ses } from '../core/Audio.js';
 import { STATIK } from '../world/Araclar.js';
 import { telKopar, telOnar } from '../world/Teller.js';
+import { HAFIF_CIT } from '../world/Dolgu.js';
 import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -41,11 +42,14 @@ export class Ezme {
   }
   _yakin(x, z, r, tur) { const D = this._dizin(), O = []; for (let a = Math.floor((x - r) / H); a <= Math.floor((x + r) / H); a++) for (let b = Math.floor((z - r) / H); b <= Math.floor((z + r) / H); b++) for (const q of D.get(a * 4096 + b) ?? []) if (q.tur === tur && !q.yok && Math.hypot(q.x - x, q.z - z) < r) O.push(q); return O; }
 
+  /** Çarpışma ızgarasında olmayan alçak tel çitler. */
+  _hafifYakin(x, z) { let G = this._hafif; if (!G || G.n !== HAFIF_CIT.length) { G = this._hafif = new Map(); G.n = HAFIF_CIT.length; for (const k of HAFIF_CIT) { const an = Math.floor((k.min.x + k.max.x) / 24) * 4096 + Math.floor((k.min.z + k.max.z) / 24); (G.get(an) ?? G.set(an, []).get(an)).push(k); } } const cx = Math.floor(x / 12), cz = Math.floor(z / 12); let O = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = G.get((cx + i) * 4096 + cz + j); if (l) O = O ? O.concat(l) : l; } return O; }
+
   /* ---------------- sınıf ---------------- */
   _tur(k, a) {
     if (k._ez !== undefined && k._ezY === a.p.y >> 1) return k._ez; const [x, z, yx, yz] = orta(k), y0 = this.D.arazi.yukseklik(x, z), w = Math.min(yx, yz) * 2, L = Math.max(yx, yz) * 2, h = k.max.y - y0, alt = k.min.y - Math.max(y0, a.p.y); let t = null;
     const b = this.y?.liste.find((q) => !q.yikik && this.y._u(q, x, z) < 0.7); k._ezB = b ?? null; k._ezH = h;
-    if (k.sert) t = 'sert'; else if (h < 0.24 || alt > 2.2 || k.tavan) t = 'gec'; else if (k.temel) t = h < 1.15 ? 'tirman' : 'sert';
+    if (k.tel) t = 'duvar'; else if (k.sert) t = 'sert'; else if (h < 0.24 || alt > 2.2 || k.tavan) t = 'gec'; else if (k.temel) t = h < 1.15 ? 'tirman' : 'sert';
     else if (b) t = k.kapi || (w <= 0.75 && h > 1.2 && L < 16) ? 'bduvar' : L <= 2.8 && h <= 1.8 ? 'ez' : 'sert';
     else if (h > 1.7 && L < 1.4) t = 'devril'; else if (w <= 0.75 && h <= 3.6 && L <= 13.6) t = 'duvar';
     else if (L <= 4.5 && h <= 1.7 && this._yakin(x, z, 0.7, 'kaya').length) t = h < 1.3 ? 'tirman' : 'sert';
@@ -57,11 +61,11 @@ export class Ezme {
   on(a, dt) {
     const T = a.T, hz = Math.abs(a.v), g = guc(a), s = Math.sin(a.yaw), c = Math.cos(a.yaw), yon = Math.sign(a.v) || 1, R = Math.hypot(T.g, T.d) / 2 + 0.6; a._tir ??= []; a._tir.length = 0; if (a.f.uzaklik(a.p) > 420) return;
     const ic = (x, z, r) => { const dx = x - a.p.x, dz = z - a.p.z, u = Math.abs(dx * c - dz * s) - T.g / 2, v = Math.abs(dx * s + dz * c) - T.d / 2; return Math.max(u, v) < r; };
-    for (const k of this.D._izgara?.yakindakiler(a.p.x, a.p.z, R) ?? []) {
+    const yakin = this.D._izgara?.yakindakiler(a.p.x, a.p.z, R) ?? [], hafif = this._hafifYakin(a.p.x, a.p.z); for (const k of hafif ? [...yakin, ...hafif] : yakin) {
       if (k.pasif || !k.min || k.max.y < a.p.y + 0.1 || k.min.y > a.p.y + T.h) continue; const t = this._tur(k, a); if (t === 'gec' || t === 'sert') continue;
       if (t === 'tirman') { if (g > 1 || k._ezH < 0.45) a._tir.push(k); continue; }
       if (!this._degdi(a, k, s, c, 0.16)) continue; const [x, z, yx, yz] = orta(k), w = Math.min(yx, yz) * 2, U = Math.max(yx, yz) * 2;
-      const olur = g === 3 ? hz > 0.25 : g === 2 ? (t === 'devril' ? w < 0.8 && hz > 4 : t === 'duvar' ? w < 0.45 && hz > 5 : t === 'ez' ? hz > 1.6 : false) : t === 'devril' ? w <= 0.42 && k._ezH < 4.6 && hz > 9 : t === 'duvar' ? w < 0.2 && hz > 8 : t === 'ez' ? U < 1.35 && k._ezH < 1.25 && hz > 3.2 : false;
+      const olur = k.tel ? hz > (g === 3 ? 0.25 : 2) || (a.dayan ?? 0) > 0.35 /* dayanıp gaza basınca da yatar */ : g === 3 ? hz > 0.25 : g === 2 ? (t === 'devril' ? w < 0.8 && hz > 4 : t === 'duvar' ? w < 0.45 && hz > 5 : t === 'ez' ? hz > 1.6 : false) : t === 'devril' ? w <= 0.42 && k._ezH < 4.6 && hz > 9 : t === 'duvar' ? w < 0.2 && hz > 8 : t === 'ez' ? U < 1.35 && k._ezH < 1.25 && hz > 3.2 : false;
       if (!olur) continue; this._uygula(a, k, t, { x, z, yx, yz, w, U, hz, g, dx: s * yon, dz: c * yon });
     }
     /* çalılar paletin altında yatar */
@@ -75,14 +79,14 @@ export class Ezme {
   _uygula(a, k, t, o) {
     const P = this.c.patlama, y0 = this.D.arazi.yukseklik(o.x, o.z), kayit = { k, P: [], geri: null, b: null }; k.pasif = true;
     /* yavaşlama kütleye göre: tank ağaçta sendeler, kamyon neredeyse durur */
-    const agir = t === 'bduvar' ? 0.52 : t === 'devril' ? kistir(0.08 + o.w * 0.35, 0.06, 0.34) : t === 'duvar' ? kistir(0.07 + o.w * 0.4, 0.06, 0.3) : t === 'araba' ? 0.30 : t === 'torba' ? 0.18 : 0.07, pay = o.g === 3 ? 1 : o.g === 2 ? 1.9 : 2.9; a.v *= 1 - Math.min(0.85, agir * pay); a.sars = Math.max(a.sars ?? 0, Math.min(1, agir * 2.2 * pay)); if (o.g < 3) a.hasarAl(agir * pay * o.hz * (o.g === 2 ? 3 : 5), 'carpma');
+    const agir = t === 'bduvar' ? 0.52 : t === 'devril' ? kistir(0.08 + o.w * 0.35, 0.06, 0.34) : k.tel ? 0.035 : t === 'duvar' ? kistir(0.07 + o.w * 0.4, 0.06, 0.3) : t === 'araba' ? 0.30 : t === 'torba' ? 0.18 : 0.07, pay = o.g === 3 ? 1 : o.g === 2 ? 1.9 : 2.9; a.v *= 1 - Math.min(0.85, agir * pay); a.sars = Math.max(a.sars ?? 0, Math.min(1, agir * 2.2 * pay)); if (o.g < 3 && !k.tel) a.hasarAl(agir * pay * o.hz * (o.g === 2 ? 3 : 5), 'carpma');
     const agac = t === 'devril' ? this._yakin(o.x, o.z, 0.75, 'agac') : [];
     if (agac.length) this._agacDevir(agac, o, kayit, a);
     else if (t === 'bduvar') this._gedik(a, k, o, kayit);
     else { const g = this._kopar(k, t, o, y0, kayit); if (g) this._bedenEkle(g, t, o, y0, k, kayit); if (t === 'devril') { kayit.tel = telKopar(o.x, o.z, (x, z) => this.D.arazi.yukseklik(x, z)); if (o.w > 0.2) ses.isabet?.('metal', V(o.x, y0 + 1, o.z)); } }
     if (t === 'araba') { const s = STATIK.liste.find((q) => !q.arac && Math.hypot(q.x - o.x, q.z - o.z) < 1.4); if (s) { s.ezik = true; kayit.statik = s; } }
-    const tas = t === 'duvar' ? (o.w > 0.16 ? 'beton' : 'toprak') : t === 'araba' ? 'metal' : 'toprak', n = t === 'araba' || t === 'duvar' ? 4 : 2; if (agac.length || t !== 'devril') for (let i = 0; i < n; i++) P.toz(o.x + isaretliRastgele(o.yx), y0 + 0.35, o.z + isaretliRastgele(o.yz), rastgele(1.4, 2.4), tas, { t: 0.5, hx: o.dx * 1.5, hz: o.dz * 1.5 });
-    this._kirik(o.x, y0 + Math.min(1.2, k._ezH * 0.5), o.z, o, t === 'araba' ? 14 : t === 'duvar' ? 16 : 7); ses.isabet?.(t === 'araba' || (t === 'ez' && o.g < 3) ? 'metal' : t === 'duvar' ? 'beton' : 'toprak', V(o.x, y0 + 0.8, o.z));
+    const tas = t === 'duvar' ? (!k.tel && o.w > 0.16 ? 'beton' : 'toprak') : t === 'araba' ? 'metal' : 'toprak', n = t === 'araba' || t === 'duvar' ? 4 : 2; if (agac.length || t !== 'devril') for (let i = 0; i < n; i++) P.toz(o.x + isaretliRastgele(o.yx), y0 + 0.35, o.z + isaretliRastgele(o.yz), rastgele(1.4, 2.4), tas, { t: 0.5, hx: o.dx * 1.5, hz: o.dz * 1.5 });
+    this._kirik(o.x, y0 + Math.min(1.2, k._ezH * 0.5), o.z, o, t === 'araba' ? 14 : k.tel ? 3 : t === 'duvar' ? 16 : 7); ses.isabet?.(k.tel || t === 'araba' || (t === 'ez' && o.g < 3) ? 'metal' : t === 'duvar' ? 'beton' : 'toprak', V(o.x, y0 + 0.8, o.z));
     (this.y.ezik ??= []).push(kayit); this._golge();
   }
   _golge() { const G = this.D.motor?.golge; G?.tazele(); if (G) G.uzakKirli = true; }

@@ -36,7 +36,7 @@ export function telOrgu(S, x0, z0, x1, z1, { h = 2.6, renk = 0x7d837b } = {}) {
       for (let q = 0; q <= ds; q++) { const x = -L / 2 + L * q / ds, y = Y(x); K.cubuk([x, y - 0.3, 0], [x, y + h, 0], 0.045, 'metal', 0x6d736f, { s: 6 }); K.cubuk([x, y + h, 0], [x, y + h + 0.42, 0.32], 0.03, 'metal', 0x6d736f, { s: 5 }); if (q === ds) break;
         const x2 = -L / 2 + L * (q + 1) / ds, y2 = Y(x2); for (const e of [0.06, h * 0.5, h - 0.04]) K.cubuk([x, y + e, 0], [x2, y2 + e, 0], 0.014, 'metal', renk, { s: 4 }); for (let w = 0; w < 3; w++) K.cubuk([x, y + h + 0.1 + w * 0.15, 0.08 + w * 0.11], [x2, y2 + h + 0.1 + w * 0.15, 0.08 + w * 0.11], 0.008, 'metal', 0x8b918a, { s: 3 });
         /* baklava örgü: çapraz teller */ for (let k = 0; k < 6; k++) { const xa = x + (x2 - x) * k / 6, xb = x + (x2 - x) * (k + 1) / 6; K.cubuk([xa, y + 0.06, 0], [xb, y + h - 0.05, 0], 0.005, 'metal', renk, { s: 3 }); K.cubuk([xb, y + 0.06, 0], [xa, y + h - 0.05, 0], 0.005, 'metal', renk, { s: 3 }); } }
-      b.carp(0, h / 2, 0, L, h, 0.14, { mermiGecer: true });
+      /* ikişer gözlük paneller: araç çarpınca yalnız çarptığı yer devrilir */ for (let q = 0; q < ds; q += 2) { const s = Math.min(ds, q + 2), xa = -L / 2 + L * q / ds, xb = -L / 2 + L * s / ds, xo = (xa + xb) / 2; b.carp(xo, Y(xo) + h / 2, 0, xb - xa, h, 0.14, { mermiGecer: true, tel: true }); }
     }, { aci: a, ad: 'orgu' });
   }
 }

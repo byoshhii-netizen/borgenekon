@@ -210,10 +210,11 @@ export class DuraklatmaMenusu {
     this.acik = true;
     $('#dr-durum').textContent = bilgi.baslik ?? 'Duraklatıldı';
     $('#dr-hedef').textContent = bilgi.hedef || 'Hattı tut.';
+    this.kok.classList.toggle('canli', !!bilgi.canli); this.kok.querySelector('.dr-oge[data-eylem="yeniden"]')?.toggleAttribute('hidden', !!bilgi.canli);
     this.ozet.replaceChildren(...[
       ['Etkisiz', bilgi.kill ?? 0], ['Sızan', bilgi.sizan ?? 0], ['Hattaki asker', bilgi.asker ?? '—'], ['Yaralı', bilgi.yarali ?? 0],
       ['İsabet', bilgi.isabet ?? '—'], ['Kafa', bilgi.kafa ?? 0], ['Süre', sureBicim(bilgi.sure ?? 0)], ['Para', paraYaz(oyun.kunye.para)]
-    ].map(([a, b]) => el('div', {}, el('b', { metin: String(b) }), el('span', { metin: a }))));
+    ].filter(([a]) => !bilgi.canli || !['Sızan', 'Hattaki asker', 'Yaralı', 'İsabet'].includes(a)).map(([a, b]) => el('div', {}, el('b', { metin: String(b) }), el('span', { metin: a }))));
     katmanGoster(this.kok, true);
     const c = $('#dr-harita-tuval'); if (c && bilgi.haritaCiz) { try { bilgi.haritaCiz(c); } catch (e) { console.warn('[harita]', e); } }
   }

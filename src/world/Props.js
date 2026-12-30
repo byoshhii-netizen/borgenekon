@@ -184,7 +184,7 @@ export class Dekor {
     const yerler = [
       { x: -22, z: 11, a: 0 },
       { x: 16, z: 12, a: 0 },
-      { x: 3.5, z: 22, a: 0 },
+      /* ana yol açık: torbalar yolun iki kıyısında */ { x: 14.5, z: 23, a: 0 },
       { x: -40, z: 9, a: 0.3 },
       { x: 44, z: 9, a: -0.3 }
     ];

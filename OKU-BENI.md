@@ -107,11 +107,12 @@ Yapay asker ve kendiliğinden baskın yoktur.
 | Tuş | İşlev |
 |---|---|
 | `Tab` ya da `"` | Oyuncu listesi |
+| `G` araçtayken | Direksiyon ile yan koltuk arasında geçiş |
 | `6` | Telsiz: frekans, emir, füze / helikopter / uçak desteği |
 | `J` | Masa: rütben, kuvvetler, para |
 | `V` basılı | Telsizden konuş |
 | `.` | Yakın konuşmayı aç / kapa |
-| `T` / `O` | Yaz / doğrudan telsize yaz |
+| `T` | Yazışma: defter, kanallar, yazı kutusu. `Esc` ya da × kapatır |
 | `K` | Karakterini dışarıdan gör |
 | Oyuncuya bakarken `Sağ tık` | Kartı: rütbe çubuğu, terfi, para ver |
 
@@ -481,6 +482,15 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.2.2** — Bütün araçlar tel çiti devirir: çit altışar metrelik panellere bölündü, yalnız çarptığın yer yatar (`Ezme.js`, `tel`). Ana yolu kapatan torba duvarı ve yola taşan uçaksavar kenara alındı. SİHA: uçak önce yürür, kamera sonra oturur (sarsıntı bitti), `V` ya da `C` dışarıdan gösterir, görüntü tam çözünürlükte ve sissiz, istasyon haritada ve masadaki SİHA sayfasında, düşman askeri uçağa ateş açar. El bombası: 5. yuvada ya da `C` basılı tut bırak, pim ve mandal, markette dördü 440 ₺. Ateşleme odası baştan (`AtesOdasi.js`). Silahın ve kolun ışığı gökyüzünden ve yakındaki lambadan gelir. Çevrimiçinde Esc, ayarlar ve arka plandaki sekme dünyayı durdurmaz. Arsada baştan kurma yok, 6 seviye aynı arsada.
+**s3.2.1** — Çevrimiçi düzeltmeleri.
+- **İmleç** (`core/Input.js`: imlecGerek, `main.js`: _ekranAcik): duraklatma, tıklama ve fare kilidi tek listeye bakar. Ekran açılınca imleç gelir, kapanınca fare oyuna döner; çevrimiçi pencereler artık duraklatma menüsünü tetiklemez.
+- **Yazışma** (`T`): defter, dört kanal, yazı kutusu. Yazılanlar oyun günü ve saatiyle sekme kapanana kadar durur. `O` ve eski `G` kısayolu kalktı.
+- **Karakterin**: hareket panelinde kurduğun karakter görünür ve en ince ayrıntısıyla çizilir (önceden en kaba hâli çiziliyordu); normal oyunda da odur.
+- **Hareketler ağda**: selam, bağdaş ve şınavı herkes görür.
+- **Araç koltukları**: kimin nerede oturduğunu sunucu söyler. Direksiyon doluysa yana ya da arkaya oturulur; `G` boş direksiyona geçer. İçindekiler dışarıdan görünür.
+- **Dost ateşi** açık: aynı ülkeden olan da yaralanır, kendi askerini düşüren 800 ₺ öder. Panelden kapatılabilir.
+
 **s3.2.0** — Çevrimiçi yeniden açık: normal oyunun aynısı, rütbelere bölünmüş.
 - **Aynı oyun** (`modes/Cevrimici.js`): çanta, telsiz tableti, masa, cephanelik, arsa, araçlar, uçaklar, rampalar normal oyundakilerdir; ağ katmanı üstüne biner. Dört taraf açık, yapay asker ve kendiliğinden akın yok (akın admin panelinden başlatılabilir).
 - **Rütbe** (`cevrimici/Veri.mjs`: YETKI, ARAC_YETKI): cip ve kamyon herkese, zırhlı, helikopter, savaş uçağı, rampalar ve Tufan sırayla açılır. Sınırlar sunucuda da denetlenir.
@@ -489,7 +499,7 @@ açıklama paneli var.
 - **Görünüm s3.1.3'teki hâline döndü**: ana menü, ayarlar, duraklatma, masa, telsiz, çanta, cephanelik, komuta ve saha göstergeleri. s3.1.4'ün `styles/masa.css`, `styles/yuz.css` ve `assets/resim/` dosyaları artık kullanılmaz, silinebilir. Para, Füze fabrikası ve Kuvvet sayfaları eski görünümle çizilir.
 
 **s3.1.4** — Arsa, kolay para, bütün ekranların yeni yüzü.
-- **Arsan** (`world/Arsa.js`, `modes/Tycoon.js`): hattın doğusunda. Yeşil kareye bas, makine insin; altın kareye bas, kasa cebine geçsin. Üç hat (bor, petrol, zırh), 22 parça; ilk ocak bedava. Kayaya `F` ile vurmak da para eder. Hepsi kurulunca baştan kurulabilir, kazanç kalıcı artar.
+- **Arsan** (`world/Arsa.js`, `modes/Tycoon.js`): hattın doğusunda. Yeşil kareye bas, makine insin; altın kareye bas, kasa cebine geçsin. Üç hat (bor, petrol, zırh), 22 parça; ilk ocak bedava. Kayaya `F` ile vurmak da para eder. Hepsi kurulunca aynı arsa altın kareden (ya da masadaki Para sayfasından) 6. seviyeye kadar gelişir; hiçbir şey sökülmez.
 - **Maden, petrol, çay, Zarlement**: kendiliğinden çalışır. İşçi, vardiya, bakım ve bütçe kalktı; tek düğme "Büyüt". Yağma cebinden para götürmez, tesis kendini onarır. Füze sipariş verince ödenir, vazgeçilirse geri gelir.
 - **Ekranlar** (`styles/masa.css`, `styles/yuz.css`, `assets/resim/`): ana menü, ayarlar, duraklatma, masa, telsiz, atış masası, komuta, çanta, cephanelik ve sahadaki göstergeler aynı dilde. Kart fotoğrafları oyunun içinden çekildi.
 

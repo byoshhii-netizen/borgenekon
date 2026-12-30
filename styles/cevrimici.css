@@ -40,10 +40,6 @@ body.cv-olu #nisangah,body.cv-olu .etkilesim,body.cv-olu .hud-sol-alt,body.cv-pe
 .cs-akis p{margin:0;overflow-wrap:anywhere;transition:opacity .8s;} .cs-akis p.eski{opacity:0;}
 .cs-akis b{color:var(--beyaz);font-weight:600;} .cs-akis span{color:var(--duman);margin-right:7px;font-size:13px;}
 .cs-akis [data-k=telsiz] b{color:#ffb35c;} .cs-akis [data-k=ulke] b{color:var(--vurgu);} .cs-akis [data-k=sistem]{color:#b9c1b6;}
-#cv-sohbet.acik .cs-akis{overflow:auto;pointer-events:auto;background:rgba(9,12,10,.6);padding:10px;max-height:320px;} #cv-sohbet.acik .eski{opacity:1;}
-.cs-yaz{display:flex;pointer-events:auto;background:var(--panel);margin-top:6px;} .cs-yaz[hidden]{display:none;}
-.cs-yaz .cs-kanal{padding:0 14px!important;min-width:74px;color:#10130d!important;background:var(--vurgu)!important;} .cs-kanal[data-k=telsiz]{background:#ffb35c!important;} .cs-kanal[data-k=genel]{background:var(--kireç)!important;}
-.cs-yaz input{flex:1;min-width:0;height:42px;padding:0 12px;background:none;border:0;color:var(--beyaz);font:500 16px var(--f-govde);outline:0;}
 
 /* ---- adlar, hava hedefleri ---- */
 #cv-adlar,#cv-hedefler{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden;}
@@ -114,3 +110,12 @@ body.cv-olu #nisangah,body.cv-olu .etkilesim,body.cv-olu .hud-sol-alt,body.cv-pe
 
 /* tablet eldeyken adlar üstüne binmesin */
 body.tabletli #cv-adlar,body.tabletli #cv-hedefler{display:none!important;}
+
+/* ---- T: yazışma penceresi ---- */
+#cv-sohbet[hidden],#cv-yazisma[hidden],#cv-yazisma-zemin[hidden]{display:none;} #cv-yazisma-zemin{position:absolute;inset:0;pointer-events:auto;}
+#cv-yazisma{position:absolute;left:22px;top:22px;width:min(560px,46vw);height:min(62vh,560px);display:flex;flex-direction:column;pointer-events:auto;background:rgba(9,12,10,.93);box-shadow:0 24px 70px rgba(0,0,0,.6);color:#d8dcd2;}
+#cv-yazisma header{display:grid;grid-template-columns:auto 1fr 40px;gap:14px;align-items:baseline;padding:14px 10px 12px 18px;border-bottom:1px solid rgba(255,255,255,.12);} #cv-yazisma h2{margin:0;font:700 26px/1 var(--f-baslik);color:#fff;} #cv-yazisma header span{font:400 15px/1 var(--f-govde);color:var(--duman);font-variant-numeric:tabular-nums;} #cv-ui #cv-yazisma .cv-x{align-self:center;width:40px;height:34px;padding:0;background:none;color:#d8dcd2;font:400 26px/1 var(--f-govde);} #cv-ui #cv-yazisma .cv-x:hover{background:rgba(255,255,255,.12);color:#fff;}
+.yz-defter{flex:1;min-height:0;overflow-y:auto;padding:10px 18px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent;} .yz-defter p{margin:0;padding:6px 0;display:grid;grid-template-columns:104px 58px minmax(0,1fr);gap:0 10px;font:400 16px/1.4 var(--f-govde);} .yz-defter time{font-size:14px;line-height:1.6;color:#8f988f;font-variant-numeric:tabular-nums;} .yz-defter i{font-style:normal;font-size:14px;line-height:1.6;color:#aeb6ac;} .yz-defter b{font-weight:600;color:#fff;} .yz-defter .ben b{color:var(--vurgu);} .yz-defter span{grid-column:3;overflow-wrap:anywhere;color:#e6e9e2;} .yz-defter p.bos{display:block;color:#8f988f;} .yz-defter [data-k=telsiz] i{color:#ffb35c;} .yz-defter [data-k=ulke] i{color:var(--vurgu);}
+#cv-yazisma nav{display:flex;gap:3px;padding:10px 18px 8px;border-top:1px solid rgba(255,255,255,.12);} #cv-ui #cv-yazisma nav button{flex:1;padding:9px 0;background:rgba(255,255,255,.06);color:#d8dcd2;font:600 16px/1 var(--f-baslik);text-align:center;} #cv-ui #cv-yazisma nav button:hover{background:rgba(255,255,255,.14);} #cv-ui #cv-yazisma nav button.secili,#cv-ui #cv-yazisma nav button.secili:hover{background:#e9e2d0;color:#0e0e0c;}
+#cv-yazisma form{display:flex;gap:3px;padding:0 18px;} #cv-yazisma input{flex:1;min-width:0;height:46px;padding:0 14px;border:0;background:rgba(255,255,255,.09);color:#fff;font:400 17px/1 var(--f-govde);outline:0;} #cv-yazisma input:focus{box-shadow:inset 0 -2px 0 var(--vurgu);} #cv-ui #cv-yazisma form button{padding:0 20px;font-size:17px;background:var(--vurgu);color:#10130d;} #cv-ui #cv-yazisma form button:hover{background:#e4eeb4;} #cv-yazisma>p{margin:0;padding:8px 18px 14px;font:400 14px/1.3 var(--f-govde);color:#aeb6ac;}
+@media (max-width:900px){#cv-yazisma{width:min(560px,92vw);} .yz-defter p{grid-template-columns:96px minmax(0,1fr);} .yz-defter span{grid-column:1/-1;} .yz-defter i{display:none;}}

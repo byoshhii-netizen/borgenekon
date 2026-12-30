@@ -77,7 +77,7 @@ class Oyun {
       await bekle(60);
 
       /* --- girdi --- */
-      this.girdi = new Girdi($('#sahne'));
+      this.girdi = new Girdi($('#sahne')); this.girdi.oyunda = () => oyun.durum === DURUM.OYUN && !!this.cephe?.aktif && !this.cephe.bitti && !this.cephe.diyalog?.aktif; this.girdi.imlecGerek = () => (oyun.durum === DURUM.OYUN ? this._ekranAcik() : [DURUM.ANA_MENU, DURUM.AYARLAR, DURUM.KUNYE, DURUM.DURAKLATILDI, DURUM.GOREV_SONU].includes(oyun.durum));
       if (MOBIL) { const { Dokunmatik } = await import('./core/Dokunmatik.js'); this.dokunmatik = new Dokunmatik(this); }
       await this.yukleme.ilerlemeAyarla(0.2);
 
@@ -544,14 +544,7 @@ class Oyun {
          bilerek bırakıyor, bu dinleyici de hemen duraklatma
          menüsünü açıyordu. */
       if (this.konsol?.acik) return;
-      if (this.harita.buyukAcik || this.market.acik
-          || this.cephe.telsiz.acik
-          || this.cephe.emirCarki?.acik
-          || this.cephe.atolye?.acik || this.cephe.canta?.acik || this.cephe.fuzeMasasi?.acik || this.cephe.aracAtis?.acik || this.cephe._fuzeIzle
-          || this.cephe.komutaMasasi?.acik || this.cephe.makam?.acik || this.cephe.siha?.menuAcik || this.cephe.hizliSecim?.acik || this.cephe.siginakOyunu?.acik
-          || this.cephe.diyalog?.aktif
-          || this.cephe._isaretKipi
-          || this.cephe._raporda) return;
+      if (this._ekranAcik() || this.cephe._fuzeIzle || this.cephe.diyalog?.aktif || this.cephe._isaretKipi || this.cephe._raporda) return;
       this.duraklat();
     }); });
 
@@ -561,18 +554,17 @@ class Oyun {
     });
     $('#sahne').addEventListener('click', () => {
       if (oyun.durum === DURUM.OYUN && this.cephe?.aktif && !this.cephe.bitti
-          && !this.girdi.kilitli && !this.harita.buyukAcik
-          && !this.cephe.emirCarki?.acik && !this.cephe.telsiz?.acik
-          && !this.cephe.atolye?.acik && !this.cephe.canta?.acik && !this.cephe.fuzeMasasi?.acik && !this.cephe.aracAtis?.acik
-          && !this.cephe.komutaMasasi?.acik && !this.cephe.makam?.acik && !this.cephe.siha?.menuAcik && !this.cephe.hizliSecim?.acik && !this.cephe.siginakOyunu?.acik
-          && !this.market.acik) {
+          && !this.girdi.kilitli && !this._ekranAcik()) {
         this._tamEkranSagla();
         this.girdi.kilitle();
       }
     });
 
     /* --- sekme değişiminde duraklat --- */
+    /* Çevrimiçinde sekme arkaya geçse de oyun sürer: çizim durur, dünya yürür. */
+    setInterval(() => { const c = this.cephe; if (!document.hidden || !c?.online?.acik || !c.aktif) { this._arka = 0; return; } const s = performance.now(); let g = Math.min(1.2, (s - (this._arka || s - 100)) / 1000); this._arka = s; for (; g > 0.01; g -= 0.1) { const d = Math.min(0.1, g); this._arkaZ = (this._arkaZ ?? this.zamanToplam ?? 0) + d; try { this._kare(d, this._arkaZ); } catch (e) { console.error('Arka plan karesi:', e); } } }, 250);
     document.addEventListener('visibilitychange', () => {
+      if (this.cephe?.online?.acik) { if (document.hidden) oyun.kaydiBosalt?.(); return; }
       if (!ayarlar.al('arkaPlandaDurdur')) return;
       if (document.hidden) {
         if (oyun.durum === DURUM.OYUN) this.duraklat();
@@ -602,7 +594,7 @@ class Oyun {
     const mod = c.online.acik ? 'Çevrimiçi' : c.serbestMod ? 'Takılmaca' : c.bolum ? 'Hikâye' : `${c.takvim?.gun ?? 1}. gün`;
     return {
       baslik: `${mod}, saat ${z.saatMetni ?? ''}`,
-      hedef: c.hedefMetni?.() ?? '',
+      canli: c.online.acik, hedef: c.online.acik ? 'Oyun arkada devam ediyor, seni görebilir ve vurabilirler.' : c.hedefMetni?.() ?? '',
       kill: o.kill, sizan: o.sizan, kafa: o.kafa,
       asker: A.filter((a) => a.canli && !a.yarali).length, yarali: A.filter((a) => a.canli && a.yarali).length,
       isabet: o.atilanMermi ? '%' + Math.round(oyun.isabetOrani) : '—',
@@ -611,6 +603,13 @@ class Oyun {
     };
   }
 
+  /** İmleç isteyen bir ekran açık mı? Duraklatma, fare kilidi ve tıklama aynı listeye bakar. */
+  _ekranAcik() {
+    const c = this.cephe, o = c?.online; if (!c) return true;
+    return !!(this.konsol?.acik || this.harita?.buyukAcik || this.market?.acik || this.ayarMenusu?.acik || c.telsiz?.acik || c.emirCarki?.acik || c.atolye?.acik || c.canta?.acik || c.fuzeMasasi?.acik || c.aracAtis?.acik
+      || c.komutaMasasi?.acik || c.makam?.acik || c.siha?.menuAcik || c.hizliSecim?.acik || c.siginakOyunu?.acik || c.sicilKarti?.acik || document.querySelector('.ad-sor')
+      || (o?.acik && (o.ui.acik || o.yarat.acik || !o.ui.olum.hidden)));
+  }
   _hileKonsoluAcildi() {
     this.girdi.basili.clear();
     this.girdi.bubasildi.clear();
@@ -720,13 +719,13 @@ class Oyun {
      ============================================================ */
   /* Kare yarıda kesilse bile fare ve tuş birikimi temizlenir; yoksa bakış
      her karede biraz daha döner, oyuncu kendi çevresinde fırıldak olur. */
-  kare(dt, zaman) { try { this._kare(dt, zaman); } finally { this.girdi.kareSonu(); } }
+  kare(dt, zaman) { this.girdi.imlecBak(); try { this._kare(dt, zaman); } finally { this.girdi.kareSonu(); } }
   _kare(dt, zaman) {
     this.zamanToplam = zaman;
 
     /* Silah ve dünya katmanları yalnızca sahada çizilir;
        menü ve sinematikte GPU boşa çalışmasın. */
-    const sahada = !!((oyun.oyunSahnesiAcikMi || this.cephe._brifing) && this.cephe.aktif);
+    const sahada = !!((oyun.oyunSahnesiAcikMi || this.cephe._brifing || this.cephe.online?.acik && oyun.durum === DURUM.AYARLAR /* çevrimiçinde hiçbir ekran dünyayı durdurmaz */) && this.cephe.aktif);
     this.motor.silahGoster = sahada && !this.cephe.oyuncu?.sohbetBakisi && (!this.motor.silahGizle || !!this.motor.yalnizSilah);
     const menude = !sahada && this.menuSahnesi?.acik;
     /* harekât haritası ekranı tümüyle kaplar: arkasındaki dünya boşuna çizilmesin */

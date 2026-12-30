@@ -917,6 +917,7 @@ export class CepheModu {
     }
 
     /* --- hızlı bıçak --- */
+    if (g.eylemBasildi('bombaHizli') && !this.filo.binili && !this.pilot.binili && !this.oyuncu.ozel && !this.agir.basinda && !this._telsizElde) this.patlayici.hizli(ayarlar.al('bombaHizli'));
     if (g.eylemBasildi('bicakHizli')) {
       this.tecizhat.hizliBicak(this.oyuncu.silahBaglami(this.zaman, this._baglamEk()));
     }

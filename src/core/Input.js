@@ -146,7 +146,7 @@ export class Girdi extends OlayYayici {
 
     // --- fare kilidi ---
     document.addEventListener('pointerlockchange', () => {
-      const yeni = document.pointerLockElement === this.hedef;
+      const yeni = document.pointerLockElement === this.hedef; /* kilit isteği geç sonuçlandı, bu arada bir ekran açıldı */ if (yeni && this.imlecGerek()) { this._kilitBekler = true; document.exitPointerLock(); return; }
       if (this.kilitli !== yeni) {
         this.kilitli = yeni;
         document.body.classList.toggle('kilitli-imlec', yeni);
@@ -167,8 +167,13 @@ export class Girdi extends OlayYayici {
 
   /* ---------- fare kilidi ---------- */
   _kilitYaz(v) { if (this.kilitli === v) return; this.kilitli = v; document.body.classList.toggle('kilitli-imlec', v); this.yay('kilit-degisti', v); }
+  /** İmlece ihtiyacı olan bir ekran açık mı? main.js verir. */
+  imlecGerek() { return false; }
+  /** Her kare: ekran açıkken fare kilitli kalmaz, kapanınca kilit geri alınır. */
+  imlecBak() { const g = this.imlecGerek(); if (g) { if (this.kilitli) this.kilidiBirak(); } else if (this._kilitBekler || (this._gOnce && this.oyunda())) { this._kilitBekler = false; this.kilitle(); } this._gOnce = g; }
+  oyunda() { return false; }
   async kilitle() {
-    if (this.kilitEngel) return;
+    if (this.kilitEngel) return; if (this.imlecGerek()) { this._kilitBekler = true; return false; }
     /* telefonda fare yok: kilit yalnız "kumanda oyunda" demektir */
     if (MOBIL) { this._kilitYaz(true); return true; }
     if (this.kilitli || document.pointerLockElement === this.hedef) return true;

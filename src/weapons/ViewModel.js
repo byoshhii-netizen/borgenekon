@@ -155,7 +155,7 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'mp5': case 'vektor': case 'scarH': case 'g3a7': case 'aug':
     case 'm249': case 'pkm': case 'barrett': case 'knt76':
       return tufekVaryantiYap(silahAnahtari, TUFEK_VARYANTLARI[silahAnahtari], takviyeler);
-    case 'molotof': case 'dinamit': case 'c4': case 'mayin': case 'mayinp': return patlayiciYap(silahAnahtari);
+    case 'molotof': case 'elbombasi': case 'dinamit': case 'c4': case 'mayin': case 'mayinp': return patlayiciYap(silahAnahtari);
     case 'rpg7': case 'sapan': return roketatarYap(silahAnahtari);
     case 'revolver': return revolverYap();
     case 'magnum': return glock19Yap(takviyeler, { buyuk: true });

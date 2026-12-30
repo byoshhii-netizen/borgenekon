@@ -66,6 +66,8 @@ export const DESTEK = { fuze: { ad: 'Füze', bek: 90 }, heli: { ad: 'Helikopter'
 export const EMIR = { gel: 'Yanıma gelin', git: 'Buraya gidin', savun: 'Burayı savunun', saldir: 'Buraya saldırın', cekil: 'Buraya çekilin' };
 /** Üç ülkenin parkları: araçlar baştan oradadır, binen sürer. Yetki: aracın kendisi */
 export const ARAC_YETKI = { kalkan: 4, tulgar: 3, gokperde: 6, yildiran: 6, saganak: 6, pikap: 2 };
+/** Sürücüden başka kaç kişi biner */
+export const ARAC_KAP = { araba: 3, kamyonet: 4, cip: 5, pikapbos: 5, pikap: 2, kamyon: 9, tir: 17, tulgar: 9, kalkan: 4, gokperde: 2, yildiran: 2, saganak: 2 };
 export const ARAC_CAN = { araba: 300, kamyonet: 340, cip: 420, pikapbos: 360, pikap: 420, kamyon: 700, tir: 900, tulgar: 1700, kalkan: 2600, gokperde: 900, yildiran: 900, saganak: 900 };
 const P_ = (ulke, L) => L.map(([k, x, z, yaw = 0]) => ({ k, x, z, yaw, ulke }));
 export const PARK = [
@@ -108,7 +110,7 @@ export function gorunumDuzelt(g = {}, ulke = 'bagimsiz', rtb = 0) {
    İkili ileti: konum 13 bayt
    ------------------------------------------------------------ */
 export const ILETI = { DURUM: 1, TOPLU: 2, SES: 3, PING: 4, PONG: 5, ARAC: 6 };
-export const BAYRAK = { kos: 1, egil: 2, yat: 4, nisan: 8, ates: 16, konus: 32, telsiz: 64, sigara: 128, arac: 256, olu: 512, sargi: 1024, icecek: 2048, silahsiz: 4096 };
+export const BAYRAK = { kos: 1, egil: 2, yat: 4, nisan: 8, ates: 16, konus: 32, telsiz: 64, sigara: 128, arac: 256, olu: 512, sargi: 1024, icecek: 2048, silahsiz: 4096, selam: 8192, bagdas: 16384, sinav: 32768 };
 const s16 = (v) => Math.max(-32767, Math.min(32767, Math.round(v)));
 export function durumYaz(dv, o, q) { dv.setInt16(o, s16(q.x * 32), true); dv.setInt16(o + 2, s16(q.y * 64), true); dv.setInt16(o + 4, s16(q.z * 32), true); dv.setUint16(o + 6, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 8, Math.max(-127, Math.min(127, Math.round(q.pitch / 1.6 * 127)))); dv.setUint16(o + 9, q.f, true); dv.setUint8(o + 11, q.s); return o + 12; }
 export function durumOku(dv, o, q = {}) { q.x = dv.getInt16(o, true) / 32; q.y = dv.getInt16(o + 2, true) / 64; q.z = dv.getInt16(o + 4, true) / 32; q.yaw = dv.getUint16(o + 6, true) / 65535 * 6.283185; q.pitch = dv.getInt8(o + 8) / 127 * 1.6; q.f = dv.getUint16(o + 9, true); q.s = dv.getUint8(o + 11); return q; }

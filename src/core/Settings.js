@@ -461,6 +461,7 @@ export const SEMA = {
           atesModu: { etiket: 'Atış modu değiştir', tur: 'tus', varsayilan: 'KeyB' },
           silahBirak: { etiket: 'Silah atölyesi (parça tak/çıkar)', tur: 'tus', varsayilan: 'KeyY' },
           bicakHizli: { etiket: 'Hızlı bıçak', tur: 'tus', varsayilan: 'KeyV' },
+          bombaHizli: { etiket: 'El bombası at (basılı tut, bırak)', tur: 'tus', varsayilan: 'KeyC' },
           bicakCevir: { etiket: 'Bıçağı çevir', tur: 'tus', varsayilan: 'KeyX' }
         }
       },
@@ -487,8 +488,7 @@ export const SEMA = {
         ayarlar: {
           cvKonus: { etiket: 'Telsizden konuş (basılı tut)', tur: 'tus', varsayilan: 'KeyV' },
           cvYakin: { etiket: 'Yakın konuşmayı aç / kapa', tur: 'tus', varsayilan: 'Slash' },
-          cvYazi: { etiket: 'Yaz', tur: 'tus', varsayilan: 'KeyT' },
-          cvTelsizYaz: { etiket: 'Telsize yaz', tur: 'tus', varsayilan: 'KeyO' },
+          cvYazi: { etiket: 'Yazışma', tur: 'tus', varsayilan: 'KeyT' },
           cvListe: { etiket: 'Oyuncu listesi', tur: 'tus', varsayilan: 'Backquote' },
           cvSahis: { etiket: 'Karakterini gör', tur: 'tus', varsayilan: 'KeyK' }
         }

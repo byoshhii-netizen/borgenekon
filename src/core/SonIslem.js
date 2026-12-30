@@ -257,6 +257,7 @@ export class SonIslem {
     u.uKal.value.set(T.kal[0] - y * 0.004 + a * 0.004, T.kal[1] + y * 0.002, T.kal[2] + y * 0.010 + g * 0.006);
     u.uGama.value.set(T.gama[0] + y * 0.05 - a * 0.03, T.gama[1] + y * 0.01, T.gama[2] - y * 0.04 + a * 0.05);
     u.uKaz.value.set(T.kaz[0] - y * 0.035 + a * 0.03, T.kaz[1] - y * 0.01, T.kaz[2] + y * 0.02 - a * 0.045); u.uDoy.value = T.doy * (1 - y * 0.20) * (1 + a * 0.06);
+    /* SİHA gözcüsü: algılayıcı alacakaranlığın kızılını beyaza çeker */ const q = this.algilayici ?? 0; if (q > 0) { const s = Math.max(gece, alcak * 0.6) * q; u.uKaz.value.set(u.uKaz.value.x * (1 - 0.14 * s), u.uKaz.value.y * (1 + 0.10 * s), u.uKaz.value.z * (1 + 0.16 * s)); u.uDoy.value *= 1 - 0.42 * s; u.uGama.value.multiplyScalar(1 + 0.12 * s); u.uKaz.value.multiplyScalar(1 + 0.16 * s); }
   }
 
   _dilim(h, tam = false) {

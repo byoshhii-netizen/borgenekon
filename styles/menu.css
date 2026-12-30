@@ -128,6 +128,9 @@ body:has(#ayarlar-ekrani.aktif) #ana-menu>*,body:has(#kunye-ekrani.aktif) #ana-m
 /* ---------------- DURAKLATMA ---------------- */
 #duraklatma{z-index:140;}
 #duraklatma .menu-arka-plan{background:linear-gradient(90deg,rgba(6,8,7,.93),rgba(6,8,7,.74) 46%,rgba(6,8,7,.58));backdrop-filter:blur(9px) saturate(.7);}
+/* çevrimiçi: arkadaki oyun akmaya devam ediyor, perde ince tutulur */
+#duraklatma.canli .menu-arka-plan{background:linear-gradient(90deg,rgba(6,8,7,.80),rgba(6,8,7,.42) 46%,rgba(6,8,7,.30));backdrop-filter:none;}
+.dr-oge[hidden]{display:none;}
 .dr-sol{position:absolute;left:4.2vw;top:50%;transform:translateY(-52%);width:min(500px,44vw);}
 .dr-sol h2{font-size:clamp(20px,1.5vw,26px);line-height:1;color:var(--vurgu);margin-bottom:2.4vh;font-weight:600;}
 .duraklatma-dugmeler{display:flex;flex-direction:column;align-items:flex-start;}

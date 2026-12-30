@@ -667,6 +667,19 @@ export const SILAHLAR = {
     ses: 'yok'
   },
 
+  elbombasi: {
+    ad: 'EL BOMBASI', tamAd: 'PARÇA TESİRLİ EL BOMBASI',
+    sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,
+    hasar: 160, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 12,
+    reloadSure: { dolu: 0.6, bos: 0.6 }, menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false, hareketCarpan: 0.97,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    aciklama: 'Sol tıkı basılı tut: pim çekilir, düşeceği yer görünür. Bırakınca gider, seker, üç buçuk saniyede patlar. C ile silahını bırakmadan da atarsın.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.2, isabet: 0.5, geriTepme: 1, hareket: 0.97 },
+    ses: 'yok'
+  },
+
   dinamit: {
     ad: 'DİNAMİT', tamAd: 'DİNAMİT DEMETİ',
     sinif: 'patlayici', tur: 'kullanilir', yuva: 5, ikon: 'sargi', fiyat: 0,

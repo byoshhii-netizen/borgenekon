@@ -24,6 +24,7 @@ import { ARACLAR } from '../entities/AracModel.js';
 import { HILE } from '../core/HileDurumu.js';
 import { TESISLER, BUYUTME, MUHAFIZ, MUHAFIZ_EN } from '../modes/Sanayi.js';
 import { ALIM } from '../modes/Tycoon.js';
+import { YKI, FIYAT as SIHA_FIYAT } from '../modes/Siha.js';
 import { MESLEK, RUTBELER, ULKELER, YETKI, rutbe } from '../cevrimici/Veri.mjs';
 import { ARSA } from '../world/Arsa.js';
 
@@ -42,12 +43,12 @@ export class Makam {
   }
   get d() { return this.c.devlet; }
   /** masada: makam odasındaki ekran; yoksa elde tutulan tablet (ui/Tablet.js) */
-  ac(sekme = null, masada = false) { if (this.acik) return; this.masada = masada; this.kok.classList.toggle('masada', masada); const sb = this.c.serbestMod; if (sekme) this.sekme = sekme; else if (this.c.online.acik) { if (!['cv', 'sanayi', 'fabrika', 'kuvvet', 'arge', 'tufan'].includes(this.sekme)) this.sekme = 'cv'; } else if (sb && !['takil', 'arge', 'tufan'].includes(this.sekme)) this.sekme = 'takil'; else if (!sb && this.sekme === 'takil') this.sekme = 'durum'; else if (this.d.okunmamis && !sb) this.sekme = 'gelen'; this.acik = true; this.onay = null; this.c.girdi.kilidiBirak(); this.d.degisti = () => this._yaz(); this.c.fuzeler.degisti ??= () => {}; this.eskiF = this.c.fuzeler.degisti; this.c.fuzeler.degisti = () => { if (this.sekme === 'arge') this._yaz(); }; if (this.sekme === 'gelen') this.secM = this.d.gelen.find((m) => !m.okundu) ?? this.d.gelen[0] ?? null; this._yaz(); katmanGoster(this.kok, true); window.addEventListener('keydown', this._tus, true); ses.arayuz('ac'); ses.sayfa?.(null); }
+  ac(sekme = null, masada = false) { if (this.acik) return; this.masada = masada; this.kok.classList.toggle('masada', masada); const sb = this.c.serbestMod; if (sekme) this.sekme = sekme; else if (this.c.online.acik) { if (!['cv', 'sanayi', 'fabrika', 'kuvvet', 'siha', 'arge', 'tufan'].includes(this.sekme)) this.sekme = 'cv'; } else if (sb && !['takil', 'siha', 'arge', 'tufan'].includes(this.sekme)) this.sekme = 'takil'; else if (!sb && this.sekme === 'takil') this.sekme = 'durum'; else if (this.d.okunmamis && !sb) this.sekme = 'gelen'; this.acik = true; this.onay = null; this.c.girdi.kilidiBirak(); this.d.degisti = () => this._yaz(); this.c.fuzeler.degisti ??= () => {}; this.eskiF = this.c.fuzeler.degisti; this.c.fuzeler.degisti = () => { if (this.sekme === 'arge') this._yaz(); }; if (this.sekme === 'gelen') this.secM = this.d.gelen.find((m) => !m.okundu) ?? this.d.gelen[0] ?? null; this._yaz(); katmanGoster(this.kok, true); window.addEventListener('keydown', this._tus, true); ses.arayuz('ac'); ses.sayfa?.(null); }
   kapat() { if (!this.acik) return; this.acik = false; this.d.degisti = null; this.c.fuzeler.degisti = null; katmanGoster(this.kok, false); window.removeEventListener('keydown', this._tus, true); document.activeElement?.blur?.(); ses.arayuz('geri'); const c = this.c; if (c.aktif && !c.bitti && oyun.durum === DURUM.OYUN && !this._sahne) c.girdi.kilitle(); this._sahne = false; }
 
   get _sekmeler() {
-    const d = this.d, c = this.c, O = c.online; if (O.acik) return [['cv', 'Rütben'], ['kuvvet', 'Kuvvet'], null, ['sanayi', 'Para'], ...(O.yetki('dolu') ? [null, ['fabrika', 'Füze fabrikası'], ['arge', 'Füze geliştirme']] : []), ...(O.yetki('tufan') ? [['tufan', 'Tufan']] : [])]; if (c.serbestMod) return [['takil', 'Takılmaca'], null, ['arge', 'Füze geliştirme'], ['tufan', 'Tufan']];
-    return [['durum', 'Genel durum'], ['gelen', 'Mektuplar', d.okunmamis], null, ['ulke', 'Korhartu'], ['sanayi', 'Para', c.sanayi.yagma ? '!' : 0], ['fabrika', 'Füze fabrikası'], null, ['kuvvet', 'Kuvvet'], null, ['volk', d.yonetimde ? 'Drenova' : 'Volkarya'], null, ['arge', 'Füze geliştirme'], ['tufan', 'Tufan']];
+    const d = this.d, c = this.c, O = c.online; if (O.acik) return [['cv', 'Rütben'], ['kuvvet', 'Kuvvet'], ['siha', 'SİHA'], null, ['sanayi', 'Para'], ...(O.yetki('dolu') ? [null, ['fabrika', 'Füze fabrikası'], ['arge', 'Füze geliştirme']] : []), ...(O.yetki('tufan') ? [['tufan', 'Tufan']] : [])]; if (c.serbestMod) return [['takil', 'Takılmaca'], ['siha', 'SİHA'], null, ['arge', 'Füze geliştirme'], ['tufan', 'Tufan']];
+    return [['durum', 'Genel durum'], ['gelen', 'Mektuplar', d.okunmamis], null, ['ulke', 'Korhartu'], ['sanayi', 'Para', c.sanayi.yagma ? '!' : 0], ['fabrika', 'Füze fabrikası'], null, ['kuvvet', 'Kuvvet'], ['siha', 'SİHA'], null, ['volk', d.yonetimde ? 'Drenova' : 'Volkarya'], null, ['arge', 'Füze geliştirme'], ['tufan', 'Tufan']];
   }
   _git(k) { this.sekme = k; this.onay = null; ses.arayuz('gez'); this._yaz(); }
   _yaz() {
@@ -137,8 +138,15 @@ export class Makam {
     const fab = (k) => { const t = B.T[k]; return bolum(FABRIKALAR[k].ad, buyuk(B.dakikalik(k), 'dakikada kazandırıyor'), cubuk('Seviye', t.kat / 4 * 100, `${t.kat} / 4`, 0), ...[...new Set(FABRIKALAR[k].urun)].map((u) => satir(`Rafta ${URUN_AD[u]}`, `${B.raf[u]} paket`)), el('div', { class: 'mk-dizi' }, by(FAB_BUYUT[t.kat], B.dakikalik(k, Math.min(4, t.kat + 1)) - B.dakikalik(k), () => B.buyut(k)))); };
     const S = T.siradakiler.slice(0, 3), git = () => { this.kapat(); c.harita?.isaretEkle?.(ARSA.x - ARSA.g / 2, ARSA.z); c.hud.altyazi('Arsan haritada işaretlendi. Hattın doğusunda.', 3600); };
     return [bas('Para', `Hepsi kendiliğinden çalışır ve cebine akar. Toplam dakikada ${TL(this._gelirToplam())}.`),
-      bolum('Arsan', buyuk(T.dakikalik, T.var.has('muhasebe') ? 'dakikada, muhasebeci cebine yolluyor' : `dakikada, kasada ${TL(T.kasa)} bekliyor`), cubuk('Kurulu parça', T.var.size / N * 100, `${T.var.size} / ${N}`, 0), ...S.map((k) => satir(ALIM[k].ad, ALIM[k].f ? TL(ALIM[k].f) : 'Bedava')), el('div', { class: 'mk-dizi' }, D('Kasayı cebime aktar', () => { if (!T.topla()) ses.arayuz('hata'); this._yaz(); }, 'dugme' + (T.kasa >= 1 ? ' birincil' : ''), { disabled: T.kasa < 1 }), D('Haritada göster', git, 'dugme'))),
+      bolum('Arsan', buyuk(T.dakikalik, T.var.has('muhasebe') ? 'dakikada, muhasebeci cebine yolluyor' : `dakikada, kasada ${TL(T.kasa)} bekliyor`), T.bitti ? cubuk('Seviye', (T.tur + 1) / 6 * 100, `${T.tur + 1} / 6`, 0) : cubuk('Kurulu parça', T.var.size / N * 100, `${T.var.size} / ${N}`, 0), ...S.map((k) => satir(ALIM[k].ad, ALIM[k].f ? TL(ALIM[k].f) : 'Bedava')), el('div', { class: 'mk-dizi' }, T.bitti ? by(T.gelistirFiyat, T.dakikalik * 0.5 / (1 + T.tur * 0.5), () => T.gelistir()) : null, D('Kasayı cebime aktar', () => { if (!T.topla()) ses.arayuz('hata'); this._yaz(); }, 'dugme' + (T.kasa >= 1 ? ' birincil' : ''), { disabled: T.kasa < 1 }), D('Haritada göster', git, 'dugme'))),
       ...(c.online.acik ? [] : [maden('bor'), maden('petrol')]), fab('cay'), fab('zarlement'), !c.online.acik && I.disGelir ? el('p', { class: 'mk-dip', metin: `Volkarya'nın dökümhanesi ve petrol sahası da bize çalışıyor, dakikada ${TL(I.disGelir)}.` }) : null, this._notY()];
+  }
+  /* ---------------- SİHA ---------------- */
+  _siha() {
+    const c = this.c, S = c.siha, u = Math.round(Math.hypot(c.oyuncu.konum.x - YKI.x, c.oyuncu.konum.z - YKI.z)), git = () => { this.kapat(); c.harita?.isaretEkle?.(YKI.x, YKI.z); c.hud.altyazi('SİHA istasyonu haritada işaretlendi. Havalimanında, pistin kıyısındaki yeşil kabin.', 4600); };
+    return [bas('SİHA', `Uçaklar havalimanındaki yer kontrol istasyonundan uçar. Sana ${u} metre uzakta.`),
+      bolum('İstasyon', P('Kabine gitmeden de buradan bağlanabilirsin. Uçağı sürerken olduğun yerde kalırsın, güvenli bir yerde bağlan.'), el('div', { class: 'mk-dizi' }, D('Buradan bağlan', () => { if (c.filo.binili || c.pilot.binili || c.oyuncu.ozel || c.oyuncu.olu) { this._hata('Önce araçtan in.'); return; } this.kapat(); S.menuAc(); }, 'dugme birincil'), D('Haritada göster', git, 'dugme'))),
+      ...Object.values(S.U).map((a) => bolum(a.T.kisa, satir('Durum', a.durum === 'kayip' ? `Düştü, yedeği ${Math.ceil(a.yenile)} sn sonra hazır` : a.durum !== 'park' ? 'Havada' : S.sahip.has(a.k) ? 'Hazır' : `İstasyonda satılıyor, ${TL(SIHA_FIYAT[a.k])}`), satir('En yüksek hız', `${Math.round(a.T.hiz[2] * 3.6)} km/sa`), satir('Havada kalma', `${a.T.dk} dakika`)))];
   }
   /* ---------------- volkarya / drenova ---------------- */
   _volk() {

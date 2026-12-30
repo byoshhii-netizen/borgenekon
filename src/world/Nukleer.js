@@ -14,6 +14,7 @@ import { Yapi, YON, donatim, donatimBitir } from './Mimar.js';
 import { levha, makamBayragi, bayrakDiregi } from './AskeriYapilar.js';
 import { yolSerit, telOrgu, nizamiye, kuleDik, projektor } from './Cevre.js';
 import { konsol, dolapRack } from './FuzeUssu.js';
+import { atesOdasi } from './AtesOdasi.js';
 import { TUFAN, tufanCiz, atomUV, parca } from '../entities/FuzeModel.js';
 import { atlasCiz } from './YapiMalzeme.js';
 import * as E from './Esya.js';
@@ -104,9 +105,9 @@ export class AtomTesisi {
   }
   /** Ateşleme sığınağı: iki anahtarlı kürsü. */
   _siginak(x, z, y0) {
-    const g = 7, d = 6, h = 2.7, k = 0.5, b = new Yapi(this, { x, z, aci: PI / 2, g, d, y: y0 + 0.2, ad: 'atessiginagi', gorus: 26, cukur: 0 }), K = b.d, I = b.i; b.temel({ tur: 'beton', renk: 0x8b897e, zemin: 'beton', zeminRenk: 0x9d9b90, tavan: h });
-    b.kat(0, h, { on: [{ tur: 'pencere', m: -1.2, g: 2.6, alt: 1.2, ust: 1.75, cerceve: 0x33363a, sove: null, alfa: 0.2 }], arka: [{ tur: 'kapi', m: 1.6, g: 1.15, ust: 2.15, kanat: 'celik', renk: 0x5f6a70, kasaRenk: 0x4a5258, lamba: true }], sag: [], sol: [] }, { dis: 0xb4b2a6, ic: 0xcfd2c8, tur: 'beton', k }); b.basamak(-1.6, -d / 2 - 0.02, PI, 1.8); K.kutu(g + 0.8, 0.5, d + 0.8, 0, h + 0.25, 0, 'beton', 0x9d9b90); b.carp(0, h + 0.25, 0, g + 0.8, 0.5, d + 0.8, { tavan: true }); K.kutu(g - 0.6, 0.4, d - 0.6, 0, h + 0.66, 0, 'yaprak', 0x5f6a3c);
-    konsol(b, -1.2, 1.3, PI, 5, 2.0); I.kutu(0.4, 0.3, 0.3, 1.4, 1.0, 1.8, 'saten', 0xb3261c); I.kutu(0.44, 1.0, 0.4, 1.4, 0.5, 1.85, 'saten', 0x3a3f38); I.torna([[0.07, 0], [0.09, 0.03], [0.07, 0.07], [0.001, 0.08]], 1.4, 1.15, 1.8, 'isik', 0xff3a2a, { s: 16 }); levha(b, 'ATEŞLEME · İKİ ANAHTAR', 1.4, 1.7, 2.48, PI, 1.4, 0.2); E.lamba(b, 0, h, 0, { ciplak: true, guc: 5, menzil: 8 }); b.etkilesim('atomAtes', 1.4, 0.6, 1.3, 1.9, 'TUFAN · ATEŞLEME KÜRSÜSÜ'); b.etkilesim('atomAtes', -1.2, 0.6, 0.5, 1.6, 'TUFAN · ATEŞLEME KÜRSÜSÜ'); b.bitir();
+    const g = 7, d = 6, h = 2.7, k = 0.5, b = new Yapi(this, { x, z, aci: PI / 2, g, d, y: y0 + 0.2, ad: 'atessiginagi', gorus: 26, cukur: 0 }), K = b.d, I = b.i; b.temel({ tur: 'beton', renk: 0x8b897e, zemin: 'karo', zeminRenk: 0x8b928c, tavan: h });
+    b.kat(0, h, { on: [{ tur: 'pencere', m: 0, g: 4.2, alt: 1.25, ust: 1.92, cerceve: 0x33363a, sove: null, alfa: 0.2 }], arka: [{ tur: 'kapi', m: 1.6, g: 1.15, ust: 2.15, kanat: 'celik', renk: 0x5f6a70, kasaRenk: 0x4a5258, lamba: true }], sag: [], sol: [] }, { dis: 0xb4b2a6, ic: 0xcfd2c8, tur: 'beton', k }); b.basamak(-1.6, -d / 2 - 0.02, PI, 1.8); K.kutu(g + 0.8, 0.5, d + 0.8, 0, h + 0.25, 0, 'beton', 0x9d9b90); b.carp(0, h + 0.25, 0, g + 0.8, 0.5, d + 0.8, { tavan: true }); K.kutu(g - 0.6, 0.4, d - 0.6, 0, h + 0.66, 0, 'yaprak', 0x5f6a3c);
+    atesOdasi(b, this.nesne, h); for (const x of [-1.78, 0, 1.78]) b.etkilesim('atomAtes', x, 0.7, 1.5, 1.4, 'TUFAN · ATEŞLEME KÜRSÜSÜ'); b.bitir();
   }
   etkilesimBul(k) { let en = null, u = 1e9; for (const e of this.etkilesimler) { if (e.kapali) continue; const m = e.konum.distanceToSquared(k); if (m < e.yaricap ** 2 && m < u && Math.abs(e.konum.y - k.y) < 2) { u = m; en = e; } } return en; }
 }

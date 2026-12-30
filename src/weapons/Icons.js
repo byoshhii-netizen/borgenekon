@@ -88,38 +88,14 @@ export const IKON_BICAK = `
    başparmak dışarıda — ikon küçükken bile el olduğu anlaşılsın. */
 export const IKON_EL = `
 <svg viewBox="0 0 200 72" xmlns="http://www.w3.org/2000/svg">
-  <g fill="none" stroke="${CIZ}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-    <!-- kol / bilek -->
-    <path d="M12 28 H44 V48 H12 Z" fill="${GOV}"/>
-    <path d="M18 32 H38 M18 38 H38 M18 44 H38" stroke="${VUR}" stroke-width="1.6"/>
-    <!-- bilek bandı -->
-    <path d="M44 24 H56 V52 H44 Z" fill="${GOV}"/>
-
-    <!-- avuç kütlesi -->
-    <path d="M56 24
-             C56 16 64 11 76 11
-             L118 11
-             C140 11 152 22 152 38
-             C152 54 140 65 118 65
-             L76 65
-             C64 65 56 59 56 51 Z" fill="${GOV}"/>
-
-    <!-- parmak boğumları (dört tepe) -->
-    <path d="M128 14 C142 15 150 24 150 30" />
-    <path d="M118 11 C118 20 112 25 104 25" />
-    <path d="M104 25 C104 17 100 12 94 11" />
-    <path d="M94 11 C94 19 89 24 82 24" />
-    <path d="M82 24 C82 16 78 12 72 11" />
-
-    <!-- parmak ayrım çizgileri -->
-    <path d="M150 30 C140 32 132 32 124 30" />
-    <path d="M124 30 C124 40 124 48 124 58" />
-    <path d="M104 25 C104 36 104 48 104 62" />
-    <path d="M82 24 C82 36 82 48 82 62" />
-
-    <!-- başparmak -->
-    <path d="M70 38 C78 34 90 34 98 39 C92 47 78 48 70 44 Z" fill="${GOV}"/>
-    <path d="M70 38 C66 40 64 44 66 48" />
+  <!-- sıkılmış eldivenli yumruk, önden: silah siluetleri gibi tek renk -->
+  <g fill="#e9ece3">
+    <path d="M71 21.5c0-4 2.6-6.8 6-6.8s6 2.8 6 6.800V33H71z"/>
+    <path d="M84.600 15.400c0-4.300 2.800-7.200 6.500-7.200s6.500 2.900 6.500 7.200V33h-13z"/>
+    <path d="M99.200 14c0-4.300 2.800-7.200 6.500-7.200s6.500 2.900 6.500 7.200v19h-13z"/>
+    <path d="M113.800 17.400c0-4.200 2.700-7 6.300-7s6.300 2.800 6.300 7V33h-12.600z"/>
+    <path d="M71 34.600h31.500c5.200 0 8 2.600 8 6.300s-2.800 6.300-8 6.300H93.500l-1.600 2h12.300c6.600 0 9.600-4.200 8.700-9.300-.4-2.300-1.300-4-2.600-5.300h16.100v7.600c0 6.300-3.400 10.600-7.400 13.200v2.200H82.400v-2.800C75.200 51 71 46.300 71 40.200z"/>
+    <path d="M81 59.200h39.400v6.200c0 1-.8 1.800-1.800 1.800H82.800c-1 0-1.800-.8-1.800-1.800z"/>
   </g>
 </svg>`;
 

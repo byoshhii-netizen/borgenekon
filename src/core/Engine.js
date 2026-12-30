@@ -17,6 +17,8 @@ import { MOBIL } from './Donanim.js';
 
 golgelendiricileriHafiflet();
 
+/** Eldeki silahın ve kolun gece tabanı: dünyaya göre ne kadar okunur kalacağı. */
+export const SILAH_ISIK = { taban: 0.055, yeralti: 0.12 };
 export class Motor {
   constructor(tuval) {
     this.tuval = tuval;
@@ -328,7 +330,12 @@ export class Motor {
   /** Eldeki silah dünyanın güneşini alır: dönünce ışık namlunun üstünde gezer. Gölgede ve gece bile okunur kalır. */
   _silahIsigi() {
     const g = this.gunes, q = this._sQ ??= new THREE.Quaternion(), v = this._sV ??= new THREE.Vector3(); if (!this._sI) return; v.copy(g.position).sub(g.target.position).normalize().applyQuaternion(q.copy(this.kamera.quaternion).invert());
-    /* arkadan gelen güneş silahı kapkara bırakmasın: biraz göze doğru çekilir */ v.z = Math.max(v.z, -0.15) + 0.35; v.y = Math.max(v.y, 0.25); this._sI.position.copy(v.normalize()); const u = Math.min(1, g.intensity / 3), h = Math.min(1, this.gokIsigi.intensity / 1.1); this._sI.color.copy(g.color); this._sI.intensity = 0.55 + u * 2.9; this._sGok.intensity = 0.55 + h * 1.15; this._sD.intensity = 0.25 + h * 0.75; this.silahSahnesi.environmentIntensity = 0.12 + h * 0.62;
+    /* arkadan gelen güneş silahı kapkara bırakmasın: biraz göze doğru çekilir */ v.z = Math.max(v.z, -0.15) + 0.35; v.y = Math.max(v.y, 0.25); this._sI.position.copy(v.normalize()); const G = this.gokIsigi, P = SILAH_ISIK, T = P.taban + (this._yeralti ? P.yeralti : 0), E = this._sE ??= new THREE.Color(), W = this._sW ??= new THREE.Vector3();
+    /* Silah sahnesi dünyanın ışık ölçüsünü birebir alır: güneş ya da ay, göğün rengi, yerin yansıması. */ this._sI.color.copy(g.color); this._sI.intensity = g.intensity * 0.82;
+    /* yakındaki lambalar da kolu aydınlatır (dünyadaki havuzdan) */ E.setRGB(0, 0, 0); for (const l of this._isikHavuzu ?? []) { if (l.intensity < 0.02) continue; const d = l.getWorldPosition(W).distanceTo(this.kamera.position), m = l.distance || 14; if (d > m) continue; const y = l.intensity / (1 + d * d) * (1 - (d / m) ** 4) ** 2; E.r += l.color.r * y; E.g += l.color.g * y; E.b += l.color.b * y; }
+    const L = this._sL ??= E.clone(); L.lerp(E, 0.12); const k = 0.95 * G.intensity, eL = L.r * 0.21 + L.g * 0.72 + L.b * 0.07, S = (G.color.r * 0.21 + G.color.g * 0.72 + G.color.b * 0.07) * G.intensity / 1.19;
+    this._sGok.intensity = 1; this._sGok.color.setRGB(G.color.r * k + L.r * 1.2 + T * 0.92, G.color.g * k + L.g * 1.2 + T * 0.98, G.color.b * k + L.b * 1.2 + T * 1.1); this._sGok.groundColor.setRGB(G.groundColor.r * k + L.r * 0.4 + T * 0.6, G.groundColor.g * k + L.g * 0.4 + T * 0.55, G.groundColor.b * k + L.b * 0.4 + T * 0.5);
+    this._sD.intensity = 1; this._sD.color.setRGB(G.color.r * k * 0.5 + L.r * 0.4 + T * 0.3, G.color.g * k * 0.5 + L.g * 0.4 + T * 0.3, G.color.b * k * 0.5 + L.b * 0.4 + T * 0.34); this.silahSahnesi.environmentIntensity = Math.min(0.74, 0.74 * S ** 0.8 + eL * 0.3 + T * 0.5);
   }
 
   _sonIslemOlustur() {
@@ -461,7 +468,7 @@ export class Motor {
 
   boyutGuncelle() {
     const g = window.innerWidth, y = window.innerHeight;
-    const olcek = kistir(ayarlar.al('cozunurlukOlcegi') ?? 1, 0.4, 2);
+    const olcek = Math.max(this.tamCoz ? 1 : 0, kistir(ayarlar.al('cozunurlukOlcegi') ?? 1, 0.4, 2)); /* tamCoz: SİHA kamerası küçültülmüş görüntüyle bakmasın */
     const dpr = MOBIL ? 1 : kistir(window.devicePixelRatio || 1, 1, 1.25);
     const carpan = olcek * dpr;
 
@@ -743,7 +750,7 @@ export class Motor {
     if (this._doSure < 0.5) return;
     this._doSure = 0;
     const o = this._oran ?? 1, kart = this._gpuMs, olc = Math.max(0.4, ayarlar.al('cozunurlukOlcegi') ?? 1), taban = Math.min(1, (Number(ayarlar.al('enAzCozunurluk')) || 0.9) / olc);
-    /* önce kalite kademeleri iner, çözünürlük en son ve en çok netlik korumasına kadar */ const EN_AZ = MOBIL ? Math.min(0.6, taban) : (this._okKademe ?? 0) < 3 ? Math.max(taban, 0.94) : taban; if (o < taban) this._oran = taban;
+    /* önce kalite kademeleri iner, çözünürlük en son ve en çok netlik korumasına kadar */ const EN_AZ = MOBIL ? Math.min(0.6, taban) : (this._okKademe ?? 0) < 3 ? Math.max(taban, 0.94) : this.tamCoz ? Math.max(taban, 0.85) : taban; if (o < taban) this._oran = taban;
     /* kart süresi biliniyorsa ona, bilinmiyorsa işlemcinin boşluğuna bakılır */
     const kartSucu = kart !== undefined ? kart > hedef * 820 : (this._islemci ?? 0) < hedef * 620;
     if (this._doOrt > hedef * 1.18 && o > EN_AZ && kartSucu) {

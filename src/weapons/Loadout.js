@@ -232,6 +232,7 @@ export class Tecizhat {
   cephaneyiTamamla() {
     for (const s of this.yuvalar.values()) if (s.tanim.tur === 'atesli' && !s.tanim.ucretli) s.cephaneyiTamamla();
     for (const k of this.canta) { const t = SILAHLAR[k.anahtar]; if (t?.tur === 'atesli' && !t.ucretli) { k.sarjordaki = silahiHesapla(k.anahtar, oyun.takiliAl(k.anahtar)).sarjor; k.yedek = t.enFazlaYedek; } }
+    /* ikmal her zaman en az dört el bombası bırakır */ const e = this.nerede('elbombasi'), b = e && (e.no ? this.yuvalar.get(e.no) : this.canta[e.i]), n = b ? (b.sarjordaki ?? 0) + (b.yedek ?? 0) : 0; if (!b) this.canta.push({ tur: 'silah', anahtar: 'elbombasi', sarjordaki: 1, yedek: 3 }); else if (n < 4) { b.sarjordaki = 1; b.yedek = 3; }
   }
   /** Aktif silahı yeniden kuşan; bekleyen silahların duruşunu da
       sıfırla (ölüm anında donmuş geri tepme/sürgü kalmasın). */

@@ -17,7 +17,7 @@
 import { suDortgen } from './SuYuzeyi.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
-import { donatim, donatimBitir, icMekanlar, zeminKaydi } from './Mimar.js';
+import { donatim, donatimBitir, engelKutusu, icMekanlar, zeminKaydi } from './Mimar.js';
 import { agacEkle, agacKaydi, bitkiMalzemesi, kartUV, KART } from './Bitki.js';
 import { gecitte, gecitX } from './Terrain.js';
 import { pahli } from './Kaporta.js';
@@ -35,8 +35,10 @@ function tasDuvar(b, K, I, r, P, { h = 0.95, k = 0.46, yikik = 0.12 } = {}) {
       const t = (j + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = b.arazi(x, z), H = h * ara(r, 0.86, 1.06); K.it(x, y, z, ry); K.kutu(u / n + 0.04, H + 0.4, k, 0, H / 2 - 0.2, 0, 'tas', sec(r, TAS), { daralt: 0.03 }); for (let q = 0; q < 4; q++) K.kutu(ara(r, 0.28, 0.46), ara(r, 0.09, 0.17), k + 0.07, -u / n / 2 + (q + 0.5) * u / n / 4, H + 0.03, 0, 'tas', sec(r, TAS), { ry: (r() - 0.5) * 0.3, rz: (r() - 0.5) * 0.16 }); for (let q = 0; q < 7; q++) for (const s of [-1, 1]) I.it(x, y, z, ry), I.kutu(ara(r, 0.16, 0.34), ara(r, 0.1, 0.2), 0.08, (r() - 0.5) * u / n, r() * H, s * k / 2, 'tas', sec(r, TAS), { rz: (r() - 0.5) * 0.3 }), I.cek(); K.cek(); }
     b.carp((ax + bx) / 2, h * 0.45, (az + bz) / 2, Math.abs(bx - ax) + k, h * 1.3, Math.abs(bz - az) + k); }
 }
+/** Yürüyeni durdurmayan alçak çitler: yalnız araç çarpınca devrilir (Ezme.js okur). */
+export const HAFIF_CIT = []; const _MC = new THREE.Matrix4(), _MD = new THREE.Matrix4(), _MR = new THREE.Matrix4();
 /** Ahşap direkli tel çit. */
-function telCit(b, K, P, r, h = 1.15) { for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], u = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(u / 2.6)); let O = null; for (let j = 0; j <= n; j++) { const t = j / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = b.arazi(x, z), e = (r() - 0.5) * 0.12; K.cubuk([x, y - 0.3, z], [x + e, y + h, z + e], 0.045, 'ahsap', 0x6f5b3f, { s: 6 }); if (O) for (const q of [0.35, 0.7, 1.02]) K.cubuk([O[0], O[1] + q, O[2]], [x + e, y + q, z + e], 0.006, 'metal', 0x8b918a, { s: 3 }); O = [x + e, y, z + e]; } } }
+function telCit(b, K, P, r, h = 1.15) { for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], u = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(u / 2.6)); let O = null; for (let j = 0; j <= n; j++) { const t = j / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = b.arazi(x, z), e = (r() - 0.5) * 0.12; K.cubuk([x, y - 0.3, z], [x + e, y + h, z + e], 0.045, 'ahsap', 0x6f5b3f, { s: 6 }); if (O) for (const q of [0.35, 0.7, 1.02]) K.cubuk([O[0], O[1] + q, O[2]], [x + e, y + q, z + e], 0.006, 'metal', 0x8b918a, { s: 3 }); if (O) HAFIF_CIT.push(Object.assign(engelKutusu(_MC.copy(b.grup.matrixWorld).multiply(_MD.makeTranslation((x + O[0]) / 2, (y + O[1]) / 2, (z + O[2]) / 2).multiply(_MR.makeRotationY(Math.atan2(x - O[0], z - O[2]) - PI / 2))), 0, h / 2, 0, u / n, h, 0.12, null), { tel: true })); O = [x + e, y, z + e]; } } }
 /** Araziyi izleyen örtü: tarla toprağı, stabilize saha. f(x,z) ek yükseklik verir. */
 function ortu(b, K, g, d, nx, nz, mal, renk, f = null) { const G = new THREE.PlaneGeometry(g, d, nx, nz).rotateX(-PI / 2), p = G.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), kn = Math.abs(x) > g / 2 - 0.02 || Math.abs(z) > d / 2 - 0.02; p.setY(i, b.arazi(x, z) + (kn ? -0.12 : 0.045 + (f?.(x, z) ?? 0))); } G.computeVertexNormals(); K.ekle(G, mal, renk); }
 const lastik = (K, x, y, z, R = 0.32, rx = PI / 2, ry = 0) => { K.simit(R, R * 0.36, x, y, z, 'duz', 0x232322, { rx, ry, s: 20, k: 9 }); };

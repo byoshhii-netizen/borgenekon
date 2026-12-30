@@ -19,7 +19,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** yon: baktığı yatay açı (0 = kuzey, düşman yakası), egim: aşağı eğim. */
 export const KAMERALAR = [
   { ad: 'Batı gediği', x: -51, z: 12, h: 5.2, yon: -0.36, egim: 0.16 },
-  { ad: 'Ana geçit', x: 9.5, z: 14, h: 5.6, yon: -0.42, egim: 0.15 },
+  { ad: 'Ana geçit', x: 11.8, z: 16.6, h: 5.6, yon: -0.42, egim: 0.15 },
   { ad: 'Doğu gediği', x: 50, z: 12, h: 5.2, yon: 0.40, egim: 0.16 },
   { ad: 'Batı dış gedik', x: -113, z: 14, h: 5.2, yon: -0.55, egim: 0.15 },
   { ad: 'Doğu dış gedik', x: 113, z: 14, h: 5.2, yon: 0.55, egim: 0.15 },

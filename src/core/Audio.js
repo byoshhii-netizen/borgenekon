@@ -1031,6 +1031,9 @@ export class SesMotoru {
     else if (is === 'salla') for (let i = 0; i < 4; i++) n(620 + i * 60, 0.8, 0.09, 0.17 - i * 0.03, 0.9, 'bandpass', i * 0.10);
     else { n(1500, 2.4, 0.035, 0.52, 1.3); n(3300, 14, 0.07, 0.36, 1.8); n(820, 2, 0.05, 0.36, 1, 'bandpass', 0.006); }
   }
+  /** El bombası: pim çekilişi (tel sürtmesi, halka tıkırtısı) ve fırlayan mandal. */
+  pim() { const n = (f, q, s, g, h = 1, tip = 'bandpass', gec = 0) => this._kisa(null, f, q, s, g, h, tip, gec); n(3100, 5, 0.09, 0.26, 2.2); n(5200, 18, 0.10, 0.30, 2.2, 'bandpass', 0.07); n(7400, 26, 0.16, 0.20, 2.6, 'bandpass', 0.09); n(1500, 3, 0.03, 0.22, 1.4, 'bandpass', 0.075); }
+  mandal(k = null) { const n = (f, q, s, g, h = 1, tip = 'bandpass', gec = 0) => this._kisa(k, f, q, s, g, h, tip, gec); n(2400, 9, 0.12, 0.42, 1.8); n(4100, 22, 0.30, 0.34, 2.2, 'bandpass', 0.008); n(1100, 3, 0.03, 0.30, 1.2); }
   sayfa(k) { for (let i = 0; i < 3; i++) this._kisa(k, 3400 - i * 500, 0.7, 0.16, 0.13, 1.8, 'bandpass', i * 0.2); }
   isirik(k) { for (let i = 0; i < 4; i++) this._kisa(k, 1500, 1.4, 0.07, 0.2, 1.2, 'bandpass', i * 0.24); }
   damla(k) { this._kisa(k, 2300, 0.8, 0.8, 0.14, 1.5); }

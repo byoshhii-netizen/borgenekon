@@ -13,6 +13,7 @@ import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
+import { SOL_HALKA, SOL_UZAK } from './PatlayiciModel.js';
 import { silahiHesapla, ATIS_MODU, bolgeHasari } from './WeaponRegistry.js';
 import { modelYap } from './ViewModel.js';
 import { CakmakOyunu } from './Cakmak.js';
@@ -116,6 +117,13 @@ export class Silah {
     this.yurumeFazi = 0;
     this._patlamaSayac = 0;
     this._sonSesZamani = 0;
+  }
+
+  /** El bombası: sol el gelir, halkayı tutar, pimi çeker, ekrandan çıkar. */
+  _pimCek(P, h, dt) {
+    const once = P.pim ?? 0; P.pim = P.tut ? Math.min(1, once + dt / 0.62) : P.at > 0.2 ? 1 : 0; const p = P.pim, t = this.model.elTutuslari.sol, el = this.eller?.sol, y = (a, b) => { const u = Math.min(1, Math.max(0, (p - a) / (b - a))); return u * u * (3 - 2 * u); }; if (!t || !el) return;
+    const gel = y(0, 0.40), cek = y(0.46, 0.66), git = y(0.70, 1); t.konum.copy(SOL_UZAK).lerp(SOL_HALKA, gel); t.konum.z -= cek * 0.085; t.konum.x -= cek * 0.012; t.konum.lerp(SOL_UZAK, git); el.grup.position.copy(t.konum); el.grup.visible = p > 0.001 && p < 0.999;
+    h.pim.position.set(-cek * 0.012, 0, -cek * 0.085); h.pim.visible = p < 0.78 && !(P.at > 0 && P.firlatti && P.at > 0.2); if (p > 0.78 && P.tut) h.pim.visible = false; h.mandal.visible = !P.firlatti || P.at <= 0.2; if (once < 0.48 && p >= 0.48) ses.pim?.();
   }
 
   /* ------------------------------------------------------------
@@ -1063,10 +1071,10 @@ export class Silah {
 
     /* elle atılan: kol geri gerilir, savrulur, yenisi alttan gelir */
     if (this.model.patlayici && this.atis) {
-      const P = this.atis; P.kur = yaklas(P.kur, P.tut ? 1 : 0, P.tut ? 9 : 16, dt); if (P.at > 0) P.at = Math.max(0, P.at - dt / 0.62); P.bas = Math.max(0, (P.bas ?? 0) - dt * 3.2); const h = this.model.hareketli, k = P.kur, a = P.at, sav = a > 0.62 ? (1 - a) / 0.38 : a > 0 ? Math.max(0, (a - 0.30) / 0.32) : 0, alt = a > 0 && a < 0.34 ? Math.sin(a / 0.34 * Math.PI) : 0, c4 = this.anahtar === 'c4', var_ = (this.sarjordaki ?? 0) + (this.yedek ?? 0) > 0;
+      const P = this.atis; const eb = this.anahtar === 'elbombasi'; P.kur = yaklas(P.kur, P.tut && (!eb || P.pim > 0.62) ? 1 : 0, P.tut ? (eb ? 6.5 : 9) : 16, dt); if (P.at > 0) P.at = Math.max(0, P.at - dt / 0.62); P.bas = Math.max(0, (P.bas ?? 0) - dt * 3.2); const h = this.model.hareketli, k = P.kur, a = P.at, sav = a > 0.62 ? (1 - a) / 0.38 : a > 0 ? Math.max(0, (a - 0.30) / 0.32) : 0, alt = a > 0 && a < 0.34 ? Math.sin(a / 0.34 * Math.PI) : 0, c4 = this.anahtar === 'c4', var_ = (this.sarjordaki ?? 0) + (this.yedek ?? 0) > 0;
       if (!c4) { hedefKonum.x += 0.050 * k; hedefKonum.y += 0.085 * k; hedefKonum.z += 0.150 * k; hedefAci.x += 0.75 * k; hedefAci.z -= 0.18 * k; }
       hedefKonum.z -= 0.20 * sav; hedefKonum.y += (c4 ? 0.03 : 0.06) * sav; hedefKonum.x -= 0.07 * sav; hedefAci.x -= (c4 ? 0.35 : 0.95) * sav; hedefKonum.y -= 0.20 * alt; if (P.bas > 0) { hedefKonum.y += 0.035 * P.bas; hedefKonum.z -= 0.03 * P.bas; hedefAci.x += 0.12 * P.bas; }
-      h.govde.visible = P.firlatti ? a <= 0.20 && var_ : var_ || a > 0; if (a <= 0) P.firlatti = false; if (h.alev) h.alev.visible = !!P.tut || (a > 0.6 && !P.firlatti); if (h.kLamba) h.kLamba.visible = P.bas > 0 || this.tutulsun;
+      h.govde.visible = P.firlatti ? a <= 0.20 && var_ : var_ || a > 0; if (a <= 0) P.firlatti = false; if (eb) this._pimCek(P, h, dt); if (h.alev) h.alev.visible = !!P.tut || (a > 0.6 && !P.firlatti); if (h.kLamba) h.kLamba.visible = P.bas > 0 || this.tutulsun;
     }
 
     // çekme animasyonu
