@@ -32,12 +32,13 @@ export class CevrimiciDunya {
 
   _kur() {
     const D = this.D, S = this.S = { arazi: D.arazi, nesne: new THREE.Group() }; S.nesne.name = 'cevrimici'; for (const k of ['carpisanlar', 'siperler', 'icZeminler', 'etkilesimler', 'yolAlanlari', 'kapilar', 'yetkiliYerleri', 'oturaklar', 'evKapilari']) S[k] = [];
-    this._surlar(); for (const u of ['korhartu', 'volkarya', 'kasraq']) { SIGINAK_AGZI[u].forEach((p, i) => this._agiz(u, p, i)); this._salon(u); this._karargah(u); this._garaj(u); } for (const u of Object.keys(LOJMAN)) { this._lojman(u); this._daire(u); } this._garaj('bagimsiz'); this._atis('volkarya'); this._atis('kasraq'); for (const u of Object.keys(IKMAL)) this._ikmal(u);
+    this._surlar(); for (const u of ['korhartu', 'volkarya', 'kasraq']) { SIGINAK_AGZI[u].forEach((p, i) => this._agiz(u, p, i)); this._salon(u); this._karargah(u); this._garaj(u); } for (const u of Object.keys(LOJMAN)) { this._lojman(u); this._daire(u); } this._garaj('bagimsiz'); this._atis('volkarya'); this._atis('kasraq'); for (const u of Object.keys(IKMAL)) this._ikmal(u); this.tesis?.yerKur(this);
     donatimBitir(S, { ad: 'cevrimici-donatim', gorus: 60 }); const at = yapiMalzemeleri()._atlas; for (const v of Object.values(at ?? {})) if (v?.isTexture) v.needsUpdate = true;
     D.kok.add(S.nesne); S.nesne.updateMatrixWorld(true); D.motor?.isikButcesiKur?.(S.nesne, { adet: 6 }); this._kut = S.carpisanlar; for (const k of this._kut) D.carpisanEkle(k);
     for (const o of S.icZeminler) { const r = Math.sqrt(o.r2); for (let i = Math.floor((o.x - r) / 6); i <= Math.floor((o.x + r) / 6); i++) for (let k = Math.floor((o.z - r) / 6); k <= Math.floor((o.z + r) / 6); k++) { const a = i * 4096 + k, L = D._zeminIzgara.get(a); if (L) L.push(o); else D._zeminIzgara.set(a, [o]); } }
     this._isin = []; S.nesne.traverse((n) => { if (n.isMesh && !n.userData.bayrak && !n.material?.userData?.mermiGecirir) { this._isin.push(n); hizliIsin(n); } });
   }
+  dil(u) { return DIL[u]; }
   _don(u, x, z, f, ek = {}) { return donatim(this.S, x, z, f, { ad: 'cv', ...ek }); }
   _bayrak(u, x, y, z, g, h, ry = 0) { const dl = DIL[u]; if (!dl.ciz) return; dl.doku ??= sancakDokusu(512, dl.ciz); dl.mal ??= new THREE.MeshStandardMaterial({ map: dl.doku, roughness: 0.92, side: THREE.DoubleSide }); const G = new THREE.PlaneGeometry(g, h, 18, 10), m = new THREE.Mesh(G, dl.mal); m.position.set(x, y, z); m.rotation.y = ry; m.userData.bayrak = true; m.castShadow = true; this.S.nesne.add(m); return { m, G }; }
   _direk(u, x, z, h = 9) { const y = this.arazi.yukseklik(x, z); this._don(u, x, z, (b, K) => { K.kutu(0.9, 0.5, 0.9, 0, 0.15, 0, 'beton', DIL[u].beton); K.cubuk([0, 0, 0], [0, h, 0], 0.07, 'metal', 0xb9b9b2, { s: 10, r2: 0.045 }); K.kure(0.1, 0, h + 0.05, 0, 'metal', 0xc2a24a, { s: 10 }); b.carp(0, 1.2, 0, 0.3, 2.4, 0.3); }); const q = this._bayrak(u, x + 1.35, y + h - 1.0, z, 2.6, 1.74); if (q) this.bayraklar.push({ k: new Kumas(q.G, 2.6, 1.74, x * 0.1), m: q.m }); }

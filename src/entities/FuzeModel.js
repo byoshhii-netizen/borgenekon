@@ -29,6 +29,8 @@ export const FUZELER = {
   gokboru: { ad: 'GÖKBÖRÜ', sinif: 'Hava savunma füzesi', adet: 1, ara: 0, R: 9, hasar: 4000, dagilim: 0, menzil: 480, ucus: 'hava', dolum: 14, fiyat: 1900, L: 3.7, r: 0.16, yuk: 4, tanim: 'Yer hedefi vurmaz. Başında teknisyen varsa sınırı geçen uçağı ve helikopteri kendisi kilitler, dört atımlıktır.' }
 };
 export const FUZE_SIRASI = Object.keys(FUZELER);
+/** Yalnız çevrimiçi füze tesisinde yapılanlar: üsteki rampalara girmez. */
+export const TESIS_YENI = { samyeli: { ad: 'SAMYELİ', L: 7.2, r: 0.44, ucus: 'balistik' }, poyraz: { ad: 'POYRAZ', L: 11.8, r: 0.72, ucus: 'balistik' } };
 
 const dik = (metin, zemin, yazi, h = 420) => atlasCiz('fzyazi' + metin + zemin + h, 72, h, (c, w, b) => { c.fillStyle = zemin; c.fillRect(0, 0, w, b); c.save(); c.translate(w / 2, b / 2); c.rotate(-PI / 2); c.fillStyle = yazi; c.font = '800 46px "Saira Condensed", "Arial Narrow", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(metin, 0, 3, b - 20); c.restore(); });
 const uyari = () => atlasCiz('fzuyari', 128, 64, (c, w, b) => { c.fillStyle = '#e6e3d6'; c.fillRect(0, 0, w, b); c.fillStyle = '#b3261c'; c.fillRect(0, 0, w, 14); c.fillStyle = '#222'; c.font = '700 13px Arial'; c.textAlign = 'center'; c.fillText('DOKUNMA', w / 2, 32); c.font = '9px Arial'; c.fillText('KAPAK AÇIKKEN YAKLAŞMA', w / 2, 46); c.fillText('KALDIRMA NOKTASI ▼', w / 2, 58); });
@@ -60,7 +62,7 @@ const YESIL = 0x5b6244, KUM = 0xb9a981, GRI = 0xa7aba6, BEYAZ = 0xe4e2d8, KOYU =
 /** Tek füzeyi K'nin bulunduğu yere, dik olarak çizer. */
 export function fuzeCiz(K, k) {
   if (k === 'baslik') return baslikCiz(K);
-  const { L, r, ad } = FUZELER[k];
+  const { L, r, ad } = FUZELER[k] ?? TESIS_YENI[k];
   if (k === 'dolu') { govde(K, { L, r, burun: 0.42, renk: YESIL, uc: KIRMIZI, s: 16 }); for (const y of [0.5, 1.5]) kusak(K, r, y, 0.02, KOYU); kusak(K, r, L - 0.5, 0.06, SARI); kanatlar(K, 4, r, 0.02, [[0, 0], [0.09, -0.02], [0.09, 0.14], [0, 0.26]], 0.008, KOYU); return; }
   if (k === 'sahbaz') {
     govde(K, { L, r, burun: 1.05, renk: GRI, uc: 0x23262a }); ayrinti(K, r, 0.7, 3.4, ad, '#1c1f22', '#a7aba6', 0x969a95); kusak(K, r, 0.62, 0.05, KOYU); kusak(K, r, 3.46, 0.08, SARI); kusak(K, r, 2.0, 0.012, 0x6b6e6a);
@@ -80,6 +82,22 @@ export function fuzeCiz(K, k) {
     govde(K, { L, r, burun: 1.5, renk: 0x4d5348, uc: 0x9a9c98, kat: 'saten' }); ayrinti(K, r, 1.6, 6.4, ad, '#e8e2c9', '#4d5348', 0x43483f); kusak(K, r, 1.45, 0.08, SARI); kusak(K, r, 6.7, 0.26, 0x2a2d28); kusak(K, r, 6.95, 0.05, SARI); for (let i = 0; i < 4; i++) kusak(K, r, 2.4 + i * 1.05, 0.016, 0x2f332c);
     /* çelik delici uç */ K.torna([[0.17, L - 0.62], [0.11, L - 0.3], [0.05, L + 0.05], [0.002, L + 0.22]], 0, 0, 0, 'metal', 0xc3c6c2, { s: 20 });
     kanatlar(K, 4, r, 0.05, [[0, 0], [0.62, -0.08], [0.62, 0.5], [0, 1.35]], 0.05, 0x3c4138); return;
+  }
+  if (k === 'samyeli') {
+    /* salkım başlıklı: boğumlu kabuk, yarılma dikişleri, iki kat kanat */
+    govde(K, { L: L - 2.1, r, burun: 0.5, renk: 0x8b8468, uc: 0x8b8468 }); K.torna([[r * 0.9, L - 2.55], [r * 1.16, L - 2.25], [r * 1.18, L - 0.95], [r * 0.95, L - 0.45], [r * 0.5, L - 0.12], [0.002, L]], 0, 0, 0, 'saten', 0xc98a35, { s: 32 });
+    for (let i = 0; i < 6; i++) { K.it(0, 0, 0, i * PI / 3); K.kutu(0.022, 1.36, 0.03, 0, L - 1.6, r * 1.175, 'duz', 0x2a2620); K.kutu(0.10, 0.14, 0.05, 0, L - 2.2, r * 1.17, 'metal', 0x9a9c96); K.kutu(0.10, 0.10, 0.05, 0, L - 1.0, r * 1.15, 'metal', 0x9a9c96); K.cek(); } kusak(K, r * 1.18, L - 1.6, 0.10, KOYU);
+    ayrinti(K, r, 0.9, 4.1, ad, '#f3e3b8', '#8b8468', 0x776f55); kusak(K, r, 0.75, 0.08, KOYU); kusak(K, r, 4.3, 0.14, SARI); for (const y of [1.7, 2.5, 3.3]) kusak(K, r, y, 0.014, 0x635c46);
+    kanatlar(K, 4, r, 0.05, [[0, 0], [0.52, -0.06], [0.46, 0.34], [0, 0.95]], 0.034, 0x6f684f); kanatlar(K, 4, r, 3.55, [[0, 0], [0.24, 0.05], [0.24, 0.22], [0, 0.44]], 0.022, 0x6f684f, { aci: PI / 4 }); return;
+  }
+  if (k === 'poyraz') {
+    /* ağır gövde, dört yan itki, üç başlıklı burun */
+    K.torna([[r * 0.88, 0], [r, 0.3], [r, 7.6], [r * 0.985, 7.75], [r * 1.05, 8.0], [r * 1.05, 9.5], [r * 0.7, 10.0]], 0, 0, 0, 'saten', 0x3a474e, { s: 38 }); K.torna([[r * 0.7, 10.0], [r * 0.3, 10.06], [0.002, 10.08]], 0, 0, 0, 'metal', 0x7d8486, { s: 30 });
+    for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3; K.it(Math.sin(a) * r * 0.44, 9.75, Math.cos(a) * r * 0.44); const U = []; for (let q = 0; q <= 9; q++) { const t = q / 9; U.push([Math.max(0.002, r * 0.40 * (1 - t ** 1.9) ** 0.85), 0.45 + 1.6 * t]); } K.torna([[r * 0.30, 0], [r * 0.40, 0.12], [r * 0.40, 0.45]], 0, 0, 0, 'saten', 0xdfe3e2, { s: 24 }); K.torna(U.slice(0, 7), 0, 0, 0, 'saten', 0xdfe3e2, { s: 24 }); K.torna(U.slice(6), 0, 0, 0, 'saten', 0xc23a24, { s: 24 }); K.cek(); }
+    for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; K.it(Math.sin(a) * r * 1.22, 0, Math.cos(a) * r * 1.22, a); K.torna([[0.13, 0], [0.19, 0.1], [0.19, 3.3], [0.14, 3.7], [0.05, 3.95], [0.002, 4.0]], 0, 0, 0, 'saten', 0xdfe3e2, { s: 20 }); K.torna([[0.06, 0.02], [0.13, -0.26], [0.145, -0.26], [0.09, 0.04]], 0, 0, 0, 'metal', 0x4a4744, { s: 16 }); for (const y of [0.6, 2.9]) K.kutu(0.16, 0.14, 0.2, 0, y, -0.2, 'metal', 0x7d8486); K.torna([[0.191, 3.0], [0.194, 3.02], [0.194, 3.16], [0.191, 3.18]], 0, 0, 0, 'saten', 0xc23a24, { s: 20 }); K.cek(); }
+    K.torna([[r * 0.3, 0.24], [r * 0.42, 0.02], [r * 0.7, -0.46], [r * 0.74, -0.46], [r * 0.5, 0], [r * 0.5, 0.1]], 0, 0, 0, 'metal', 0x4a4744, { s: 26 }); K.silindir(r * 0.86, r * 0.86, 0.02, 0, 0.01, 0, 'metal', 0x33332f, { s: 28 });
+    ayrinti(K, r, 4.2, 7.4, ad, '#eef2f2', '#3a474e', 0x2f3a40); for (const [y, h, c] of [[0.8, 0.1, SARI], [4.15, 0.04, 0x222b30], [6.0, 0.02, 0x222b30], [7.6, 0.1, 0xc23a24]]) kusak(K, r, y, h, c); kusak(K, r * 1.05, 8.7, 0.5, 0x2f3a40); kusak(K, r * 1.05, 9.1, 0.05, SARI);
+    kanatlar(K, 4, r, 0.05, [[0, 0.05], [0.7, -0.1], [0.7, 0.5], [0, 1.5]], 0.055, 0x2f3a40); return;
   }
   if (k === 'tulpar') {
     /* iki kademe: alt kademe kalın, ara halka, üst kademe */

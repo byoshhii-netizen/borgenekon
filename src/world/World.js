@@ -41,9 +41,10 @@ import { Havalimani } from './Havalimani.js';
 import { DusmanUlke } from './DusmanUlke.js';
 import { KasraqUlke } from './KasraqUlke.js';
 import { ucaksavarKur } from './Meydan.js';
-import { donatimBitir } from './Mimar.js';
+import { donatimBitir, zeminKaydi } from './Mimar.js';
 import { kapiKaydi, KapiYonetici } from './Kapilar.js';
 import { dolguKur } from './Dolgu.js';
+import { TESIS, TESIS_BOY, tesisYer } from '../cevrimici/Veri.mjs';
 import { duvarUstuKur } from './DuvarUstu.js';
 import { duvarDibiKur } from './DuvarDibi.js';
 import { CamurYol } from './CamurYol.js';
@@ -232,8 +233,10 @@ export class Dunya {
     this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.fabrikalar = new Fabrikalar(this.arazi); this.okul = new AskeriOkul(this.arazi); this.devlet = [this.fabrikalar, this.okul, this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
+    /* çevrimiçindeki füze tesislerinin yeri: düz tutulur, üstüne dolgu ve ot gelmez */
+    for (const u of ['volkarya', 'kasraq']) { const T = TESIS[u]; T.y = Math.round(this.arazi.yukseklik(T.x, T.z) * 10) / 10 + 0.1; this.arazi.duzleToplu([{ x: T.x, z: T.z, yarimG: TESIS_BOY.g / 2 + 2, yarimD: TESIS_BOY.d / 2 + 2, gecis: 14, y: T.y }]); (u === 'volkarya' ? this.ulke : (this._kasYer = { yolAlanlari: [] })).yolAlanlari.push(zeminKaydi(T.x, T.z, T.aci, TESIS_BOY.g / 2 + 2, TESIS_BOY.d / 2 + 2, 0, 0), zeminKaydi(...tesisYer(u, -30, -7.5), T.aci, 9, 6, 0, 0)); /* kapının önü */ }
     /* Batıdaki çöl devleti */
-    this.kasraq = new KasraqUlke(this.arazi); this.devlet.push(this.kasraq);
+    this.kasraq = new KasraqUlke(this.arazi, this._kasYer.yolAlanlari); this.devlet.push(this.kasraq);
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
     this.egitimAlani = new EgitimAlani(this.arazi); this.devlet.push(this.egitimAlani);
     this.akgol = new Akgol(this.arazi); this.devlet.push(this.akgol); this.arsa = new Arsa(this.arazi); this.devlet.push(this.arsa);
@@ -1000,7 +1003,7 @@ export class Dunya {
     this.kasaba.nesne.visible = yuksek || k.z > -210;
     /* Volkarya: geçitten ya da sırttan görünüyorsa çizilir; mesafe çizgisiyle bir anda belirmez */
     this.ulke.nesne.visible = yuksek || k.z < -196 || (Math.hypot(k.x, k.z + 350) < this.motor.kamera.far * 1.05 && this._gorunur(k, ULKE_GOZ));
-    for (const s of this.devlet) s.nesne.visible = yuksek || (s.akgol ? k.x < -230 && k.z > -70 : s.arsa ? k.x > -90 && k.z > -90 && k.z < 260 : s.kas ? k.x < -215 || k.y < -30 || (k.x < -40 && k.z < -40 && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150)));
+    for (const s of this.devlet) s.nesne.visible = !s.gizli && (yuksek || (s.akgol ? k.x < -230 && k.z > -70 : s.arsa ? k.x > -90 && k.z > -90 && k.z < 260 : s.kas ? k.x < -215 || k.y < -30 || (k.x < -40 && k.z < -40 && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150))));
   }
 
   /** Noktalardan biri görünüyor mu? [x, z, yerden yükseklik] */

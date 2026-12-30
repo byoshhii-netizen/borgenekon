@@ -1506,7 +1506,7 @@ export class CepheModu {
       case 'esirCoz': this.isgal.coz(eylem.esir); break;
       case 'atomParca': this.atomGorevi.parcaAl(eylem.parca); break;
       case 'atomYuva': this.atomGorevi.yuva(eylem.parca); break;
-      case 'atomAtes': this.atomGorevi.ateslemeyeBas(); break;
+      case 'atomAtes': this.atomGorevi.ateslemeyeBas(e.yer ?? 0); break;
       case 'rampa': this.girdi.kilidiBirak(); this.fuzeMasasi.ac(this, eylem.fuze); break;
       case 'haritaMasasi': this._komutaMasasiAc('harita'); break;
       case 'sabitTelsiz': this._komutaMasasiAc('telsiz'); break;

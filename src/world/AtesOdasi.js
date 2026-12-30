@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import * as E from './Esya.js';
 import { levha } from './AskeriYapilar.js';
 import { atlasCiz } from './YapiMalzeme.js';
+import { parcaGrubu } from './SanayiParca.js';
 
 const PI = Math.PI, GOV = 0x66705f, GOVK = 0x525b4c, KOYU = 0x24282a, AL = 0xb9bdb8, SARI = 0xd9a92e, KIR = 0xb3261c, Y = '"Saira Condensed","Arial Narrow",Arial';
 
@@ -36,8 +37,10 @@ function ekranDoku() {
   /* 1: sıra listesi */ kut(0, 512, 'Hazırlık'); [['Yakıt', 1], ['Güdüm', 1], ['Batarya', 1], ['Saha', 1], ['Anahtar 1', 0], ['Anahtar 2', 0]].forEach(([t, v], i) => { const x = 28 + (i / 3 | 0) * 236, y = 596 + (i % 3) * 50; c.fillStyle = v ? '#2f9a5c' : '#a3701c'; c.fillRect(x, y - 24, 30, 30); c.fillStyle = '#e8f4ea'; c.font = `600 26px ${Y}`; c.fillText(t, x + 44, y); });
   /* 2: tarama */ kut(512, 512, 'Hava sahası'); c.strokeStyle = SO; for (const r of [38, 72, 104]) { c.beginPath(); c.arc(832, 648, r, 0, 7); c.stroke(); } const g = c.createConicGradient(-0.6, 832, 648); g.addColorStop(0, 'rgba(127,240,174,.55)'); g.addColorStop(0.16, 'rgba(127,240,174,0)'); g.addColorStop(1, 'rgba(127,240,174,0)'); c.fillStyle = g; c.beginPath(); c.arc(832, 648, 104, 0, 7); c.fill(); c.fillStyle = YE; for (const [x, y] of [[800, 610], [866, 690], [884, 622]]) { c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); } c.font = `600 24px ${Y}`; c.fillStyle = SO; c.fillText('3 iz, hepsi bizden', 538, 740);
   /* 3: sayaç */ c.fillStyle = '#140604'; c.fillRect(0, 768, 512, 256); c.fillStyle = 'rgba(255,80,40,.10)'; c.font = `700 190px ${Y}`; c.textAlign = 'center'; c.fillText('88:88', 256, 962); c.fillStyle = '#ff5a34'; c.fillText('00:00', 256, 962); c.textAlign = 'left';
-  /* 4: hat yazısı */ c.fillStyle = '#160d02'; c.fillRect(512, 768, 512, 256); c.fillStyle = AM; c.font = `700 74px ${Y}`; c.textAlign = 'center'; c.fillText('EMİR BEKLENİYOR', 768, 880, 470); c.font = `600 40px ${Y}`; c.fillText('iki anahtar da kapalı', 768, 946, 460);
-  const D = new THREE.CanvasTexture(T); D.colorSpace = THREE.SRGBColorSpace; D.anisotropy = 4; return D;
+  /* 4: hat yazısı */ c.fillStyle = '#160d02'; c.fillRect(512, 768, 512, 256); c.fillStyle = AM; c.font = `700 74px ${Y}`; c.textAlign = 'center'; c.fillText('HEDEF BEKLENİYOR', 768, 880, 470); c.font = `600 40px ${Y}`; c.fillText('iki anahtar da kapalı', 768, 946, 460);
+  /** Sayaç ile hat yazısını değiştirir. */
+  const yaz = (say, ust, alt, renk = AM) => { c.textAlign = 'center'; c.fillStyle = '#140604'; c.fillRect(0, 768, 512, 256); c.font = `700 190px ${Y}`; c.fillStyle = 'rgba(255,80,40,.10)'; c.fillText('88:88', 256, 962); c.fillStyle = '#ff5a34'; c.fillText(say, 256, 962); c.fillStyle = '#160d02'; c.fillRect(512, 768, 512, 256); c.fillStyle = renk; c.font = `700 74px ${Y}`; c.fillText(ust, 768, 880, 470); c.font = `600 40px ${Y}`; c.fillText(alt, 768, 946, 460); c.textAlign = 'left'; D.needsUpdate = true; };
+  const D = new THREE.CanvasTexture(T); D.userData = { yaz }; D.colorSpace = THREE.SRGBColorSpace; D.anisotropy = 4; return D;
 }
 const BOLME = { izleme: [0, 0.5, 1, 1], liste: [0, 0.25, 0.5, 0.5], hava: [0.5, 0.25, 1, 0.5], sayac: [0, 0, 0.5, 0.25], hat: [0.5, 0, 1, 0.25] };
 
@@ -52,13 +55,12 @@ function koltuk(I, x, z, ry) {
 /** Anahtar kutusu: kırmızı döküm gövde, çelik göbek, takılı anahtar. */
 function anahtar(I, x, no) {
   I.it(x, 0.77, 0.60); I.kutu(0.30, 0.10, 0.24, 0, 0.05, 0, 'saten', KIR, { dip: 0.7 }); I.kutu(0.26, 0.012, 0.20, 0, 0.105, 0, 'saten', 0x8c1d16); for (const a of [-1, 1]) for (const q of [-1, 1]) I.silindir(0.007, 0.007, 0.008, a * 0.115, 0.113, q * 0.085, 'metal', AL, { s: 6 });
-  I.torna([[0.052, 0], [0.052, 0.012], [0.040, 0.018], [0.034, 0.030], [0.001, 0.030]], 0, 0.11, 0.015, 'metal', AL, { s: 28 }); I.simit(0.062, 0.005, 0, 0.114, 0.015, 'isik', 0xffb23a, { rx: PI / 2, s: 30, k: 6 }); /* anahtar */ I.kutu(0.007, 0.030, 0.020, 0, 0.152, 0.015, 'metal', 0xd9b45a); I.torna([[0.017, -0.003], [0.021, 0], [0.017, 0.003], [0.008, 0.003], [0.008, -0.003]], 0, 0.183, 0.015, 'metal', 0xd9b45a, { s: 20, rz: PI / 2 }); I.boru([[0, 0.196, 0.015], [0.020, 0.185, 0.030], [0.032, 0.150, 0.050], [0.036, 0.118, 0.066]], 0.0022, 'metal', AL, { s: 5 }); I.kutu(0.030, 0.004, 0.055, 0.040, 0.112, 0.085, 'saten', SARI);
+  I.torna([[0.052, 0], [0.052, 0.012], [0.040, 0.018], [0.034, 0.030], [0.001, 0.030]], 0, 0.11, 0.015, 'metal', AL, { s: 28 }); I.simit(0.062, 0.005, 0, 0.114, 0.015, 'isik', 0xffb23a, { rx: PI / 2, s: 30, k: 6 }); I.kutu(0.030, 0.004, 0.055, 0.040, 0.112, 0.085, 'saten', SARI);
   /* koruma kemeri */ for (const s of [-1, 1]) I.boru([[s * 0.095, 0.10, -0.06], [s * 0.095, 0.20, -0.05], [s * 0.095, 0.215, 0.015], [s * 0.095, 0.20, 0.08], [s * 0.095, 0.10, 0.09]], 0.007, 'metal', 0x2c302e, { s: 8 }); I.yaprak(0.20, 0.045, 0, 0.055, 0.1215, 'atlas', 0xffffff, { uv: atlasCiz('ates-an' + no, 256, 58, (c, w, h) => { c.fillStyle = '#f1ead4'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a1f1a'; c.font = `700 40px ${Y}`; c.textAlign = 'center'; c.fillText(`ANAHTAR ${no}`, w / 2, 43); }) }); I.cek();
 }
 /** Ortadaki ateşleme düğmesi: çizgili tabla, mantar düğme, açık duran cam kapak. */
 function dugme(I) {
-  I.it(0, 0.77, 0.60); I.kutu(0.46, 0.05, 0.28, 0, 0.025, 0, 'saten', 0x33383a); I.yaprak(0.45, 0.27, 0, 0.0515, 0, 'atlas', 0xffffff, { rx: -PI / 2, uv: serit() }); I.kutu(0.30, 0.05, 0.19, 0, 0.07, 0, 'saten', KOYU); I.torna([[0.066, 0], [0.066, 0.016], [0.056, 0.022], [0.056, 0.012], [0.001, 0.012]], 0, 0.095, 0, 'metal', AL, { s: 34 }); I.torna([[0.030, 0.0], [0.030, 0.026], [0.050, 0.032], [0.053, 0.044], [0.046, 0.054], [0.022, 0.060], [0.001, 0.061]], 0, 0.104, 0, 'parlak', 0xd42a1c, { s: 34 });
-  /* cam kapak, menteşesinden kalkık */ I.it(0, 0.098, -0.092, 0, -1.15); for (const s of [-1, 1]) I.kutu(0.006, 0.075, 0.175, s * 0.098, 0.038, 0.088, 'cam', 0xcfe4e0); I.kutu(0.20, 0.006, 0.175, 0, 0.078, 0.088, 'cam', 0xcfe4e0); I.kutu(0.20, 0.075, 0.006, 0, 0.038, 0.176, 'cam', 0xcfe4e0); I.kutu(0.21, 0.012, 0.014, 0, 0.004, 0.0, 'metal', KIR); I.cek(); I.silindir(0.007, 0.007, 0.24, 0, 0.10, -0.095, 'metal', AL, { rz: PI / 2, s: 10 }); I.cek();
+  I.it(0, 0.77, 0.60); I.kutu(0.46, 0.05, 0.28, 0, 0.025, 0, 'saten', 0x33383a); I.yaprak(0.45, 0.27, 0, 0.0515, 0, 'atlas', 0xffffff, { rx: -PI / 2, uv: serit() }); I.kutu(0.30, 0.05, 0.19, 0, 0.07, 0, 'saten', KOYU); I.torna([[0.066, 0], [0.066, 0.016], [0.056, 0.022], [0.056, 0.012], [0.001, 0.012]], 0, 0.095, 0, 'metal', AL, { s: 34 }); I.silindir(0.007, 0.007, 0.24, 0, 0.10, -0.095, 'metal', AL, { rz: PI / 2, s: 10 }); I.cek();
 }
 
 /**
@@ -100,5 +102,12 @@ export function atesOdasi(b, kok, h) {
   E.saat(I, -0.45, 2.0, -2.47, 0); levha(b, 'İKİ KİŞİ KURALI', 1.25, 2.02, -2.475, 0, 1.3, 0.24, I); levha(b, 'ATEŞLEME ODASI', 1.25, 1.72, -2.475, 0, 1.3, 0.2, I); I.it(-0.45, 0, -2.36); I.torna([[0.001, 0.30], [0.066, 0.30], [0.072, 0.33], [0.072, 0.72], [0.050, 0.79], [0.020, 0.81], [0.018, 0.85]], 0, 0, 0, 'parlak', 0xc4281c, { s: 24 }); I.kutu(0.05, 0.03, 0.10, 0, 0.87, 0.02, 'saten', KOYU); I.boru([[0, 0.85, 0.05], [0.08, 0.80, 0.07], [0.09, 0.60, 0.05], [0.085, 0.45, 0.03]], 0.010, 'duz', 0x17191a, { s: 8 }); I.kutu(0.10, 0.02, 0.14, 0, 0.29, -0.05, 'metal', 0x6d716c); I.cek(); E.bank(b, 1.25, -2.18, 0, {});
   /* ---- ekranlar ---- */
   const P = [], U = [], D = [], v = new THREE.Vector3(), M = new THREE.Matrix4(), e = new THREE.Euler(); for (const [ad, x, y, z, ry, g, d] of ek) { const [u0, v0, u1, v1] = BOLME[ad], n = P.length / 3; M.makeRotationFromEuler(e.set(0, ry, 0)).setPosition(x, y, z); for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((i - 0.5) * g, (j - 0.5) * d, 0).applyMatrix4(M); P.push(v.x, v.y, v.z); U.push(u0 + (u1 - u0) * i, v0 + (v1 - v0) * j); } D.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(D); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: ekranDoku(), color: 0xd8d8d8 })); m.name = 'ates-ekran'; m.position.copy(b.dunya(0, 0, 0)); m.rotation.y = b.aci; m.raycast = () => {}; kok.add(m); b.isik(-1.7, 1.75, -0.35, { guc: 1.3, menzil: 4.2, renk: 0x8ff0b8 });
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(D); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: ekranDoku(), color: 0xd8d8d8 })); m.name = 'ates-ekran'; m.position.copy(b.dunya(0, 0, 0)); m.rotation.y = b.aci; m.raycast = () => {}; kok.add(m); const doku = m.material.map;
+  /* oynayan parçalar: iki anahtar, cam kapak, mantar düğme. Eksenleri masanınki gibidir (yüzü operatöre). */
+  const oyn = (x, y, z, ciz) => { const g = parcaGrubu(ciz, 'ates-oynak'), w = new THREE.Group(); w.position.copy(b.dunya(-x, y, 2.47 - z)); w.rotation.y = b.aci + PI; w.add(g); kok.add(w); return g; };
+  const an = (K) => { K.kutu(0.007, 0.030, 0.020, 0, 0.012, 0, 'metal', 0xd9b45a); K.torna([[0.017, -0.003], [0.021, 0], [0.017, 0.003], [0.008, 0.003], [0.008, -0.003]], 0, 0.043, 0, 'metal', 0xd9b45a, { s: 20, rz: PI / 2 }); K.boru([[0, 0.056, 0], [0.020, 0.045, 0.015], [0.032, 0.010, 0.030], [0.034, -0.02, 0.045]], 0.0022, 'metal', AL, { s: 5 }); };
+  const kapak = oyn(0, 0.868, 0.508, (K) => { for (const s of [-1, 1]) K.kutu(0.006, 0.085, 0.180, s * 0.098, 0.043, 0.090, 'cam', 0xcfe4e0); K.kutu(0.20, 0.006, 0.180, 0, 0.088, 0.090, 'cam', 0xcfe4e0); K.kutu(0.20, 0.085, 0.006, 0, 0.043, 0.181, 'cam', 0xcfe4e0); K.kutu(0.21, 0.012, 0.014, 0, 0.004, 0, 'metal', KIR); });
+  const dg = oyn(0, 0.874, 0.60, (K) => { K.torna([[0.030, 0.0], [0.030, 0.020], [0.050, 0.026], [0.053, 0.038], [0.046, 0.048], [0.022, 0.054], [0.001, 0.055]], 0, 0, 0, 'parlak', 0xd42a1c, { s: 34 }); });
+  const H = { a1: oyn(-1.78, 0.91, 0.615, an), a2: oyn(1.78, 0.91, 0.615, an), kapak, dg, yaz: doku.userData.yaz };
+  b.isik(-1.7, 1.75, -0.35, { guc: 1.3, menzil: 4.2, renk: 0x8ff0b8 }); return H;
 }

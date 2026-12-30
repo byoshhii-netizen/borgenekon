@@ -174,6 +174,7 @@ export class Fuzeler {
 
   /* ---------------- isabet ---------------- */
   _isabet(m) {
+    if (m.ag) { /* çevrimiçi tesis: görüntüsü ve hasarı başkasının işi */ this.D.kok.remove(m.nesne); fuzeSil(m.nesne); m.ses?.(); m.ag(); return; }
     if (m.F.ozel === 'girdap' && !m.sonra) { this.D.kok.remove(m.nesne); fuzeSil(m.nesne); m.ses?.(); this.etki.girdap(m.h, m.F, () => this._isabet({ ...m, sonra: true, nesne: new THREE.Group(), ses: null })); return; }
     const { F, h: p } = m, c = this.c, R = F.R, o = c.oyuncu; this.D.kok.remove(m.nesne); fuzeSil(m.nesne); m.ses?.(); const adet = F.adet;
     const vur = () => {

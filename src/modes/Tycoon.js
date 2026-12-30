@@ -40,7 +40,7 @@ export class Tycoon {
   /* ---------------- hesap ---------------- */
   get kat() { let p = 1; for (const k of this.var) p += ALIM[k].pay ?? 0; return p * (1 + this.tur * 0.5); }
   hatKat(h) { return MAKINE[h].reduce((x, k) => x * (this.var.has(k) ? ALIM[k].kat : 1), 1); }
-  get dakikalik() { let n = 0; for (const k of this.var) { const q = ALIM[k]; if (q.ocak) n += q.ocak * this.hatKat(q.h) * 60 / SURE[q.h]; } return n * this.kat; }
+  get dakikalik() { if (this.kapali) return 0; let n = 0; for (const k of this.var) { const q = ALIM[k]; if (q.ocak) n += q.ocak * this.hatKat(q.h) * 60 / SURE[q.h]; } return n * this.kat; }
   acikMi(k) { return !this.var.has(k) && ALIM[k].sart.every((s) => this.var.has(s)); }
   get siradakiler() { return HEPSI.filter((k) => this.acikMi(k)); }
   get bitti() { return HEPSI.every((k) => this.var.has(k)); }
@@ -52,7 +52,7 @@ export class Tycoon {
     this.ag = {}; for (const h in MALLAR) for (const t of MALLAR[h]) { this.ag[t] = malAgi(t, 80); for (const m of this.ag[t]) this.kok.add(m); }
     /* kasanın ekranı */ const c = this._ek = document.createElement('canvas'); c.width = 512; c.height = 256; this._eT = new THREE.CanvasTexture(c); this._eT.colorSpace = THREE.SRGBColorSpace; const e = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.24), new THREE.MeshBasicMaterial({ map: this._eT, toneMapped: false })); e.position.set(-2.28, 2.35, -0.75); e.rotation.y = -Math.PI / 2; e.raycast = () => {}; this.G.kasa.g.add(e); this._esitle();
   }
-  _goster(k, v) { const q = this.G[k]; if (!q) return; q.g.visible = v; for (const b of q.kutu) b.pasif = !v; }
+  _goster(k, v) { const q = this.G[k]; if (!q) return; q.g.visible = v; for (const b of q.kutu) b.pasif = !v || !!this.kapali; }
   _esitle() { for (const k in this.G) { this.G[k].u = 1; this.G[k].g.position.y = this.S.y + 0.06; this.G[k].g.scale.setScalar(1); } this._goster('kasa', true); for (const k in ALIM) { const v = this.var.has(k); if (this.G[k]) this._goster(k, v); if (ALIM[k].ek) this._goster(ALIM[k].ek, v); } this._kareler(); }
 
   /* ---------------- yerdeki kareler ---------------- */
@@ -82,12 +82,14 @@ export class Tycoon {
   }
   /** Kaya: elle kazma. */
   get kayaDeger() { return Math.round((5 + Math.min(20, this.var.size)) * (1 + this.tur * 0.5)); }
-  kayaYakin(o) { const p = this.S.kaya.position; return Math.hypot(o.x - p.x, o.z - p.z) < 3 && Math.abs(o.y - p.y) < 2; }
+  kayaYakin(o) { if (this.kapali) return false; const p = this.S.kaya.position; return Math.hypot(o.x - p.x, o.z - p.z) < 3 && Math.abs(o.y - p.y) < 2; }
   kayayaVur() { if (this._kv > this.t) return; this._kv = this.t + 0.16; const n = this.kayaDeger, p = this.S.kaya.position, o = this.c.oyuncu.konum, y = V(o.x - p.x, 0, o.z - p.z).normalize(); oyun.paraEkle(n, 'arsa'); this.toplam += n; this.vurus++; this._ks = 1; ses.isabet?.('tas', p); const u = p.clone().addScaledVector(y, 1.2).setY(p.y + 0.9); for (let i = 0; i < 9; i++) this.c.balistik?.parcacikEkle({ konum: u.clone(), hiz: y.clone().multiplyScalar(rastgele(0.6, 2.4)).add(V(isaretliRastgele(1.6), rastgele(1, 3.4), isaretliRastgele(1.6))), renk: new THREE.Color(i % 2 ? 0xe4dfd0 : 0x9d927e), boyut: rastgele(0.06, 0.16), sure: rastgele(0.4, 0.8), yercekimi: 1, surukleme: 0.4 }); this.c.oyuncu.sarsintiEkle?.(0.05); }
 
   /* ---------------- akış ---------------- */
+  /** Çevrimiçinde arsa yoktur: yerinde füze tesisi durur. */
+  kapat(v) { this.kapali = v; if (this.kurulu) { if (v) for (const k in this.G) for (const b of this.G[k].kutu) b.pasif = true; else this._esitle(); } }
   guncelle(dt) {
-    const c = this.c; if (c.modAdi !== 'cephe' && !c.serbestMod) return; if (!this.kurulu) { if (c.aktif && (this._kb = (this._kb ?? 0) + dt) > 1.2) this._kur(); return; } this.t += dt; const o = c.oyuncu.konum, dx = o.x - ARSA.x, dz = o.z - ARSA.z, u = Math.max(Math.abs(dx) - ARSA.g / 2, Math.abs(dz) - ARSA.d / 2), yakin = u < 90 && this.S.nesne.visible; this.kok.visible = u < 170;
+    if (this.kapali) return; const c = this.c; if (c.modAdi !== 'cephe' && !c.serbestMod) return; if (!this.kurulu) { if (c.aktif && (this._kb = (this._kb ?? 0) + dt) > 1.2) this._kur(); return; } this.t += dt; const o = c.oyuncu.konum, dx = o.x - ARSA.x, dz = o.z - ARSA.z, u = Math.max(Math.abs(dx) - ARSA.g / 2, Math.abs(dz) - ARSA.d / 2), yakin = u < 90 && this.S.nesne.visible; this.kok.visible = u < 170;
     this._uret(dt, yakin); if (this.var.has('muhasebe') && (this._oto += dt) > 12) { this._oto = 0; this.topla(true); }
     if (!this._selam && !this.var.size && !this.tur && !c.serbestMod && c.zaman > 14 && !c.egitim?.etkin && !c.diyalog?.aktif) { this._selam = 1; c.hud.bildirim('ARSAN HAZIR', 'Hattın doğusunda. İlk ocak bedava, üstüne bas yeter.', 'basari', 9000, 'arsa'); c.harita?.isaretEkle?.(ARSA.x - ARSA.g / 2, ARSA.z); }
     if (!yakin) return; for (const k in this.G) { const q = this.G[k]; if (!q.g.visible) continue; if (q.u < 1) { q.u = Math.min(1, q.u + dt / 0.75); const t = q.u, y = t < 0.62 ? 9 * (1 - (t / 0.62) ** 2) : Math.abs(Math.sin((t - 0.62) / 0.38 * Math.PI)) * 0.5 * (1 - t); q.g.position.y = this.S.y + 0.06 + y; const e = t > 0.6 && t < 0.8 ? 1 - Math.sin((t - 0.6) / 0.2 * Math.PI) * 0.09 : 1; q.g.scale.set(2 - e, e, 2 - e); if (t > 0.6 && !q.toz) { q.toz = true; const p = q.g.position; for (let i = 0; i < 10; i++) c.patlama.toz(p.x + isaretliRastgele(2), this.S.y + 0.2, p.z + isaretliRastgele(2), rastgele(0.7, 1.4), 'beton', { sure: 1.1, hy: 0.7, hx: isaretliRastgele(1.6), hz: isaretliRastgele(1.6), t: 0.45 }); ses.isabet?.('metal', p); ses.kapi?.('demir', false, p); if (u < 12) c.oyuncu.sarsintiEkle?.(0.25); } } for (const [n, f] of q.oy) f(n, this.t);

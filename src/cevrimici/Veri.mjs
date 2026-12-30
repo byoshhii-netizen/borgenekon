@@ -59,7 +59,7 @@ export const KAPILAR = [
   { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -560, z: -494, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 }
 ];
 /** Normal oyundaki her kuvvet burada bir rütbenin emrindedir: [en düşük rütbe no]. Bağımsızda sırası iki kat işler. */
-export const YETKI = { cip: 0, siha: 3, tb2: 5, zirhli: 4, heli: 4, ucak: 5, fuzearac: 6, pilot: 5, kizilelma: 7, dolu: 6, gokboru: 6, sahbaz: 7, alaz: 7, kesisleme: 8, zelzele: 8, tulpar: 9, tufan: 10, emir: 2, fuze: 6 };
+export const YETKI = { cip: 0, siha: 3, tb2: 5, zirhli: 4, heli: 4, ucak: 5, fuzearac: 6, pilot: 5, kizilelma: 7, dolu: 6, gokboru: 6, sahbaz: 7, alaz: 7, kesisleme: 8, zelzele: 8, tulpar: 9, tufan: 10, emir: 2, fuze: 6, samyeli: 7, poyraz: 9, tesisUret: 3, tesisKur: 7, tesisUzak: 9 };
 export const yetkiVar = (k, ulke, r) => (YETKI[k] ?? 0) <= (ulke === 'bagimsiz' ? r * 2 : r);
 /** Telsizden istenen destek: bekleme (sn) */
 export const DESTEK = { fuze: { ad: 'Füze', bek: 90 }, heli: { ad: 'Helikopter', bek: 120 }, ucak: { ad: 'Uçak', bek: 150 } };
@@ -151,3 +151,34 @@ export const SIGINAK_AGZI = { korhartu: [[86, 80, 0], [34, 116, 0]], volkarya: [
 export const GARAJ = { korhartu: [-74, 97, 3.1416], volkarya: [-108, -406, 0], kasraq: [-622, -640, 0], bagimsiz: [-202, 306, 0] };
 /** Atış alanları: [x, z, yön] */
 export const ATIS_ALANI = { korhartu: [-204, 101, 0], volkarya: [194, -528, 0], kasraq: [-702, -640, 0] };
+
+/* ------------------------------------------------------------
+   Füze tesisi: her ülkenin bir tane. Ödenek, depo, üretim ve
+   rampalar sunucudadır (server/cevrimici/tesis.js).
+   ------------------------------------------------------------ */
+/** Yer: orta nokta, yön. Kapı yerel batıda. */
+export const TESIS = { korhartu: { ad: 'Kartal Yuvası Füze Tesisi', x: 114.5, z: 72, aci: 0 }, volkarya: { ad: 'Şahinkaya Füze Tesisi', x: -202, z: -690, aci: 3.14159265 }, kasraq: { ad: 'Kum Fırtınası Füze Tesisi', x: -476, z: -654, aci: 0 } };
+export const TESIS_BOY = { g: 46, d: 58 };
+/** Rampa yerleri (yerel): burun −z'ye bakar */
+export const TESIS_RAMPA = [[-14.5, 7], [0, 7], [14.5, 7], [-14.5, 21.5], [0, 21.5], [14.5, 21.5]];
+export const TESIS_AYAR = { kasa: 24000, kasaEn: 80000, dakika: 1500, depo: 8, sira: 6, rampaFiyat: 12000, rampaSn: 30, yukleSn: 14, kalkisSn: 9, can: 1400 };
+/** f: ödenekten çıkan, sn: üretim, R/h: patlama, n: başlık sayısı, yay: dağılma, T: uçuş biçimi */
+export const TESIS_FUZE = {
+  dolu: { ad: 'DOLU', not: 'On iki roket, geniş alan', f: 900, sn: 25, R: 7, h: 130, n: 12, yay: 15, menzil: 420, T: 'roket' },
+  sahbaz: { ad: 'ŞAHBAZ', not: 'İsabetli, küçük alan', f: 1500, sn: 35, R: 10, h: 260, n: 1, yay: 0, menzil: 700, T: 'roket' },
+  alaz: { ad: 'ALAZ', not: 'Düştüğü yeri yakar', f: 2300, sn: 45, R: 14, h: 220, n: 1, yay: 0, yangin: 14, menzil: 800, T: 'balistik' },
+  samyeli: { ad: 'SAMYELİ', not: 'Tepede açılır, dokuz parça yağar', f: 2600, sn: 50, R: 8, h: 170, n: 9, yay: 24, menzil: 900, T: 'balistik', yeni: true },
+  kesisleme: { ad: 'KEŞİŞLEME', not: 'Yere yakın uçar, tam isabet', f: 2800, sn: 55, R: 12, h: 320, n: 1, yay: 0, menzil: 1500, T: 'seyir' },
+  zelzele: { ad: 'ZELZELE', not: 'Toprağı deler, kapı ve beton kırar', f: 3600, sn: 65, R: 11, h: 420, n: 1, yay: 0, menzil: 1500, T: 'balistik', delici: true },
+  tulpar: { ad: 'TULPAR', not: 'Uzun menzil, büyük patlama', f: 5800, sn: 85, R: 25, h: 420, n: 1, yay: 0, menzil: 1700, T: 'balistik' },
+  poyraz: { ad: 'POYRAZ', not: 'En ağırı, üç başlık yan yana iner', f: 9000, sn: 110, R: 20, h: 440, n: 3, yay: 30, menzil: 1900, T: 'balistik', yeni: true }
+};
+/** Kim ne yapar? Atışta rütbe, füzenin kendi yetkisidir; üretimde ondan üç basamak aşağısı. */
+export const tesisUretR = (k) => Math.max(YETKI.tesisUret, (YETKI[k] ?? 0) - 3);
+/** Yerelden dünyaya */
+export const tesisYer = (u, x, z) => { const T = TESIS[u], c = Math.cos(T.aci), s = Math.sin(T.aci); return [T.x + x * c + z * s, T.z - x * s + z * c]; };
+export const tesisIcinde = (u, x, z, pay = 3) => { const T = TESIS[u]; if (!T) return false; const c = Math.cos(T.aci), s = Math.sin(T.aci), a = x - T.x, b = z - T.z; return Math.abs(a * c - b * s) < TESIS_BOY.g / 2 + pay && Math.abs(a * s + b * c) < TESIS_BOY.d / 2 + pay; };
+/** Rampadan ayrıldıktan sonra düşene kadar geçen süre (sn) */
+export const tesisSure = (k, d) => { const q = TESIS_FUZE[k]; return q.T === 'balistik' ? 5 + d / 92 : q.T === 'seyir' ? 3 + d / 70 : 1.6 + d / 82; };
+/** Başlıkların düştüğü yerler: her tarayıcı ve sunucu aynı hesabı yapar. */
+export function tesisVurus(k, x, z, no) { const q = TESIS_FUZE[k], L = []; let s = (no * 48271 + 11) % 2147483647; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; r(); for (let i = 0; i < q.n; i++) { if (!i && k !== 'dolu') { L.push([x, z, 0]); continue; } const a = i / q.n * 6.283 + r() * 0.8, u = q.yay * (0.35 + r() * 0.65); L.push([x + Math.cos(a) * u, z + Math.sin(a) * u, i * (k === 'dolu' ? 0.32 : k === 'poyraz' ? 0.55 : 0.14)]); } return L; }

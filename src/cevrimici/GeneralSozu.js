@@ -21,7 +21,8 @@ export function KONUSMA(s, m) {
     { k: 'hava', soru: 'Füze ve uçak kimin emrinde?', cevap: `Her kuvvet bir rütbenin elindedir, masandaki Kuvvet sayfasında yazar. Rütbesi yeten telsizden helikopter, uçak, füze ister; uçağı kendi de kaldırabilir. Üstüne bir şey geliyorsa sığınağa in, orası sağlamdır.` },
     { k: 'yarali', soru: 'Vurulursam ne olur?', cevap: `Düştüğün yerde kalırsın. Görevde sıhhiyeci varsa çağır, gelip seni kaldırır, bir şey kaybetmezsin. Yanındaki asker de kaldırabilir. Kimse yoksa sığınakta uyanırsın, cebinden biraz para eksilir.` },
     { k: 'ev', soru: 'Evim nerede?', cevap: `Lojmanda bir dairen var, haritada işaretli. Dolabında kıyafet, saç, sakal değiştirirsin.` },
-    { k: 'para', soru: 'Parayı nasıl kazanırım?', cevap: 'Hattın doğusunda sana ait bir arsa var. Yerdeki yeşil kareye bas, makine kurulsun. Kasadaki parayı altın karede toplarsın. Maaşın da yatar.' },
+    { k: 'para', soru: 'Parayı nasıl kazanırım?', cevap: 'Füze tesisinde iş hiç bitmez: rampaya füze yükle, vurulanı onar, her biri para eder. Sandık taşımak, yaralı kaldırmak, düşman düşürmek de öyle. Maaşın ayrıca yatar.' },
+    { k: 'tesis', soru: 'Füze tesisi nasıl işler?', cevap: s.ulke === 'bagimsiz' ? 'Tesisler ülkelerindir, bağımsızın tesisi yok.' : `Haritada işaretli. Holde füze yapılır, depodan arabaya alırsın, iterek rampaya götürür yüklersin. Bunu herkes yapar. Üretimi ${R[YETKI.tesisUret].ad} başlatır, yeni rampayı ${R[YETKI.tesisKur].ad} kurdurur. Hafif füzeyi ${R[YETKI.dolu].ad}, en ağırını ${R[YETKI.poyraz].ad} ateşler. Ödenek kendiliğinden gelir, taşıdığın sandık da ekler.` },
     { k: 'komsu', soru: 'Komşularla aramız nasıl?', cevap: KOMSU[s.ulke] ?? '' },
     { k: 'kapi', soru: 'Kapılar kime açılır?', cevap: `Sınır kapıları bizim askere, karargâhın zırhlı kapısı ${R[4].ad} ve üstüne açılır. Düşman karargâhına girmek istersen kapıyı C4 ya da topla kıracaksın. İçeride kasa var, ama uzun sürer ve herkes duyar.` }
   ] };

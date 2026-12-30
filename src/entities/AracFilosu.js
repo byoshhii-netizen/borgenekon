@@ -176,11 +176,13 @@ export class AracFilosu {
   }
   /** Her patlama buradan da geçer (füze, bomba, roket, havan). */
   alan(p, R, o = {}) { for (const a of this.liste) { if (!a.canli || a === o.haric) continue; const u = Math.max(0, a.p.distanceTo(p) - 1.6); if (u > R * 1.15) continue; const once = a.canli; a.hasarAl(R * 24 * (1 - u / (R * 1.3)) * (a.T.tur === 'tank' ? 0.6 : 1), 'patlama'); if (once && !a.canli && a.volk) this._sayildi(a, null); } if (!o.yikma) this.yikim?.alan(p, R); }
-  _sayildi(a) { if (a.sayildi) return; a.sayildi = true; this.zirhliVuruldu?.(a); }
+  /** Ödül yalnız düşman aracına yazılır: kendi kamyonumuzu, ele geçirdiğimizi vurmak para getirmez. */
+  _sayildi(a) { if (a.sayildi) return; a.sayildi = true; if (a.volk && !this.c.online?.acik) this.zirhliVuruldu?.(a); }
+  _kendimiz(a) { const c = this.c; if (a.volk || c.online?.acik || !(c.zaman - (c._benAttim ?? -99) < 5) || this._kn > c.zaman) return; this._kn = c.zaman + 3; c.hud.bildirim('KENDİ ARACIMIZDI', `${a.ad ?? a.T.ad} gitti, bunun ödülü yok`, 'uyari', 3600, 'kendiarac'); }
   yokOldu(a, n) {
     const c = this.c; c.havaDestegi._patlamaEfekti(n, a.T.tur === 'tank' || a.T.d > 6 ? 8.5 : 6, { haric: a, zemin: 'metal', yikma: true }); c._patlama(n); const ic = this.binili === a, L = a.koltuk.arka.splice(0); if (a.koltuk.surucu && a.koltuk.surucu !== 'oyuncu') L.push(a.koltuk.surucu); this.binecek = this.binecek.filter((q) => q.a !== a); a.gorev = null;
     L.forEach((s, i) => { if (s === 'npc') return; this._kalk(s, a, i, false); s._vuran?.(rastgele(70, 260), n, 'patlama'); }); a.koltuk.surucu = a.koltuk.yolcu = null; if (ic) { this.in(true); c.oyuncu.hasarAl(a.T.tur === 'tank' ? 55 : 80, n, 'patlama'); c.oyuncu.sarsintiEkle(2); }
-    if (a.volk) this._sayildi(a); else if (a.parkNo !== undefined) this.yerine.push({ no: a.parkNo, t: 70 });
+    if (a.volk) this._sayildi(a); else this._kendimiz(a); if (!a.volk && a.parkNo !== undefined) this.yerine.push({ no: a.parkNo, t: 70 });
   }
   /** Önüne çıkan ezilir ya da itilir (bkz. modes/Canlar.js). */
   ez(a) { this.c.canlar?.ez(a); }

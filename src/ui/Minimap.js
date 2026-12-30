@@ -269,7 +269,7 @@ export class Harita {
     const Z = (this._kz ??= { c: el('canvas', { width: 760, height: 760 }) }), pay = (760 / 2 - m * 1.02) / o;
     if (Z.x === undefined || Z.o !== o || Math.abs(p.x - Z.x) > pay || Math.abs(p.z - Z.z) > pay) { const q = Z.c.getContext('2d', { alpha: false }); q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = '#10140f'; q.fillRect(0, 0, 760, 760); q.imageSmoothingQuality = 'high'; q.translate(380 - p.x * o, 380 - p.z * o); this._zeminBas(q, o); this._hatCiz(q, o, 1.7, false); Object.assign(Z, { x: p.x, z: p.z, o }); }
     g.translate(m, m); if (don) g.rotate(yaw); g.translate(-p.x * o, -p.z * o); g.imageSmoothingQuality = 'low'; g.drawImage(Z.c, Z.x * o - 380, Z.z * o - 380);
-    for (const y of this.yerler) if (y.oncelik < 2) this._yerBas(g, y, o, 1.45, don ? -yaw : 0);
+    for (const y of this.yerler) if (y.oncelik < 2 && !(this.arsasiz && y.ad === 'Senin arsan')) this._yerBas(g, y, o, 1.45, don ? -yaw : 0);
     for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, 1.15, don ? -yaw : 0, false); for (const a of this.dunya.komutaBaglami?.sihhiye ?? []) this._birlikCiz(g, a, o, 1.5, don ? -yaw : 0, false); this._aracCiz(g, o, 1.3, don ? -yaw : 0);
     this._dusmanCiz(g, o, dusmanlar, 1.5, don ? -yaw : 0); this._isaretCiz(g, o, 1.5, false, don ? -yaw : 0); this._gorevCiz(g, o, 1.7, this.kucukMenzil * 0.9);
     g.restore();
@@ -316,7 +316,7 @@ export class Harita {
   tabloCiz(g, W, H, s) {
     const o = s.olcek, k = s.dpr ?? 1, T = this.katman; g.save(); g.fillStyle = '#0d110e'; g.fillRect(0, 0, W, H); this._duraniBas(g, W, H, s, o, k); g.translate(W / 2 - s.x * o, H / 2 - s.z * o); g.lineJoin = g.lineCap = 'round';
     if (T.hat) this._hatCiz(g, o, k, true, s.sade || s.dusmanGoster);
-    if (T.yer) for (const y of this.yerler) this._yerCiz(g, y, o, k, 0, o > (y.oncelik === 2 ? 5.2 : y.oncelik ? 2.6 : 1.1) * k);
+    if (T.yer) for (const y of this.yerler) if (!(this.arsasiz && y.ad === 'Senin arsan')) this._yerCiz(g, y, o, k, 0, o > (y.oncelik === 2 ? 5.2 : y.oncelik ? 2.6 : 1.1) * k);
     if (T.birlik) for (const a of this._askerler) if (a.sahadaMi && a.canli) this._birlikCiz(g, a, o, k, 0, o > 4.4 * k || s.secili === a, s.secili === a); if (T.birlik) this._aracCiz(g, o, k, 0);
     this._dusmanCiz(g, o, s.dusman, k, 0, s.dusmanGoster); this._isaretCiz(g, o, k, true); if (this.havaDestekModu || !s.sade) this._gorevCiz(g, o, k);
     if (this.oyuncu.konum.y > -30) { g.save(); g.translate(this.oyuncu.konum.x * o, this.oyuncu.konum.z * o); g.rotate(-this.oyuncu.bakis.yaw); this._okCiz(g, k * 1.15); g.restore(); } g.restore();

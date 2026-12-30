@@ -482,6 +482,11 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.2.3** — Çevrimiçi füze tesisi, elle nükleer.
+- **Füze tesisi** (`world/FuzeTesisi.js`, `cevrimici/Tesis.js`, `server/cevrimici/tesis.js`): çevrimiçinde arsa yok, yerinde her ülkenin bir tesisi var (Korhartu eski arsada, Volkarya havaalanının batısında, Kasraq surların doğusunda). Holde füze yapılır, depodan arabayla rampaya itilir, portal vinç yükler, rütbesi yeten ateşler. Altı rampa yeri: ikisi kurulu gelir, dördü kurdurulur. Düşman patlaması rampayı kırar, onarılır. İki yeni füze: Samyeli (dokuz parça), Poyraz (üç başlık). Ödenek ülkenin ortak kasasıdır.
+- **Tesis rütbeleri** (`Veri.mjs`: YETKI, TESIS_FUZE): Er taşır, yükler, onarır. Üstçavuş üretim başlatır (ağır füzede Asteğmen, Teğmen, Üsteğmen). Üsteğmen Dolu; Yüzbaşı Şahbaz, Alaz, Samyeli; Binbaşı Keşişleme, Zelzele; Albay Tulpar, Poyraz ateşler. Yeni rampayı Yüzbaşı kurdurur, masadan uzaktan ateşi Albay verir. Öbür ülkelerde aynı basamaktaki rütbeler.
+- **Nükleer, yerinde** (`AtomGorevi.js`): kürsüde emir ve onay yok. Hedefi gir, iki anahtarı çevir, kapak açılınca düğmeye bas. Masadan emir verme eskisi gibi.
+- **SİHA tekerlekleri** kalkınca kendiliğinden kapanır, inişte açılır; `G` ile elle de olur, açıkken uçak yavaşlar. **Kendi aracımız** patlayınca ödül yok (`AracFilosu.js`, `oyun.js`).
 **s3.2.2** — Bütün araçlar tel çiti devirir: çit altışar metrelik panellere bölündü, yalnız çarptığın yer yatar (`Ezme.js`, `tel`). Ana yolu kapatan torba duvarı ve yola taşan uçaksavar kenara alındı. SİHA: uçak önce yürür, kamera sonra oturur (sarsıntı bitti), `V` ya da `C` dışarıdan gösterir, görüntü tam çözünürlükte ve sissiz, istasyon haritada ve masadaki SİHA sayfasında, düşman askeri uçağa ateş açar. El bombası: 5. yuvada ya da `C` basılı tut bırak, pim ve mandal, markette dördü 440 ₺. Ateşleme odası baştan (`AtesOdasi.js`). Silahın ve kolun ışığı gökyüzünden ve yakındaki lambadan gelir. Çevrimiçinde Esc, ayarlar ve arka plandaki sekme dünyayı durdurmaz. Arsada baştan kurma yok, 6 seviye aynı arsada.
 **s3.2.1** — Çevrimiçi düzeltmeleri.
 - **İmleç** (`core/Input.js`: imlecGerek, `main.js`: _ekranAcik): duraklatma, tıklama ve fare kilidi tek listeye bakar. Ekran açılınca imleç gelir, kapanınca fare oyuna döner; çevrimiçi pencereler artık duraklatma menüsünü tetiklemez.

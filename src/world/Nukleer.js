@@ -107,7 +107,7 @@ export class AtomTesisi {
   _siginak(x, z, y0) {
     const g = 7, d = 6, h = 2.7, k = 0.5, b = new Yapi(this, { x, z, aci: PI / 2, g, d, y: y0 + 0.2, ad: 'atessiginagi', gorus: 26, cukur: 0 }), K = b.d, I = b.i; b.temel({ tur: 'beton', renk: 0x8b897e, zemin: 'karo', zeminRenk: 0x8b928c, tavan: h });
     b.kat(0, h, { on: [{ tur: 'pencere', m: 0, g: 4.2, alt: 1.25, ust: 1.92, cerceve: 0x33363a, sove: null, alfa: 0.2 }], arka: [{ tur: 'kapi', m: 1.6, g: 1.15, ust: 2.15, kanat: 'celik', renk: 0x5f6a70, kasaRenk: 0x4a5258, lamba: true }], sag: [], sol: [] }, { dis: 0xb4b2a6, ic: 0xcfd2c8, tur: 'beton', k }); b.basamak(-1.6, -d / 2 - 0.02, PI, 1.8); K.kutu(g + 0.8, 0.5, d + 0.8, 0, h + 0.25, 0, 'beton', 0x9d9b90); b.carp(0, h + 0.25, 0, g + 0.8, 0.5, d + 0.8, { tavan: true }); K.kutu(g - 0.6, 0.4, d - 0.6, 0, h + 0.66, 0, 'yaprak', 0x5f6a3c);
-    atesOdasi(b, this.nesne, h); for (const x of [-1.78, 0, 1.78]) b.etkilesim('atomAtes', x, 0.7, 1.5, 1.4, 'TUFAN · ATEŞLEME KÜRSÜSÜ'); b.bitir();
+    this.kursu = atesOdasi(b, this.nesne, h); for (const [x, yer] of [[1.78, 1], [0, 0], [-1.78, 2]]) b.etkilesim('atomAtes', x, 0.7, 1.35, 0.95, 'TUFAN · ATEŞLEME KÜRSÜSÜ', { yer }); b.bitir();
   }
   etkilesimBul(k) { let en = null, u = 1e9; for (const e of this.etkilesimler) { if (e.kapali) continue; const m = e.konum.distanceToSquared(k); if (m < e.yaricap ** 2 && m < u && Math.abs(e.konum.y - k.y) < 2) { u = m; en = e; } } return en; }
 }

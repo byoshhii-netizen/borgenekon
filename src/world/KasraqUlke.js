@@ -49,9 +49,9 @@ const KM = new THREE.Matrix4(), KQ = new THREE.Quaternion(), KE = new THREE.Eule
 const kaya = (K, no, x, y, z, ox, oy, oz, ry, renk, rz = 0) => K.ekle(kayaGeo(no).clone(), 'siva', renk, KM.compose(new THREE.Vector3(x, y, z), KQ.setFromEuler(KE.set(0, ry, rz)), new THREE.Vector3(ox, oy, oz)).clone());
 
 export class KasraqUlke {
-  constructor(arazi) {
+  constructor(arazi, ayrik = []) {
     this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'kasraq'; this.kas = true; this.r = tohumluRastgele(4471);
-    this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.noktalar = {}; this.tesisler = []; this.yolAlanlari = []; this.oturaklar = []; this.evKapilari = []; this.yetkiliYerleri = [];
+    this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.kapilar = []; this.noktalar = {}; this.tesisler = []; this.yolAlanlari = [...ayrik]; this.oturaklar = []; this.evKapilari = []; this.yetkiliYerleri = [];
     arazi.vahalar = [{ x: -505, z: -418, rx: 46, rz: 34 }];
     arazi.duzleToplu([{ x: -620, z: -602, yarimG: 116, yarimD: 100, gecis: 34, y: Y0 }, { x: -790, z: -600, yarimG: 56, yarimD: 56, gecis: 26, y: Y0 }, { x: -624, z: -790, yarimG: 134, yarimD: 24, gecis: 24, y: Y0 }, { x: -505, z: -418, yarimG: 36, yarimD: 26, gecis: 20, y: 2.4 }, { x: -742, z: -346, yarimG: 13, yarimD: 9, gecis: 9, y: 4.6 }, { x: -560, z: -724, yarimG: 26, yarimD: 16, gecis: 14, y: Y0 }]);
     this._yollar(); this._sur(); this._carsi(); this._mahalle(); this._cami(); this._kasr(); this._divan(); this._medrese(); this._ordugah(); this._pist(); this._kuyular(); this._vaha(); this._magara(); this._kenar(); this.tunel = tunelKur(this);
