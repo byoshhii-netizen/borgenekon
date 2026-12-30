@@ -57,7 +57,7 @@ export class Hareketler {
   }
   sec(k) {
     if (k === 'normal') { this.kalk(); return; } if (k === 'kamera') { if (this.mod) { this.dis = !this.dis; this._kip(); } else this.c.hud.altyazi('Önce bir hareket seç.', 1600); return; } if (k === this.mod) return;
-    const o = this.o; if (!o.yerde || o.yatayHiz > 6) { this.c.hud.altyazi('Önce dur.', 1400); return; } if (this.mod) this._birak(); this.mod = k; this.t = 0; this.cikis = 0; this.in = this.inH = 0; this.say = 0; this.can0 = o.can; this.yaw = o.bakis.yaw; this.bas = o.gozYuksekligi; o.yatiyor = o.egilmekIstiyor = o.kosuyor = false; o.egilmeOrani = o.yatmaOrani = o.yanEgim = 0; o.hiz.set(0, 0, 0); this.dis = k !== 'bagdas'; this._bedenKur(); ses.adim(false, o.konum);
+    const o = this.o; if (!o.yerde || o.yatayHiz > 6) { this.c.hud.altyazi('Önce dur.', 1400); return; } if (this.mod) this._birak(); this.mod = k; this.t = 0; this.cikis = 0; this.in = this.inH = 0; this.tam = false; this.v = 0; this.say = 0; this.can0 = o.can; this.yaw = o.bakis.yaw; this.bas = o.gozYuksekligi; o.yatiyor = o.egilmekIstiyor = o.kosuyor = false; o.egilmeOrani = o.yatmaOrani = o.yanEgim = 0; o.hiz.set(0, 0, 0); this.dis = k !== 'bagdas'; this._bedenKur(); ses.adim(false, o.konum);
     if (k === 'bagdas') { o.otur({ konum: o.konum.clone(), yaw: o.bakis.yaw, goz: 0.80, bagdas: true, c: this.c }); this.c.hud.altyazi('Alt: kalkmak için Normal seç', 2600); } else { o.ozel = this; if (k === 'sinav') this.c.hud.altyazi('Sol tık basılı: in. Bırak: kalk. Alt: Normal', 3400); else this._karsilik(); } this._kip();
   }
   kalk(hemen = false) { if (!this.mod) return; if (hemen) { this._birak(); return; } if (!this.cikis) { this.cikis = 1e-4; ses.adim(false, this.o.konum); } }
@@ -103,9 +103,9 @@ export class Hareketler {
   }
 
   /* ---------------- oyuncu.ozel ---------------- */
-  girdi(g) { this.bas_ = this.mod === 'sinav' && g.fareTusu(0); if (g.bubasildi.has('Space') || (this.mod === 'selam' && ['ileri', 'geri', 'sol', 'sag'].some((e) => g.eylemBasildi(e)))) this.kalk(); }
+  girdi(g) { { /* kısa tıklama da tam şınavdır: göğüs yere inmeden kol açılmaz */ const b = this.mod === 'sinav' && g.fareTusu(0), y = this.mod === 'sinav' && g.bubasildi.has('Mouse0'); if (b || y) this.tam = true; else if (this.in > 0.93) this.tam = false; this.bas_ = b || !!this.tam; } if (g.bubasildi.has('Space') || (this.mod === 'selam' && ['ileri', 'geri', 'sol', 'sag'].some((e) => g.eylemBasildi(e)))) this.kalk(); }
   guncelle(o, dt) {
-    if (o.can < this.can0 - 1) { this.kalk(true); return; } this.can0 = o.can; o.bakisGuncelle(dt); o.hiz.set(0, 0, 0); o.yerde = true;
+    /* çevrimiçinde can sunucudan düzeltilir; ufak oynama hareketi kesmesin */ if (o.can < this.can0 - (this.c.online?.acik ? 7 : 1)) { this.kalk(true); return; } this.can0 = o.can; o.bakisGuncelle(dt); o.hiz.set(0, 0, 0); o.yerde = true;
     if (this.mod === 'sinav') { const hz = 1 / (1 + this.say * 0.006), h = this.bas_ && this.t > 0.95 && !this.cikis ? 1 : 0; this.v ??= 0; this.v += ((h - this.in) * 62 * hz - this.v * 13.5) * dt; this.in = kistir(this.in + this.v * dt, 0, 1); if (h !== this.hn) { this.hn = h; if (this.t > 1) ses.savur?.(false); } if (this.in > 0.88) this.dip = true; else if (this.dip && this.in < 0.14) { this.dip = false; this.say++; ses.nefes?.(o.konum); this._sayacYaz(); } if (!o.olu) o.dayaniklilik !== undefined && (o.dayaniklilik = Math.max(10, o.dayaniklilik - dt * 2)); }
     if (!this._poz(dt)) { o.kameraGuncelle(dt, this.c.zaman); return; } this._kamera(dt); if (this.mod === 'sinav' && this.t > 0.9) this.sayac.classList.add('acik'), this._sayacYaz();
   }

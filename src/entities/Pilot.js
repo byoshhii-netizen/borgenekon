@@ -57,7 +57,7 @@ export class Pilot {
   _govde(ad) { const ben = this, T = TIP[ad], tip = T.sinif ?? ad; return { ad, tip, T, f: ben.c.filo, p: V(), yaw: 0, v: 0, donus: 0, yok: false, canli: true, can: T.can, enCan: T.can, roket: T.roket, mermi: T.mermi, koltuk: { surucu: null, yolcu: null, arka: [] }, get nesne() { return tip === 'heli' ? ben._k(this).nesne : (this.src ?? ben.H.ucus).nesne; }, dunya(x, y, z, o = V()) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return o.set(this.p.x + x * c + z * s, this.p.y + y, this.p.z - x * s + z * c); }, hasarAl(m, tur) { return ben.hasarAl(this, m, tur); }, havada: true }; }
   /** Karşı uçaksavarın göreceği hedef. */
   get hedef() { const s = this.c.siha?.hedef; if (s) return s; const a = this.binili; return a && a.havadaMi && !this.oto ? a : null; }
-  yer(x, y, z) { return x > -305 && x < 305 && z > -925 && z < 553 ? this.D.zemin(x, y, z) : this.dis.yukseklik(x, z); }
+  yer(x, y, z) { return x > -1545 && x < 305 && z > -1545 && z < 553 ? this.D.zemin(x, y, z) : this.dis.yukseklik(x, z); }
 
   /* ---------------- binme, inme ---------------- */
   yakin(k) {
@@ -85,7 +85,7 @@ export class Pilot {
   in(zorla = false) {
     const a = this.binili, o = this.c.oyuncu, H = this.H, u = this.U, tasi = this.oto === 'tasi'; if (!a) return true; const hava = !a.yerde; if (tasi && hava && !zorla) { this.c.hud.altyazi('Pilot insin, öyle iniyoruz.', 1500); return false; } if (hava && !zorla && this.tip === 'heli' && a.p.y - this.yer(a.p.x, a.p.y, a.p.z) < 6) { this.c.hud.altyazi('Önce yere indir.', 1300); return false; } if (!hava && Math.abs(a.v) > 14 && !zorla) { this.c.hud.altyazi('Önce yavaşla.', 1200); return false; }
     this.binili = null; o.arac = null; this._ses?.(); this._ses = null; this._gorus(hava); this.c.motor.silahGizle = document.body.classList.contains('temiz-cekim'); this._panel.classList.remove('acik'); this._nis.classList.remove('acik'); this._bmb.classList.remove('acik'); this._klt.classList.remove('acik'); document.body.classList.remove('aracta', 'ucusta');
-    const x = kistir(a.p.x, -296, 296), z = kistir(a.p.z, -880, 505); if (hava) { o.yerde = false; o.konum.set(x, kistir(a.p.y - 1, this.D.yukseklik(x, z) + 2, this.D.yukseklik(x, z) + 130), z); o.hiz.set(this.hz.x * 0.4, 0, this.hz.z * 0.4); this._parasutAc(); if (a.tip === 'heli') { if (a.canli) this._kaza(a, true); } else if (a.canli) this._kaza(a, true); }
+    const x = kistir(a.p.x, -1510, 296), z = kistir(a.p.z, -1500, 505); if (hava) { o.yerde = false; o.konum.set(x, kistir(a.p.y - 1, this.D.yukseklik(x, z) + 2, this.D.yukseklik(x, z) + 130), z); o.hiz.set(this.hz.x * 0.4, 0, this.hz.z * 0.4); this._parasutAc(); if (a.tip === 'heli') { if (a.canli) this._kaza(a, true); } else if (a.canli) this._kaza(a, true); }
     else { const s = Math.sin(this.by ?? 0), c = Math.cos(this.by ?? 0); const n = V(x - s * 0 + (a.tip === 'heli' ? s * 2.6 : s * 3.4), a.p.y, z + (a.tip === 'heli' ? c * 2.6 : c * 3.4)), q = this.D.yolAgi.acikYer?.(n.x, n.z, 9, true) ?? n; o.konum.set(q.x, this.D.zemin(q.x, a.p.y + 0.6, q.z), q.z); if (tasi) this.c.tahliye.indi(); else if (a.tip === 'heli') this._heliBirak(a); else if (!this.oto || a.ad === 'vj') { u.oyuncuda = false; if (a.ad === 'vj') { const ev = Math.abs(a.p.z - H.ucus.m.z) < 200; u.m = ev ? this._bizimPark(u) : u.m.asil ?? u.m; u.parkEt(); if (ev) u.durum = 'bizde'; } else u.parkEt(); if (!this.oto) this.perde(); } }
     o.bakis.pitch = 0; this.oto = false; this.c._etkilesimEylem = null; return true;
   }
@@ -97,10 +97,10 @@ export class Pilot {
   oyuncuGuncelle(o, dt) {
     const a = this.binili, g = this.c.girdi, kapali = this.c.harita.buyukAcik || this.c.telsiz.acik; if (!a) return; this.t += dt; const k = this._yon ??= V(); if (a.tip === 'jet') this.ucak.bak(o, dt, kapali); else { o.bakisGuncelle(dt); o.bakis.pitch = kistir(o.bakis.pitch, -1.35, 1.2); k.set(-Math.sin(o.bakis.yaw) * Math.cos(o.bakis.pitch), Math.sin(o.bakis.pitch), -Math.cos(o.bakis.yaw) * Math.cos(o.bakis.pitch)); }
     if (this.oto === 'tasi') { const t = this.c.tahliye; this.by = t.by; this.hz.copy(t.hz); } else if (this.oto) this._otoIzle(dt); else if (a.tip === 'heli') this._heli(a, g, dt, kapali, o); else this.ucak.guncelle(a, g, dt, kapali); if (!this.binili) return;
-    o.konum.set(kistir(a.p.x, a.p.z < -6 ? -920 : -300, 300), a.p.y, kistir(a.p.z, -900, 520)); o.hiz.set(0, 0, 0); o.yerde = true; o.gozYuksekligi = 1.6; this._kamera(a, o, dt, k); if (!kapali && !this.oto) this._atesler(a, g, dt, k); this._panelYaz();
+    o.konum.set(kistir(a.p.x, -1540, 300), a.p.y, kistir(a.p.z, -1520, 520)); o.hiz.set(0, 0, 0); o.yerde = true; o.gozYuksekligi = 1.6; this._kamera(a, o, dt, k); if (!kapali && !this.oto) this._atesler(a, g, dt, k); this._panelYaz();
   }
   /** Bina çarpışması. Oyuncuyu haritada tutan görünmez sınır uçan makineye uygulanmaz. */
-  _coz(k, r, h, a) { const y = this.D.arazi.sinirYaricap - 7; if (k.x < y && k.x > (k.z < -46 ? -890 : -y) && k.z > -884 && k.z < 510) { this.D._aracsiz = true; this.D.carpismaCoz(k, r, h, a); this.D._aracsiz = false; } }
+  _coz(k, r, h, a) { const y = this.D.arazi.sinirYaricap - 7; if (k.x < y && k.x > -1510 && k.z > -1504 && k.z < 510) { this.D._aracsiz = true; this.D.carpismaCoz(k, r, h, a); this.D._aracsiz = false; } }
   _sinirla(a) { const x = Math.abs(a.p.x) > SINIR.x ? -Math.sign(a.p.x) : 0, z = a.p.z < SINIR.z0 ? 1 : a.p.z > SINIR.z1 ? -1 : 0; return x || z ? A.set(x, 0, z).normalize() : null; }
 
   _heli(a, g, dt, kapali, o) {
@@ -146,7 +146,7 @@ export class Pilot {
       b.q.g.visible = false; b.q.bos = true; this.bomba.splice(i, 1); if (v) this._vurus(b, v); }
   }
   _vurus(b, v) {
-    this.c._benAttim = this.c.zaman; const c = this.c, p = v.nokta, bm = BOMBA.has(b.tur), [R, H, yik] = ETKI[b.tur]; if (v.hava) { c.havaDestegi._patlamaEfekti(p, 8, { hava: true, zemin: 'metal' }); v.hava.hasarAl(620); c.hud.isabetIsareti(v.hava.can <= 0, false); return; } if (v.arac) { const once = v.arac.canli; v.arac.hasarAl(bm || b.tur === 'gudumlu' ? 3000 : v.arac.T.tur === 'tank' ? 300 : 700, 'top'); if (once && !v.arac.canli && v.arac.volk) c.hud.isabetIsareti(true, false); } c.havaDestegi._patlamaEfekti(p, R, { zemin: v.arac ? 'metal' : 'toprak' }); c._patlama(p); c.yikim?.vur(p, yik); if (p.z < -300) c.maresal.vurus(p, R, H); const L = c.dalgalar.alanHasari(p, R, H, {}); let n = 0; for (const q of L) if (q.sonuc?.oldurdu) { n++; c._dusmanOldu(q.dusman, bm ? 'bomba' : 'roket', false); } if (L.length) c.hud.isabetIsareti(n > 0, false); if (bm) c.fuzeler._isYap?.(p, R * 0.42);
+    this.c._benAttim = this.c.zaman; const c = this.c, p = v.nokta, bm = BOMBA.has(b.tur), [R, H, yik] = ETKI[b.tur]; if (v.hava) { c.havaDestegi._patlamaEfekti(p, 8, { hava: true, zemin: 'metal' }); v.hava.hasarAl(620); c.hud.isabetIsareti(v.hava.can <= 0, false); return; } if (v.arac) { const once = v.arac.canli; v.arac.hasarAl(bm || b.tur === 'gudumlu' ? 3000 : v.arac.T.tur === 'tank' ? 300 : 700, 'top'); if (once && !v.arac.canli && v.arac.volk) c.hud.isabetIsareti(true, false); } c.havaDestegi._patlamaEfekti(p, R, { zemin: v.arac ? 'metal' : 'toprak' }); c._patlama(p); c.yikim?.vur(p, yik); if (p.z < -920) c.maresal.vurus(p, R, H); const L = c.dalgalar.alanHasari(p, R, H, {}); let n = 0; for (const q of L) if (q.sonuc?.oldurdu) { n++; c._dusmanOldu(q.dusman, bm ? 'bomba' : 'roket', false); } if (L.length) c.hud.isabetIsareti(n > 0, false); if (bm) c.fuzeler._isYap?.(p, R * 0.42);
     for (const s of c.birlik?.askerler ?? []) if (s.canli && s.durumKodu === 'gorevde' && !s.siginakIzni) { const u = s.konum.distanceTo(p); if (u < R * 0.7) s._vuran?.((b.tur === 'roket' ? 70 : 160) * (1 - u / R), p, 'patlama'); } const o = c.oyuncu; if (!this.binili) { const u = o.konum.distanceTo(p); if (u < R) o.hasarAl(120 * (1 - u / R), p.clone(), 'patlama'); }
   }
 

@@ -5,10 +5,11 @@
    mağara, mayın, hedef, toplanma yeri... Türü, rengi, adı ve notu
    vardır; düzenlenir, taşınır, silinir. Oyundan çıkınca kaybolmaz.
    ============================================================ */
+import { tasiX, tasiZ } from '../modes/KayitTasi.js';
 import { $, el, kistir } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 
-const ANAHTAR = 'borgenekon.etiket', PI = Math.PI, EN_COK = 80;
+const ANAHTAR = 'borgenekon.etiket2', PI = Math.PI, EN_COK = 80;
 const YAZI = '"Saira Condensed","Bahnschrift","Arial Narrow",sans-serif';
 export const ETIKET_RENK = { kirmizi: ['#ff6a55', '#4a150d'], turuncu: ['#ffb14a', '#4a2c08'], sari: ['#e9e07a', '#403c10'], yesil: ['#a9d06b', '#22350f'], mavi: ['#8fd0f5', '#12374d'], beyaz: ['#f1efe4', '#2b2e2a'] };
 /** Her simge ±10 birimlik karede çizilir. */
@@ -44,7 +45,7 @@ export function etiketCiz(g, i, o, k, { yazi = true, don = 0, secili = false, uz
 
 export class Etiketler {
   constructor(harita) { this.h = harita; this.L = harita.isaretler; this.yukle(); this._kur(); }
-  yukle() { let v = []; try { v = JSON.parse(localStorage.getItem(ANAHTAR) ?? '[]'); } catch { v = []; } this.L.length = 0; for (const e of Array.isArray(v) ? v.slice(0, EN_COK) : []) if (Number.isFinite(e?.x) && Number.isFinite(e?.z)) this.L.push({ x: e.x, z: e.z, tur: ETIKET_TUR[e.t] ? e.t : 'isaret', renk: ETIKET_RENK[e.r] ? e.r : 'beyaz', ad: String(e.a ?? '').slice(0, 26), not: String(e.n ?? '').slice(0, 160), zaman: -1e4 }); }
+  yukle() { let v = []; try { const y = localStorage.getItem(ANAHTAR); v = JSON.parse(y ?? localStorage.getItem('borgenekon.etiket') ?? '[]'); if (y === null) for (const e of v) { e.x = tasiX(e.x); e.z = tasiZ(e.z); } } catch { v = []; } this.L.length = 0; for (const e of Array.isArray(v) ? v.slice(0, EN_COK) : []) if (Number.isFinite(e?.x) && Number.isFinite(e?.z)) this.L.push({ x: e.x, z: e.z, tur: ETIKET_TUR[e.t] ? e.t : 'isaret', renk: ETIKET_RENK[e.r] ? e.r : 'beyaz', ad: String(e.a ?? '').slice(0, 26), not: String(e.n ?? '').slice(0, 160), zaman: -1e4 }); }
   sakla() { try { localStorage.setItem(ANAHTAR, JSON.stringify(this.L.map((e) => ({ x: Math.round(e.x * 10) / 10, z: Math.round(e.z * 10) / 10, t: e.tur, r: e.renk, a: e.ad, n: e.not })))); } catch { /* yer yoksa bu oturumda kalır */ } }
   sifirla() { this.L.length = 0; this.kapat(); this.sakla(); }
   ekle(x, z, ek = {}) { const tur = ek.tur ?? this.sonTur ?? 'isaret', e = { x, z, tur, renk: ek.renk ?? ETIKET_TUR[tur][1], ad: ek.ad ?? '', not: ek.not ?? '', zaman: performance.now() }; if (this.L.length >= EN_COK) this.L.shift(); this.L.push(e); this.sakla(); return e; }

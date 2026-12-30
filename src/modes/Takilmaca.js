@@ -21,7 +21,7 @@ import { YENILER, OTO } from '../entities/FuzeArge.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), BAYRAK = ['kuvvet', 'fuzeSinirsiz', 'mermi', 'dalgaYok', 'hayalet'];
 /** Işınlanılacak yerler: [ad, Hileler.isinla anahtarı] */
-export const YERLER = [['Hat', ['hat']], ['Kasaba', ['meydan']], ['Füze üssü', ['fuze']], ['Atom merkezi', ['atom']], ['Araç parkı', ['garaj']], ['Havalimanı', ['havalimani']], ['Bor madeni', ['-150', '455']], ['Petrol sahası', ['130', '455']], ['Geçit', ['gecit']], ['Drenova', ['drenova']], ['Saray', ['saray']], ['Volkarya zırhlı parkı', ['zirhli']], ['Volkarya hava üssü', ['0', '-735']], ['Volkarya sanayisi', ['20', '-812']]];
+export const YERLER = [['Hat', ['hat']], ['Kasaba', ['meydan']], ['Füze üssü', ['fuze']], ['Atom merkezi', ['atom']], ['Araç parkı', ['garaj']], ['Havalimanı', ['havalimani']], ['Bor madeni', ['-150', '455']], ['Petrol sahası', ['130', '455']], ['Geçit', ['gecit']], ['Drenova', ['drenova']], ['Saray', ['saray']], ['Volkarya zırhlı parkı', ['zirhli']], ['Volkarya hava üssü', ['0', '-1355']], ['Volkarya sanayisi', ['20', '-1432']]];
 /** Volkarya'nın vurabileceği yerler */
 export const HEDEFLER = [['ben', 'Ben', null], ['hat', 'Hat', [0, 20]], ['kasaba', 'Kasaba', [0, 226]], ['ussu', 'Füzeler', [160, 170]], ['hava', 'Pist', [0, 387]]];
 
@@ -51,7 +51,7 @@ export class Takilmaca {
       this.gizli = []; const al = (d) => { if (!d) return; const L = d.splice(0); this.gizli.push([d, L]); for (const a of L) this._sakla(a); }; al(c.birlik?.askerler); al(c.birlik?.adaylar); al(c.halk?.siviller); al(c.maresal?.garnizon); this.tek = [c.komutan?.asker, ...(c.kidemliler?.liste ?? [])].filter((a) => a?.kok); for (const a of this.tek) this._sakla(a); if (c.komutan?.nesne) c.komutan.nesne.visible = false;
     } else { for (const [d, L] of this.gizli ?? []) { d.push(...L); for (const a of L) this._goster(a); } for (const a of this.tek ?? []) this._goster(a); if (c.komutan?.nesne) c.komutan.nesne.visible = true; this.gizli = this.tek = null; }
   }
-  _sakla(a) { const k = a.kok ?? a.nesne; if (!k) return; a._takY = k.position.y; k.visible = false; k.position.y = -900; for (const n of ['dostIsareti', 'isimEtiketi', 'canBariGrup']) if (a[n]) a[n].visible = false; if (a.kutu) { a._takP = a.kutu.pasif; a.kutu.pasif = true; } }
+  _sakla(a) { const k = a.kok ?? a.nesne; if (!k) return; a._takY = k.position.y; k.visible = false; k.position.y = -1520; for (const n of ['dostIsareti', 'isimEtiketi', 'canBariGrup']) if (a[n]) a[n].visible = false; if (a.kutu) { a._takP = a.kutu.pasif; a.kutu.pasif = true; } }
   _goster(a) { const k = a.kok ?? a.nesne; if (!k) return; k.visible = true; k.position.y = a._takY ?? 0; if (a.kutu) a.kutu.pasif = a._takP; }
 
   /* ---------------- masadaki işler ---------------- */

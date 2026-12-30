@@ -13,7 +13,7 @@ import * as E from './Esya.js';
 import { roketCiz, roketYiginiCiz } from './RoketArabasi.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export const TUNEL = { x: -620, y: -58, z: -360 };
+export const TUNEL = { x: -1240, y: -58, z: -980 };
 const AHS = 0x5b432c, TOP = [0x8a6a45, 0x7d5f3d, 0x96744c];
 const hs = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 const gr = (a, b, c) => { const i = Math.floor(a), j = Math.floor(b), k = Math.floor(c), f = a - i, g = b - j, h = c - k, e = (x) => x * x * (3 - 2 * x), l = (p, q, t) => p + (q - p) * t; const F = e(f), G = e(g), H = e(h); return l(l(l(hs(i, j, k), hs(i + 1, j, k), F), l(hs(i, j + 1, k), hs(i + 1, j + 1, k), F), G), l(l(hs(i, j, k + 1), hs(i + 1, j, k + 1), F), l(hs(i, j + 1, k + 1), hs(i + 1, j + 1, k + 1), F), G), H); };

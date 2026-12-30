@@ -16,7 +16,7 @@ import { MOBIL } from './Donanim.js';
 import { ORTAM } from './Ortam.js';
 import { ayarlar } from './Settings.js';
 
-const KARE = 0.75, N = 112, X0 = -312, Z0 = -932, GX = 832, GZ = 2000, BOS = -32768, G = N * KARE / 2 - 1;
+const KARE = 0.75, N = 112, X0 = -312, Z0 = -1552, GX = 832, GZ = 2827, BOS = -32768, G = N * KARE / 2 - 1;
 
 export class Yagmur {
   constructor(sahne) {

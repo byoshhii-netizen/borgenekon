@@ -18,8 +18,8 @@ import { ses } from '../core/Audio.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TUR = {
-  siper: { menzil: 640, adet: 4, yenile: 26, ara: 1.1, tepki: [1.2, 2.6], vurus: { fuze: 0.74, ucak: 0.44, heli: 0.28 }, taban: 26 },
-  perde: { menzil: 340, adet: 4, yenile: 20, ara: 0.9, tepki: [0.9, 2.0], vurus: { fuze: 0.66, ucak: 0.42, heli: 0.36 }, taban: 9 }
+  siper: { menzil: 800, adet: 4, yenile: 26, ara: 1.1, tepki: [1.2, 2.6], vurus: { fuze: 0.74, ucak: 0.44, heli: 0.28 }, taban: 26 },
+  perde: { menzil: 400, adet: 4, yenile: 20, ara: 0.9, tepki: [0.9, 2.0], vurus: { fuze: 0.66, ucak: 0.42, heli: 0.36 }, taban: 9 }
 };
 const SOZ = {
   fuze: ['Gelen füzeyi gördük, karşılıyoruz.', 'Füze radarda. Kilitlendi, ateş!', 'Hedef füze, yolluyoruz.'],
@@ -47,7 +47,7 @@ export class OzSavunma {
     if (this.D.ozBatarya.nesne.visible && b.m.fir.radar) b.m.fir.radar.rotation.y += dt * (H.length ? 3.2 : 1.3);
     if (b.kalan < b.T.adet && (b.dol += dt) >= b.T.yenile / b.T.adet) { b.dol = 0; b.kalan++; this._gorunus(b); }
     if (b.kalan <= 0 || (b.t -= dt) > 0 || !H.length) { if (!H.length) b.goren = null; return; }
-    let en = null, s = -1e9; for (const h of H) { const u = h.p.distanceTo(b.konum); if (u > b.T.menzil) continue; const y = h.p.y - this.D.yukseklik(Math.max(-920, Math.min(300, h.p.x)), Math.max(-900, Math.min(540, h.p.z))); if (h.tur !== 'fuze' && y < b.T.taban) continue; if (this._paylasildi(h.a) || (h.a._ozN ?? 0) >= (h.tur === 'fuze' ? 2 : 3)) continue; const p = h.o - u * 0.045; if (p > s) { s = p; en = h; } }
+    let en = null, s = -1e9; for (const h of H) { const u = h.p.distanceTo(b.konum); if (u > b.T.menzil) continue; const y = h.p.y - this.D.yukseklik(Math.max(-1540, Math.min(300, h.p.x)), Math.max(-1520, Math.min(540, h.p.z))); if (h.tur !== 'fuze' && y < b.T.taban) continue; if (this._paylasildi(h.a) || (h.a._ozN ?? 0) >= (h.tur === 'fuze' ? 2 : 3)) continue; const p = h.o - u * 0.045; if (p > s) { s = p; en = h; } }
     if (!en) return; if (b.goren !== en.a) { b.goren = en.a; b.t = rastgele(...b.T.tepki); return; } this._at(b, en); b.t = b.T.ara; }
   _at(b, h) {
     const F = this.c.fuzeler, no = b.T.adet - b.kalan, vur = Math.random() < b.T.vurus[h.tur] - Math.max(0, this.H.length - 3) * 0.05; b.g.updateWorldMatrix(true, true); const y = b.m.fir.yuk[no]; if (y) y.visible = true;

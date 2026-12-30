@@ -13,9 +13,9 @@ import { aracKur } from '../entities/AracModel.js';
 import { donatim } from './Mimar.js';
 
 const YERLER = [
-  { id: 'kartal1', k: 'kartal', x: -36, z: -676, yaw: 0.2 }, { id: 'kartal2', k: 'kartal', x: -162, z: -634, yaw: 0.5 },
-  { id: 'atmaca1', k: 'atmaca', x: -78, z: -550, yaw: 0.25 }, { id: 'atmaca2', k: 'atmaca', x: 76, z: -550, yaw: -0.25 }, { id: 'atmaca3', k: 'atmaca', x: -50, z: -424, yaw: 0.1 },
-  { id: 'kartal3', k: 'kartal', x: -205, z: -520, yaw: 0.6 }, { id: 'atmaca4', k: 'atmaca', x: 170, z: -450, yaw: -0.4 }, { id: 'atmaca5', k: 'atmaca', x: -200, z: -625, yaw: 0.5 }
+  { id: 'kartal1', k: 'kartal', x: -36, z: -1296, yaw: 0.2 }, { id: 'kartal2', k: 'kartal', x: -162, z: -1254, yaw: 0.5 },
+  { id: 'atmaca1', k: 'atmaca', x: -78, z: -1170, yaw: 0.25 }, { id: 'atmaca2', k: 'atmaca', x: 76, z: -1170, yaw: -0.25 }, { id: 'atmaca3', k: 'atmaca', x: -50, z: -1044, yaw: 0.1 },
+  { id: 'kartal3', k: 'kartal', x: -205, z: -1140, yaw: 0.6 }, { id: 'atmaca4', k: 'atmaca', x: 170, z: -1070, yaw: -0.4 }, { id: 'atmaca5', k: 'atmaca', x: -200, z: -1245, yaw: 0.5 }
 ];
 const AD = { kartal: 'KARTAL BATARYASI', atmaca: 'ATMACA BATARYASI' };
 

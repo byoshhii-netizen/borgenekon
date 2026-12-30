@@ -91,7 +91,7 @@ export class Devlet {
 
   /* ---------------- nükleer ---------------- */
   nukleerAtildi() { this.korku = 100; }
-  nukleerPatladi(h, { as, sv }) { this.iliski = kistir(this.iliski - 60, -100, 100); this.guven = kistir(this.guven - 3, -8, 8); this.sempati = kistir(this.sempati - 35, 0, 100); if (h.z < -300) { this.kuyruk.push({ k: 'nuk_sonrasi', s: 70 }); this.halk = kistir(this.halk - 6, 0, 100); } else if (h.z > -100) { this.halk = kistir(this.halk - 14 - sv * 2 - as, 0, 100); if (h.z > 60) this.kuyruk.push({ k: 'nuk_kendi', s: 80 }); } this.durum = this.durum === 'baris' ? 'savas' : this.durum; if (this.M.ateskes > 100) this.M.ateskes = 1; }
+  nukleerPatladi(h, { as, sv }) { this.iliski = kistir(this.iliski - 60, -100, 100); this.guven = kistir(this.guven - 3, -8, 8); this.sempati = kistir(this.sempati - 35, 0, 100); if (h.z < -920) { this.kuyruk.push({ k: 'nuk_sonrasi', s: 70 }); this.halk = kistir(this.halk - 6, 0, 100); } else if (h.z > -100) { this.halk = kistir(this.halk - 14 - sv * 2 - as, 0, 100); if (h.z > 60) this.kuyruk.push({ k: 'nuk_kendi', s: 80 }); } this.durum = this.durum === 'baris' ? 'savas' : this.durum; if (this.M.ateskes > 100) this.M.ateskes = 1; }
 
   /* ============================================================
      Fetih, esir komutan
@@ -117,7 +117,7 @@ export class Devlet {
   _teslim() { const M = this.M; M.fetih = true; M._bayrakYaz(true); if (!this.mahkumVar && !this.b.gozHapsi) { this.b.gozHapsi = 1; M.maresalOldu = true; M.vekil = 9999; } this.yonetimBasla(true); }
 
   /** Bayrak indi mi, şehirde yeterli askerimiz var mı? */
-  get sehirdekiAsker() { return (this.c.birlik?.askerler ?? []).filter((a) => a.canli && a.durumKodu === 'gorevde' && a.konum.z < -380).length; }
+  get sehirdekiAsker() { return (this.c.birlik?.askerler ?? []).filter((a) => a.canli && a.durumKodu === 'gorevde' && a.konum.z < -1000).length; }
   _yonetimBak() {
     if (this.yonetimde || !this.M.fetih) return; const n = this.sehirdekiAsker, sag = !this.mahkumVar && !this.b.gozHapsi && !this.M.maresalOldu; if (n >= 6 && !sag) { this.yonetimBasla(); return; }
     if ((this._yb = (this._yb ?? 0) - 1) <= 0) { this._yb = 90; this.c.hud.bildirim('DRENOVA HENÜZ BİZİM DEĞİL', [n < 6 ? `Şehre ${6 - n} asker daha getir` : '', sag ? 'mareşali teslim al' : ''].filter(Boolean).join(', '), 'uyari', 7000, 'fetih'); }
@@ -129,14 +129,14 @@ export class Devlet {
   _bagimsiz() { this.yonetimde = false; this.barisYap(); this.M.fetih = false; this.M._bayrakYaz(false); this.c.direnis?.bayraklar(false); this.c.anit?.volkKur(); this.M.garnizonAcik = false; this.b.bagimsiz = 1; if (this.mahkumVar) this._mahkumBirak(); this.c.hud.gunDuyurusu?.('VOLKARYA', 'YENİDEN BAĞIMSIZ', 'Askerlerimiz el sallayarak döndü'); }
   politikaSec(k, v) { this.politika[k] = v; this.degisti?.(); }
 
-  _ayaklanma(n) { const d = this.c.dalgalar, M = this.M; let k = 0; for (let i = 0; i < n; i++) { const y = this.D.yolAgi.acikYer(isaretliRastgele(50), -470 + isaretliRastgele(50), 10, true); if (!y) continue; const g = d.dogurTur(rastgeleSec(['piyade', 'piyade', 'kesif', 'roketci']), y.clone()); g.sizmaz = true; g.garnizon = V(isaretliRastgele(18), 0, -500); M.garnizon.push(g); k++; } if (k) { ses.siren?.(V(0, 6, -470), 8); this.c.hud.bildirim('DRENOVA\'DA AYAKLANMA', `${k} silahlı kişi meydana indi`, 'tehlike', 7000, 'isyan'); this.isyan = 150; } }
+  _ayaklanma(n) { const d = this.c.dalgalar, M = this.M; let k = 0; for (let i = 0; i < n; i++) { const y = this.D.yolAgi.acikYer(isaretliRastgele(50), -1090 + isaretliRastgele(50), 10, true); if (!y) continue; const g = d.dogurTur(rastgeleSec(['piyade', 'piyade', 'kesif', 'roketci']), y.clone()); g.sizmaz = true; g.garnizon = V(isaretliRastgele(18), 0, -1120); M.garnizon.push(g); k++; } if (k) { ses.siren?.(V(0, 6, -1090), 8); this.c.hud.bildirim('DRENOVA\'DA AYAKLANMA', `${k} silahlı kişi meydana indi`, 'tehlike', 7000, 'isyan'); this.isyan = 150; } }
 
   /* ---------------- Drenova'nın sakinleri ---------------- */
   /** Volkarya sokağındaki yakın kişi (konuşmak için). */
   yakinVolk(k, uygun = null) { let en = null, u = 9; for (const s of this.volk ?? []) { const m = s.konum.distanceToSquared(k); if (m < u && Math.abs(s.konum.y - k.y) < 2 && !s.durumKodu && (!uygun || uygun(s))) { u = m; en = s; } } return en; }
-  _volkKur() { if (this.volk) return; const Y = [[-9, -447], [12, -452], [-22, -470], [24, -476], [6, -500], [-14, -512], [4, -530]]; this.volk = VOLK_HALK.map((kisi, i) => { const [x, z] = Y[i], p = this.D.yolAgi.acikYer(x, z, 12, true)?.clone() ?? V(x, 0, z); p.y = this.D.yukseklik(p.x, p.z); const yol = kisi.k === 'v-genc' || kisi.k === 'v-nine' ? [p, V(p.x + 16, p.y, p.z + 4), V(p.x - 8, p.y, p.z + 14)].map((q) => { q.y = this.D.yukseklik(q.x, q.z); return q; }) : null, s = new Sehirli(kisi.tur, this.D, { kisi, yol, yer: yol ? null : { konum: p.clone(), yaw: rastgele(-1, 1), dukkan: 'volk' } }); s.dogur(p.clone()); s.volk = true; this.D.kok.add(s.kok); return s; }); }
+  _volkKur() { if (this.volk) return; const Y = [[-9, -1067], [12, -1072], [-22, -1090], [24, -1096], [6, -1120], [-14, -1132], [4, -1150]]; this.volk = VOLK_HALK.map((kisi, i) => { const [x, z] = Y[i], p = this.D.yolAgi.acikYer(x, z, 12, true)?.clone() ?? V(x, 0, z); p.y = this.D.yukseklik(p.x, p.z); const yol = kisi.k === 'v-genc' || kisi.k === 'v-nine' ? [p, V(p.x + 16, p.y, p.z + 4), V(p.x - 8, p.y, p.z + 14)].map((q) => { q.y = this.D.yukseklik(q.x, q.z); return q; }) : null, s = new Sehirli(kisi.tur, this.D, { kisi, yol, yer: yol ? null : { konum: p.clone(), yaw: rastgele(-1, 1), dukkan: 'volk' } }); s.dogur(p.clone()); s.volk = true; this.D.kok.add(s.kok); return s; }); }
   _volkTopla() { for (const s of this.volk ?? []) this.D.kok.remove(s.kok); this.volk = null; this._teslimSil?.(); }
-  _volkAdim(dt) { const o = this.c.oyuncu.konum, ac = o.z < -300; if (ac && this.c.modAdi === 'cephe') this._volkKur(); for (const s of this.volk ?? []) { const g = ac && s.konum.distanceToSquared(o) < 8100; s.kok.visible = g && (s.durumKodu !== 'oldu' || !!s._dusuyor); if (g) s.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } if (this.teslimci) { const g = this.teslimci.konum.distanceToSquared(o) < 14400; this.teslimci.kok.visible = g; if (g) this.teslimci.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } }
+  _volkAdim(dt) { const o = this.c.oyuncu.konum, ac = o.z < -920; if (ac && this.c.modAdi === 'cephe') this._volkKur(); for (const s of this.volk ?? []) { const g = ac && s.konum.distanceToSquared(o) < 8100; s.kok.visible = g && (s.durumKodu !== 'oldu' || !!s._dusuyor); if (g) s.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } if (this.teslimci) { const g = this.teslimci.konum.distanceToSquared(o) < 14400; this.teslimci.kok.visible = g; if (g) this.teslimci.guncelle(dt, { zaman: this.c.zaman, oyuncu: this.c.oyuncu }); } }
 
   /* ============================================================
      Her kare

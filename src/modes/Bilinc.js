@@ -20,7 +20,7 @@ import { ses } from '../core/Audio.js';
 import { $, el, kistir, rastgele, rastgeleSec } from '../core/Utils.js';
 import { yatakBul } from '../world/Esya.js';
 
-const YERLER = [[-330, 'Volkarya'], [-190, 'Sınırın ötesi'], [-70, 'Tel örgü'], [70, 'Kuzey hattı'], [150, 'Hattın gerisi'], [330, 'Kasaba'], [1e9, 'Hava üssü']];
+const YERLER = [[-950, 'Volkarya'], [-190, 'Sınırın ötesi'], [-70, 'Tel örgü'], [70, 'Kuzey hattı'], [150, 'Hattın gerisi'], [330, 'Kasaba'], [1e9, 'Hava üssü']];
 export class Bilinc {
   constructor(cephe) {
     this.c = cephe; this.D = cephe.dunya; this.k = 0; this.h = 0; this.hz = 1; this.bay = 0; this.bayH = 0; this.surer = false; this._sayi = 0; this._sira = [];

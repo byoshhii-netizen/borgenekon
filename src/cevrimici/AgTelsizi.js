@@ -11,7 +11,7 @@ import { $, el, katmanGoster, kistir } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { DESTEK, EMIR, ULKELER, YETKI, rutbe, yetkiVar } from './Veri.mjs';
 
-const RENK = { gel: '#8fd08a', git: '#e9e2d0', savun: '#7fb8e6', saldir: '#ef6a50', cekil: '#e2b04e' }, YERLER = { korhartu: [['Hat', 0, 4, 2.6], ['Kasaba', 0, 215, 2], ['Havalimanı', 0, 390, 1.8]], volkarya: [['Drenova', 0, -480, 1.8], ['Zırhlı park', -40, -640, 2.4]], kasraq: [['Rimal', -610, -600, 1.8], ['Park', -760, -565, 3]], bagimsiz: [['Kulübe', -216, 298, 3]] };
+const RENK = { gel: '#8fd08a', git: '#e9e2d0', savun: '#7fb8e6', saldir: '#ef6a50', cekil: '#e2b04e' }, YERLER = { korhartu: [['Hat', 0, 4, 2.6], ['Kasaba', 0, 215, 2], ['Havalimanı', 0, 390, 1.8]], volkarya: [['Drenova', 0, -1100, 1.8], ['Zırhlı park', -40, -1260, 2.4]], kasraq: [['Rimal', -1230, -1220, 1.8], ['Park', -1380, -1185, 3]], bagimsiz: [['Kulübe', -216, 298, 3]] };
 export class AgTelsizi {
   constructor(m) { this.m = m; this.c = m.c; this.panel = $('#telsiz-panel'); this.acik = false; this.olaylar = {}; this.sec = new Set(); this.kip = null; this.gor = { x: 0, z: 0, o: 4 }; this.kayit = []; this._tus = (e) => this._tusIsle(e); this._hareket = (e) => this._surukle(e); this._birak = (e) => this._birakti(e); }
   ac() {

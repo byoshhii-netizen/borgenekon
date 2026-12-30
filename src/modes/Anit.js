@@ -84,7 +84,7 @@ const iskele = (h, g, d) => parca((K) => { const n = Math.ceil(h / 2.1), nx = Ma
 
 export class Anit {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.u = this.D.ulke; this.kok = new THREE.Group(); this.kok.position.copy(YER); this.kok.name = 'anit-kok'; this.D.kok.add(this.kok); this.isciler = []; this.hal = 'volk'; this.sec = -1; this.p = 0; this.can = 0; this.kalip = {};
-    this.u.etkilesimler.push({ tur: 'anit', konum: V(0, 3, -463.4), yaricap: 4.2, metin: 'YENİ ANIT YAPTIR' }, { tur: 'anit', konum: V(0, 3, -476.6), yaricap: 4.2, metin: 'YENİ ANIT YAPTIR' }); const e = this.u.etkilesimBul.bind(this.u); this.u.etkilesimBul = (k) => { const q = e(k); return q?.tur === 'anit' && !this.yapilabilir ? null : q; }; }
+    this.u.etkilesimler.push({ tur: 'anit', konum: V(0, 3, -1083.4), yaricap: 4.2, metin: 'YENİ ANIT YAPTIR' }, { tur: 'anit', konum: V(0, 3, -1096.6), yaricap: 4.2, metin: 'YENİ ANIT YAPTIR' }); const e = this.u.etkilesimBul.bind(this.u); this.u.etkilesimBul = (k) => { const q = e(k); return q?.tur === 'anit' && !this.yapilabilir ? null : q; }; }
   get yikim() { return this.c.yikim; }
   get kayit() { return this.yikim.liste.find((b) => b.ad === 'anit'); }
   get bizde() { return this.c.maresal.fetih || this.c.devlet.yonetimde || !!this.c.serbestMod; }

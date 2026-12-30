@@ -22,7 +22,7 @@ import * as A from './Araclar.js';
 
 const PI = Math.PI, SARI = 0xd9a92e;
 export const ATOM_TESISI = { x: -182, z: 160, g: 100, d: 88 };
-export const VOLK_ATOM = { x: 207, z: -640 };
+export const VOLK_ATOM = { x: 207, z: -1260 };
 /** Görev parçaları: hepsi kurmaca. */
 export const PARCALAR = {
   kor: { ad: 'KOR ÇEKİRDEĞİ', tanim: 'Kafes içinde, kendi ışığıyla parlayan küre. Dokunduğunda ılık, uzun taşıyınca diş gıcırdatıyor.' },
@@ -128,6 +128,6 @@ export function volkAtomKur(S, Y0) {
   for (const x of [-14, -6, 0, 6, 14]) I.kutu(1.8, 0.05, 0.24, x, h - 0.06, 0, 'isik', 0xdfeaff); b.isik(-9, h - 0.6, 0, { guc: 6, menzil: 11, renk: 0xdfeaff }); b.isik(9, h - 0.6, 0, { guc: 6, menzil: 11, renk: 0xdfeaff }); E.masa(b, 1.9, 4.6, -PI / 2, { g: 1.6, d: 0.8, renk: 0x3f2a1a }); for (const s of [-1, 1]) I.yaprak(1, 1, s * 1.7, 2.6, -D + 0.02, 'atlas', 0xffffff, { uv: atomUV() });
   b.duzCati(h, { renk: BETK, tur: 'beton', par: 0.8 }); K.it(0, 0, d / 2, 0); b.tabela(K, 0, 3.4, 0.02, 7.4, 0.62, 'DRENOVA ATOM ENSTİTÜSÜ', TB); for (const s of [-1, 1]) if (S._flama) S._flama(K, s * 6.4, 2.6, 0.02, 1.2, 3.2); K.cek(); b.bitir();
   S.noktalar.atom = b.dunya(0, 0, d / 2 + 4); S.noktalar.atomIc = [b.dunya(-12, 0, 0), b.dunya(12, 0, 0)];
-  kubbe(S, X + 13, Z - 22, Y0, 8, 7, { renk: 0x8b8f8c, ad: 'REAKTÖR' }); sogutma(S, X + 13, Z + 20, Y0, 20, 0.72); trafo(S, X - 6, Z + 27, Y0, 0); S._serit([[129, -636], [178, -636]], 7); for (const [a, c, e, f] of [[-26, -36, 26, -36], [-26, 36, 26, 36], [26, -36, 26, 36], [-26, -36, -26, -1.5], [-26, 9.5, -26, 36]]) S._citKapali(X + a, Z + c, X + e, Z + f);
+  kubbe(S, X + 13, Z - 22, Y0, 8, 7, { renk: 0x8b8f8c, ad: 'REAKTÖR' }); sogutma(S, X + 13, Z + 20, Y0, 20, 0.72); trafo(S, X - 6, Z + 27, Y0, 0); S._serit([[129, -1256], [178, -1256]], 7); for (const [a, c, e, f] of [[-26, -36, 26, -36], [-26, 36, 26, 36], [26, -36, 26, 36], [-26, -36, -26, -1.5], [-26, 9.5, -26, 36]]) S._citKapali(X + a, Z + c, X + e, Z + f);
   for (const [x, z] of [[X - 23, Z - 6], [X - 23, Z + 14], [X - 16, Z + 30], [X - 16, Z - 32]]) S._lamba(x, z, 1); S.tesisler.push({ id: 'atom', ad: 'ATOM ENSTİTÜSÜ', konum: new THREE.Vector3(X, Y0, Z), r: 24, can: 1e9 });
 }

@@ -94,7 +94,7 @@ export class ZirhliOrdu {
   }
   /** Tank kasabaya girince bir evi yıkar: teslim olun demenin yolu. */
   _gozdagi(a) { const b = this.c.yikim.liste.filter((q) => !q.yikik && ['ev', 'apartman'].includes(q.ad) && q.z > 180).sort((x, y) => Math.hypot(x.x - a.p.x, x.z - a.p.z) - Math.hypot(y.x - a.p.x, y.z - a.p.z))[0]; if (b && Math.hypot(b.x - a.p.x, b.z - a.p.z) < 60) { a.z.h = { b, p: V(b.x, b.y + 2, b.z), u: 40 }; a.z.hb = 9; a.z.ates = 1.4; } }
-  _don(a) { a.oturan?.kaldir(); a.oturan = null; if (a.ulkeYeri && this.c.volkFilo) { const i = this.kol.indexOf(a); if (i >= 0) this.kol.splice(i, 1); this.c.volkFilo.don(a); return; } this._git(a, gecitX(-345), -345, 1, 'don', () => this._sil(a)); a.z.sil = 0; }
+  _don(a) { a.oturan?.kaldir(); a.oturan = null; if (a.ulkeYeri && this.c.volkFilo) { const i = this.kol.indexOf(a); if (i >= 0) this.kol.splice(i, 1); this.c.volkFilo.don(a); return; } this._git(a, gecitX(-965), -965, 1, 'don', () => this._sil(a)); a.z.sil = 0; }
   _sil(a) { if (this.F.uzaklik(a.p) > 60 || a.z.sil > 40) { a.canli = false; a.sil = 1e3; a.kaldir(); const i = this.F.liste.indexOf(a); if (i >= 0) this.F.liste.splice(i, 1); } else { a.z.bek = true; } }
   _akil(a, dt) {
     const z = a.z; if (z.hal === 'don') { z.sil = (z.sil ?? 0) + dt; if (z.vardi && z.bek) this._sil(a); else if (z.sil > 200) this._sil(a); return; }

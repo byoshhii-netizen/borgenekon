@@ -81,7 +81,7 @@ export class MenuSahnesi {
 
   /* ---------------- gizli olay ---------------- */
   tufan() {
-    if (!this.acik || this.tf) return; const { motor, dunya } = this.o; this.bulut ??= new MantarBulut(motor.sahne); const p = new THREE.Vector3(YER[0] - 34, 6, -470); p.y = dunya.yukseklik(p.x, p.z); this.bulut.baslat(p, 1.0); this.tf = { t: 0, ses: 0, far: motor.kamera.far }; motor.kamera.far = Math.max(motor.kamera.far, 2200); motor.kamera.updateProjectionMatrix();
+    if (!this.acik || this.tf) return; const { motor, dunya } = this.o; this.bulut ??= new MantarBulut(motor.sahne); const p = new THREE.Vector3(YER[0] - 34, 6, -1090); p.y = dunya.yukseklik(p.x, p.z); this.bulut.baslat(p, 1.0); this.tf = { t: 0, ses: 0, far: motor.kamera.far }; motor.kamera.far = Math.max(motor.kamera.far, 2200); motor.kamera.updateProjectionMatrix();
     const f = $('#nukleer-flas'); if (f) { f.style.zIndex = 119; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity 3.6s ease-out'; f.style.opacity = 0; })); } $('#ana-menu')?.classList.add('tufan'); this.dusen++; const L = $('#menu-levha'); if (L) L.title = this.dusen > 2 ? 'Yeter artık.' : 'Tufan'; ses.parcaKis?.('menu', 0.25, 0.4);
   }
   _tufanBitir() { const T = this.tf; if (!T) return; this.tf = null; const k = this.o.motor.kamera; k.far = T.far; k.updateProjectionMatrix(); this.bulut.t = -1; this.bulut.kok.visible = false; const f = $('#nukleer-flas'); if (f) { f.style.zIndex = ''; f.style.opacity = 0; } const m = $('#ana-menu'); m?.classList.remove('tufan', 'sarsil'); this.sars = 0; }
@@ -96,7 +96,7 @@ export class MenuSahnesi {
     const { dunya, motor } = this.o, k = motor.kamera; this.t += dt; if (document.hasFocus() && (this.bos += dt) > BEKLE && !this.tf && document.querySelector('#ana-menu.aktif')) { this.bos = -240; this.tufan(); }
     this.f.x = yaklas(this.f.x, this.fare.x, 2.2, dt); this.f.y = yaklas(this.f.y, this.fare.y, 2.2, dt); const isik = this._tufanAdim(dt), T = this.tf, bak = T && T.t > 0.7;
     for (const [i, a] of this.askerler.entries()) {
-      /* patlamaya dönüp bakarlar, sonra yavaşça ateşe dönerler */ const hy = bak && T.t < 34 + i * 3 ? Math.atan2(YER[0] - 34 - a.konum.x, -470 - a.konum.z) : a._menuYaw0; let f = hy - a._menuYaw; f = Math.atan2(Math.sin(f), Math.cos(f)); a._menuYaw += f * (1 - Math.exp(-dt * (bak ? 2.4 - i * 0.35 : 0.8)));
+      /* patlamaya dönüp bakarlar, sonra yavaşça ateşe dönerler */ const hy = bak && T.t < 34 + i * 3 ? Math.atan2(YER[0] - 34 - a.konum.x, -1090 - a.konum.z) : a._menuYaw0; let f = hy - a._menuYaw; f = Math.atan2(Math.sin(f), Math.cos(f)); a._menuYaw += f * (1 - Math.exp(-dt * (bak ? 2.4 - i * 0.35 : 0.8)));
       a.hiz.set(0, 0, 0); a.yaw = a._menuYaw + Math.sin(this.t * 0.21 + i * 2.1) * 0.07; a.kok.position.copy(a.konum); a.kok.rotation.set(0, a.yaw, 0);
       a._animasyon(dt, zaman + i * 1.7); if (a.kafaGrup) { a.kafaGrup.rotation.y = bak ? 0 : Math.sin(this.t * 0.33 + i * 1.9) * 0.30; a.kafaGrup.rotation.x = bak ? -0.12 : 0.05 + Math.sin(this.t * 0.27 + i) * 0.05; }
       for (const n of ['dostIsareti', 'isimEtiketi', 'canBariGrup']) if (a[n]) a[n].visible = false;

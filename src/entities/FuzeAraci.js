@@ -63,13 +63,13 @@ const kutular = (K, R, on, arka) => { for (const [s, z] of AYAK(on, arka)) { for
 const ORTAK = { tur: 'teker', g: 2.7, geri: 4.5, don: 0.5, tirman: 0.5, kap: 2, zirh: 0.3, ses: 0.62, kapali: true, arka: null };
 export const FUZE_ARACLARI = {
   gokperde: { ...ORTAK, ad: 'GÖKPERDE', volkAd: 'GÖKPERDE', d: 10.6, h: 3.4, can: 640, hiz: 16, ivme: 2.6, ding: 5.8, goz: KOKPITLER.gokperde.E, yari: 1.4, daire: [-3.9, -1.3, 1.3, 3.9], kamera: [15.5, 6], surucu: [0.6, 1.72, 3.6], yolcu: [-0.6, 1.72, 3.6], kabinZ: 1.9,
-    fuze: { k: 'gokboru', adet: 4, yedek: 8, kur: 6, dolum: 9, menzil: 460, ara: 0.9, tanim: 'Kurulduğu yerde 460 metre çevresine gelen füzeyi ve uçağı kendi vurur.' },
+    fuze: { k: 'gokboru', adet: 4, yedek: 8, kur: 6, dolum: 9, menzil: 670, ara: 0.9, tanim: 'Kurulduğu yerde 670 metre çevresine gelen füzeyi ve uçağı kendi vurur.' },
     sasi: (K, R, t) => { sasi(K, R, t, { on: 5.0, arka: -5.2, dingil: [4.35, 2.95, -2.5, -3.95], sahan: 2.25 }); kutular(K, R, 1.6, -4.8); guc(K, R, 0, 1.83, 1.62, 0.95, 0.92, 0.72); K.cubuk([0, 2.2, 1.75], [0, 2.5, 1.75], 0.12, 'metal', R.d, { s: 14 }); } },
   yildiran: { ...ORTAK, ad: 'YILDIRAN', volkAd: 'YILDIRAN', d: 10.6, h: 3.3, can: 600, hiz: 15, ivme: 2.4, ding: 5.8, goz: KOKPITLER.yildiran.E, yari: 1.4, daire: [-3.9, -1.3, 1.3, 3.9], kamera: [15.5, 6], surucu: [0.6, 1.72, 3.6], yolcu: [-0.6, 1.72, 3.6], kabinZ: 1.9,
-    fuze: { k: 'tulpar', adet: 1, yedek: 3, kur: 8, dolum: 26, menzil: 1300, ara: 0, olcek: 0.6, tanim: 'Tek ağır füze. Nereye kurarsan kur Drenova\'ya yetişir.' },
+    fuze: { k: 'tulpar', adet: 1, yedek: 3, kur: 8, dolum: 26, menzil: 2300, ara: 0, olcek: 0.6, tanim: 'Tek ağır füze. Nereye kurarsan kur Drenova\'ya yetişir.' },
     sasi: (K, R, t) => { sasi(K, R, t, { on: 5.0, arka: -5.2, dingil: [4.35, 2.95, -2.5, -3.95], sahan: 2.25 }); kutular(K, R, 1.6, -4.8); for (const s of [-1, 1]) K.kutu(0.16, 0.55, 0.5, s * 0.62, 1.62, -4.55, 'saten', R.a); guc(K, R, 0.1, 1.74, 1.62, 1.1, 0.74, 0.7); for (const s of [-1, 1]) { yuzey(K, { x: s * 0.705, y: 1.62, z: -4.55, ry: s * PI / 2, g: 0.46, h: 0.5, tohum: 4 + s, renk: R.a, kenar: R.k }); K.torna([[0.10, 0], [0.10, 0.06], [0.06, 0.09]], s * 0.71, 1.66, -4.5, 'metal', 0x8d928d, { rz: -s * PI / 2, s: 20 }); } } },
   saganak: { ...ORTAK, ad: 'SAĞANAK', volkAd: 'SAĞANAK', d: 8.8, h: 3.3, can: 520, hiz: 19, ivme: 3.2, ding: 4.9, goz: KOKPITLER.saganak.E, yari: 1.38, daire: [-3, 0, 3], kamera: [13.5, 5.2], surucu: [0.6, 1.72, 2.7], yolcu: [-0.6, 1.72, 2.7], kabinZ: 1.0,
-    fuze: { k: 'dolu', adet: 12, yedek: 36, kur: 4, dolum: 16, menzil: 430, ara: 0.3, tanim: 'On iki roketi arka arkaya atar, 430 metreye yetişir. Hedefe yaklaştırıp kur.' },
+    fuze: { k: 'dolu', adet: 12, yedek: 36, kur: 4, dolum: 16, menzil: 620, ara: 0.3, tanim: 'On iki roketi arka arkaya atar, 620 metreye yetişir. Hedefe yaklaştırıp kur.' },
     sasi: (K, R, t) => { sasi(K, R, t, { on: 4.1, arka: -4.3, dingil: [3.45, 2.05, -1.9, -3.3], sahan: 1.35 }); kutular(K, R, 0.75, -3.95); } }
 };
 

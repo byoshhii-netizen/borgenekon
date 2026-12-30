@@ -49,7 +49,7 @@ export class Olaylar {
     const O = this.O; if (k === 'geri') { O.p = O.ilkP?.clone() ?? O.p; O.yerK = O.ilkY; O.Y = YER[O.yerK]; return; } let x, z, r = 20; if (k === 'yakin') { const a = rastgele(0, 2 * PI), u = rastgele(16, 30); x = O.p.x + Math.cos(a) * u; z = O.p.z + Math.sin(a) * u; } else { O.yerK = k; O.Y = YER[k]; x = O.Y[0] + isaretliRastgele(k === 'hat' || k.endsWith('mevzi') ? 6 : 11); z = O.Y[1] + isaretliRastgele(k.endsWith('mevzi') || k === 'hat' ? 3 : 9); }
     O.p = this._acik(x, z, r) ?? V(x, this.D.yukseklik(x, z), z);
   }
-  _acik(x, z, r = 18) { const p = this.D.yolAgi.acikYer(kistir(x, -285, 285), kistir(z, -880, 490), r, true, V()); return p ? p.clone() : null; }
+  _acik(x, z, r = 18) { const p = this.D.yolAgi.acikYer(kistir(x, -285, 285), kistir(z, -1500, 490), r, true, V()); return p ? p.clone() : null; }
 
   /* ---------------- görüntü ---------------- */
   get baslik() { return this.O ? this._b ?? '' : ''; }
@@ -65,7 +65,7 @@ export class Olaylar {
   /* ---------------- düşman ---------------- */
   _dusman(T, mod) {
     const O = this.O, o = this.c.oyuncu.konum, p = O.p ?? o, L = Object.entries(T).flatMap(([t, n]) => Array(n).fill(t)), ek = Math.min(4, Math.floor(((this.c.takvim?.gun ?? 1) - 1) / 3)); for (let i = 0; i < ek; i++) L.push(L[0]);
-    let q = p; if (mod === 'hucum') { for (let i = 0; i < 12; i++) { const kuz = p.z < 62 && p.z > -300, a = kuz ? -PI / 2 + isaretliRastgele(0.8) : rastgele(0, 2 * PI), u = rastgele(52, 74), y = this._acik(p.x + Math.cos(a) * u, p.z + Math.sin(a) * u, 14); if (y && y.distanceTo(o) > 34 && y.distanceTo(p) > 26) { q = y; break; } } if (q === p) q = this._acik(p.x, p.z - 60, 30) ?? p; }
+    let q = p; if (mod === 'hucum') { for (let i = 0; i < 12; i++) { const kuz = p.z < 62 && p.z > -920, a = kuz ? -PI / 2 + isaretliRastgele(0.8) : rastgele(0, 2 * PI), u = rastgele(52, 74), y = this._acik(p.x + Math.cos(a) * u, p.z + Math.sin(a) * u, 14); if (y && y.distanceTo(o) > 34 && y.distanceTo(p) > 26) { q = y; break; } } if (q === p) q = this._acik(p.x, p.z - 60, 30) ?? p; }
     L.forEach((tur, i) => this.sira.push({ t: 0.3 + i * 0.22, tur, q, p: p.clone(), mod, O })); O.bekD = L.length;
   }
   _dogur(s) { const d = this.c.dalgalar, y = this._acik(s.q.x + isaretliRastgele(s.mod === 'bekler' ? 9 : 7), s.q.z + isaretliRastgele(s.mod === 'bekler' ? 9 : 7), 9) ?? s.q.clone(), g = d.dogurTur(s.tur, y, s.mod === 'bekler' ? { nobet: true, gorus: 32 } : {}); g.olay = true; g.sizmaz = true; if (s.mod !== 'bekler') { g.gorevYeri = V(s.p.x + isaretliRastgele(5), s.p.y, s.p.z + isaretliRastgele(5)); g._hedefSec(); } s.O.D.push(g); s.O.bekD--; }

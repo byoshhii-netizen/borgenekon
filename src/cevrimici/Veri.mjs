@@ -8,8 +8,8 @@
 export const SURUM = 2;
 export const ULKELER = {
   korhartu: { ad: 'Korhartu', kisa: 'KRH', renk: '#a51820', renk2: '#e9c46a', not: 'Köy, kasaba ve hudut hattı. Düzenli ordu, sağlam sığınaklar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, 60], telsiz: 'ASKERÎ EL TELSİZİ PRC-K', dil: 'tr' },
-  volkarya: { ad: 'Volkarya', kisa: 'VLK', renk: '#1b3a4b', renk2: '#d9691e', not: 'Drenova şehri. Zırhlı birlikler, ağır topçu, taş binalar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, -470], telsiz: 'VK-R3 BLOK TELSİZ', dil: 'tr' },
-  kasraq: { ad: 'Kasraq', kisa: 'KSR', renk: '#1c1c1a', renk2: '#d8c48a', not: 'Rimal şehri. Çöl, tüneller, kamyonetler ve gökyüzündeki insansızlar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [-620, -600], telsiz: 'ÇÖL TELSİZİ (ELDEN DÜŞME)', dil: 'tr' },
+  volkarya: { ad: 'Volkarya', kisa: 'VLK', renk: '#1b3a4b', renk2: '#d9691e', not: 'Drenova şehri. Zırhlı birlikler, ağır topçu, taş binalar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, -1090], telsiz: 'VK-R3 BLOK TELSİZ', dil: 'tr' },
+  kasraq: { ad: 'Kasraq', kisa: 'KSR', renk: '#1c1c1a', renk2: '#d8c48a', not: 'Rimal şehri. Çöl, tüneller, kamyonetler ve gökyüzündeki insansızlar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [-1240, -1220], telsiz: 'ÇÖL TELSİZİ (ELDEN DÜŞME)', dil: 'tr' },
   bagimsiz: { ad: 'Bağımsız', kisa: 'BĞM', renk: '#59564c', renk2: '#cfc9b6', not: 'Ülken yok, kulüben var. Bir AK, birkaç sigara, hurda bir araba, tuşlu bir telefon.', dogus: [[-216, 303]], merkez: [-216, 298], telsiz: 'TUŞLU TELEFON', dil: 'tr' }
 };
 export const SAVASAN = ['korhartu', 'volkarya', 'kasraq'];
@@ -52,11 +52,11 @@ export const KAPILAR = [
   { id: 'krh-dogu', ulke: 'korhartu', ad: 'Doğu Kapısı', x: 58, z: 0, aci: 0, g: 8, r: 1, tur: 'sinir', can: 6000 },
   { id: 'krh-ucbati', ulke: 'korhartu', ad: 'Uç Batı Kapısı', x: -124, z: 0, aci: 0, g: 9, r: 1, tur: 'sinir', can: 6000 },
   { id: 'krh-ucdogu', ulke: 'korhartu', ad: 'Uç Doğu Kapısı', x: 124, z: 0, aci: 0, g: 9, r: 1, tur: 'sinir', can: 6000 },
-  { id: 'vlk-kapi', ulke: 'volkarya', ad: 'Volkarya Sınır Kapısı', x: -2, z: -308, aci: 0, g: 13, r: 0, tur: 'sinir', can: 6000 },
-  { id: 'ksr-kapi', ulke: 'kasraq', ad: 'Kasraq Sınır Kapısı', x: -310, z: -471, aci: 1.5708, g: 11, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'vlk-kapi', ulke: 'volkarya', ad: 'Volkarya Sınır Kapısı', x: -2, z: -928, aci: 0, g: 13, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'ksr-kapi', ulke: 'kasraq', ad: 'Kasraq Sınır Kapısı', x: -930, z: -1091, aci: 1.5708, g: 11, r: 0, tur: 'sinir', can: 6000 },
   { id: 'krh-harekat', ulke: 'korhartu', ad: 'Harekât Karargâhı', x: -110, z: 145, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
-  { id: 'vlk-harekat', ulke: 'volkarya', ad: 'Volkarya Genelkurmayı', x: 94, z: -545, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
-  { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -560, z: -494, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 }
+  { id: 'vlk-harekat', ulke: 'volkarya', ad: 'Volkarya Genelkurmayı', x: 94, z: -1165, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
+  { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -1180, z: -1114, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 }
 ];
 /** Normal oyundaki her kuvvet burada bir rütbenin emrindedir: [en düşük rütbe no]. Bağımsızda sırası iki kat işler. */
 export const YETKI = { cip: 0, siha: 3, tb2: 5, zirhli: 4, heli: 4, ucak: 5, fuzearac: 6, pilot: 5, kizilelma: 7, dolu: 6, gokboru: 6, sahbaz: 7, alaz: 7, kesisleme: 8, zelzele: 8, tulpar: 9, tufan: 10, emir: 2, fuze: 6, samyeli: 7, poyraz: 9, tesisUret: 3, tesisKur: 7, tesisUzak: 9 };
@@ -72,8 +72,8 @@ export const ARAC_CAN = { araba: 300, kamyonet: 340, cip: 420, pikapbos: 360, pi
 const P_ = (ulke, L) => L.map(([k, x, z, yaw = 0]) => ({ k, x, z, yaw, ulke }));
 export const PARK = [
   ...P_('korhartu', [['kalkan', -57, 84], ['kalkan', -51.6, 84], ['tir', -45.6, 79], ['kamyon', -39.4, 84.5], ['kamyon', -35, 84.5], ['cip', -30.8, 85.5], ['cip', -27.6, 85.5], ['araba', -21.6, 84.8], ['gokperde', -82, 90], ['yildiran', -76, 90], ['saganak', -70, 90.6], ['tulgar', -63.6, 90.4], ['tulgar', -63.6, 79.6]].map(([k, x, z]) => [k, x, z, 3.1416])),
-  ...P_('volkarya', [...['kamyon', 'kalkan', 'kalkan', 'tulgar', 'kalkan', 'araba', 'tulgar', 'cip', 'cip'].map((k, i) => [k, -34 + (i - 4) * 5.66, -659]), ...[0, 1].map((i) => ['tir', -142.7 + i * 4.6, -558]), ...[0, 1, 2].map((i) => ['kamyon', -141.5 + i * 5, -522])]),
-  ...P_('kasraq', [...[0, 1, 2, 3, 4, 5].map((i) => ['pikap', -770 + (i % 3) * 5.2, -576 + (i > 2 ? 9 : 0)]), ...[0, 1, 2].map((i) => ['pikapbos', -770 + i * 5.2, -556]), ['tulgar', -752, -574], ['tulgar', -752, -560]]),
+  ...P_('volkarya', [...['kamyon', 'kalkan', 'kalkan', 'tulgar', 'kalkan', 'araba', 'tulgar', 'cip', 'cip'].map((k, i) => [k, -34 + (i - 4) * 5.66, -1279]), ...[0, 1].map((i) => ['tir', -142.7 + i * 4.6, -1178]), ...[0, 1, 2].map((i) => ['kamyon', -141.5 + i * 5, -1142])]),
+  ...P_('kasraq', [...[0, 1, 2, 3, 4, 5].map((i) => ['pikap', -1390 + (i % 3) * 5.2, -1196 + (i > 2 ? 9 : 0)]), ...[0, 1, 2].map((i) => ['pikapbos', -1390 + i * 5.2, -1176]), ['tulgar', -1372, -1194], ['tulgar', -1372, -1180]]),
   ...P_('bagimsiz', [['araba', -202, 308, 1.57], ['kamyonet', -202, 313, 1.57]])
 ];
 /** Başkasının uçurduğu hava aracı: ARAC iletisinde kimlik = bu + oyuncu no */
@@ -140,38 +140,38 @@ export function havaYeri(a, i, t, o = {}) {
 export const havaVurus = (tur) => (tur === 'ucak' ? 0.526 : tur === 'baz' ? 0.526 : tur === 'heli' ? 0.6 : 1);
 export const MESLEK = { asker: { ad: 'Piyade', not: 'Cephede savaşır.' }, sihhiye: { ad: 'Sıhhiyeci', not: 'Düşenleri kaldırır, çağrılara koşar. Her kurtarış para ve çubuk kazandırır.' }, hava: { ad: 'Hava savunmacı', not: 'Gökten gelene karşı durur, düşürdüğünden bir buçuk kat kazanır.' }, ikmal: { ad: 'İkmalci', not: 'Depodan hatta sandık taşır.' } };
 /** İkmal işi: alınacak ve bırakılacak yerler. */
-export const IKMAL = { korhartu: [[-92, 84], [14, 12]], volkarya: [[-146, -414], [14, -330]], kasraq: [[-598, -668], [-330, -462]], bagimsiz: [[-228, 304], [-150, 60]] };
+export const IKMAL = { korhartu: [[-92, 84], [14, 12]], volkarya: [[-146, -1034], [14, -950]], kasraq: [[-1218, -1288], [-950, -1082]], bagimsiz: [[-228, 304], [-150, 60]] };
 
 /* ------------------------------------------------------------
    Lojman: her ülkenin askerî evi. Kapıdan giren kendi dairesine çıkar.
    ------------------------------------------------------------ */
-export const LOJMAN = { korhartu: [-50, 78, 0], volkarya: [-124, -434, 0], kasraq: [-642, -668, 0], bagimsiz: [-216, 298, 0] };
+export const LOJMAN = { korhartu: [-50, 78, 0], volkarya: [-124, -1054, 0], kasraq: [-1262, -1288, 0], bagimsiz: [-216, 298, 0] };
 /** Büyük sığınakların yer üstü ağızları: [x, z, yön]. Salon ilk ağzın altındadır. */
-export const SIGINAK_AGZI = { korhartu: [[86, 80, 0], [34, 116, 0]], volkarya: [[-40, -512, 0], [42, -532, 0]], kasraq: [[-702, -566, 0], [-734, -538, 0]] };
-export const GARAJ = { korhartu: [-74, 97, 3.1416], volkarya: [-108, -406, 0], kasraq: [-622, -640, 0], bagimsiz: [-202, 306, 0] };
+export const SIGINAK_AGZI = { korhartu: [[86, 80, 0], [34, 116, 0]], volkarya: [[-40, -1132, 0], [42, -1152, 0]], kasraq: [[-1322, -1186, 0], [-1354, -1158, 0]] };
+export const GARAJ = { korhartu: [-74, 97, 3.1416], volkarya: [-108, -1026, 0], kasraq: [-1242, -1260, 0], bagimsiz: [-202, 306, 0] };
 /** Atış alanları: [x, z, yön] */
-export const ATIS_ALANI = { korhartu: [-204, 101, 0], volkarya: [194, -528, 0], kasraq: [-702, -640, 0] };
+export const ATIS_ALANI = { korhartu: [-204, 101, 0], volkarya: [194, -1148, 0], kasraq: [-1322, -1260, 0] };
 
 /* ------------------------------------------------------------
    Füze tesisi: her ülkenin bir tane. Ödenek, depo, üretim ve
    rampalar sunucudadır (server/cevrimici/tesis.js).
    ------------------------------------------------------------ */
 /** Yer: orta nokta, yön. Kapı yerel batıda. */
-export const TESIS = { korhartu: { ad: 'Kartal Yuvası Füze Tesisi', x: 114.5, z: 72, aci: 0 }, volkarya: { ad: 'Şahinkaya Füze Tesisi', x: -202, z: -690, aci: 3.14159265 }, kasraq: { ad: 'Kum Fırtınası Füze Tesisi', x: -476, z: -654, aci: 0 } };
+export const TESIS = { korhartu: { ad: 'Kartal Yuvası Füze Tesisi', x: 114.5, z: 72, aci: 0 }, volkarya: { ad: 'Şahinkaya Füze Tesisi', x: -202, z: -1310, aci: 3.14159265 }, kasraq: { ad: 'Kum Fırtınası Füze Tesisi', x: -1096, z: -1274, aci: 0 } };
 export const TESIS_BOY = { g: 46, d: 58 };
 /** Rampa yerleri (yerel): burun −z'ye bakar */
 export const TESIS_RAMPA = [[-14.5, 7], [0, 7], [14.5, 7], [-14.5, 21.5], [0, 21.5], [14.5, 21.5]];
 export const TESIS_AYAR = { kasa: 24000, kasaEn: 80000, dakika: 1500, depo: 8, sira: 6, rampaFiyat: 12000, rampaSn: 30, yukleSn: 14, kalkisSn: 9, can: 1400 };
 /** f: ödenekten çıkan, sn: üretim, R/h: patlama, n: başlık sayısı, yay: dağılma, T: uçuş biçimi */
 export const TESIS_FUZE = {
-  dolu: { ad: 'DOLU', not: 'On iki roket, geniş alan', f: 900, sn: 25, R: 7, h: 130, n: 12, yay: 15, menzil: 420, T: 'roket' },
-  sahbaz: { ad: 'ŞAHBAZ', not: 'İsabetli, küçük alan', f: 1500, sn: 35, R: 10, h: 260, n: 1, yay: 0, menzil: 700, T: 'roket' },
-  alaz: { ad: 'ALAZ', not: 'Düştüğü yeri yakar', f: 2300, sn: 45, R: 14, h: 220, n: 1, yay: 0, yangin: 14, menzil: 800, T: 'balistik' },
-  samyeli: { ad: 'SAMYELİ', not: 'Tepede açılır, dokuz parça yağar', f: 2600, sn: 50, R: 8, h: 170, n: 9, yay: 24, menzil: 900, T: 'balistik', yeni: true },
-  kesisleme: { ad: 'KEŞİŞLEME', not: 'Yere yakın uçar, tam isabet', f: 2800, sn: 55, R: 12, h: 320, n: 1, yay: 0, menzil: 1500, T: 'seyir' },
-  zelzele: { ad: 'ZELZELE', not: 'Toprağı deler, kapı ve beton kırar', f: 3600, sn: 65, R: 11, h: 420, n: 1, yay: 0, menzil: 1500, T: 'balistik', delici: true },
-  tulpar: { ad: 'TULPAR', not: 'Uzun menzil, büyük patlama', f: 5800, sn: 85, R: 25, h: 420, n: 1, yay: 0, menzil: 1700, T: 'balistik' },
-  poyraz: { ad: 'POYRAZ', not: 'En ağırı, üç başlık yan yana iner', f: 9000, sn: 110, R: 20, h: 440, n: 3, yay: 30, menzil: 1900, T: 'balistik', yeni: true }
+  dolu: { ad: 'DOLU', not: 'On iki roket, geniş alan', f: 900, sn: 25, R: 7, h: 130, n: 12, yay: 15, menzil: 610, T: 'roket' },
+  sahbaz: { ad: 'ŞAHBAZ', not: 'İsabetli, küçük alan', f: 1500, sn: 35, R: 10, h: 260, n: 1, yay: 0, menzil: 1350, T: 'roket' },
+  alaz: { ad: 'ALAZ', not: 'Düştüğü yeri yakar', f: 2300, sn: 45, R: 14, h: 220, n: 1, yay: 0, yangin: 14, menzil: 1450, T: 'balistik' },
+  samyeli: { ad: 'SAMYELİ', not: 'Tepede açılır, dokuz parça yağar', f: 2600, sn: 50, R: 8, h: 170, n: 9, yay: 24, menzil: 1550, T: 'balistik', yeni: true },
+  kesisleme: { ad: 'KEŞİŞLEME', not: 'Yere yakın uçar, tam isabet', f: 2800, sn: 55, R: 12, h: 320, n: 1, yay: 0, menzil: 2500, T: 'seyir' },
+  zelzele: { ad: 'ZELZELE', not: 'Toprağı deler, kapı ve beton kırar', f: 3600, sn: 65, R: 11, h: 420, n: 1, yay: 0, menzil: 2500, T: 'balistik', delici: true },
+  tulpar: { ad: 'TULPAR', not: 'Uzun menzil, büyük patlama', f: 5800, sn: 85, R: 25, h: 420, n: 1, yay: 0, menzil: 2700, T: 'balistik' },
+  poyraz: { ad: 'POYRAZ', not: 'En ağırı, üç başlık yan yana iner', f: 9000, sn: 110, R: 20, h: 440, n: 3, yay: 30, menzil: 2900, T: 'balistik', yeni: true }
 };
 /** Kim ne yapar? Atışta rütbe, füzenin kendi yetkisidir; üretimde ondan üç basamak aşağısı. */
 export const tesisUretR = (k) => Math.max(YETKI.tesisUret, (YETKI[k] ?? 0) - 3);

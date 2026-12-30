@@ -77,10 +77,10 @@ export const BOLGE = {
 };
 
 /* Volkarya'nın uzaktan ilk görünen yerleri: kapı, sur boyu, yüksek binalar, anıt, pist. */
-const ULKE_GOZ = [[0, -352, 11], [0, -300, 5], [6, -322, 9], [-60, -352, 14], [60, -352, 14], [-130, -372, 16], [130, -372, 16], [0, -520, 34], [-40, -470, 18], [40, -470, 18]];
+const ULKE_GOZ = [[0, -972, 11], [0, -920, 5], [6, -942, 9], [-60, -972, 14], [60, -972, 14], [-130, -992, 16], [130, -992, 16], [0, -1140, 34], [-40, -1090, 18], [40, -1090, 18]];
 
 /* Kasraq'ın geçitlerden görünen ilk yerleri */
-const KAS_GOZ = [[-384, -470, 3], [-440, -500, 6], [-514, -600, 9], [-388, -151, 3], [-400, -250, 3], [-622, -648, 26]];
+const KAS_GOZ = [[-1004, -1090, 3], [-1060, -1120, 6], [-1134, -1220, 9], [-1008, -151, 3], [-1020, -250, 3], [-1242, -1268, 26]];
 
 /* Sızma çizgisi: düşman bu z değerini geçerse sızmış sayılır */
 export const SIZMA_Z = 72;
@@ -287,7 +287,7 @@ export class Dunya {
     { const Y = [this.yapilar, this.karakollar, this.tesisler, this.depo, this.dukkan, this.kasaba, this.sinir, this.dekor, this.pist, this.havalimani, this.ulke, ...this.devlet], H = new Map(), an = (x, z) => Math.floor(x / 8) * 4096 + Math.floor(z / 8);
       for (const k of Y.flatMap((s) => s.carpisanlar ?? [])) { if (!k.min || k.max.x - k.min.x > 300) continue; for (let x = Math.floor((k.min.x - 1) / 8); x <= Math.floor((k.max.x + 1) / 8); x++) for (let z = Math.floor((k.min.z - 1) / 8); z <= Math.floor((k.max.z + 1) / 8); z++) { const h = x * 4096 + z; let L = H.get(h); if (!L) H.set(h, L = []); L.push(k); } }
       const Z = Y.flatMap((s) => [...(s.icZeminler ?? []), ...(s.camurYollari ? [] : s.yolAlanlari ?? [])]).filter((o) => o.yarimG < 60 || o.yarimD < 60), gy = this.ulke.gecitYolu;
-      this.yolKenari = new YolKenari(this.arazi, this.camur, (x, z, r) => { for (const k of H.get(an(x, z)) ?? []) if (x > k.min.x - r && x < k.max.x + r && z > k.min.z - r && z < k.max.z + r) return false; if (z > -60 || z < -360) for (const o of Z) { const dx = x - o.x, dz = z - o.z; if (Math.abs(dx * o.c - dz * o.s) < o.yarimG + r && Math.abs(dx * o.s + dz * o.c) < o.yarimD + r && !(z < -10 && Math.abs(x - gecitX(z)) < 9 && gy)) return false; } return true; }); }
+      this.yolKenari = new YolKenari(this.arazi, this.camur, (x, z, r) => { for (const k of H.get(an(x, z)) ?? []) if (x > k.min.x - r && x < k.max.x + r && z > k.min.z - r && z < k.max.z + r) return false; if (z > -60 || z < -980) for (const o of Z) { const dx = x - o.x, dz = z - o.z; if (Math.abs(dx * o.c - dz * o.s) < o.yarimG + r && Math.abs(dx * o.s + dz * o.c) < o.yarimD + r && !(z < -10 && Math.abs(x - gecitX(z)) < 9 && gy)) return false; } return true; }); }
     this.kok.add(this.yolKenari.nesne);
     agaclariKur(this.kok); this.teller = telleriKur(this.kok, motor);
 
@@ -894,7 +894,7 @@ export class Dunya {
   oyuncuSiniriUygula(konum) {
     const r = this.arazi.sinirYaricap, a = DUNYA.zMin + 40, b = DUNYA.zMax - 40;
     let degisti = false;
-    if (konum.x < -r) { if (konum.z > -46 || (konum.x > -312 && konum.z > -60 && konum.z > -46)) { /* güneyde sırt kapalı */ if (konum.x < -312 && konum.z < -20) konum.z = -46; else konum.x = -r; degisti = true; } else if (konum.x < DUNYA.xMin + 40) { konum.x = DUNYA.xMin + 40; degisti = true; } }
+    if (konum.x < DUNYA.xMin + 40) { konum.x = DUNYA.xMin + 40; degisti = true; }
     if (konum.x > r) { konum.x = r; degisti = true; }
     if (konum.z < a) { konum.z = a; degisti = true; }
     if (konum.z > b) { konum.z = b; degisti = true; }
@@ -1002,8 +1002,8 @@ export class Dunya {
     this.havalimani.nesne.visible = yuksek || k.z > 60 || k.z > 268 - sis * 0.5;
     this.kasaba.nesne.visible = yuksek || k.z > -210;
     /* Volkarya: geçitten ya da sırttan görünüyorsa çizilir; mesafe çizgisiyle bir anda belirmez */
-    this.ulke.nesne.visible = yuksek || k.z < -196 || (Math.hypot(k.x, k.z + 350) < this.motor.kamera.far * 1.05 && this._gorunur(k, ULKE_GOZ));
-    for (const s of this.devlet) s.nesne.visible = !s.gizli && (yuksek || (s.akgol ? k.x < -230 && k.z > -70 : s.arsa ? k.x > -90 && k.z > -90 && k.z < 260 : s.kas ? k.x < -215 || k.y < -30 || (k.x < -40 && k.z < -40 && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -420 : -150))));
+    this.ulke.nesne.visible = yuksek || k.z < -880 || (Math.hypot(k.x, k.z + 970) < this.motor.kamera.far * 1.05 && this._gorunur(k, ULKE_GOZ));
+    for (const s of this.devlet) s.nesne.visible = !s.gizli && (yuksek || (s.akgol ? k.x < -640 && k.z > -360 : s.yayla ? k.z < 60 || k.x < -120 : s.arsa ? k.x > -90 && k.z > -90 && k.z < 260 : s.kas ? k.x < -900 || k.y < -30 || (k.x < -930 + sis && this._gorunur(k, KAS_GOZ)) : s.volk ? k.z < 130 : (s.egitim ? k.x < -20 && k.z > -90 && k.z < 260 : k.z > (s === this.sanayi ? 215 : s.fabrika ? 90 : s.dolgu ? -560 : -150))));
   }
 
   /** Noktalardan biri görünüyor mu? [x, z, yerden yükseklik] */

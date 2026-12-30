@@ -24,8 +24,8 @@ import { fuzeGrubu } from './FuzeModel.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UST = V(0, 1, 0), D1 = V();
 export const TUR = {
-  kartal: { ad: 'Kartal', menzil: 620, kanal: 4, adet: 6, yenile: 20, hiz: 290, ara: 0.4, vurus: { balistik: 0.92, seyir: 0.62, roket: 0.6, ucak: 0.62, heli: 0.5 }, taban: { ucak: 55, heli: 60 }, once: ['balistik', 'ucak', 'seyir'] },
-  atmaca: { ad: 'Atmaca', menzil: 340, kanal: 3, adet: 8, yenile: 15, hiz: 230, ara: 0.32, vurus: { balistik: 0.55, seyir: 0.9, roket: 0.82, ucak: 0.66, heli: 0.7 }, taban: { ucak: 14, heli: 16 }, once: ['seyir', 'heli', 'roket', 'ucak', 'balistik'] }
+  kartal: { ad: 'Kartal', menzil: 780, kanal: 4, adet: 6, yenile: 20, hiz: 290, ara: 0.4, vurus: { balistik: 0.92, seyir: 0.62, roket: 0.6, ucak: 0.62, heli: 0.5 }, taban: { ucak: 55, heli: 60 }, once: ['balistik', 'ucak', 'seyir'] },
+  atmaca: { ad: 'Atmaca', menzil: 400, kanal: 3, adet: 8, yenile: 15, hiz: 230, ara: 0.32, vurus: { balistik: 0.55, seyir: 0.9, roket: 0.82, ucak: 0.66, heli: 0.7 }, taban: { ucak: 14, heli: 16 }, once: ['seyir', 'heli', 'roket', 'ucak', 'balistik'] }
 };
 /** Ülkenin hâli: savunmayı nasıl etkilediği. Senaryolar da bunlardan seçer. */
 export const HALLER = {
@@ -37,7 +37,7 @@ export const HALLER = {
   yakitsiz: { ad: 'Yakıt sıkıntısı', not: 'Yeni füze taşıyacak kamyon bulamıyorlar, dolum çok yavaş.', yenile: 3, agir: 1.6 },
   acemi: { ad: 'Acemi mürettebat', not: 'Eski ekip cepheye gitmiş, yenisi panikliyor.', isabet: -0.2, tepki: 1.4, agir: 1.6 },
   gece: { ad: 'Gece körlüğü', not: 'Hava kararınca hedefi zor buluyorlar.', gece: -0.35, agir: 1.4 },
-  saray: { ad: 'Saray kalkanı', not: 'Bütün bataryalar mareşalliğin üstüne çevrili, kışla ile meydan açıkta.', merkez: [0, -560, 190], isabet: 0.05, agir: 1.6 },
+  saray: { ad: 'Saray kalkanı', not: 'Bütün bataryalar mareşalliğin üstüne çevrili, kışla ile meydan açıkta.', merkez: [0, -1180, 190], isabet: 0.05, agir: 1.6 },
   ileri: { ad: 'İleri karşılama', not: 'Füzeleri daha geçitte karşılıyorlar.', menzil: 1.35, agir: 1.4 },
   tatbikat: { ad: 'Savunma tatbikatı', not: 'Radarların yarısı tatbikat hedefi izliyor.', kanal: -1, agir: 1.2 },
   bol: { ad: 'Yeni füze geldi', not: 'Depolar dolu, bataryalar çift yükle bekliyor.', adet: 2, yenile: 0.6, agir: 1.4 },
@@ -79,7 +79,7 @@ export class HavaKalkani {
     return L;
   }
   _sar(m) {
-    const F = m.F, tip = F.yem ? 'balistik' : F.ucus, ben = this, degerli = this.u.tesisler.some((t) => t.enCan && Math.hypot(t.konum.x - m.h.x, t.konum.z - m.h.z) < t.r + 12) || Math.hypot(m.h.x, m.h.z + 566) < 40;
+    const F = m.F, tip = F.yem ? 'balistik' : F.ucus, ben = this, degerli = this.u.tesisler.some((t) => t.enCan && Math.hypot(t.konum.x - m.h.x, t.konum.z - m.h.z) < t.r + 12) || Math.hypot(m.h.x, m.h.z + 1186) < 40;
     /* namlu mermisine dayanım */ let can = tip === 'seyir' ? 46 : F.yem ? 14 : m.k === 'dolu' ? 26 : 62; return { m, tip, p: m.p, atanan: 0, havada: true, onem: degerli ? 3 : 1, sak: F.hizK < 0.7 ? 0.5 : 1, get canli() { return !m.bitti; }, hasarAl(h) { can -= h; if (can <= 0) ben._vuruldu(this); } };
   }
   _vuruldu(t, o = null) {
@@ -97,9 +97,9 @@ export class HavaKalkani {
   _menzil(b, t) { return b.T.menzil * (this.H.menzil ?? 1) * (this.radar ? 1 : b.k === 'kartal' ? 0 : 0.5) * (t.oyuncu ? 0.78 : 1); }
   _uygun(b, t) {
     if (!t.canli) return false; const H = this.H; if (H.yalnizDeger && t.onem < 2) return false; if (H.merkez && t.m && Math.hypot(t.m.h.x - H.merkez[0], t.m.h.z - H.merkez[1]) > H.merkez[2]) return false; const d = t.p.distanceTo(b.konum); if (d > this._menzil(b, t)) return false; if (t.m) return t.kal > d / b.T.hiz * 0.55 + 0.25;
-    /* arazinin arkasına saklanan, alçaktan süzülen görülmez */ if (H.pusu && !this._acildi && d > 190) return false; const y = t.p.y - this.D.yukseklik(kistir(t.p.x, -300, 300), kistir(t.p.z, -900, 540)); if (y < b.T.taban[t.tip]) return false; if (H.pusu) this._acildi = 25; return this._gor(b.konum, t.p);
+    /* arazinin arkasına saklanan, alçaktan süzülen görülmez */ if (H.pusu && !this._acildi && d > 190) return false; const y = t.p.y - this.D.yukseklik(kistir(t.p.x, -1540, 300), kistir(t.p.z, -1520, 540)); if (y < b.T.taban[t.tip]) return false; if (H.pusu) this._acildi = 25; return this._gor(b.konum, t.p);
   }
-  _gor(a, b) { for (let i = 1; i < 7; i++) { const k = i / 7, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; if (x < 300 && x > (z < -40 ? -920 : -300) && z > -900 && z < 540 && this.D.yukseklik(x, z) > a.y + (b.y - a.y) * k + 1) return false; } return true; }
+  _gor(a, b) { for (let i = 1; i < 7; i++) { const k = i / 7, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; if (x < 300 && x > -1540 && z > -1520 && z < 540 && this.D.yukseklik(x, z) > a.y + (b.y - a.y) * k + 1) return false; } return true; }
   _batarya(b, dt) {
     const m = b.m, T = b.T; if (!this.calisir(b)) { if (m.fir.kol.rotation.x > -1.2 && b.tesis.can > 0) return; if (b.tesis.can <= 0 && !b.yikik) { b.yikik = true; b.yedek = 260; m.fir.kol.rotation.x = -0.35; b.g.rotation.z = 0.09; } return; } if (b.yikik) { b.yikik = false; m.fir.kol.rotation.x = -Math.PI / 2; b.g.rotation.z = 0; b.hazir = this._adet(b); }
     if (this.u.nesne.visible && this.radar && m.fir.radar) m.fir.radar.rotation.y += dt * 1.4;
@@ -118,7 +118,7 @@ export class HavaKalkani {
     /* ışıldak kilidi koparır */ if (t.oyuncu && !o.kayip && (this.c.pilot.ucak?.isikSure > 0 && t.tip === 'ucak' || this.c.pilot.heliIsik > 0 && t.tip === 'heli') && Math.random() < dt * 2.6) o.kayip = 1.6;
     if (o.kayip) { o.kayip -= dt; if (o.kayip <= 0) { this.c.havaDestegi._patlamaEfekti(o.p, 4, { hava: true }); this._bit(o); return; } } else { D1.copy(t.p).sub(o.p); const u = D1.length(); if (t.m) D1.addScaledVector(t.m.yon, Math.min(60, (t.m._hiz ?? 60) * u / Math.max(90, hz + 60))); else if (t.oyuncu && this.c.pilot.hz) D1.addScaledVector(this.c.pilot.hz, Math.min(2.2, u / Math.max(120, hz))); D1.normalize().multiplyScalar(hz); const cev = t.oyuncu ? 1.7 : 6.5; o.v.lerp(D1, 1 - Math.exp(-(o.s < 0.35 ? 0.6 : cev) * dt)); if (o.v.lengthSq() > 1) o.v.setLength(hz);
       const yak = t.oyuncu ? 9 : 7 + hz * dt + (t.m ? (t.m._hiz ?? 60) * dt : 0); if (u < yak) { const vurdu = t.oyuncu ? !(HILE.aracSaglam || this.c.oyuncu.dokunulmaz) : Math.random() < this._isabet(o.b, t); if (vurdu) this._vuruldu(t, o); else this.c.havaDestegi._patlamaEfekti(o.p, 4.5, { hava: true }); this._bit(o); return; } }
-    o.p.addScaledVector(o.v, dt); if (o.p.y < this.D.yukseklik(kistir(o.p.x, -920, 300), kistir(o.p.z, -900, 540)) - 1 && o.p.x < 300 && o.p.x > -920) { this.c.havaDestegi._patlamaEfekti(o.p, 4); this._bit(o); return; } o.n.position.copy(o.p); o.n.quaternion.setFromUnitVectors(UST, D1.copy(o.v).normalize());
+    o.p.addScaledVector(o.v, dt); if (o.p.y < this.D.yukseklik(kistir(o.p.x, -1540, 300), kistir(o.p.z, -1520, 540)) - 1 && o.p.x < 300 && o.p.x > -1540) { this.c.havaDestegi._patlamaEfekti(o.p, 4); this._bit(o); return; } o.n.position.copy(o.p); o.n.quaternion.setFromUnitVectors(UST, D1.copy(o.v).normalize());
     let y = o.son.distanceTo(o.p); while (y > 6) { o.son.lerp(o.p, 6 / y); y -= 6; D.ekle(o.son.x, o.son.y, o.son.z, isaretliRastgele(0.8), 0, isaretliRastgele(0.8), rastgele(1.2, 2), rastgele(2.4, 4), 0.47); } D.ekle(o.p.x - D1.x * 2, o.p.y - D1.y * 2, o.p.z - D1.z * 2, -D1.x * 20, -D1.y * 20, -D1.z * 20, 1.3, 0.12, 1);
   }
 

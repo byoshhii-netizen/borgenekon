@@ -86,7 +86,7 @@ export class TelsizMenusu {
     this.panel.replaceChildren(
       el('header', { class: 'ot-ust' }, el('h2', { metin: 'Telsiz' }), this.durumY, D('Kapat', () => this.kapat(), 'ot-kapat')),
       el('section', { class: 'ot-sol' }, el('h3', { metin: 'Yanıma asker gönderin' }), this.cagirY, el('h3', { metin: 'Kim' }), this.kisaY, this.takimY, this.kisiY, this.mangayaY),
-      el('section', { class: 'ot-orta' }, this.tuval, el('nav', { class: 'ot-yerler' }, D('Buradayım', git(p.x, p.z, 4)), D('Cephe', git(0, 4, 2.6)), D('Kasaba', git(0, 215, 2)), D('Havalimanı', git(0, 390, 1.8)), D('Geçit', git(0, -230, 1.8)), D('Volkarya', git(0, -590, 1.15))), this.aracY, this.kayitY, this.altY),
+      el('section', { class: 'ot-orta' }, this.tuval, el('nav', { class: 'ot-yerler' }, D('Buradayım', git(p.x, p.z, 4)), D('Cephe', git(0, 4, 2.6)), D('Kasaba', git(0, 215, 2)), D('Havalimanı', git(0, 390, 1.8)), D('Geçit', git(0, -230, 1.8)), D('Volkarya', git(0, -1210, 1.15))), this.aracY, this.kayitY, this.altY),
       el('section', { class: 'ot-sag' }, el('h3', { metin: 'General' }), this.devletY, el('h3', { metin: 'Ne yapsın' }), this.emirY, this.digerY, el('h3', { metin: 'Destek iste' }), this.destekY, this.fuzeY, el('h3', { metin: 'Diziliş' }), this.duzenY, this.araY));
     this._cagirYaz(); this._devletYaz(); this._kisaYaz(); this._aracYaz(); this._emirYaz(); this._destekYaz(); this._duzenYaz(); this._kisiYaz(true); this._altYaz(); this._kayitYaz();
   }
@@ -182,8 +182,8 @@ export class TelsizMenusu {
   }
   get _css() { const r = this.tuval.getBoundingClientRect(); return r.width / (this.tuval.clientWidth || r.width || 1); }
   _yer(e) { const r = this.tuval.getBoundingClientRect(), o = this.gor.o * this._css; return { x: this.gor.x + (e.clientX - r.left - r.width / 2) / o, z: this.gor.z + (e.clientY - r.top - r.height / 2) / o }; }
-  _yaklas(c) { this.gor.o = kistir(this.gor.o * c, 0.45, 14); }
-  _sinirla() { this.gor.x = kistir(this.gor.x, -260, 260); this.gor.z = kistir(this.gor.z, -860, 500); }
+  _yaklas(c) { this.gor.o = kistir(this.gor.o * c, 0.22, 14); }
+  _sinirla() { this.gor.x = kistir(this.gor.x, -1530, 290); this.gor.z = kistir(this.gor.z, -1530, 540); }
   /** İmlecin altındaki asker. */
   _asker(p) { let en = null, u = (MOBIL ? 26 : 16) / this.gor.o; for (const a of this.herkes) { if (!a.sahadaMi) continue; const d = Math.hypot(a.konum.x - p.x, a.konum.z - p.z); if (d < u) { u = d; en = a; } } return en; }
   _bas(e) {

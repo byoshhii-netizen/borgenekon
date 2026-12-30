@@ -62,7 +62,7 @@ export class YolKenari {
       }
     }
     /* yamaç: iri kayalar, diplerinde döküntü */
-    const m = Math.round(210 * (0.5 + yog * 0.6)); for (let i = 0; i < m; i++) { const z = -352 + r() * 132, x = (r() * 2 - 1) * 282, g = camur.yeri(x, z); if (g || !bos(x, z, 2.4)) continue; const e = arazi.egim(x, z); if (e < 0.03 || e > 0.55) continue; const o = 0.5 + r() * r() * 2.4; this._kaya(koy, x, z, o, r); for (let q = 0; q < 4 * k; q++) { const a = r() * 6.283, u = o * (0.9 + r()); koy('tas', x + Math.cos(a) * u, z + Math.sin(a) * u, 0.07 + r() * 0.2); } }
+    const m = Math.round(210 * (0.5 + yog * 0.6)); for (let i = 0; i < m; i++) { const z = -972 + r() * 132, x = (r() * 2 - 1) * 282, g = camur.yeri(x, z); if (g || !bos(x, z, 2.4)) continue; const e = arazi.egim(x, z); if (e < 0.03 || e > 0.55) continue; const o = 0.5 + r() * r() * 2.4; this._kaya(koy, x, z, o, r); for (let q = 0; q < 4 * k; q++) { const a = r() * 6.283, u = o * (0.9 + r()); koy('tas', x + Math.cos(a) * u, z + Math.sin(a) * u, 0.07 + r() * 0.2); } }
     this._kur(L);
   }
   _kaya(koy, x, z, o, r) {

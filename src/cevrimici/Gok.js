@@ -39,7 +39,7 @@ export class Gok {
   baskasinin(p) { return this.dis.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60); }
   isaretle(x, z, sn = 60) { this.dis.push({ x, z, son: performance.now() + sn * 1000 }); }
   destek(o) {
-    const c = this.m.c, D = this.m.D, p = V(o.x, D.yukseklik(kistir(o.x, -900, 300), kistir(o.z, -880, 500)), o.z); this.isaretle(o.x, o.z);
+    const c = this.m.c, D = this.m.D, p = V(o.x, D.yukseklik(kistir(o.x, -1520, 300), kistir(o.z, -1500, 500)), o.z); this.isaretle(o.x, o.z);
     if (o.k === 'fuze') { c.dusmanFuze.sira.push(...[0, 1, 2].map((i) => ({ t: 1.2 + i * 2, h: p.clone(), biz: true, kas: o.u === 'kasraq', kor: o.u === 'korhartu' }))); ses.siren?.(p, 7); }
     else if (o.k === 'ucak' && o.u === 'volkarya') { c.maresal.yakit = 100; c.maresal._jetKaldir(0, p); } else if (o.k === 'ucak') { if (c.havaDestegi.ucus.hazir) this.m._cagirAsil('ucak', p, [p]); } else if (!c.havaDestegi.aktif) this.m._cagirAsil('helikopter', p, [p]);
   }

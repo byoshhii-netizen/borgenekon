@@ -28,7 +28,7 @@ export class Sevkiyat {
     while (kalan > 0 && yakit && this.K.length < 7) { const a = (kalan > 9 ? this.P.al('tir') ?? this.P.al('kamyon') : this.P.al('kamyon') ?? this.P.al('tir')); if (!a) break; const yuk = Math.min(a.T.kap, kalan); kalan -= yuk; M.yakit -= 1.5; const s = { a, yuk, ilk: yuk, no: no++, hal: 'toplan', t: 0, er: erOturt(a, yuk, 'piyade', this.D) }; a.sevk = s; a.z = { hal: 'sevk', no: s.no, t: 0, yuk: 0, ates: 9, hb: 9 }; this.K.push(s); this._toplan(s); }
     this.yaya += kalan;
   }
-  _toplan(s) { const z = -236 - s.no * 21, zz = Math.max(z, -372); setTimeout(() => s.a.canli && s.hal === 'toplan' && this.F.git(s.a, gecitX(zz), zz, { hiz: 0.95, yakin: 6, bitti: () => { s.vardi = true; } }), s.no * 2600); }
+  _toplan(s) { const z = -236 - s.no * 21, zz = Math.max(z, -992); setTimeout(() => s.a.canli && s.hal === 'toplan' && this.F.git(s.a, gecitX(zz), zz, { hiz: 0.95, yakin: 6, bitti: () => { s.vardi = true; } }), s.no * 2600); }
   _ileri(s) { const b = this.c.dalgalar.plan?.baskin, x = !b ? 0 : s.no % 3 === 2 && b.oyalama !== undefined ? b.oyalama : b.asil; s.hal = 'yol'; s.t = 0; s.x = x; const k = this.K.filter((q) => q !== s && q.x === x).length; this.F.git(s.a, x * 0.62 + (k % 2 ? 11 : -9) + (k >> 1) * 7, -112 - (k >> 1) * 15 - (k % 2) * 6, { hiz: 1, yakin: 7, bitti: () => { if (s.hal === 'yol') { s.hal = 'indir'; s.t = 0; } } }); }
 
   /** Dalga yöneticisi her kare sorar. */
@@ -38,7 +38,7 @@ export class Sevkiyat {
     if ((aktif || (ara && d.araSuresi < KALKIS)) && d.dogacakKalan > this.yolda) { if (this.dalga !== d.dalga) { this.dalga = d.dalga; this.c.zirhli?.erkenBasla?.(d.dalga, d.plan); } this._hazirla(d.dogacakKalan - this.yolda); }
     /* plan küçüldü (çekilme): fazlası geri götürülür */ let faz = this.yolda - d.dogacakKalan; if (faz > 0) { const y = Math.min(faz, this.yaya); this.yaya -= y; faz -= y; for (const s of [...this.K].reverse()) { if (faz <= 0) break; const k = Math.min(faz, s.yuk); s.yuk -= k; faz -= k; if (!s.yuk && s.hal !== 'don' && s.hal !== 'indir') this._don(s, true); } }
     this._kol(dt);
-    /* yayan gelenler: kapıdan çıkar, geçidi yürür */ if (aktif && this.yaya > 0 && (this.yt -= dt) <= 0 && d.aktifSayi < d.aktifSinir) { this.yt = rastgele(0.5, 1.1); const y = this.D.yolAgi.acikYer(gecitX(-338) + isaretliRastgele(3), -338 + isaretliRastgele(3), 9, true)?.clone(); if (y) { y.y = this.D.yukseklik(y.x, y.z); this.yaya--; d.dogacakKalan--; d._dusmanDogur(y); } }
+    /* yayan gelenler: kapıdan çıkar, geçidi yürür */ if (aktif && this.yaya > 0 && (this.yt -= dt) <= 0 && d.aktifSayi < d.aktifSinir) { this.yt = rastgele(0.5, 1.1); const y = this.D.yolAgi.acikYer(gecitX(-958) + isaretliRastgele(3), -958 + isaretliRastgele(3), 9, true)?.clone(); if (y) { y.y = this.D.yukseklik(y.x, y.z); this.yaya--; d.dogacakKalan--; d._dusmanDogur(y); } }
   }
   _kol(dt) {
     const d = this.c.dalgalar, aktif = d.dalgaDurumu === 'aktif'; for (const s of [...this.K]) {

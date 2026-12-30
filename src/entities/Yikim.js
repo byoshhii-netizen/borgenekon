@@ -16,6 +16,7 @@ import { Ezme } from './Ezme.js';
 import { Kurucu } from '../core/Kurucu.js';
 import { KATMAN, yapiMalzemeleri } from '../world/YapiMalzeme.js';
 import { yapiKaydi, icMekanlar, engelKutusu } from '../world/Mimar.js';
+import { molozCiz } from './Moloz.js';
 import { ses } from '../core/Audio.js';
 import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
@@ -30,7 +31,7 @@ export function damga(n) { if (n > TMP.n) { TMP.n = Math.ceil(n * 1.3); TMP.D = 
 
 export class Yikim {
   constructor(cephe) {
-    this.c = cephe; this.D = cephe.dunya; this.cokenler = []; this.sira = []; this.liste = yapiKaydi.filter((k) => DAYANIM[k.ad] || k.can || (k.ad === 'siperhangar' && k.z < -300)).map((k) => (k.ad === 'siperhangar' ? { ...k, can: 1500 } : k)).map((k, no) => { const can = k.can ?? 160 + k.g * k.d * DAYANIM[k.ad]; return { ...k, no, can, enCan: can, c: Math.cos(k.aci), s: Math.sin(k.aci), yikik: false }; });
+    this.c = cephe; this.D = cephe.dunya; this.cokenler = []; this.sira = []; this.liste = yapiKaydi.filter((k) => DAYANIM[k.ad] || k.can || (k.ad === 'siperhangar' && k.z < -920)).map((k) => (k.ad === 'siperhangar' ? { ...k, can: 1500 } : k)).map((k, no) => { const can = k.can ?? 160 + k.g * k.d * DAYANIM[k.ad]; return { ...k, no, can, enCan: can, c: Math.cos(k.aci), s: Math.sin(k.aci), yikik: false }; });
   }
   /** Noktanın yapı tabanına yatay uzaklığı. */
   _u(b, x, z) { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.g / 2), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.d / 2)); }
@@ -84,7 +85,7 @@ export class Yikim {
     /* engeller, içeri, kapılar */
     b.kutular = D.carpisanlar.filter((k) => { if (k.pasif || !k.min) return false; const x = k.mx ?? (k.min.x + k.max.x) / 2, z = k.mz ?? (k.min.z + k.max.z) / 2; return this._u(b, x, z) < 0.5 && k.max.y > b.y + 0.12; }); for (const k of b.kutular) k.pasif = true; b.icler = icMekanlar.liste.filter((q) => this._u(b, q.konum.x, q.konum.z) < 0.2 && !/donatim|dolgu|duvar-ustu/.test(q.ic.parent?.name ?? '')); for (const q of b.icler) { q.ic.visible = false; icMekanlar.liste.splice(icMekanlar.liste.indexOf(q), 1); }
     b.kapilar = (D.kapilar.kapilar ?? D.kapilar.liste ?? []).filter((k) => this._u(b, k.konum.x, k.konum.z) < 1); for (const k of b.kapilar) { k.kok.visible = false; k.kutu.pasif = true; k.yikik = true; } b.odalar = this._odalar(b); for (const o of b.odalar) o.pasif = true;
-    this._moloz(b); D.motor?.golge?.tazele(); D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (D.motor?.golge) D.motor.golge.uzakKirli = true; if (!sessiz) this._ezilenler(b);
+    if (p) b.vurYon = Math.atan2((p.x - b.x) * b.s + (p.z - b.z) * b.c, (p.x - b.x) * b.c - (p.z - b.z) * b.s); this._moloz(b); D.motor?.golge?.tazele(); D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (D.motor?.golge) D.motor.golge.uzakKirli = true; if (!sessiz) this._ezilenler(b);
     if (!gor) return; D.kok.add(grup); const y0 = b.moloz.position.y; b.moloz.position.y -= 0.8; this.cokenler.push({ b, grup, t: 0, sure: 1.5 + b.ust * 0.09, egX: isaretliRastgele(0.16), egZ: isaretliRastgele(0.16), yon: p ? V(b.x - p.x, 0, b.z - p.z).normalize() : V(), y0 });
     ses.cokme(V(b.x, b.y + 2, b.z)); this._toz(b, 1); if (uzak < 90) c.oyuncu.sarsintiEkle(1.2 * (1 - uzak / 95));
   }
@@ -96,21 +97,13 @@ export class Yikim {
 
   /* ---------------- moloz ---------------- */
   _moloz(b) {
-    const g = new THREE.Group(), K = new Kurucu(KATMAN), rgb = b.renk.map((v) => Math.round(kistir(v * 0.8, 0.05, 0.8) ** 0.4545 * 255)), dis = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], ic = 0x9c9184, r = (() => { let s = b.no * 977 + 31; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), G = b.g / 2, Z = b.d / 2, yig = kistir(b.ust * 0.20, 1.3, 3.4), B = [];
-    const parca = (x, y, z, w, h, d, ry, rx, rz, renk = dis, mal = 'siva') => K.kutu(w, h, d, x, y, z, mal, renk, { ry, rx, rz, dip: 0.8 });
-    /* ayakta kalan duvar dipleri: köşeler yüksek, ortalar alçak */
-    for (const [ax, uz, yan] of [[0, b.g, 1], [0, b.g, -1], [1, b.d, 1], [1, b.d, -1]]) { const n = Math.max(3, Math.round(uz / 1.05)), w = uz / n; for (let i = 0; i < n; i++) { const t = Math.abs((i + 0.5) / n * 2 - 1), h = kistir((0.25 + t * t * 2.4 + (r() - 0.4) * 1.1) * Math.min(1.25, b.ust / 5), 0.15, b.ust * 0.6); if (r() < 0.2) continue; const m = -uz / 2 + (i + 0.5) * w, x = ax ? yan * (G - 0.15) : m, z = ax ? m : yan * (Z - 0.15); K.kutu(ax ? 0.3 : w + 0.01, h, ax ? w + 0.01 : 0.3, x, h / 2, z, 'siva', dis, { dip: 0.8, rz: (r() - 0.5) * 0.05 }); if (h > 0.5) B.push([x, h, z, ax ? 0.34 : w, ax ? w : 0.34]); K.kutu((ax ? 0.26 : w * 0.8), 0.16, (ax ? w * 0.8 : 0.26), x, h + 0.05, z, 'tugla', 0x9a5f46, { ry: (r() - 0.5) * 0.4, rz: (r() - 0.5) * 0.4 }); if (h > 1.1 && t > 0.6) B.push([x, h, z, ax ? 0.4 : w, ax ? w : 0.4]); } }
-    /* yığın: alçak tümsek, üstünde devrik plakalar, tuğla, demir */
-    const V3 = [], I = [], nx = 9, nz = 9; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx * 2 - 1, v = j / nz * 2 - 1, k = Math.max(0, 1 - Math.max(Math.abs(u), Math.abs(v)) ** 2.4); V3.push(u * (G + 0.5), k * yig * (0.55 + r() * 0.8) - 0.04, v * (Z + 0.5)); if (i < nx && j < nz) { const a = j * (nx + 1) + i; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } } const T = new THREE.BufferGeometry(); T.setAttribute('position', new THREE.Float32BufferAttribute(V3, 3)); T.setIndex(I); const F = T.toNonIndexed(); F.computeVertexNormals(); F.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(F.attributes.position.count * 2).map((_, i) => V3[I[i >> 1] * 3 + (i & 1) * 2] * 0.4), 2)); K.ekle(F, 'beton', 0xa89c8a);
-    const yk = (x, z) => { const k = Math.max(0, 1 - Math.max(Math.abs(x / G), Math.abs(z / Z)) ** 2.4); return k * yig * 0.9; }, n1 = Math.round(kistir(b.g * b.d / 9, 8, 34)); for (let i = 0; i < n1; i++) { const x = (r() * 2 - 1) * G * 0.92, z = (r() * 2 - 1) * Z * 0.92, w = 0.8 + r() * 2.0; parca(x, yk(x, z) + 0.12, z, w, 0.18 + r() * 0.12, 0.6 + r() * 1.4, r() * 6, (r() - 0.5) * 0.9, (r() - 0.5) * 0.9, r() < 0.5 ? dis : ic, r() < 0.5 ? 'siva' : 'beton'); }
-    for (let i = 0; i < n1 * 2.4; i++) { const disa = r() < 0.34, x = (r() * 2 - 1) * (G + (disa ? 2.4 : 0)), z = (r() * 2 - 1) * (Z + (disa ? 2.4 : 0)), w = 0.14 + r() * 0.42, ds = Math.abs(x) > G || Math.abs(z) > Z, y = ds ? this._yy(b, x, z) : yk(x, z); parca(x, y + w * 0.25, z, w, w * 0.6, w * 0.8, r() * 6, (r() - 0.5), (r() - 0.5), [0x9a5f46, dis, ic][(r() * 3) | 0], r() < 0.4 ? 'tugla' : 'beton'); }
-    for (let i = 0; i < 8; i++) { const x = (r() * 2 - 1) * G * 0.7, z = (r() * 2 - 1) * Z * 0.7, y = yk(x, z), a = r() * 6, u = 1 + r() * 2.2; K.cubuk([x, y, z], [x + Math.cos(a) * u, y + 0.4 + r() * 1.3, z + Math.sin(a) * u], i % 2 ? 0.055 : 0.016, i % 2 ? 'ahsap' : 'metal', i % 2 ? 0x6d5a40 : 0x6a4632, { s: 5 }); }
-    K.bitir(g, yapiMalzemeleri(), { ad: 'moloz', golge: true }); g.position.set(b.x, b.y, b.z); g.rotation.y = b.aci; g.name = 'moloz'; this.D.kok.add(g); b.moloz = g; this._molozEngel(b, B, yig); g.traverse((n) => { if (n.isMesh) { n.userData.yuzey = 'beton'; this.D.isinHedefleri?.push(n); } });
+    const g = new THREE.Group(), K = new Kurucu(KATMAN), { B, yig, basamak } = molozCiz(b, K, (x, z) => this._yy(b, x, z));
+    K.bitir(g, yapiMalzemeleri(), { ad: 'moloz', golge: true }); g.position.set(b.x, b.y, b.z); g.rotation.y = b.aci; g.name = 'moloz'; this.D.kok.add(g); b.moloz = g; this._molozEngel(b, B, yig, basamak); g.traverse((n) => { if (n.isMesh) { n.userData.yuzey = 'beton'; this.D.isinHedefleri?.push(n); } });
   }
   /** Molozun içinden geçilmez: ayakta kalan duvar dipleri ve yığın gerçek engeldir. Yığın üç basamaktır, üstüne tırmanılır. */
-  _molozEngel(b, B, yig) {
+  _molozEngel(b, B, yig, basamak) {
     const M = new THREE.Matrix4().compose(V(b.x, b.y, b.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), b.aci), V(1, 1, 1)), L = b.molozKutu = [], ek = (x, h, z, g, d) => { const k = engelKutusu(M, x, h / 2 - 0.3, z, g, h + 0.6, d, { moloz: true }); L.push(k); this.D.carpisanEkle(k); };
-    for (const q of B) ek(...q); for (const [o, h] of [[1.0, 0.42], [0.82, Math.max(1.08, yig * 0.7)], [0.48, Math.max(1.3, yig * 1.05)]]) if (h > 0.2) ek(0, h, 0, b.g * o, b.d * o);
+    for (const q of B) ek(...q); for (const [o, k] of basamak) { const h = k === 0.42 ? k : yig * k; if (h > 0.2) ek(0, h, 0, b.g * o, b.d * o); }
     /* altında kalan dışarı itilir */ const o = this.c.oyuncu; if (o && !this.c.filo?.binili && this._u(b, o.konum.x, o.konum.z) < 0.4 && o.konum.y < b.y + yig + 0.4) o.konum.y = Math.max(o.konum.y, b.y + yig + 0.05);
   }
   _yy(b, x, z) { return this.D.arazi.yukseklik(b.x + x * b.c + z * b.s, b.z - x * b.s + z * b.c) - b.y; }

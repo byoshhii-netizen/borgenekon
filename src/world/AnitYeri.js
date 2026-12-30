@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { tabelaUV } from './YapiMalzeme.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Drenova meydanının ortası. */
-export const YER = V(0, 3.12, -470);
+export const YER = V(0, 3.12, -1090);
 export const ANITLAR = [
   { k: 'kapi', ad: 'Hudut Ateşi', not: 'Birbirine yaslanan iki kule, ortasında sönmeyen ateş', fiyat: 9000, saat: 3.5, boy: 26, kutu: [[13, 1.6, 9, 0.8], [3.4, 20, 4, 10, -3.6], [3.4, 20, 4, 10, 3.6]] },
   { k: 'nobetci', ad: 'Nöbetçi', not: 'On iki metrelik tunç asker, yüzü kuzeye dönük', fiyat: 14000, saat: 4.5, boy: 19, kutu: [[12, 1.8, 12, 0.9], [6, 6, 6, 3.6], [3.4, 11, 3, 12]] },

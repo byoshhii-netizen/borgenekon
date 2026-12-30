@@ -21,7 +21,7 @@ import { MAGARA } from '../world/KasraqUlke.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Aday yerler: ilk üçü bizim batı yakamıza yakın, kalanı çölde. */
-const YAKIN = [[-196, -62], [-226, -96], [-178, -112], [-243, -58], [-214, -128], [-262, -104]], ORTA = [[-352, -196], [-388, -292], [-366, -388], [-440, -168], [-344, -470], [-418, -424]], COL = [[-548, -470], [-690, -462], [-846, -500], [-820, -704], [-478, -700], [-560, -846], [-700, -404], [-882, -620]];
+const YAKIN = [[-196, -62], [-226, -96], [-178, -112], [-243, -58], [-214, -128], [-262, -104]], ORTA = [[-972, -196], [-1008, -912], [-986, -1008], [-1060, -168], [-964, -1090], [-1038, -1044]], COL = [[-1168, -1090], [-1310, -1082], [-1466, -1120], [-1440, -1324], [-1098, -1320], [-1180, -1466], [-1320, -1024], [-1502, -1240]];
 
 export class Tuneller {
   constructor(cephe, kasraq) { this.c = cephe; this.D = cephe.dunya; this.K = kasraq; this.L = []; this.perde = el('div', { id: 'tunel-perde' }); this.perde.style.cssText = 'position:fixed;inset:0;background:#050403;opacity:0;pointer-events:none;transition:opacity .42s;z-index:60'; document.body.append(this.perde); this.icerde = null; this.ek = this.D.kasraq.etkilesimler; this.sifirla(); }

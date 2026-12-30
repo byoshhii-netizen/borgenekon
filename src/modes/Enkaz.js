@@ -45,7 +45,7 @@ export class Enkaz {
 
   /* ---------------- savrulma ---------------- */
   _uygun(x, z, r) {
-    const D = this.D; if (Math.abs(x) > 285 || z > 500 || z < -860) return false; const y = D.yukseklik(x, z); if (Math.abs(D.zemin(x, y + 1.2, z) - y) > 0.12 || Math.abs(D.yukseklik(x + 1.4, z) - y) > 0.5 || Math.abs(D.yukseklik(x, z + 1.4) - y) > 0.5) return false;
+    const D = this.D; if (Math.abs(x) > 285 || z > 500 || z < -1480) return false; const y = D.yukseklik(x, z); if (Math.abs(D.zemin(x, y + 1.2, z) - y) > 0.12 || Math.abs(D.yukseklik(x + 1.4, z) - y) > 0.5 || Math.abs(D.yukseklik(x, z + 1.4) - y) > 0.5) return false;
     for (const b of this._ev ??= yapiKaydi.filter((k) => k.g)) { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.aci), s = Math.sin(b.aci); if (Math.abs(dx * c - dz * s) < b.g / 2 + 0.9 && Math.abs(dx * s + dz * c) < b.d / 2 + 0.9) return false; }
     for (const S of this.D.buyukSiginaklar ?? []) if (Math.hypot(x - S.onu.x, z - S.onu.z) < 7) return false; for (const q of this.L) if (Math.hypot(q.x - x, q.z - z) < r) return false;
     return !(D._izgara?.yakindakiler(x, z, 1.0) ?? []).some((k) => !k.pasif && k.min && k.max.y > y + 0.3 && x > k.min.x - 0.9 && x < k.max.x + 0.9 && z > k.min.z - 0.9 && z < k.max.z + 0.9);

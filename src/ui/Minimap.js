@@ -66,12 +66,12 @@ export class Harita {
      ------------------------------------------------------------ */
   _zeminHazirla() {
     const K = this.kapsam = this.dunya.arazi.boyut;
-    this.zemin = this._fotografCek(K, 0, 0); this.xSol = Math.min(-K / 2, DUNYA.xMin ?? -K / 2); this.xSag = K / 2; this.uzak = [[0, -K, 1536], [0, K, 1024], ...(this.xSol < -K / 2 - 50 ? [[-K, -K, 1536], [-K, 0, 1280], [-K, K, 1280]] : [])].map(([x, z, b]) => ({ x, z, c: this._fotografCek(K, x, z, b) })); this.genis = { k: 3000, x: -310, z: -186, c: this._fotografCek(3000, -310, -186, 2048) }; this.zUst = DUNYA.zMin ?? -930; this.zAlt = DUNYA.zMax ?? 558;
+    this.zemin = this._fotografCek(K, 0, 0); this.xSol = Math.min(-K / 2, DUNYA.xMin ?? -K / 2); this.xSag = K / 2; this.uzak = [[0, -K, 896], [0, K, 1024], [0, -2 * K, 1536], ...(this.xSol < -K / 2 - 50 ? [[-K, 0, 896], [-K, K, 896], [-K, -K, 640], [-K, -2 * K, 896], [-2 * K, -2 * K, 1536], [-2 * K, -K, 896], [-2 * K, 0, 1024], [-2 * K, K, 1280]] : [])].map(([x, z, b]) => ({ x, z, c: this._fotografCek(K, x, z, b) })); this.genis = { k: 3600, x: -620, z: -496, c: this._fotografCek(3600, -620, -496, 2048) }; this.zUst = DUNYA.zMin ?? -1550; this.zAlt = DUNYA.zMax ?? 558;
     /* çarpışmanın geçtiği yer yakından da net dursun diye ayrıca çekilir */
     this.ayrinti = { k: 236, x: 0, z: 30, c: this._fotografCek(236, 0, 30) };
 
     /* yükseklik alanı ve eğriler */
-    const ad = K / 248, X0 = this.xSol, N = Math.round((this.xSag - X0) / ad), NZ = Math.floor((this.zAlt - this.zUst) / ad), Z0 = this.zUst, Y = new Float32Array((N + 1) * (NZ + 1)); let enAz = 1e9, enCok = -1e9;
+    const ad = K / 170, X0 = this.xSol, N = Math.round((this.xSag - X0) / ad), NZ = Math.floor((this.zAlt - this.zUst) / ad), Z0 = this.zUst, Y = new Float32Array((N + 1) * (NZ + 1)); let enAz = 1e9, enCok = -1e9;
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= N; i++) { const h = this.dunya.yukseklik(X0 + i * ad, Z0 + j * ad); Y[j * (N + 1) + i] = h; enAz = Math.min(enAz, h); enCok = Math.max(enCok, h); }
     this.egriler = []; this.kotlar = [];
     for (let kot = Math.ceil(enAz / 5) * 5; kot <= enCok; kot += 5) {
@@ -103,9 +103,9 @@ export class Harita {
     const d = this.dunya, L = this.yerler = [], ek = (k, ad, tur, oncelik = 1) => { if (k) L.push({ x: k.x, z: k.z, ad, tur, oncelik }); };
     for (const k of d.yapilar.siginakKapilari ?? []) ek(k.dunyaKonum, k.buyuk ? (k.buyuk.asker ? 'Kışla sığınağı' : 'Halk sığınağı') : k.merkez ? 'Komuta sığınağı' : `${k.no}. sığınak`, k.merkez ? 'komuta' : 'siginak', k.merkez ? 0 : 1);
     ek(d.depo.etkilesimKonumu, 'Cephanelik', 'ikmal', 0); ek(d.pist?.konum, 'Helikopter pisti', 'pist'); ek(d.dukkan?.konum, 'Bakkal', 'dukkan', 2); ek(d.tesisler?.kislaKapisi, 'Kışla', 'kisla', 0); ek(d.tesisler?.hastaneKapisi, 'Sahra hastanesi', 'hastane', 0); ek(SEHIR_MERKEZ, 'Közlüpınar', 'kasaba', 0);
-    ek({ x: 0, z: 400 }, 'Hudut Havalimanı', 'kasaba', 0); ek({ x: -34, z: 326 }, 'SİHA istasyonu', 'resmi', 0); ek({ x: 0, z: -470 }, 'DRENOVA', 'kasaba', 0); ek({ x: 0, z: -372 }, 'Drenova kapısı', 'vk', 1); for (const t of d.ulke?.tesisler ?? []) ek(t.konum, t.ad.toLocaleLowerCase('tr-TR').replace(/^./, (h) => h.toLocaleUpperCase('tr-TR')), 'vk', 1); ek({ x: 0, z: -768 }, 'Hava üssü', 'vk', 1);
-    ek({ x: -620, z: -626 }, 'RİMAL', 'kasaba', 0); ek({ x: -790, z: -600 }, 'Kasraq ordugâhı', 'vk', 1); ek({ x: -640, z: -790 }, 'Roket mevzileri', 'vk', 1); ek({ x: -620, z: -700 }, 'KASRAQ', 'kasaba', 0); ek({ x: -505, z: -418 }, 'Vaha', 'vk', 2); ek({ x: -640, z: 262 }, 'AKGÖL', 'kasaba', 0); ek({ x: 112, z: 72 }, 'Senin arsan', 'resmi', 0); for (const k of d.akgol?.koyler ?? []) ek(k, k.ad, 'kasaba', 1);
-    ek({ x: FUZE_USSU.x, z: FUZE_USSU.z }, 'Bozkır Füze Üssü', 'fuze', 0); ek({ x: ATOM_TESISI.x, z: ATOM_TESISI.z }, 'Atom Araştırma Merkezi', 'atom', 0); for (const b of RESMI_LISTESI) ek({ x: b.x, z: GARNIZON_Z }, { istihbarat: 'İstihbarat', garnizon: 'Garnizon Komutanlığı', askerlik: 'Askerlik Şubesi', jandarma: 'Jandarma' }[b.k], 'resmi', 1); ek({ x: 207, z: -640 }, 'Drenova Atom Enstitüsü', 'vk', 1);
+    ek({ x: 0, z: 400 }, 'Hudut Havalimanı', 'kasaba', 0); ek({ x: -34, z: 326 }, 'SİHA istasyonu', 'resmi', 0); ek({ x: 0, z: -1090 }, 'DRENOVA', 'kasaba', 0); ek({ x: 0, z: -992 }, 'Drenova kapısı', 'vk', 1); for (const t of d.ulke?.tesisler ?? []) ek(t.konum, t.ad.toLocaleLowerCase('tr-TR').replace(/^./, (h) => h.toLocaleUpperCase('tr-TR')), 'vk', 1); ek({ x: 0, z: -1388 }, 'Hava üssü', 'vk', 1);
+    ek({ x: -1240, z: -1246 }, 'RİMAL', 'kasaba', 0); ek({ x: -1410, z: -1220 }, 'Kasraq ordugâhı', 'vk', 1); ek({ x: -1260, z: -1410 }, 'Roket mevzileri', 'vk', 1); ek({ x: -1240, z: -1320 }, 'KASRAQ', 'kasaba', 0); ek({ x: -1125, z: -1038 }, 'Vaha', 'vk', 2); ek({ x: -1260, z: 262 }, 'AKGÖL', 'kasaba', 0); ek({ x: 112, z: 72 }, 'Senin arsan', 'resmi', 0); for (const k of d.akgol?.koyler ?? []) ek(k, k.ad, 'kasaba', 1);
+    ek({ x: FUZE_USSU.x, z: FUZE_USSU.z }, 'Bozkır Füze Üssü', 'fuze', 0); ek({ x: ATOM_TESISI.x, z: ATOM_TESISI.z }, 'Atom Araştırma Merkezi', 'atom', 0); for (const b of RESMI_LISTESI) ek({ x: b.x, z: GARNIZON_Z }, { istihbarat: 'İstihbarat', garnizon: 'Garnizon Komutanlığı', askerlik: 'Askerlik Şubesi', jandarma: 'Jandarma' }[b.k], 'resmi', 1); ek({ x: 207, z: -1260 }, 'Drenova Atom Enstitüsü', 'vk', 1);
     ek({ x: -128, z: 470 }, 'Kızıltepe Bor Madeni', 'resmi', 0); ek({ x: 124, z: 470 }, 'Karadere Petrol Sahası', 'resmi', 0); for (const b of d.ozBatarya?.L ?? []) ek(b.konum, b.ad.replace('SİPER', 'Siper bataryası').replace('GÖKPERDE', 'Gökperde bataryası'), 'fuze', 1);
     KARAKOL_LISTESI.forEach((k, i) => ek(k, i ? 'Doğu gözetleme' : 'Batı gözetleme', 'kule', 1));
   }
@@ -180,8 +180,8 @@ export class Harita {
   isaretEkle(x, z, ek) { return this.etiket.ekle(x, z, ek); }
 
   _merkeziKistir() {
-    this.merkez.x = kistir(this.merkez.x, this.xSol + 60, this.xSag);
-    this.merkez.y = kistir(this.merkez.y, this.zUst + 60, this.zAlt - 60);
+    this.merkez.x = kistir(this.merkez.x, this.xSol + 20, this.xSag - 20);
+    this.merkez.y = kistir(this.merkez.y, this.zUst + 20, this.zAlt - 20);
   }
 
   /** Tabletin içinde sayfa küçültülür: ekran pikseli / sayfa pikseli. */

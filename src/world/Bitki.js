@@ -18,7 +18,7 @@ const C = 512, KOL = 4, SAT = 2;
 export const KART = { CINAR: 0, CAM: 1, KAVAK: 2, ZEYTIN: 3, CALI: 4, GEVEN: 5, KURU: 6, YESIL: 7 };
 export const RUZGAR = { uZaman: { value: 0 }, uEsinti: { value: 0.35 }, uEgim: { value: 0 } };
 /** Rüzgâra yatma: gövde ile taç aynı eğriyi izler, vuruş dalga dalga gelir. */
-const EGIL = (by) => `{ float eg = uEgim * (.72 + .28 * sin(dot(bk.xz, vec2(.86, .51)) * .09 - uZaman * 1.6)) + sin(uZaman * 1.05 + bk.x) * .05 * uEgim; transformed.xz += vec2(.86, .51) * eg * ${by} * ${by} * .0135; transformed.y -= eg * eg * ${by} * ${by} * .0012; }`;
+export const EGIL = (by) => `{ float eg = uEgim * (.72 + .28 * sin(dot(bk.xz, vec2(.86, .51)) * .09 - uZaman * 1.6)) + sin(uZaman * 1.05 + bk.x) * .05 * uEgim; transformed.xz += vec2(.86, .51) * eg * ${by} * ${by} * .0135; transformed.y -= eg * eg * ${by} * ${by} * .0012; }`;
 
 const rasgele = (t) => { let s = (t * 7919 + 13) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 const renk = (a, b, t, k = 1) => `rgb(${a.map((v, i) => Math.round((v + (b[i] - v) * t) * k)).join()})`;
@@ -119,16 +119,6 @@ export function bitkiMalzemesi({ esnek = 1, ek = null } = {}) {
   return m;
 }
 
-/** Ağaç gövdesi: taçla birlikte yatar. */
-function govdeMalzemesi() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, RUZGAR); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uZaman, uEgim;').replace('#include <begin_vertex>', `#include <begin_vertex>
-    { #ifdef USE_INSTANCING
-      vec3 bk = instanceMatrix[3].xyz;
-      #else
-      vec3 bk = vec3(0.);
-      #endif
-      float by = max(position.y, 0.); ${EGIL('by')} }`); }; m.customProgramCacheKey = () => 'agac-govde'; return m;
-}
 /* ---------- geometri ---------- */
 class Yig {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
@@ -139,37 +129,9 @@ class Yig {
     }
     this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
-  boru(N, R, s, renkler) {
-    const o = this.p.length / 3, v = new THREE.Vector3(), t = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3(), yu = new THREE.Vector3(0.3, 0.1, 1).normalize();
-    N.forEach((n, j) => {
-      t.copy(N[Math.min(N.length - 1, j + 1)]).sub(N[Math.max(0, j - 1)]).normalize(); e.crossVectors(t, yu).normalize(); f.crossVectors(t, e);
-      for (let i = 0; i <= s; i++) { const a = i / s * 6.2832, c = Math.cos(a), d = Math.sin(a), kb = 1 + 0.07 * Math.sin(i * 5.1 + j * 1.3); v.copy(e).multiplyScalar(c).addScaledVector(f, d); this.p.push(n.x + v.x * R[j] * kb, n.y + v.y * R[j] * kb, n.z + v.z * R[j] * kb); this.n.push(v.x, v.y, v.z); this.u.push(i / s, j); const k = renkler(j / (N.length - 1), i); this.c.push(...k); }
-      if (j) for (let i = 0; i < s; i++) { const q = o + (j - 1) * (s + 1) + i; this.i.push(q, q + 1, q + s + 1, q + 1, q + s + 2, q + s + 1); }
-    });
-  }
   geo() { const g = new THREE.BufferGeometry(); for (const [a, d, k] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(a, new THREE.Float32BufferAttribute(d, k)); g.setIndex(this.i); return g; }
 }
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-
-/** Birim ağaç (yaklaşık 6 m). tur: 0 çınar, 1 kavak, 2 iğde, 3 çam */
-function agacGeo(tur, tohum, uzak = false) {
-  const r = rasgele(tohum), G = new Yig(), Y = new Yig(), kb = [[0.150, 0.118, 0.082], [0.235, 0.215, 0.170], [0.165, 0.138, 0.105], [0.185, 0.110, 0.070]][tur];
-  const kabuk = (t, i) => { const k = (0.62 + t * 0.5) * (0.82 + 0.3 * Math.sin(i * 2.7 + t * 9) ** 2); return kb.map((v) => v * k); };
-  const ust = [], H = [6.2, 9.2, 4.6, 8.0][tur], egik = (r() - 0.5) * [0.8, 0.2, 1.2, 0.5][tur], q = new THREE.Quaternion(), M = new THREE.Matrix4(), e = new THREE.Euler();
-  const eksen = (t) => V(egik * t * t, H * t, egik * 0.5 * Math.sin(t * 3)), kal = [0.27, 0.19, 0.21, 0.22][tur], tepe = [0.62, 0.97, 0.52, 0.95][tur];
-  const N = Array.from({ length: 6 }, (_, i) => eksen(i / 5 * tepe)); N[0].y = -0.5;
-  G.boru(N, N.map((_, i) => kal * (i ? 1 : 1.6) * (1 - i / 5 * 0.72)), uzak ? 4 : 8, kabuk);
-  const dalli = (a, t, u, kalk, w) => { const o = eksen(t), b = V(o.x + Math.cos(a) * u * 0.55, o.y + u * kalk * 0.45, o.z + Math.sin(a) * u * 0.55), c = V(o.x + Math.cos(a) * u, o.y + u * kalk, o.z + Math.sin(a) * u); if (!uzak) G.boru([o, b, c], [w, w * 0.62, w * 0.22], 5, kabuk); return c; };
-  if (tur === 1) for (let i = 0; i < 17; i++) { const t = 0.16 + i / 16 * 0.82, a = i * 2.4, u = 0.85 * Math.sin(Math.min(1, (1.03 - t) * 2.2) * 1.5) + 0.18, c = i % 2 ? eksen(t).add(V(Math.cos(a) * u * 0.4, 0, Math.sin(a) * u * 0.4)) : dalli(a, t * 0.94, u * 0.6, 1.7, 0.035); ust.push([c, 1.05 + u * 0.75, 2.0]); }
-  else if (tur === 3) for (let i = 0; i < 26; i++) { const t = 0.30 + i / 25 * 0.67, a = i * 2.4 + r(), u = (1 - t) * 3.1 + 0.35; ust.push([dalli(a, t, u, 0.10 + (r() - 0.5) * 0.25, 0.05), 1.15 + u * 0.42, 1.0]); if (u > 1.3) ust.push([eksen(t).add(V(Math.cos(a) * u * 0.5, 0.12, Math.sin(a) * u * 0.5)), 1.2, 0.9]); }
-  else { const nd = tur ? 7 : 9, R = tur ? 1.7 : 2.3; for (let i = 0; i < nd; i++) { const a = i * 2.4 + r() * 0.5, c = dalli(a, (tur ? 0.26 : 0.34) + r() * 0.24, R * (0.6 + r() * 0.45), 0.55 + r() * 0.65, 0.085); ust.push([c, 1.75 + r() * 0.5, 1]); for (let k = 0; k < 2; k++) ust.push([c.clone().add(V((r() - 0.5) * 1.7, r() * 0.9, (r() - 0.5) * 1.7)), 1.5 + r() * 0.5, 1]); } for (let i = 0; i < 6; i++) ust.push([eksen(0.8 + r() * 0.2).add(V((r() - 0.5) * 1.9, (r() - 0.2) * 0.8, (r() - 0.5) * 1.9)), 1.8, 1]); }
-  /* uzaktan: üç yaprak öbeğinden biri, daha iri */ if (uzak) for (let i = 0, L = ust.splice(0); i < L.length; i += tur === 1 ? 2 : 3) ust.push([L[i][0], L[i][1] * (tur === 1 ? 1.3 : 1.62), L[i][2]]);
-  const mr = V(0, 0, 0); let al = 1e9, us = -1e9; for (const [c] of ust) { mr.add(c); al = Math.min(al, c.y); us = Math.max(us, c.y); } mr.divideScalar(ust.length);
-  const nk = V(0, 0, 0), normal = (v) => nk.copy(v).sub(mr).multiply(V(1, 0.8, 1)).addScaledVector(V(0, 1, 0), 0.9).normalize();
-  for (const [c, s, oran] of ust) { const kar = Math.min(1, c.distanceTo(mr) / 2.2), k = (0.50 + 0.5 * kar) * (0.70 + 0.34 * (c.y - al) / (us - al + 0.01));
-    for (let j = 0; j < (tur === 1 || uzak ? 2 : 3); j++) { if (tur === 3) e.set(-1.35 + r() * 0.7, r() * 6.28, 0, 'YXZ'); else if (tur === 1) e.set((r() - 0.5) * 0.25, j * 1.57 + r() * 0.6, (r() - 0.5) * 0.25); else e.set((r() - 0.5) * 1.7, j * 1.05 + r(), r() * 6.28); M.compose(c, q.setFromEuler(e), V(1, 1, 1)); Y.kart(M, s, s * oran, [0, 2, 3, 1][tur], normal, k * (tur === 1 ? 0.8 : 0.92), k * 1.06); if (tur === 3 && j) break; } }
-  return { govde: G.geo(), yaprak: Y.geo() };
-}
 
 function caliGeo(no, tohum) {
   const Y = new Yig(), r = rasgele(tohum), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), nk = V(0, 0, 0);
@@ -182,12 +144,9 @@ export function otGeo() {
   return Y.geo();
 }
 
-/* ---------- kayıt ve kurulum ---------- */
-export const agacKaydi = [];
-export function agacEkle(x, y, z, olcek, tur, don = 0) { agacKaydi.push({ x, y, z, o: olcek, tur, don }); }
-export const agacSifirla = () => { agacKaydi.length = 0; };
+/* ağaçlar: world/Agac.js */
+export { agacKaydi, agacEkle, agacSifirla, agaclariKur, agacOrnekle, agacSec } from './Agac.js';
 
-let gMal = null, yMal = null;
 function ornekle(kok, geo, mal, L, ad, golge) {
   if (!L.length) return;
   const m = new THREE.InstancedMesh(geo, mal, L.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), k = new THREE.Color();
@@ -195,26 +154,6 @@ function ornekle(kok, geo, mal, L, ad, golge) {
   m.castShadow = golge; m.receiveShadow = true; m.name = ad; m.userData.golgeKorumali = golge; m.computeBoundingSphere(); m.raycast = () => {}; kok.add(m);
 }
 const BEYAZ = new THREE.Color(1, 1, 1);
-
-const KARO_A = 150, YAKIN_A = 105; let KAROLAR = [];
-/** Kayıtlı bütün ağaçları kurar. 150 metrelik karolar yakındayken tam
-    modelle ve gölgeli çizilir; uzaktakiler tür başına tek sade ağdadır,
-    kaç ağaç olursa olsun sekiz çizim (bkz. agacSec). */
-export function agaclariKur(kok) {
-  gMal ??= govdeMalzemesi(); yMal ??= bitkiMalzemesi({ esnek: 0.045 }); KAROLAR = []; const K = new Map(), G = new Map(), geo = (t, v, u) => { const k = t * 4 + v * 2 + u; let g = G.get(k); if (!g) G.set(k, g = agacGeo(t, 11 + t * 7 + v * 31, !!u)); return g; };
-  for (const a of agacKaydi) { const i = Math.floor(a.x / KARO_A), j = Math.floor(a.z / KARO_A), k = `${i},${j},${a.tur}`; let q = K.get(k); if (!q) K.set(k, q = { t: a.tur, v: (i + j) & 1, L: [] }); q.L.push(a); }
-  for (let t = 0; t < 4; t++) {
-    const T = [...K.values()].filter((q) => q.t === t); if (!T.length) continue; const hepsi = T.flatMap((q) => q.L), U = geo(t, 0, 1), n0 = kok.children.length; ornekle(kok, U.govde, gMal, hepsi, 'uzakagac-govde', false); ornekle(kok, U.yaprak, yMal, hepsi, 'uzakagac-yaprak', false); const F = kok.children.slice(n0); for (const m of F) { m.frustumCulled = false; m.receiveShadow = false; } let bas = 0;
-    for (const { v, L } of T) { const Y = geo(t, v, 0), n = kok.children.length; ornekle(kok, Y.govde, gMal, L, 'agac-govde', true); ornekle(kok, Y.yaprak, yMal, L, 'agac-yaprak', true); const [g, y] = kok.children.slice(n), m = V(0, 0, 0); g.visible = y.visible = false; for (const a of L) m.add(V(a.x, a.y, a.z)); m.divideScalar(L.length); let r = 0; for (const a of L) r = Math.max(r, Math.hypot(a.x - m.x, a.z - m.z)); KAROLAR.push({ g, y, F, bas, n: L.length, m, r, u: 1 }); bas += L.length; }
-  }
-}
-/** Yakınına gidilmeyen yerlerin ağaçları: tür başına iki çizim. */
-export function agacOrnekle(kok, L) { gMal ??= govdeMalzemesi(); yMal ??= bitkiMalzemesi({ esnek: 0.045 }); for (let t = 0; t < 4; t++) { const T = L.filter((a) => a.tur === t), G = agacGeo(t, 11 + t * 7, true); ornekle(kok, G.govde, gMal, T, 'uzakagac-govde', false); ornekle(kok, G.yaprak, yMal, T, 'uzakagac-yaprak', false); } }
-const _A = new THREE.Matrix4(), SIFIR = new THREE.Matrix4().makeScale(0, 0, 0);
-/** Kameraya göre yakın ve uzak ağaçları seçer. @returns {boolean} yakın karo değişti mi */
-export function agacSec(k) {
-  let d = false; for (const q of KAROLAR) { const u = Math.hypot(k.x - q.m.x, k.z - q.m.z) - q.r > YAKIN_A + (q.u ? 0 : 14) ? 1 : 0; if (u === q.u) continue; q.u = u; q.g.visible = q.y.visible = !u; for (const [n, F] of [[q.g, q.F[0]], [q.y, q.F[1]]]) { for (let i = 0; i < q.n; i++) { if (u) n.getMatrixAt(i, _A); F.setMatrixAt(q.bas + i, u ? _A : SIFIR); } F.instanceMatrix.needsUpdate = true; } d = true; } return d;
-}
 
 /** Bozkır çalıları: yakında seçilen, yamaçta doku olan. */
 export function calilariKur(kok, arazi, bosMu, yogunluk = 1) {
@@ -238,9 +177,9 @@ export function karsiCalilar(kok, arazi, yollar, kutular, kayaGeo, kayaMal, yogu
   const yolda = (x, z) => { for (const y of yollar) { const dx = x - y.x, dz = z - y.z; if (Math.abs(dx * y.c - dz * y.s) < y.yarimG + 1 && Math.abs(dx * y.s + dz * y.c) < y.yarimD + 1) return true; } return false; };
   const bos = (x, z) => !(H.get(an(x, z)) ?? []).some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !yolda(x, z) && !gecitte(x, z, 1.8), L = [[], [], [], []], T = [];
   for (let i = 0; i < n; i++) {
-    const on = i % 5 === 0, x = (r() * 2 - 1) * 268, z = on ? -100 - r() * 230 : -330 - r() * 520, ys = arazi.yesillik(x, z); if (r() > 0.5 + ys * 0.5 || !bos(x, z) || arazi.egim(x, z) > 0.8) continue;
-    const yesil = r() < ys * 0.75, o = (yesil ? 0.9 + r() * 1.2 : 0.5 + r() * 0.9) * (Math.abs(x) > 200 ? 1.7 : 1); L[(yesil ? 2 : 0) + (z < -520 ? 1 : 0)].push({ x, z, y: arazi.yukseklik(x, z), o, oy: 0.7 + r() * 0.5, don: r() * 6.28 });
+    const on = i % 5 === 0, x = (r() * 2 - 1) * 268, z = on ? -100 - r() * 230 : -950 - r() * 520, ys = arazi.yesillik(x, z); if (r() > 0.5 + ys * 0.5 || !bos(x, z) || arazi.egim(x, z) > 0.8) continue;
+    const yesil = r() < ys * 0.75, o = (yesil ? 0.9 + r() * 1.2 : 0.5 + r() * 0.9) * (Math.abs(x) > 200 ? 1.7 : 1); L[(yesil ? 2 : 0) + (z < -1140 ? 1 : 0)].push({ x, z, y: arazi.yukseklik(x, z), o, oy: 0.7 + r() * 0.5, don: r() * 6.28 });
   }
-  if (kayaGeo) for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * 285, z = -110 - r() * 720; if (!bos(x, z) || (Math.abs(x) < 190 && z < -345 && r() < 0.8)) continue; T.push({ x, z, y: arazi.yukseklik(x, z) - 0.15, o: 0.5 + r() * r() * 2.6, oy: 0.7, don: r() * 6.28 }); }
+  if (kayaGeo) for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * 285, z = -110 - r() * 720; if (!bos(x, z) || (Math.abs(x) < 190 && z < -965 && r() < 0.8)) continue; T.push({ x, z, y: arazi.yukseklik(x, z) - 0.15, o: 0.5 + r() * r() * 2.6, oy: 0.7, don: r() * 6.28 }); }
   const A = caliGeo(KART.GEVEN, 5), B = caliGeo(KART.CALI, 9); L.forEach((l, i) => ornekle(kok, i < 2 ? A : B, mal, l, 'cali', false)); if (T.length) ornekle(kok, kayaGeo, kayaMal, T, 'kaya-karsi', true); return T;
 }

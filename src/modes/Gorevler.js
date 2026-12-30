@@ -44,7 +44,7 @@ export const GOREVLER = [
   tesis('vpetrol', 'Petrol sahasını yak', 9200, 'Dökümhanenin doğusunda kuyular. Depoyu yakarsan iki gün, kuyuyu yakarsan bir hafta yürüyemezler.'),
   tesis('telsiz', 'Telsiz direğini kes', 4800, 'Otuz metre direk. Düşerse birlikleri birbirini bulamaz, baskınlar dağınık gelir.'),
   { k: 'batarya', ad: 'İki hava savunma bataryasını sök', odul: 9800, soz: 'Füzelerimizin yarısı havada kalıyor. İki batarya susarsa kapı aralanır. Önce yemle yorun, sonra asıl füzeyi atın.', sart: (c) => c.maresal.u.tesisler.filter((t) => t.batarya && t.can > 0).length >= 3, bas: (c) => ({ n: c.maresal.u.tesisler.filter((t) => t.batarya && t.can > 0).length }), bitti: (c, b) => { const n = c.maresal.u.tesisler.filter((t) => t.batarya && t.can > 0).length; if (n > b.n) b.n = n; return b.n - n >= 2; }, ilerleme: (c, b) => `${Math.max(0, b.n - c.maresal.u.tesisler.filter((t) => t.batarya && t.can > 0).length)} / 2` },
-  { k: 'atom', ad: 'Enstitüden bir parça getir', odul: 8000, soz: 'Atom merkezinin eksik parçaları Drenova\'daki enstitüde duruyor. Bir tanesi gelirse bizimkiler gerisini tamamlar.', sart: (c) => Object.values(c.atomGorevi.durum).includes('dusman') && (c.takvim?.gun ?? 1) >= 2, bas: (c) => ({ n: c.atomGorevi.takili }), bitti: (c, b) => c.atomGorevi.takili > b.n, yer: () => ({ x: 207, z: -640 }) }
+  { k: 'atom', ad: 'Enstitüden bir parça getir', odul: 8000, soz: 'Atom merkezinin eksik parçaları Drenova\'daki enstitüde duruyor. Bir tanesi gelirse bizimkiler gerisini tamamlar.', sart: (c) => Object.values(c.atomGorevi.durum).includes('dusman') && (c.takvim?.gun ?? 1) >= 2, bas: (c) => ({ n: c.atomGorevi.takili }), bitti: (c, b) => c.atomGorevi.takili > b.n, yer: () => ({ x: 207, z: -1260 }) }
 ];
 
 export class Gorevler {

@@ -80,7 +80,7 @@ export class Ucus {
       case 'avci': if (g.avci(this, dt)) { this.durum = 'donus'; this.t = 0; } break;
       case 'gorev': {
         const h = g.hedefler[Math.min(this.n, g.hedefler.length - 1)], d = Math.hypot(h.x - this.p.x, h.z - this.p.z);
-        if (!this.giriste) { const q = this.giris; this._hava(dt, q.x, h.y + g.irtifa + 26, q.z, this.hizS * 1.05); if (Math.hypot(q.x - this.p.x, q.z - this.p.z) < 75 || this.t > 24) { this.giriste = true; this.t = 0; } }
+        if (!this.giriste) { const q = this.giris; this._hava(dt, q.x, h.y + g.irtifa + 26, q.z, this.hizS * 1.05); if (Math.hypot(q.x - this.p.x, q.z - this.p.z) < 75 || this.t > 44) { this.giriste = true; this.t = 0; } }
         else {
           this._hava(dt, h.x, h.y + g.irtifa, h.z, this.hizS * 0.9, 1.15); this._ara = (this._ara ?? 0) - dt; const on = Math.abs(sar(yawOf(h.x - this.p.x, h.z - this.p.z) - this.yaw));
           if (this.n < g.adet && d < 230 && d > 18 && on < 0.6 && this._ara <= 0) { this._ara = g.aralik ?? 0.42; g.birak?.(this.n, this.p, new THREE.Vector3(Math.cos(this.yaw) * this.v, this.vy, -Math.sin(this.yaw) * this.v), h); this.n++; }
@@ -116,7 +116,7 @@ export class Ucus {
     if (this.alev) { this.alev.visible = this.guc > 0.3; this.alev.userData.ayar?.(this.guc, this.guc > 0.86 ? 1 : 0); }
     this._ses?.(this.p, this.guc); this._yaz();
   }
-  _girisSec() { const h = this.g.hedefler[0], dx = h.x - this.p.x, dz = h.z - this.p.z, u = Math.hypot(dx, dz) || 1, gx = this.g.yon?.x ?? dx / u, gz = this.g.yon?.z ?? dz / u, L = u < 330 ? 330 : 260; this.giriste = false; this.giris = u > 300 && !this.g.yon ? new THREE.Vector3(h.x - gx * L, 0, h.z - gz * L) : new THREE.Vector3(kistir(h.x - gx * L, -420, 420), 0, h.z - gz * L); if (u > 300 && !this.g.yon) this.giriste = Math.abs(sar(yawOf(dx, dz) - this.yaw)) < 0.5; }
+  _girisSec() { const h = this.g.hedefler[0], dx = h.x - this.p.x, dz = h.z - this.p.z, u = Math.hypot(dx, dz) || 1, gx = this.g.yon?.x ?? dx / u, gz = this.g.yon?.z ?? dz / u, L = u < 330 ? 330 : 260; this.giriste = false; this.giris = u > 300 && !this.g.yon ? new THREE.Vector3(h.x - gx * L, 0, h.z - gz * L) : new THREE.Vector3(kistir(h.x - gx * L, -1040, 420), 0, h.z - gz * L); if (u > 300 && !this.g.yon) this.giriste = Math.abs(sar(yawOf(dx, dz) - this.yaw)) < 0.5; }
   _yangin(b, n) { for (let i = 0; i < n; i++) b?.balistik?.parcacikEkle({ konum: this.p.clone().add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)), hiz: new THREE.Vector3((Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3), renk: new THREE.Color(Math.random() < 0.3 ? 0xff8a2a : 0x2a2724), boyut: 1.4 + Math.random() * 1.6, sure: 1.6 + Math.random() * 1.4, yercekimi: -0.1, surukleme: 1.2 }); }
   _duman(b) { for (let i = 0; i < 26; i++) b?.balistik?.parcacikEkle({ konum: new THREE.Vector3(this.p.x + (Math.random() - 0.5) * 3, this.m.y + 0.2, this.p.z + (i % 2 ? 1.3 : -1.3)), hiz: new THREE.Vector3((Math.random() - 0.3) * 8, 0.6 + Math.random() * 1.6, (Math.random() - 0.5) * 3), renk: new THREE.Color(0xc9c6bd), boyut: 0.8 + Math.random() * 1.3, sure: 1 + Math.random(), yercekimi: -0.03, surukleme: 1.8 }); }
   yikim() { this._ses?.(); this.motor.sahne.remove(this.nesne); this.nesne.traverse((n) => n.geometry?.dispose?.()); }
