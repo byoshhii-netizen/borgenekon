@@ -37,7 +37,7 @@ const KOLTUK_TUR = (a) => (!a.volk ? 'biz' : (a.ulke ?? 'volk') === 'kas' || /^k
 export function koltuklariCiz(a, uzak, disKamera) {
   const T = a.T, K = a.koltuk; if (!T.surucu || T.tur === 'tank') return; const L = (a._koltukEr ??= {}), yak = uzak < 95 && a.canli && !a.ters;
   for (const [rol, y] of [['surucu', T.surucu], ['yolcu', T.yolcu]]) {
-    const o = K[rol], var_ = yak && y && (o === 'npc' || (o === 'oyuncu' && disKamera)); let m = L[rol]; if (!var_) { if (m) m.visible = false; continue; } const t = o === 'oyuncu' ? 'biz' : KOLTUK_TUR(a);
+    const o = K[rol], var_ = yak && y && (o === 'npc' || (o === 'oyuncu' && disKamera && !a.f?.c?.benlik)); let m = L[rol]; if (!var_) { if (m) m.visible = false; continue; } const t = o === 'oyuncu' ? 'biz' : KOLTUK_TUR(a);
     if (!m || m.userData.t !== t) { m?.removeFromParent(); const kp = a.m.ic, w = kp?.kolon.position, dir = rol === 'surucu' && w ? [w.x - y[0], w.y - (y[1] - 0.52), w.z - y[2], kp.r] : [0, 0, 0, 0], r = pisir(t, a.D, dir, `${t}|${rol === 'surucu' ? a.tip ?? T.ad : 'yan'}`); m = L[rol] = new THREE.Mesh(r.y, bedenMalzemesi((Math.random() * 4) | 0)); m.name = 'koltuk-er'; m.userData.t = t; m.userData.birlestirme = false; m.raycast = () => {}; m.castShadow = false; m.receiveShadow = true; m.position.set(y[0], y[1] - 0.52, y[2]); a.m.sal.add(m); }
     m.visible = true;
   }

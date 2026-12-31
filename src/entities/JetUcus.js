@@ -161,6 +161,6 @@ export class JetUcus {
     const T = KAMERA[this.p.oto ? 0 : this.kam], pl = this.p, yon = A.set(0, 0, -1).applyQuaternion(this.q), ust = B.set(0, 1, 0).applyQuaternion(this.q);
     if (T.burun) { kam.position.copy(a.p).addScaledVector(this.f, 5.05).addScaledVector(this.ust, 1.02); const r = Math.atan2(C.crossVectors(ust, this.ust).dot(yon), ust.dot(this.ust)); kam.quaternion.copy(this.q).premultiply(Q.setFromAxisAngle(yon, r)); pl.kam0.copy(kam.position); return; }
     const d = T.d + kistir((a.v - 50) * 0.035, -1.5, 4) + (this.yakici ? 1 : 0), hd = C.copy(a.p).addScaledVector(yon, -d).addScaledVector(ust, T.h); const zy = pl.yer(hd.x, a.p.y + 3, hd.z) + 1.2; if (hd.y < zy) hd.y = zy;
-    if (pl.t < 0.05 || pl.kam0.distanceTo(hd) > 90) pl.kam0.copy(hd); else { pl.kam0.addScaledVector(pl.hz, dt * 0.985); pl.kam0.lerp(hd, 1 - Math.exp(-7.5 * dt)); } kam.position.copy(pl.kam0); kam.quaternion.copy(this.q); kam.rotateZ(-this.ust.dot(D.crossVectors(yon, ust)) * 0.12);
+    pl.kamIzle(a.p, hd, 7.5, dt); kam.position.copy(pl.kam0); kam.quaternion.copy(this.q); kam.rotateZ(-this.ust.dot(D.crossVectors(yon, ust)) * 0.12);
   }
 }

@@ -607,6 +607,12 @@ export class Motor {
   golgeTakip(konum) { (this._golgeMerkez ??= new THREE.Vector3()).copy(konum); }
 
   kanDurumu(deger) { this._kanDurumu = kistir(deger, 0, 1); }
+  _pencereAc(p) { const R = this.render, h = this.hedef, v = h.viewport, r = this._pnR ??= new THREE.Color(), a = R.getClearAlpha(); this._pnT = h.scissorTest; R.getClearColor(r); h.scissorTest = false; R.setRenderTarget(h); R.setClearColor(0x05090b, 1); R.clear(); R.setClearColor(r, a); h.scissor.set(v.x + p.x * v.z, v.y + p.y * v.w, p.w * v.z, p.h * v.w); h.scissorTest = true; R.setRenderTarget(h); }
+  _pencereKapa() { const h = this.hedef; h.scissorTest = this._pnT; h.scissor.copy(h.viewport); this.render.setRenderTarget(h); }
+  /** Tablet, pencerenin dört yanına çizilir; ortası canlı görüntüdür. */
+  _cevreCiz(p) { const R = this.render, h = this.hedef, v = h.viewport, L = [[0, 0, 1, p.y], [0, p.y + p.h, 1, 1 - p.y - p.h], [0, p.y, p.x, p.h], [p.x + p.w, p.y, 1 - p.x - p.w, p.h]], ac = R.autoClear, es = h.scissorTest; h.scissorTest = true; R.autoClear = false; for (const [x, y, w, b] of L) { if (w <= 0.001 || b <= 0.001) continue; h.scissor.set(v.x + x * v.z, v.y + y * v.w, w * v.z, b * v.w); R.setRenderTarget(h); R.render(this.silahSahnesi, this.silahKamerasi); } R.autoClear = ac; h.scissorTest = es; h.scissor.copy(v); R.setRenderTarget(h); }
+  /** Dürbün tüpünün dışı bulanık. r: ekran yüksekliğine oran, 0 kapalı. */
+  durbunBulanik(r, x = 0.5, y = 0.5) { this.sonIslemMalzemesi.uniforms.uDurbun.value.set(x, y, r, ayarlar.sade ? 0.014 : 0.030); }
   vinyet(deger) { this.sonIslemMalzemesi.uniforms.uVinyet.value = deger; }
 
   /** Ayarlar ekranı için: çalışan ekran kartı ve gerçek çözünürlük. */
@@ -702,14 +708,14 @@ export class Motor {
     if (this.dunyaGoster !== false) {
       this.basUstuGizle?.() ? this.kamera.layers.disable(1) : this.kamera.layers.enable(1);      // isimler, can barları
       if (!hedef) { this.kamera.updateMatrixWorld(); this.kamera.matrixWorldInverse.copy(this.kamera.matrixWorld).invert(); this.yansima?.ciz(this.kamera, this._cizDt ?? 1 / 60); R.setRenderTarget(this.hedef); this.ortme?.guncelle(this.kamera); }
-      R.render(this.sahne, this.kamera); this.ortme?.bitir();
+      /* radar sayfası: dünya yalnız sayfadaki pencereye çizilir (ui/RadarSayfa.js) */ const pn = !hedef && this.pencere; if (pn) this._pencereAc(pn); R.render(this.sahne, this.kamera); this.ortme?.bitir(); if (pn) this._pencereKapa();
       S.koseGolgesi(this.kamera); if (this.hacim && !hedef) this.hacim.ciz(this.kamera, this._cizDt ?? 1 / 60); else S.hizAyarla(null);
       R.setRenderTarget(this.hedef);
     }
     S.mBir.uniforms.uSilah.value = this.silahGoster !== false ? 1 : 0;
     if (this.silahGoster !== false) {
       R.clearDepth();
-      this._silahIsigi(); const ys = this.yalnizSilah; let giz = null; if (ys) { giz = []; for (const n of this.silahSahnesi.children) if (n !== ys && !n.isLight && n.visible) { n.visible = false; giz.push(n); } } R.render(this.silahSahnesi, this.silahKamerasi); if (giz) for (const n of giz) n.visible = true;
+      this._silahIsigi(); const ys = this.yalnizSilah; let giz = null; if (ys) { giz = []; for (const n of this.silahSahnesi.children) if (n !== ys && !n.isLight && n.visible) { n.visible = false; giz.push(n); } } if (!hedef && this.pencere) this._cevreCiz(this.pencere); else R.render(this.silahSahnesi, this.silahKamerasi); if (giz) for (const n of giz) n.visible = true;
     }
     S.bitir(hedef);
   }
@@ -850,7 +856,7 @@ export class Motor {
   }
 
   /** Uzaktaki ufak parçaların çizildiği uzaklık: seçilen ayar ile otomatik kademenin çarpımı. */
-  _ayrintiKur() { AYRINTI_ORANI.k = ([1, 0.82, 0.66, 0.52, 0.42, 0.30, 0.20][this._okKademe ?? 0] ?? 0.2) * (ayarlar.sade ? (ayarlar.al('golgeKalitesi') === 'kapali' ? 0.74 : 0.86) : 1); }
+  _ayrintiKur() { AYRINTI_ORANI.k = ([1, 0.82, 0.66, 0.52, 0.42, 0.30, 0.20][this._okKademe ?? 0] ?? 0.2) * (ayarlar.tost ? 0.2 : ayarlar.sade ? (ayarlar.al('golgeKalitesi') === 'kapali' ? 0.74 : 0.86) : 1); }
 
   _okKademeUygula(kademe) {
     const eski = this._okKademe ?? 0;

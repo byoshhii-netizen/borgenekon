@@ -31,7 +31,8 @@ export const SILAH = {
   sar109t: { d: 22, h: 860, m: 110, f: 2600, r: 0 }, mp5: { d: 21, h: 820, m: 120, f: 2900, r: 0 }, vektor: { d: 21, h: 1100, m: 110, f: 4200, r: 2 }, pompali: { d: 88, h: 75, m: 34, f: 2400, r: 0 },
   m249: { d: 29, h: 820, m: 320, f: 11000, r: 4 }, pkm: { d: 38, h: 700, m: 360, f: 11500, r: 4 }, knt76: { d: 72, h: 260, m: 560, f: 12500, r: 4 }, m24: { d: 98, h: 50, m: 700, f: 9800, r: 3 }, barrett: { d: 145, h: 60, m: 900, f: 26000, r: 6 },
   revolver: { d: 62, h: 160, m: 90, f: 0, r: 1 }, rpg7: { d: 0, h: 20, m: 420, f: 9500, r: 3 }, sapan: { d: 0, h: 12, m: 420, f: 26000, r: 5 },
-  vk9: { d: 31, h: 720, m: 260, f: 4800, r: 1, u: 'volkarya' }, vks: { d: 68, h: 260, m: 560, f: 9600, r: 3, u: 'volkarya' }, kas47: { d: 36, h: 580, m: 240, f: 0, r: 0, u: 'kasraq' }, kasr: { d: 35, h: 650, m: 300, f: 7800, r: 2, u: 'kasraq' }
+  vk9: { d: 31, h: 720, m: 260, f: 4800, r: 1, u: 'volkarya' }, vks: { d: 68, h: 260, m: 560, f: 9600, r: 3, u: 'volkarya' }, kas47: { d: 36, h: 580, m: 240, f: 0, r: 0, u: 'kasraq' }, kasr: { d: 35, h: 650, m: 300, f: 7800, r: 2, u: 'kasraq' },
+  vk3: { d: 28, h: 760, m: 150, f: 5200, r: 2, u: 'volkarya' }, vk60: { d: 38, h: 600, m: 340, f: 11200, r: 4, u: 'volkarya' }, kasdrg: { d: 66, h: 240, m: 520, f: 9200, r: 3, u: 'kasraq' }
 };
 export const SILAH_NO = Object.keys(SILAH);
 export const BOLGE_CARPAN = { kafa: 2.6, govde: 1, kol: 0.75, bacak: 0.7 };
@@ -110,10 +111,11 @@ export function gorunumDuzelt(g = {}, ulke = 'bagimsiz', rtb = 0) {
    İkili ileti: konum 13 bayt
    ------------------------------------------------------------ */
 export const ILETI = { DURUM: 1, TOPLU: 2, SES: 3, PING: 4, PONG: 5, ARAC: 6 };
-export const BAYRAK = { kos: 1, egil: 2, yat: 4, nisan: 8, ates: 16, konus: 32, telsiz: 64, sigara: 128, arac: 256, olu: 512, sargi: 1024, icecek: 2048, silahsiz: 4096, selam: 8192, bagdas: 16384, sinav: 32768 };
+export const BAYRAK = { kos: 1, egil: 2, yat: 4, nisan: 8, ates: 16, konus: 32, telsiz: 64, sigara: 128, arac: 256, olu: 512, sargi: 1024, icecek: 2048, silahsiz: 4096, selam: 8192, bagdas: 16384, sinav: 32768, /* ikisi bir arada olmaz: saate bakmak */ saat: 40960 };
+/* dünya ortalanır: x -1677..437, y ±655, z -1553..561 */ const OX = -620, OZ = -496, KX = 31, KY = 50;
 const s16 = (v) => Math.max(-32767, Math.min(32767, Math.round(v)));
-export function durumYaz(dv, o, q) { dv.setInt16(o, s16(q.x * 32), true); dv.setInt16(o + 2, s16(q.y * 64), true); dv.setInt16(o + 4, s16(q.z * 32), true); dv.setUint16(o + 6, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 8, Math.max(-127, Math.min(127, Math.round(q.pitch / 1.6 * 127)))); dv.setUint16(o + 9, q.f, true); dv.setUint8(o + 11, q.s); return o + 12; }
-export function durumOku(dv, o, q = {}) { q.x = dv.getInt16(o, true) / 32; q.y = dv.getInt16(o + 2, true) / 64; q.z = dv.getInt16(o + 4, true) / 32; q.yaw = dv.getUint16(o + 6, true) / 65535 * 6.283185; q.pitch = dv.getInt8(o + 8) / 127 * 1.6; q.f = dv.getUint16(o + 9, true); q.s = dv.getUint8(o + 11); return q; }
+export function durumYaz(dv, o, q) { dv.setInt16(o, s16((q.x - OX) * KX), true); dv.setInt16(o + 2, s16(q.y * KY), true); dv.setInt16(o + 4, s16((q.z - OZ) * KX), true); dv.setUint16(o + 6, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 8, Math.max(-127, Math.min(127, Math.round(q.pitch / 1.6 * 127)))); dv.setUint16(o + 9, q.f, true); dv.setUint8(o + 11, q.s); return o + 12; }
+export function durumOku(dv, o, q = {}) { q.x = dv.getInt16(o, true) / KX + OX; q.y = dv.getInt16(o + 2, true) / KY; q.z = dv.getInt16(o + 4, true) / KX + OZ; q.yaw = dv.getUint16(o + 6, true) / 65535 * 6.283185; q.pitch = dv.getInt8(o + 8) / 127 * 1.6; q.f = dv.getUint16(o + 9, true); q.s = dv.getUint8(o + 11); return q; }
 export const DURUM_BOY = 12;
 
 /** Telsiz: altı haneli frekans. */
@@ -123,8 +125,8 @@ export const FREKANS_ILK = { korhartu: '100100', volkarya: '200200', kasraq: '30
 
 /** Araç durumu: 15 bayt */
 export const ARAC_BOY = 15;
-export function aracYaz(dv, o, id, q) { dv.setUint16(o, id, true); dv.setInt16(o + 2, s16(q.x * 32), true); dv.setInt16(o + 4, s16(q.y * 64), true); dv.setInt16(o + 6, s16(q.z * 32), true); dv.setUint16(o + 8, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 10, Math.max(-127, Math.min(127, q.egim * 100))); dv.setInt8(o + 11, Math.max(-127, Math.min(127, q.yatis * 100))); dv.setInt8(o + 12, Math.max(-127, Math.min(127, q.v * 3))); dv.setInt16(o + 13, Math.round(((q.kule ?? 0) % 6.283185) * 5000), true); return o + 15; }
-export function aracOku(dv, o, q = {}) { q.id = dv.getUint16(o, true); q.x = dv.getInt16(o + 2, true) / 32; q.y = dv.getInt16(o + 4, true) / 64; q.z = dv.getInt16(o + 6, true) / 32; q.yaw = dv.getUint16(o + 8, true) / 65535 * 6.283185; q.egim = dv.getInt8(o + 10) / 100; q.yatis = dv.getInt8(o + 11) / 100; q.v = dv.getInt8(o + 12) / 3; q.kule = dv.getInt16(o + 13, true) / 5000; return q; }
+export function aracYaz(dv, o, id, q) { dv.setUint16(o, id, true); dv.setInt16(o + 2, s16((q.x - OX) * KX), true); dv.setInt16(o + 4, s16(q.y * KY), true); dv.setInt16(o + 6, s16((q.z - OZ) * KX), true); dv.setUint16(o + 8, Math.round((((q.yaw % 6.283185) + 6.283185) % 6.283185) / 6.283185 * 65535), true); dv.setInt8(o + 10, Math.max(-127, Math.min(127, q.egim * 100))); dv.setInt8(o + 11, Math.max(-127, Math.min(127, q.yatis * 100))); dv.setInt8(o + 12, Math.max(-127, Math.min(127, q.v * 3))); dv.setInt16(o + 13, Math.round(((q.kule ?? 0) % 6.283185) * 5000), true); return o + 15; }
+export function aracOku(dv, o, q = {}) { q.id = dv.getUint16(o, true); q.x = dv.getInt16(o + 2, true) / KX + OX; q.y = dv.getInt16(o + 4, true) / KY; q.z = dv.getInt16(o + 6, true) / KX + OZ; q.yaw = dv.getUint16(o + 8, true) / 65535 * 6.283185; q.egim = dv.getInt8(o + 10) / 100; q.yatis = dv.getInt8(o + 11) / 100; q.v = dv.getInt8(o + 12) / 3; q.kule = dv.getInt16(o + 13, true) / 5000; return q; }
 /** Hava akınları: türü, canı, hızı, ödülü */
 export const HAVA = { cerad: { ad: 'Cerad sürüsü', can: 60, sure: 30, n: [4, 8], para: 350, xp: 40, R: 7, h: 62, y: 34 }, baz: { ad: 'Baz insansızı', can: 760, sure: 46, n: [1, 1], para: 3200, xp: 260, R: 9, h: 80, y: 105 }, ucak: { ad: 'Taarruz uçağı', can: 520, sure: 22, n: [1, 3], para: 2600, xp: 220, R: 9, h: 78, y: 70 }, heli: { ad: 'Taarruz helikopteri', can: 640, sure: 44, n: [1, 2], para: 2400, xp: 210, R: 7, h: 60, y: 40 }, fuze: { ad: 'Balistik füze', can: 240, sure: 26, n: [1, 3], para: 2900, xp: 240, R: 11, h: 96, y: 220 } };
 /** Akındaki i. aracın t (0-1) anındaki yeri: her tarayıcı aynı hesabı yapar. */

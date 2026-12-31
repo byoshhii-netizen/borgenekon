@@ -482,6 +482,19 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.4.0** — Nakliye helikopteri, ülke silahları, manga aklı, canlı radar.
+- **KARAKUŞ** (`entities/NakliyeHeli.js`, `HeliUcus.js`, `HeliArka.js`, `HeliPano.js`): arkası yanlardan açık helikopter. G arkaya oturur, askerler sırayla biner, pilot emirle uçar, kapı makinelisi kullanılır, arkada çantadaki her şey serbesttir. Çevrimiçinde de binilir.
+- **Kendi bedenin** (`modes/Benlik.js`): araçlarda ve helikopterde görünürsün; normal oyunda Genelkurmay Başkanı, çevrimiçinde kurduğun karakter.
+- **Silahlar** (`weapons/UlkeSilahlari.js`, `Tabancalar.js`, `modes/SavasAlani.js`): VK-3, VK-60, KS-DRG; Glock ve Magnum baştan. Ölenler on beş dakika yerde kalır, silahı mermisiyle alınır (yalnız normal oyunda).
+- **Düşman** (`entities/MangaAkli.js`, `modes/Isgal.js`): manga siperden sipere sıçrar, bastırır, yandan dolanır, bomba atar, çok kayıp verince çekilir. Sancak dört aşamada alınır, her aşamada durdurulur.
+- **Radar** (`modes/HavaDefteri.js`, `ui/RadarSayfa.js`): tablette dördüncü sayfa. Gökteki her şey, canlı görüntü (takip, gözcü, hedef, ısıl) ve saatli hava defteri. Dünya yalnız sayfadaki pencereye çizilir (`Engine.pencere`).
+- **Dürbün** (`weapons/ElDurbunu.js`): çantada hazır, 8 ile ele alınır; 4-20 kat, uzaklık, yön, işaretleme, gece görüşü. Tüfek dürbünleri tüpün içinden bakılır gibi (`ui/Durbun.js`).
+- **Elle atış** (`weapons/AtisKolu.js`, `Pozlar.firlatPozu`): omuz üstü, kolun tamamıyla. Saate bakma (`weapons/SaatBakisi.js`) hareket panelinde.
+- **F tuşu** (`modes/Etkilesim.js`): birden çok iş varsa baktığın seçilir, öbürleri altında yazar, tekerlek değiştirir.
+- **Bataryalarımız** (`entities/OzSavunma.js`): isabette patlar, yanar, 210 saniyede onarılır.
+- **Tost makinesi** ayarı (`ayarlar.tost`): sis yaklaşır, zemin karolara bölünür, ışık en sade yoldan hesaplanır, görüntü 0,6 ölçekle çizilir. Zemin karoları "sade" yüzeyde de açıktır.
+- **Düzelen**: yeni oyunda önceki oyunun serpintisi, kuruyan ağacı, cesedi kalmaz; baskıncılar yolda ölmez; uçuş kamerası makineye bağlıdır; çevrimiçi konumlar bütün haritayı kapsar (`Veri.mjs`, eski istemci ile yeni sunucu uyuşmaz); duman ve patlama baştan; sigara ağza gelir.
+
 **s3.3.0** — Ülkeler birbirinden 620 m daha uzak: arada yayla, geçit yolu ve korular var (world/Terrain.js, ARA); eski kayıtlar kendiliğinden taşınır (modes/KayitTasi.js), füze menzilleri yeni uzaklığa göre. Ağaçlar baştan yapıldı: kabuklu gövde, dallar, sürgün yaprakları (world/Agac.js); radyasyonda yaprak sararıp dökülür, bombanın düştüğü yerde ağaç kalmaz (modes/Kuruma.js). Hatta, yaylada, Volkarya'da ve Kasraq'ta kum torbası, tel kafes, bariyer, yanık araç, toprak set gibi siperler (world/Siperlik.js). Her binanın enkazı kendine göre (entities/Moloz.js). Altta Türkçe yön şeridi (ui/Pusula.js), sağ üst panel tabletin her sayfasında. Haritalar bütün dünyaya kayar. Tank kulesi, boş kasabada rehin, çevrimiçi şınav, hikâyeye ters yer adları düzeldi.
 **s3.2.3** — Çevrimiçi füze tesisi, elle nükleer.
 - **Füze tesisi** (`world/FuzeTesisi.js`, `cevrimici/Tesis.js`, `server/cevrimici/tesis.js`): çevrimiçinde arsa yok, yerinde her ülkenin bir tesisi var (Korhartu eski arsada, Volkarya havaalanının batısında, Kasraq surların doğusunda). Holde füze yapılır, depodan arabayla rampaya itilir, portal vinç yükler, rütbesi yeten ateşler. Altı rampa yeri: ikisi kurulu gelir, dördü kurdurulur. Düşman patlaması rampayı kırar, onarılır. İki yeni füze: Samyeli (dokuz parça), Poyraz (üç başlık). Ödenek ülkenin ortak kasasıdır.

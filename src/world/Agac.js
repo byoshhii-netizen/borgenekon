@@ -207,8 +207,8 @@ export function agaclariKur(kok) {
   malzemeler(); KAROLAR = []; const K = new Map(), G = new Map(), geo = (t, v, u) => { const k = t * 8 + v * 2 + u; let g = G.get(k); if (!g) G.set(k, g = agacGeo(t, 11 + t * 7 + v * 31, !!u)); return g; };
   for (const a of agacKaydi) { const i = Math.floor(a.x / KARO_A), j = Math.floor(a.z / KARO_A), v = Math.abs(i * 2 + j + Math.floor(a.x * 1.7)) % 3, k = `${i},${j},${a.tur},${v}`; let q = K.get(k); if (!q) K.set(k, q = { t: a.tur, v, L: [] }); q.L.push(a); }
   for (let t = 0; t < 4; t++) {
-    const T = [...K.values()].filter((q) => q.t === t); if (!T.length) continue; const hepsi = T.flatMap((q) => q.L), U = geo(t, 0, 1), F = [ornekle(kok, U.govde, gMal, hepsi, 'uzakagac-govde', false), ornekle(kok, U.yaprak, yMal, hepsi, 'uzakagac-yaprak', false)]; for (const m of F) { m.frustumCulled = false; m.receiveShadow = false; } let bas = 0;
-    for (const { v, L } of T) { const N = geo(t, v, 0), g = ornekle(kok, N.govde, gMal, L, 'agac-govde', true), y = ornekle(kok, N.yaprak, yMal, L, 'agac-yaprak', true), m = V(); g.visible = y.visible = false; for (const a of L) m.add(V(a.x, a.y, a.z)); m.divideScalar(L.length); let r = 0; for (const a of L) r = Math.max(r, Math.hypot(a.x - m.x, a.z - m.z)); KAROLAR.push({ g, y, F, bas, n: L.length, m, r, u: 1, L }); bas += L.length; }
+    const T = [...K.values()].filter((q) => q.t === t); if (!T.length) continue; const hepsi = T.flatMap((q) => q.L), U = geo(t, 0, 1), F = [ornekle(kok, U.govde, gMal, hepsi, 'uzakagac-govde', false), ornekle(kok, U.yaprak, yMal, hepsi, 'uzakagac-yaprak', false)]; for (const m of F) { m.frustumCulled = false; m.receiveShadow = false; /* tost: uzak ağ hiç çizilmez, karo görüş alanındaysa sade ağaç gösterir */ if (ayarlar.tost) m.visible = false; } let bas = 0;
+    for (const { v, L } of T) { const N = geo(t, v, ayarlar.tost ? 1 : 0), g = ornekle(kok, N.govde, gMal, L, 'agac-govde', true), y = ornekle(kok, N.yaprak, yMal, L, 'agac-yaprak', true), m = V(); g.visible = y.visible = false; for (const a of L) m.add(V(a.x, a.y, a.z)); m.divideScalar(L.length); let r = 0; for (const a of L) r = Math.max(r, Math.hypot(a.x - m.x, a.z - m.z)); KAROLAR.push({ g, y, F, bas, n: L.length, m, r, u: 1, L }); bas += L.length; }
   }
 }
 /** Yakınına gidilmeyen yerlerin ağaçları: tür başına iki çizim. */
@@ -216,7 +216,8 @@ export function agacOrnekle(kok, L) { malzemeler(); for (let t = 0; t < 4; t++) 
 const _A = new THREE.Matrix4(), SIFIR = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Kameraya göre yakın ve uzak ağaçları seçer. @returns {boolean} yakın karo değişti mi */
 export function agacSec(k) {
-  let d = false; for (const q of KAROLAR) { const u = Math.hypot(k.x - q.m.x, k.z - q.m.z) - q.r > YAKIN_A + (q.u ? 0 : 14) ? 1 : 0; if (u === q.u) continue; q.u = u; q.g.visible = q.y.visible = !u; for (const [n, F] of [[q.g, q.F[0]], [q.y, q.F[1]]]) { for (let i = 0; i < q.n; i++) { if (u) n.getMatrixAt(i, _A); F.setMatrixAt(q.bas + i, u ? _A : SIFIR); } F.instanceMatrix.needsUpdate = true; } d = true; } return d;
+  let d = false; if (ayarlar.tost) { const f = ayarlar.al('gorusMesafesi'); for (const q of KAROLAR) q.g.visible = q.y.visible = Math.hypot(k.x - q.m.x, k.z - q.m.z) - q.r < f; return false; }
+  for (const q of KAROLAR) { const u = Math.hypot(k.x - q.m.x, k.z - q.m.z) - q.r > YAKIN_A + (q.u ? 0 : 14) ? 1 : 0; if (u === q.u) continue; q.u = u; q.g.visible = q.y.visible = !u; for (const [n, F] of [[q.g, q.F[0]], [q.y, q.F[1]]]) { for (let i = 0; i < q.n; i++) { if (u) n.getMatrixAt(i, _A); F.setMatrixAt(q.bas + i, u ? _A : SIFIR); } F.instanceMatrix.needsUpdate = true; } d = true; } return d;
 }
 /* ---------- kuruma ---------- */
 /** Kuruyabilen ağaç öbekleri (merkez, yarıçap, ağaçlar). */

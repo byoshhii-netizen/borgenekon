@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { Dusman } from '../entities/Enemy.js';
 import { KONUSAN } from '../entities/Devinim.js';
 import { bedenGeometrisi } from '../entities/Beden.js';
-import { bagdasPozu, dik, selamPozu, sinavPozu } from '../entities/Pozlar.js';
+import { bagdasPozu, dik, firlatPozu, saatPozu, selamPozu, sinavPozu } from '../entities/Pozlar.js';
+import { agzaEl } from '../entities/SigaraMolasi.js';
 import { oturanBirak, oturanPozu, oturaklar, yeri } from '../entities/Koltuklar.js';
 import { askerSilahi } from '../entities/AskerSilahi.js';
 import { el, kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
@@ -20,7 +21,7 @@ import { GORUNUM, KIYAFET, BAYRAK, SILAH, SILAH_NO, ULKELER, rutbe } from './Ver
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), GEC = 130, F = BAYRAK, T1 = V(), T2 = V(), AGIZ = V(0.0, 1.605, 0.135), AGIZ2 = V(0.03, 1.55, 0.17), OMUZ = V(-0.13, 1.42, 0.15);
 /** Ülke üniforması: [üst, alt, yelek, bere, subay beresi, desen] */
 const UNIFORMA = { korhartu: ['#59633f', '#464f32', '#3a3f2a', '#22324a', '#6d1a1a', 'tam'], volkarya: ['#4a5a64', '#36444d', '#22292e', '#15303d', '#d9691e', 'tam'], kasraq: ['#8b7a57', '#5a5340', '#4a4030', '#2b2a27', '#6d1a1a', 'alt'], bagimsiz: ['#59564c', '#3a3630', '#3a3228', '#4a4232', '#4a4232', 'yok'] };
-const MODEL = { m416: 'piyade', mpt76: 'piyade', scarH: 'piyade', g3a7: 'piyade', aug: 'piyade', akm: 'ak', sar109t: 'vk3', mp5: 'vk3', vektor: 'vk3', pompali: 'ak', m249: 'makineli', pkm: 'makineli', knt76: 'nisanci', m24: 'nisanci', barrett: 'nisanci', vk9: 'vk9', vks: 'nisanci', kas47: 'kas47', kasr: 'kasr' };
+const MODEL = { vk3: 'vk3', vk60: 'vk60', kasdrg: 'kasdrg', m416: 'piyade', mpt76: 'piyade', scarH: 'piyade', g3a7: 'piyade', aug: 'piyade', akm: 'ak', sar109t: 'vk3', mp5: 'vk3', vektor: 'vk3', pompali: 'ak', m249: 'makineli', pkm: 'makineli', knt76: 'nisanci', m24: 'nisanci', barrett: 'nisanci', vk9: 'vk9', vks: 'nisanci', kas47: 'kas47', kasr: 'kasr' };
 export const ARA_MS = (s) => 60000 / (SILAH[s]?.h ?? 600);
 
 /** Kayıttaki görünüm → yontma kalıbı */
@@ -65,7 +66,7 @@ export class Karakter {
   }
   /** Selam, bağdaş, şınav: normal oyundaki duruşun aynısı. @returns {boolean} duruşu burası verdi */
   _hareketPozu(dt, f, zaman, c, m) {
-    const k = this.k, h = f & F.selam ? 'selam' : f & F.bagdas ? 'bagdas' : f & F.sinav ? 'sinav' : null; if (h && h !== this.hk) { this.hk = h; this.hs = 0; this.hIn = 0; } if (!this.hk) return false; const T = this.hk === 'selam' ? 0.55 : 0.95; this.hs = kistir((this.hs ?? 0) + (h ? dt : -dt * 1.2) / T, 0, 1); const e = this.hs, t = k.silahTasiyici; if (!h && e <= 0) { this.hk = null; if (t) t.visible = true; k.govde.position.set(0, 0, 0); k.govde.rotation.set(0, 0, 0); return false; }
+    const k = this.k, h = (f & F.saat) === F.saat ? null : f & F.selam ? 'selam' : f & F.bagdas ? 'bagdas' : f & F.sinav ? 'sinav' : null; if (h && h !== this.hk) { this.hk = h; this.hs = 0; this.hIn = 0; } if (!this.hk) return false; const T = this.hk === 'selam' ? 0.55 : 0.95; this.hs = kistir((this.hs ?? 0) + (h ? dt : -dt * 1.2) / T, 0, 1); const e = this.hs, t = k.silahTasiyici; if (!h && e <= 0) { this.hk = null; if (t) t.visible = true; k.govde.position.set(0, 0, 0); k.govde.rotation.set(0, 0, 0); return false; }
     k._ayrintiSec(m * m); dik(k); if (this.hk === 'selam') { if (t) { t.position.set(-0.02, 1.16, 0.26); t.rotation.set(0.55, 0.95, 0.35); t.updateMatrix(); } selamPozu(k, e); }
     else if (this.hk === 'sinav') { if (t) t.visible = false; this.hIn += (kistir(-this.pitch / 1.5, 0, 1) - this.hIn) * Math.min(1, dt * 14); sinavPozu(k, e, this.hIn, zaman); }
     else { bagdasPozu(k, e, { el: t ? 'bos' : 'diz', t: zaman }); if (t) { t.position.set(0.02, 1.08, 0.27); t.rotation.set(0.10, PI / 2 * 0.98, 0.16); t.updateMatrix(); k._koluHedefe('sag', T1.copy(k._tutusSag).applyMatrix4(t.matrix)); k._koluHedefe('sol', T2.copy(k._tutusSol).applyMatrix4(t.matrix)); } if (f & (F.sigara | F.icecek)) this._ekPoz(dt, f, c, m); }
@@ -83,7 +84,7 @@ export class Karakter {
     const aracta = !!(this.f & F.arac), m = k.konum.distanceTo(kam.position), en = ayarlar.al('gorusMesafesi') ?? 600; k.kok.visible = !aracta && m < Math.min(620, en) && Math.abs(k.konum.y - kam.position.y) < 60; this.gorunur = k.kok.visible; this.uzak = m; if (!k.kok.visible) return; if (this.omuz) this.omuz.visible = m < 14;
     if (!k.canli) { if (k.olumZamani < 7.4) k._olumAnimasyonu(dt); k._ayrintiSec(m * m); return; }
     const f = this.f; k.durum = f & (F.nisan | F.ates) ? 'ates' : 'yurur'; k.comelHedef = f & F.egil ? 1 : 0; k._bakisYaw = k.yaw + PI; k._bakisYaw = k.yaw; k._bakisEgim = -this.pitch * 0.7; k._nisanEgim = -this.pitch; k.sohbette = false; if (performance.now() < this.kons) { KONUSAN.ad = k.ad; KONUSAN.bit = this.kons; }
-    if (this._hareketPozu(dt, f, zaman, c, m)) return; k._animasyonLOD(dt, zaman, m); this._ekPoz(dt, f, c, m); k.kok.position.copy(k.konum); k.kok.rotation.set(0, k.yaw, 0);
+    if (this._hareketPozu(dt, f, zaman, c, m)) return; k._animasyonLOD(dt, zaman, m); this._ekPoz(dt, f, c, m); { const w = (f & F.saat) === F.saat; this.st = kistir((this.st ?? 0) + (w ? dt : -dt) / 0.7, 0, 1); if (this.st > 0) saatPozu(k, this.st * this.st * (3 - 2 * this.st)); if (this.atK > 0) { this.atK -= dt; firlatPozu(k, 1 - Math.max(0, this.atK) / 0.7); } } k.kok.position.copy(k.konum); k.kok.rotation.set(0, k.yaw, 0);
     /* yere yatış */ this.yat = (this.yat ?? 0) + ((f & F.yat ? 1 : 0) - (this.yat ?? 0)) * Math.min(1, dt * 6); if (this.yat > 0.01) { k.kok.rotation.x = this.yat * 1.45; k.kok.rotation.order = 'YXZ'; k.kok.position.y += this.yat * 0.16; k.kok.position.x -= Math.sin(k.yaw) * this.yat * 0.85; k.kok.position.z -= Math.cos(k.yaw) * this.yat * 0.85; k.kafaGrup.rotation.x = -this.yat * 0.9; }
     if (f & F.ates) this._ates(dt, c, m); else this.atisT = Math.min(this.atisT, 0);
   }
@@ -91,7 +92,7 @@ export class Karakter {
   _ekPoz(dt, f, c, m) {
     const k = this.k, sig = !!(f & F.sigara), cay = !!(f & F.icecek), tel = !!(f & F.telsiz); if (sig !== !!this._sg) { if (sig) { this._sg = kucuk().sigara.clone(); k.kafaGrup.add(this._sg); } else { this._sg.removeFromParent(); this._sg = null; } } if (cay !== !!this._by) { if (cay) { this._by = kucuk().bardak.clone(); k.kollar.sag.el.add(this._by); this._by.position.set(-0.02, -0.075, 0.03); } else { this._by.removeFromParent(); this._by = null; } } if (m > 60) return;
     this.poz += dt; const bos = !k.silahTasiyici, y = (a, b, x) => { const t = kistir((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; if (sig || cay) {
-      const D = cay ? 6.5 : 5.2, p = this.poz % D, u = y(0, 0.7, p) * (1 - y(cay ? 1.7 : 1.9, cay ? 2.5 : 2.7, p)); if (bos) { T1.set(0.20, 1.06 + (cay ? 0.06 : 0), 0.20).lerp(cay ? AGIZ2 : AGIZ, u); k._koluHedefe('sag', T1); } if (this._sg) { const s = this._sg; /* boşta elde, dolu elle ağızda */ if (bos && u < 0.92) { if (s.parent !== k.kollar.sag.el) k.kollar.sag.el.add(s); s.position.set(-0.012, -0.088, 0.045); s.rotation.set(PI / 2 - 0.3, 0, 0.3); } else { if (s.parent !== k.kafaGrup) k.kafaGrup.add(s); s.position.set(0.016, -0.005, 0.146); s.rotation.set(PI / 2 + 0.12, 0, -0.25); }
+      const D = cay ? 6.5 : 5.2, p = this.poz % D, u = y(0, 0.7, p) * (1 - y(cay ? 1.7 : 1.9, cay ? 2.5 : 2.7, p)); if (bos) { T1.set(0.20, 1.06 + (cay ? 0.06 : 0), 0.20); if (this.hk === 'bagdas') T1.set(0.29, 1.00, 0.27); if (cay) { k.kafaGrup.updateWorldMatrix(true, false); const an = k.kollar.sag.omuz.parent; an.updateWorldMatrix(true, false); T2.set(0.03, -0.055, 0.17); k.kafaGrup.localToWorld(T2); an.worldToLocal(T2); T1.lerp(T2, u); k._koluHedefe('sag', T1); } else agzaEl(k, T1.clone(), u); } if (this._sg) { const s = this._sg; /* boşta elde, dolu elle ağızda */ if (bos && u < 0.92) { if (s.parent !== k.kollar.sag.el) k.kollar.sag.el.add(s); s.position.set(-0.012, -0.088, 0.045); s.rotation.set(PI / 2 - 0.3, 0, 0.3); } else { if (s.parent !== k.kafaGrup) k.kafaGrup.add(s); s.position.set(0.016, -0.005, 0.146); s.rotation.set(PI / 2 + 0.12, 0, -0.25); }
         if (u > 0.95) this._cek = 1; else if (this._cek && u < 0.6) { this._cek = 0; for (let i = 0; i < 7; i++) this._dumanAt(c, i * 0.02, true); } if ((this.duman -= dt) <= 0) { this.duman = 0.16; s.getWorldPosition(T2); c.balistik.parcacikEkle({ konum: T2.clone(), hiz: V(isaretliRastgele(0.05), 0.32, isaretliRastgele(0.05)), renk: new THREE.Color(0xb9bab6), boyut: 0.045, sure: 1.5, yercekimi: -0.02, surukleme: 0.6, saydam: 0.35 }); } }
     } if (tel) k._koluHedefe('sol', OMUZ);
   }
@@ -100,6 +101,8 @@ export class Karakter {
     const a = SILAH_NO[this.s], S = SILAH[a]; if (!S || a === 'el' || a === 'bicak') return; if ((this.atisT -= dt * 1000) > 0) return; this.atisT = Math.max(this.atisT, -40) + ARA_MS(a); const k = this.k; k._geriTepme = 1; if (k.namluNoktasi && k.silahTasiyici) k.namluNoktasi.getWorldPosition(T1); else T1.copy(k.konum).setY(k.konum.y + 1.42); const p = T1.clone(); ses.atis(a, p); if (m > 160) return; const cp = Math.cos(this.pitch), y = k.yaw, d = V(Math.sin(y) * cp, Math.sin(this.pitch), Math.cos(y) * cp); c.balistik.izEkle(p, p.clone().addScaledVector(d, 90), 0.55); c.balistik.parcacikEkle({ konum: p, hiz: V(d.x * 0.6, 0.3, d.z * 0.6), renk: new THREE.Color(0xffd08a), boyut: rastgele(0.14, 0.24), sure: 0.06, yercekimi: 0, surukleme: 1 }); if (m < 12) c.oyuncu.sarsintiEkle(0.02);
     /* yanından geçen mermi */ const o = c.oyuncu.konum, w = T2.set(o.x, o.y + 1.4, o.z).sub(p), t = w.dot(d); if (t > 3 && w.addScaledVector(d, -t).length() < 1.8 && (this._vz = (this._vz ?? 0) - 1) <= 0) { this._vz = 3; ses.dusenMermi?.(o.clone().add(V(isaretliRastgele(1), 1.5, isaretliRastgele(1)))); }
   }
+  /** Bomba attı: kolu savrulur, bomba 0,36 sn sonra elinden çıkar. */
+  firlat() { this.atK = 0.7; }
   yikim() { this.k.yikim(); this.dunya.motor?.golge?.hareketli.delete(this.k.kok); }
 }
 

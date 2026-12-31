@@ -6,7 +6,8 @@
    hattın karşısına iner, erler kasadan atlar, araç geri döner.
 
      vurulan araç   içindekiler hatta varamaz
-     yakıt yoksa    erler kapıdan yayan çıkar, geç gelir
+     araç yetmezse  erler geceden yola çıkmıştır: hattın kuzeyindeki
+                    çukurda toplanır, oradan yürürler
      çekilme        kasadakiler geri götürülür
    ============================================================ */
 import * as THREE from 'three';
@@ -14,7 +15,7 @@ import { isaretliRastgele, rastgele } from '../core/Utils.js';
 import { gecitX } from '../world/Terrain.js';
 import { erOturt } from '../entities/OturanEr.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), KALKIS = 62;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), KALKIS = 105;
 
 export class Sevkiyat {
   constructor(cephe, filo) { this.c = cephe; this.D = cephe.dunya; this.F = cephe.filo; this.P = filo; this.sifirla(); }
@@ -38,12 +39,17 @@ export class Sevkiyat {
     if ((aktif || (ara && d.araSuresi < KALKIS)) && d.dogacakKalan > this.yolda) { if (this.dalga !== d.dalga) { this.dalga = d.dalga; this.c.zirhli?.erkenBasla?.(d.dalga, d.plan); } this._hazirla(d.dogacakKalan - this.yolda); }
     /* plan küçüldü (çekilme): fazlası geri götürülür */ let faz = this.yolda - d.dogacakKalan; if (faz > 0) { const y = Math.min(faz, this.yaya); this.yaya -= y; faz -= y; for (const s of [...this.K].reverse()) { if (faz <= 0) break; const k = Math.min(faz, s.yuk); s.yuk -= k; faz -= k; if (!s.yuk && s.hal !== 'don' && s.hal !== 'indir') this._don(s, true); } }
     this._kol(dt);
-    /* yayan gelenler: kapıdan çıkar, geçidi yürür */ if (aktif && this.yaya > 0 && (this.yt -= dt) <= 0 && d.aktifSayi < d.aktifSinir) { this.yt = rastgele(0.5, 1.1); const y = this.D.yolAgi.acikYer(gecitX(-958) + isaretliRastgele(3), -958 + isaretliRastgele(3), 9, true)?.clone(); if (y) { y.y = this.D.yukseklik(y.x, y.z); this.yaya--; d.dogacakKalan--; d._dusmanDogur(y); } }
+    /* yayan gelenler: kapıdan çıkar, geçidi yürür */ if (aktif && this.yaya > 0 && (this.yt -= dt) <= 0 && d.aktifSayi < d.aktifSinir) { this.yt = rastgele(0.35, 0.8); const y = this._cukur(); if (y) { this.yaya--; d.dogacakKalan--; d._dusmanDogur(y); } }
+  }
+  /** Yayan gelenlerin toplandığı yer: hattın kuzeyi, oyuncunun görmediği ve zehrin az olduğu yan. */
+  _cukur() {
+    const o = this.c.oyuncu.konum, S = this.c.nukleer?.serpinti, b = this.c.dalgalar.plan?.baskin; if (!this._ck || this._ckD !== this.c.dalgalar.dalga || (this._ckN = (this._ckN ?? 0) + 1) > 8) { this._ckN = 0; this._ckD = this.c.dalgalar.dalga; let en = null, p = 1e9; for (let i = 0; i < 12; i++) { const z = rastgele(-330, -205), x = gecitX(z) + rastgele(-120, 120) + (b?.asil ?? 0) * 0.5, u = Math.hypot(x - o.x, z - o.z), q = (S?.doz?.(x, z) ?? 0) * 900 + Math.max(0, 120 - u) * 3 + Math.random() * 20; if (q < p) { p = q; en = V(x, 0, z); } } this._ck = en; }
+    const y = this.D.yolAgi.acikYer(this._ck.x + isaretliRastgele(9), this._ck.z + isaretliRastgele(6), 9, true)?.clone(); if (y) y.y = this.D.yukseklik(y.x, y.z); return y;
   }
   _kol(dt) {
     const d = this.c.dalgalar, aktif = d.dalgaDurumu === 'aktif'; for (const s of [...this.K]) {
       const a = s.a; s.t += dt; if (!a.canli || a.yok || a.ters || !a.volk) { this._vuruldu(s); continue; } if (s.yuk !== s._y) { s._y = s.yuk; s.er?.say(s.yuk); }
-      if (s.hal === 'toplan' && aktif) this._ileri(s); else if (s.hal === 'yol' && s.t > 80) { s.hal = 'indir'; s.t = 0; a.gorev = null; a.kum.gaz = 0; a.kum.el = true; }
+      if (s.hal === 'toplan' && aktif) this._ileri(s); else if (s.hal === 'yol' && s.t > 140) { s.hal = 'indir'; s.t = 0; a.gorev = null; a.kum.gaz = 0; a.kum.el = true; }
       else if (s.hal === 'indir') { a.kum.el = true; if (s.yuk <= 0) { if ((s.bos = (s.bos ?? 0) + dt) > 2.2) this._don(s); } else if ((s.ara = (s.ara ?? 0.5) - dt) <= 0 && d.aktifSayi < d.aktifSinir) { s.ara = 0.42; this._birIn(s); } }
     }
   }

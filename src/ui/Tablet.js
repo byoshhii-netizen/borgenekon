@@ -17,7 +17,7 @@ import { TabletModeli } from '../weapons/TabletModel.js';
 const YAN = 236;
 
 const ORAN = 0.835, CUBUK = 38;
-const UYG = [['harita', 'Harita'], ['telsiz', 'Telsiz'], ['makam', 'Karargâh']];
+const UYG = [['harita', 'Harita'], ['radar', 'Radar'], ['telsiz', 'Telsiz'], ['makam', 'Karargâh']];
 
 export class Tablet {
   constructor(cephe) {
@@ -27,12 +27,12 @@ export class Tablet {
     this.cam = el('div', { id: 'tablet-cam', 'aria-hidden': 'true' }); this.yan = el('aside', { id: 'tablet-yan', 'aria-label': 'Durum' }); this.yanAlt = el('div', { class: 'ty-alt' }); if (!MOBIL) { const q = document.querySelector('.hud-sag-ust'); if (q) this.yan.append(q); this.yan.append(this.yanAlt); document.documentElement.style.setProperty('--tb-yan', YAN / ORAN + 'px'); } document.body.append(this.cubuk, this.yan, this.cam);
   }
   /** Tablette şu an hangi uygulama açık? */
-  get acikUyg() { const c = this.c; return c.harita.buyukAcik ? 'harita' : c.telsiz.acik && !c.telsiz.tekSefer ? 'telsiz' : c.makam.acik && !c.makam.masada ? 'makam' : null; }
+  get acikUyg() { const c = this.c; return c.radar?.acik ? 'radar' : c.harita.buyukAcik ? 'harita' : c.telsiz.acik && !c.telsiz.tekSefer ? 'telsiz' : c.makam.acik && !c.makam.masada ? 'makam' : null; }
   get gorunur() { return this.m.o > 0; }
-  _kapat(k) { const c = this.c; if (k === 'harita') c.harita.buyukKapat(); else if (k === 'telsiz') c.telsiz.kapat(); else if (k === 'makam') c.makam.kapat(); }
+  _kapat(k) { const c = this.c; if (k === 'radar') c.radar.kapat(); else if (k === 'harita') c.harita.buyukKapat(); else if (k === 'telsiz') c.telsiz.kapat(); else if (k === 'makam') c.makam.kapat(); }
   indir() { this._kapat(this.acikUyg); const c = this.c; if (c.aktif && !c.bitti) c.girdi.kilitle(); }
   gec(k) {
-    const c = this.c, s = this.acikUyg; if (s === k) return; c.girdi.kilitEngel = true; this._kapat(s); if (k === 'harita') c.harita.buyukAc(); else if (k === 'telsiz') c.telsiz.ac(c.ordu); else c.makam.ac(); c.girdi.kilitEngel = false; c.girdi.kilidiBirak(); ses.arayuz('sec'); this._isaretle(k); this._ilk();
+    const c = this.c, s = this.acikUyg; if (s === k) return; c.girdi.kilitEngel = true; this._kapat(s); if (k === 'radar') c.radar.ac(); else if (k === 'harita') c.harita.buyukAc(); else if (k === 'telsiz') c.telsiz.ac(c.ordu); else c.makam.ac(); c.girdi.kilitEngel = false; c.girdi.kilidiBirak(); ses.arayuz('sec'); this._isaretle(k); this._ilk();
   }
   /** Sayfa ilk göründüğünde bir kez parlayarak açılır. */
   _ilk() { document.body.classList.add('tablet-ilk'); clearTimeout(this._it); this._it = setTimeout(() => document.body.classList.remove('tablet-ilk'), 280); }

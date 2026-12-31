@@ -24,9 +24,9 @@ export const SEMA = {
         ad: 'Görüntü',
         ayarlar: {
           yuzeyAyrintisi: {
-            etiket: 'Işık ve yüzey hesabı', tur: 'secim', secenekler: [['sade', 'SADE'], ['tam', 'TAM']],
+            etiket: 'Işık ve yüzey hesabı', tur: 'secim', secenekler: [['tost', 'EN SADE'], ['sade', 'SADE'], ['tam', 'TAM']],
             varsayilan: 'tam', perf: 'yuksek',
-            aciklama: 'Sade: piksel başına ışık, gölge ve zemin hesabı yarıdan aza iner; görüntü biraz düzleşir. 2-4 GB ekran kartlarında ve telefonda en çok hız kazandıran ayardır. Değişiklik oyunu yeniden açınca geçerli olur.'
+            aciklama: 'Sade: piksel başına ışık, gölge ve zemin hesabı yarıdan aza iner; görüntü biraz düzleşir. 2-4 GB ekran kartlarında ve telefonda en çok hız kazandıran ayardır. En sade: yalnız düz güneş ışığı, desensiz zemin. Değişiklik oyunu yeniden açınca geçerli olur.'
           },
           cozunurlukOlcegi: {
             etiket: 'Çözünürlük ölçeği', tur: 'kaydirici',
@@ -50,13 +50,13 @@ export const SEMA = {
         ayarlar: {
           hazirAyar: {
             etiket: 'Hazır kalite ayarı', tur: 'secim',
-            secenekler: [['mobil', 'TELEFON'], ['patates', 'EN HAFİF'], ['dusuk', 'DÜŞÜK'], ['akici', 'AKICI'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
+            secenekler: [['tost', 'TOST MAKİNESİ'], ['mobil', 'TELEFON'], ['patates', 'EN HAFİF'], ['dusuk', 'DÜŞÜK'], ['akici', 'AKICI'], ['orta', 'ORTA'], ['yuksek', 'YÜKSEK'], ['ultra', 'ULTRA'], ['ozel', 'ÖZEL']],
             varsayilan: 'orta', perf: 'yuksek',
-            aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. EN HAFİF en eski bilgisayar içindir: gölgeyi, parlamayı, uzak otu kapatır ama görüntüyü bulandırmaz. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
+            aciklama: 'Aşağıdaki kalite ayarlarını tek seferde uygular. TOST MAKİNESİ ekran kartı olmayan bilgisayarda bile akıcı oynatır: görüntü iyice sadeleşir, sis yaklaşır; tam etkisi için oyunu yeniden aç. EN HAFİF eski bilgisayar içindir: gölgeyi, parlamayı, uzak otu kapatır ama görüntüyü bulandırmaz. Herhangi bir ayarı elle değiştirirsen "ÖZEL" olur.'
           },
           gorusMesafesi: {
             etiket: 'Görüş mesafesi', tur: 'kaydirici',
-            min: 200, max: 2000, adim: 50, varsayilan: 520, birim: ' m', perf: 'orta',
+            min: 150, max: 2000, adim: 50, varsayilan: 520, birim: ' m', perf: 'orta',
             aciklama: 'Nesnelerin çizildiği en uzak mesafe. Kısaltmak performansı artırır ama ufukta nesneler aniden belirir.'
           },
           dokuKalitesi: {
@@ -477,6 +477,7 @@ export const SEMA = {
           sihhiyeCagir: { etiket: 'Sıhhiye çağır', tur: 'tus', varsayilan: 'Semicolon' },
           telsiz: { etiket: 'Ordu telsizi', tur: 'tus', varsayilan: 'Digit6' },
           olcer: { etiket: 'Radyasyon ölçer', tur: 'tus', varsayilan: 'Digit7' },
+          elDurbun: { etiket: 'Dürbün', tur: 'tus', varsayilan: 'Digit8' },
           olcerKose: { etiket: 'Ölçeri köşeye sabitle', tur: 'tus', varsayilan: 'KeyN' },
           maske: { etiket: 'Gaz maskesini tak / çıkar', tur: 'tus', varsayilan: 'KeyM' },
           makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
@@ -514,6 +515,13 @@ export const HAZIR_AYARLAR = {
     kenarYumusatma: 'kapali', gorusMesafesi: 420, bitkiYogunlugu: 0.15, ortamYansimasi: false,
     parcacikYogunlugu: 0.4, isabetIzleri: true,
     izBirakma: true, sinematikCubuk: false, cozunurlukOlcegi: 0.9
+  },
+  /* Ekran kartı yok sayılır: ışık köşede hesaplanır, dünya yakında biter, görüntü küçük çizilip büyütülür. */
+  tost: {
+    yuzeyAyrintisi: 'tost', golgeKalitesi: 'kapali', golgeMesafesi: 40, koseGolgesi: false, isikParlamasi: false, dokuKalitesi: 'dusuk', anizotropik: 1,
+    kenarYumusatma: 'kapali', gorusMesafesi: 190, bitkiYogunlugu: 0, ortamYansimasi: false,
+    parcacikYogunlugu: 0.2, isabetIzleri: false,
+    izBirakma: false, sinematikCubuk: false, cozunurlukOlcegi: 0.6
   },
   /* En eski makine: pahalı olan her şey kapanır, çözünürlük tam kalır. */
   patates: {
@@ -588,7 +596,9 @@ export class Ayarlar extends OlayYayici {
     } catch { /* depo kapalı: varsayılan kalır */ }
   }
   /** Sade ışık yolu açık mı? Yalnız açılışta okunur. */
-  get sade() { return (this._sade ??= this.deger.yuzeyAyrintisi === 'sade'); }
+  get sade() { return (this._sade ??= this.deger.yuzeyAyrintisi !== 'tam'); }
+  /** Tost makinesi: en sade ışık yolu. Yalnız açılışta okunur. */
+  get tost() { return (this._tost ??= this.deger.yuzeyAyrintisi === 'tost'); }
 
   _semaDuzlestir() {
     for (const [bolumAdi, bolum] of Object.entries(SEMA)) {

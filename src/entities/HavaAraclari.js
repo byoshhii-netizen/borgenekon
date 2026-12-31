@@ -23,7 +23,7 @@ let MAL = null;
  * Kask kabuğu, kayar vizör, oksijen maskesi ve hortumu, askı kayışları,
  * bükülü kollar (sağ el lövyede, sol el gazda), dizler.
  */
-function pilotCiz(k, T, H, { tulum = 0x4d5440, kask = 0xa9ada9, vizor = 0x0b0c0e, maske = true, el = [0.46, -0.10, 0.20], serit = null } = {}) {
+export function pilotCiz(k, T, H, { tulum = 0x4d5440, kask = 0xa9ada9, vizor = 0x0b0c0e, maske = true, el = [0.46, -0.10, 0.20], serit = null } = {}) {
   const [x, y, z] = T, [a, b, c] = H, koyu = 0x1d2019, V = (u, v, w) => [x + u, y + v, z + w], d = [a - x, b - y];
   /* gövde: bel, göğüs, omuz, boyun */ k.it(0, 0, 0, 0, 0, Math.PI / 2); k.loft([[y - 0.30, -x + 0.02, 0.15, 0.10, 0.10, 2.4], [y - 0.12, -x, 0.165, 0.115, 0.11, 2.4], [y + 0.06, -(x + d[0] * 0.15), 0.20, 0.125, 0.12, 2.5], [y + 0.17, -(x + d[0] * 0.35), 0.205, 0.095, 0.10, 2.3], [y + 0.215, -(x + d[0] * 0.5), 0.10, 0.07, 0.075, 2], [b - 0.10, -(x + d[0] * 0.8), 0.062, 0.062, 0.062, 2]], 'mat', tulum, { halka: 16, ara: 3, z }); k.cek();
   /* kask */ k.kure(0.138, a - 0.006, b + 0.012, c, 'boya', kask, { o: [1.10, 1.02, 0.96], s: 22 }); k.simit(0.128, 0.012, a - 0.01, b - 0.055, c, 'mat', koyu, { rx: Math.PI / 2, s: 22 }); if (serit) k.kutu(0.24, 0.03, 0.05, a - 0.02, b + 0.142, c, 'boya', serit);
@@ -73,6 +73,13 @@ export function yaziEkle(ana, metin, renk, g, y, x, yy, z, ry) {
   m.position.set(x, yy, z); m.rotation.y = ry; ana.add(m);
 }
 const lamba = (ana, renk, r, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color: renk, toneMapped: false })); m.position.set(x, y, z); ana.add(m); return m; };
+
+let RDD = null;
+export function rotorDiskDoku() { return (RDD ??= (() => {
+    const t = document.createElement('canvas'); t.width = t.height = 256; const c = t.getContext('2d');
+    const g = c.createRadialGradient(128, 128, 8, 128, 128, 128); g.addColorStop(0, 'rgba(20,22,20,.10)'); g.addColorStop(0.2, 'rgba(24,26,24,.34)'); g.addColorStop(0.90, 'rgba(30,32,30,.24)'); g.addColorStop(0.93, 'rgba(200,170,70,.34)'); g.addColorStop(0.985, 'rgba(200,170,70,.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(t);
+  })()); }
 
 /* ============================================================
    HELİKOPTER
@@ -200,11 +207,7 @@ export function helikopterYap() {
   const palMal = M.pal ??= kurucuMalzeme(new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.1, side: THREE.DoubleSide }));
   r.bitir(pervane, { ...M, pal: palMal }, { ad: 'rotor' });
   /* hızlı dönerken görülen bulanık disk */
-  const diskDoku = (() => {
-    const t = document.createElement('canvas'); t.width = t.height = 256; const c = t.getContext('2d');
-    const g = c.createRadialGradient(128, 128, 8, 128, 128, 128); g.addColorStop(0, 'rgba(20,22,20,.10)'); g.addColorStop(0.2, 'rgba(24,26,24,.34)'); g.addColorStop(0.90, 'rgba(30,32,30,.24)'); g.addColorStop(0.93, 'rgba(200,170,70,.34)'); g.addColorStop(0.985, 'rgba(200,170,70,.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g; c.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(t);
-  })();
+  const diskDoku = rotorDiskDoku();
   const disk = new THREE.Mesh(new THREE.CircleGeometry(5.4, 40), new THREE.MeshBasicMaterial({ map: diskDoku, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   disk.rotation.x = -Math.PI / 2; disk.position.y = 0.33; disk.visible = false; pervane.add(disk);
   grup.add(pervane);

@@ -89,13 +89,13 @@ export class Balistik {
     this.parcacikMalzeme = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       blending: THREE.NormalBlending,
-      uniforms: { uDoku: { value: varliklar.dumanSprite() }, uOlcek: { value: 400 } },
+      uniforms: { uDoku: { value: varliklar.dumanSprite() }, uOlcek: { value: 400 }, uIsik: this._isikU = { value: new THREE.Color(1, 1, 1) } },
       vertexShader: /* glsl */`
         attribute float size;
         varying vec3 vRenk;
-        uniform float uOlcek;
+        uniform float uOlcek; uniform vec3 uIsik;
         void main(){
-          vRenk = color;
+          /* kıvılcım kendi ışır; toprak, kan, kül ortam ışığı kadar görünür */ vRenk = max(color.r, max(color.g, color.b)) > 1.05 ? color : color * uIsik;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = size * uOlcek / max(-mv.z, 0.001);
           gl_Position = projectionMatrix * mv;
@@ -257,6 +257,12 @@ export class Balistik {
   parcacikEkle({ konum, hiz, renk, boyut = 0.1, sure = 0.7, yercekimi = 1, surukleme = 2.2, saydam = 1 }) {
     const yogunluk = ayarlar.al('parcacikYogunluk') ?? ayarlar.al('parcacikYogunlugu') ?? 1;
     if (yogunluk <= 0) return;
+    /* ışıksız ve havada asılı kalan şey dumandır, tozdur: nokta değil, kıvrılan tutam */
+    if (this.patlama && yercekimi < 0.35 && Math.max(renk.r, renk.g, renk.b) <= 1.05) {
+      if (boyut < 0.5) this.patlama.ince.ekle({ konum, hiz, renk, boyut, sure, yercekimi, surukleme });
+      else this.patlama.bulut(konum, hiz, renk, boyut, sure, yercekimi, surukleme);
+      return;
+    }
     const i = this.parcacikSayac % EN_FAZLA_PARCACIK;
     this.parcacikSayac++;
     const p = this.parcacikDurum[i];
@@ -449,7 +455,7 @@ export class Balistik {
     konumAttr.needsUpdate = true;
     renkAttr.needsUpdate = true;
     boyutAttr.needsUpdate = true;
-    this.parcaciklar.visible = canliVar;
+    this.parcaciklar.visible = canliVar; if (canliVar && this.patlama) this._isikU.value.copy(this.patlama.u.uIsik.value);
   }
 
   temizle() {

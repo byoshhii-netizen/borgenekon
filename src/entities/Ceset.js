@@ -69,7 +69,7 @@ export function durusCoz(no, tohum, belK = 1) {
 
 /* ters sarımlı sıra: ayna, üçgenleri içe çevirir */
 const SIRA = new WeakMap();
-const tersSira = (ix) => { let t = SIRA.get(ix); if (!t) { const a = ix.array.slice(); for (let i = 0; i < a.length; i += 3) { const q = a[i]; a[i] = a[i + 2]; a[i + 2] = q; } t = new THREE.BufferAttribute(a, 1); SIRA.set(ix, t); } return t; };
+export const tersSira = (ix) => { let t = SIRA.get(ix); if (!t) { const a = ix.array.slice(); for (let i = 0; i < a.length; i += 3) { const q = a[i]; a[i] = a[i + 2]; a[i + 2] = q; } t = new THREE.BufferAttribute(a, 1); SIRA.set(ix, t); } return t; };
 
 /** Renk, yüzey ve sıra yaşayanlarla ortaktır: atılırken onlara dokunulmaz. */
 export function geometriAt(g) { if (!g) return; for (const a of ['color', 'aYuzey', 'aAsil']) g.deleteAttribute(a); g.setIndex(null); g.dispose(); }
@@ -90,13 +90,13 @@ export function cesetGeometrisi(gorunum, durus, boy, lod, eski = null) {
 /* ---------------- malzeme: üstüne kül inmiş, rengi solmuş ---------------- */
 const MAL = [];
 export function cesetMalzemesi(yanik = 0) {
-  const n = yanik > 0.5 ? 1 : 0; if (MAL[n]) return MAL[n]; const m = bedenYuzeyi(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96, metalness: 0 }), !!ayarlar.sade), once = m.onBeforeCompile;
+  const n = yanik < 0 ? 2 : yanik > 0.5 ? 1 : 0; if (MAL[n]) return MAL[n]; const m = bedenYuzeyi(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96, metalness: 0 }), !!ayarlar.sade), once = m.onBeforeCompile;
   m.onBeforeCompile = (s, R) => {
     once(s, R); s.vertexShader = s.vertexShader.replace('attribute vec2 aYuzey;', 'attribute vec2 aYuzey; attribute vec3 aAsil; varying vec4 vCs;').replace('vYp = position;', 'vYp = aAsil; vCs = vec4(position, normal.y);');
     s.fragmentShader = s.fragmentShader.replace('varying vec2 vYz;', 'varying vec2 vYz; varying vec4 vCs;').replace('#include <roughnessmap_fragment>', `
-      { float g = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g * 1.02, g, g * .95), ${n ? '.62' : '.22'});
+      { float g = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g * 1.02, g, g * .95), ${['.22', '.62', '.05'][n]});
         float d = yzN(vCs.xyz * 9.) * .4 + yzN(vCs.xyz * 58.) * .35 + yzN(vCs.xyz * 150.) * .25, u = smoothstep(.10, .95, vCs.w) * smoothstep(.22, .72, d);
-        ${n ? 'diffuseColor.rgb = mix(diffuseColor.rgb * .34, vec3(.045, .042, .040), smoothstep(.30, .62, d) * .75); u *= .55;' : 'diffuseColor.rgb *= .98;'}
+        ${n === 2 ? 'u *= .10;' : n ? 'diffuseColor.rgb = mix(diffuseColor.rgb * .34, vec3(.045, .042, .040), smoothstep(.30, .62, d) * .75); u *= .55;' : 'diffuseColor.rgb *= .98;'}
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30, .285, .262), u * .34);
         float t = smoothstep(.16, .0, vCs.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.205, .172, .128), t * (.30 + .35 * d)); diffuseColor.rgb *= .46 + .54 * smoothstep(-.02, .17, vCs.y); }
       #include <roughnessmap_fragment>`);

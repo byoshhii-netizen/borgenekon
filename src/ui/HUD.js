@@ -480,7 +480,7 @@ export class HUD {
       stilYaz(this.e.nisangah, 'opacity', nisanda ? '0' : '1');
 
       /* --- dürbün --- */
-      this.durbun.guncelle(h, silah, dt);
+      this.durbun.guncelle(h, silah, dt); this.motor.durbunBulanik(h.durbunEkrani ? 0.405 : 0, 0.5 + this.durbun.tx, 0.5 - this.durbun.ty);
       this.motor.vinyet(h.durbunEkrani ? 0.1 : karistir(0.32, 0.5, h.nisanOrani));
     }
 
@@ -532,7 +532,7 @@ export class HUD {
 
     if (etkilesim) {
       this.e.etkilesim.classList.remove('gizli');
-      metinYaz(this.e.etkilesimMetin, etkilesim);
+      metinYaz(this.e.etkilesimMetin, etkilesim); const dg = veri.etkilesimDiger, di = dg?.join('|') ?? ''; if (di !== this._etDiger) { this._etDiger = di; this._etEk ??= this.e.etkilesim.appendChild(Object.assign(document.createElement('div'), { className: 'etk-ek' })); this._etEk.replaceChildren(...(dg ?? []).map((m) => Object.assign(document.createElement('span'), { textContent: m }))); }
     } else {
       this.e.etkilesim.classList.add('gizli');
     }

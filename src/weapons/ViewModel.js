@@ -8,7 +8,8 @@ import { revolverYap } from './Revolver.js';
 import { durbunYap } from './Durbun.js';
 import * as THREE from 'three';
 import { pahliKutu, torna } from './Shapes.js';
-import { tufekKur, tabancaKur } from './TufekUstasi.js';
+import { tufekKur } from './TufekUstasi.js';
+import { glockKur, magnumKur } from './Tabancalar.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { varliklar } from '../core/Assets.js';
 import { sargiYap, sigaraYap } from './ElEsyalari.js';
@@ -93,7 +94,7 @@ export function m416Yap(takviyeler = []) {
    GLOCK 19
    ============================================================ */
 export function glock19Yap(takviyeler = [], secenek = {}) {
-  return tabancaKur(takviyeler, secenek);
+  return secenek.buyuk ? magnumKur(takviyeler) : glockKur(takviyeler);
 }
 
 /* ============================================================
@@ -132,7 +133,7 @@ export function tufekVaryantiYap(ad, ayar, takviyeler = []) {
 /* Gövde ölçüleri ve biçimleri TufekUstasi.js'teki tariflerdedir;
    burada yalnız fabrika çıkışı donanımı yazar. */
 export const TUFEK_VARYANTLARI = {
-  vk9: { optik: 'durbun', optikBuyutme: 1.5 }, vks: { optik: 'durbun', optikBuyutme: 6 }, kas47: {}, kasr: { bipod: true },
+  vk9: { optik: 'durbun', optikBuyutme: 1.5 }, vks: { optik: 'durbun', optikBuyutme: 6 }, kas47: {}, kasr: { bipod: true }, vk3: {}, vk60: {}, kasdrg: { optik: 'durbun', optikBuyutme: 4 },
   mpt76: {}, sar109t: {}, akm: {}, pompali: {}, mp5: {}, vektor: {}, scarH: {}, g3a7: {},
   m24: { optik: 'durbun', optikBuyutme: 8, bipod: true },
   aug: { optik: 'durbun', optikBuyutme: 1.5 },
@@ -150,7 +151,7 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'kahve': return kahveYap();
     case 'sargi': return sargiYap();
     case 'sigara': return sigaraYap();
-    case 'vk9': case 'vks': case 'kas47': case 'kasr':
+    case 'vk9': case 'vks': case 'kas47': case 'kasr': case 'vk3': case 'vk60': case 'kasdrg':
     case 'mpt76': case 'sar109t': case 'akm': case 'm24': case 'pompali':
     case 'mp5': case 'vektor': case 'scarH': case 'g3a7': case 'aug':
     case 'm249': case 'pkm': case 'barrett': case 'knt76':

@@ -202,12 +202,72 @@ export const SILAHLAR = {
     menzil: { tam: 260, dusus: 640, enAz: 0.7 },
     mermiHizi: 830,
     atisModlari: ['TEKLI'],
-    nisanAlabilir: true, nisanFov: 22, nisanSuresi: 0.26, nisanMesafe: 0.24,
+    nisanAlabilir: true, nisanFov: 22, nisanSuresi: 0.26, nisanMesafe: 0.24, durbunEkrani: true, buyutme: 6,
     geriTepme: { dikey: 2.5, yatay: 0.7, toparlanma: 4.6, kick: 0.062 },
     sacilma: { bel: 2.9, nisan: 0.08, hareket: 2.6, atesBuyume: 0.6, enFazla: 4.8, soguma: 4.2 },
     kovan: { boy: 0.039, cap: 0.0113, renk: 0xb08b30 },
     namluAlev: 1.35,
     aciklama: 'İskelet dipçikli yarı otomatik nişancı tüfeği. Uzakta tek atışta yıkar.',
+    ozellikler: { hasar: 0.9, atisHizi: 0.3, isabet: 0.94, geriTepme: 0.34, hareket: 0.52 },
+    ses: 'agir'
+  },
+  vk3: {
+    ad: 'VK-3',
+    tamAd: 'VK-3 · 9×39 MM SUSTURUCULU (VOLKARYA KOMANDOSU)',
+    ganimet: true, susturuculu: true, sinif: 'hafifMakineli', tur: 'atesli', yuva: 2, ikon: 'sar109t', fiyat: 4200,
+    hasar: 31,
+    carpanlar: { kafa: 2.1, govde: 1, kol: 0.82, bacak: 0.76 },
+    atisHizi: 760, sarjor: 30, yedekSarjor: 150, enFazlaYedek: 540,
+    reloadSure: { dolu: 1.65, bos: 2.15 },
+    menzil: { tam: 46, dusus: 150, enAz: 0.45 },
+    mermiHizi: 310,
+    atisModlari: ['OTOMATIK', 'PATLAMALI', 'TEKLI'],
+    nisanAlabilir: true, nisanFov: 58, nisanSuresi: 0.14, nisanMesafe: 0.31,
+    geriTepme: { dikey: 0.62, yatay: 0.3, toparlanma: 10.5, kick: 0.016 },
+    sacilma: { bel: 1.25, nisan: 0.32, hareket: 0.94, atesBuyume: 0.13, enFazla: 2.7, soguma: 8.99 },
+    kovan: { boy: 0.019, cap: 0.0095, renk: 0xbf9a3a },
+    namluAlev: 0.12,
+    aciklama: 'Namlusu baştan susturuculu. Yerini belli etmez; siperin içinde bir öksürük kadar ses çıkarır.',
+    ozellikler: { hasar: 0.4, atisHizi: 0.88, isabet: 0.72, geriTepme: 0.9, hareket: 0.95 },
+    ses: 'tufek'
+  },
+  vk60: {
+    ad: 'VK-60',
+    tamAd: 'VK-60 · 7.62×54 MM TAMBURLU MAKİNELİ (VOLKARYA)',
+    ganimet: true, sinif: 'makineli', tur: 'atesli', yuva: 2, ikon: 'mpt76', fiyat: 7200,
+    hasar: 46,
+    carpanlar: { kafa: 2.1, govde: 1, kol: 0.84, bacak: 0.8 },
+    atisHizi: 600, sarjor: 100, yedekSarjor: 200, enFazlaYedek: 800,
+    reloadSure: { dolu: 5.2, bos: 6.4 },
+    menzil: { tam: 85, dusus: 280, enAz: 0.55 },
+    mermiHizi: 900,
+    atisModlari: ['OTOMATIK'],
+    nisanAlabilir: true, nisanFov: 52, nisanSuresi: 0.42, nisanMesafe: 0.3,
+    geriTepme: { dikey: 1.05, yatay: 0.72, toparlanma: 6.0, kick: 0.03 },
+    sacilma: { bel: 2.7, nisan: 0.72, hareket: 3.08, atesBuyume: 0.11, enFazla: 3.9, soguma: 4.93 },
+    kovan: { boy: 0.045, cap: 0.0095, renk: 0xc9a227 },
+    namluAlev: 1.45,
+    aciklama: 'Dilimli ceketi namluyu soğutur, alttaki tambur yüz fişek alır. Yürürken değil, yere yatınca iş görür.',
+    ozellikler: { hasar: 0.6, atisHizi: 0.88, isabet: 0.4, geriTepme: 0.6, hareket: 0.3 },
+    ses: 'tufek'
+  },
+  kasdrg: {
+    ad: 'KS-D',
+    tamAd: 'KS-D · 7.62×54 MM (KASRAQ NİŞANCISI)',
+    ganimet: true, sinif: 'tufek', tur: 'atesli', yuva: 2, ikon: 'knt76', fiyat: 4600,
+    hasar: 70,
+    carpanlar: { kafa: 2.2, govde: 1, kol: 0.84, bacak: 0.78 },
+    atisHizi: 260, sarjor: 10, yedekSarjor: 60, enFazlaYedek: 420,
+    reloadSure: { dolu: 2.4, bos: 3.0 },
+    menzil: { tam: 260, dusus: 640, enAz: 0.7 },
+    mermiHizi: 830,
+    atisModlari: ['TEKLI'],
+    nisanAlabilir: true, nisanFov: 26, nisanSuresi: 0.26, nisanMesafe: 0.24, durbunEkrani: true, buyutme: 4,
+    geriTepme: { dikey: 2.5, yatay: 0.7, toparlanma: 4.6, kick: 0.062 },
+    sacilma: { bel: 2.9, nisan: 0.08, hareket: 2.6, atesBuyume: 0.6, enFazla: 4.8, soguma: 4.2 },
+    kovan: { boy: 0.039, cap: 0.0113, renk: 0xb08b30 },
+    namluAlev: 1.35,
+    aciklama: 'Ahşap iskelet dipçikli, namlusu bezle sarılı çöl nişancısı. Dört büyütür, kumda teklemez.',
     ozellikler: { hasar: 0.9, atisHizi: 0.3, isabet: 0.94, geriTepme: 0.34, hareket: 0.52 },
     ses: 'agir'
   },
@@ -496,7 +556,7 @@ export const SILAHLAR = {
   magnum: {
     ad: 'MAGNUM .50',
     tamAd: 'ÇÖL KARTALI · .50 AE',
-    sinif: 'tabanca', tur: 'atesli', yuva: 4, ikon: 'glock19', fiyat: 3100,
+    sinif: 'tabanca', tur: 'atesli', yuva: 4, ikon: 'magnum', fiyat: 3100,
     hasar: 68,
     carpanlar: { kafa: 2.4, govde: 1, kol: 0.88, bacak: 0.82 },
     atisHizi: 200, sarjor: 7, yedekSarjor: 56, enFazlaYedek: 140,
@@ -1090,7 +1150,7 @@ export function silahiHesapla(silahAdi, takviyeler = []) {
 
   s.durbunEkrani = temel.durbunEkrani ?? false;
   s.buyutme = temel.buyutme ?? (temel.durbunEkrani ? 6 : 1);
-  s.sesCarpan = 1;
+  s.sesCarpan = temel.susturuculu ? 0.35 : 1;
   s.alevCarpan = 1;
   s.farkDegisim = 0;
   s.hareketCarpan = temel.hareketCarpan ?? 1;

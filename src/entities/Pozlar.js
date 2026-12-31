@@ -46,3 +46,17 @@ export function bagdasPozu(k, e, { el = 'diz', t = 0, bak = 0 } = {}) {
   k.kafaGrup.rotation.set(0.05 + nf * 0.010, bak, 0); if (el !== 'diz') return;
   for (const [y, i] of [['sag', 1], ['sol', -1]]) { H.set(i * 0.30, kar(0.95, 0.995, w) + nf * 0.003, kar(0.06, 0.255, w)); D.set(i * 0.9, -0.55, -0.35); /* avuç dizin üstünde */ X.set(i * 0.10, i * 0.96, i * 0.2).normalize(); Y.set(-i * 0.25, 0.45, -0.86); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); Q.setFromRotationMatrix(M.makeBasis(X, Y, Z)); if (w < 1) { Q1.identity(); Q.slerp(Q1, 1 - w); } k._koluHedefe(y, H, Q, D); }
 }
+
+/** Canlandırmanın üstüne eklenen dönüş; Devinim.canlandir bir sonraki karede geri alır. */
+function ekPay(k, gx, gy, kx, ky) { k.govde.rotation.x += gx; k.govde.rotation.y += gy; k.kafaGrup.rotation.x += kx; k.kafaGrup.rotation.y += ky; k._ek = [gx, gy, kx, ky]; }
+/** Sol kol göğsün önüne gelir, baş saate eğilir. e: 0..1 */
+export function saatPozu(k, e) {
+  if (e < 0.003) return; const s = k.kollar.sol, g = k.kollar.sol.omuz.quaternion.clone(), d = s.dirsek.quaternion.clone(); X.set(-0.35, 0.10, 0.93).normalize(); Y.set(-0.90, 0.25, -0.36); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); Q.setFromRotationMatrix(M.makeBasis(X, Y, Z)); H.set(0.035, 1.335, 0.335); D.set(-0.85, -0.5, 0.10); k._koluHedefe('sol', H, Q, D);
+  if (e < 1) { s.omuz.quaternion.slerpQuaternions(g, s.omuz.quaternion.clone(), e); s.dirsek.quaternion.slerpQuaternions(d, s.dirsek.quaternion.clone(), e); } ekPay(k, 0, 0, 0.42 * e, 0.10 * e);
+}
+
+/** Omuz üstü atış, dışarıdan. p: 0..1; eli 0,52'de bırakır. */
+export function firlatPozu(k, p) {
+  const g = yum(0, 0.42, p), s = yum(0.42, 0.60, p), b = yum(0.62, 1, p), w = Math.min(1, p / 0.08) * (1 - yum(0.86, 1, p)); ekPay(k, (-0.12 * g + 0.40 * s - 0.28 * b) * w, (-0.55 * g + 1.05 * s - 0.50 * b) * w, 0, (0.40 * g - 0.62 * s + 0.22 * b) * w);
+  H.set(0.26 + 0.10 * g - 0.26 * s, 1.16 + 0.58 * g + 0.06 * Math.sin(s * PI) - 0.62 * s, 0.30 - 0.52 * g + 0.98 * s - 0.44 * b); D.set(0.9, -0.15 + 0.4 * g, -0.25 + 0.3 * s); k._koluHedefe('sag', H, null, D);
+}

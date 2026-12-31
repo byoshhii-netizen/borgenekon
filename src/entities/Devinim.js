@@ -33,6 +33,7 @@ function adim(p, st, kosu, out) {
 const LA = [0, 0];
 
 export function canlandir(k, dt, zaman) {
+  /* geçen kare üstüne eklenen poz payı (atış, saate bakma) geri alınır; yoksa yumuşatma onu biriktirir */ if (k._ek) { const e = k._ek; k.govde.rotation.x -= e[0]; k.kafaGrup.rotation.x -= e[2]; k.kafaGrup.rotation.y -= e[3]; k._ek = null; }
   const d = k._dv ?? kur(k); dt = Math.min(dt, 0.1); const hx = k.hiz.x, hz = k.hiz.z, hiz = Math.hypot(hx, hz); d.v = yaklas(d.v, hiz, 10, dt); const v = d.v, s = Math.sin(k.yaw), c = Math.cos(k.yaw);
   /* hız, bakılan yöne göre: ileri ve yan */ const ile = hiz > 0.05 ? (hx * s + hz * c) / hiz : 1, yan = hiz > 0.05 ? -(hx * c - hz * s) / hiz : 0; d.iv = yaklas(d.iv, ile, 8, dt); d.hv = yaklas(d.hv, yan, 8, dt);
   /* yerinde dönüş: ayak değiştirir */ let don = k.yaw - d.yaw; don = Math.atan2(Math.sin(don), Math.cos(don)); d.yaw = k.yaw; d.dn = yaklas(d.dn, don / Math.max(dt, 1e-3), 9, dt); const cev = v < 0.35 ? kistir((Math.abs(d.dn) - 0.5) / 1.6, 0, 1) : 0;

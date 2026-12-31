@@ -377,7 +377,7 @@ export class Dunya {
     /* sade görüntüde projektörün zemine vuran ışığı hesaplanmaz (hüzmesi durur) */
     if (ayarlar.sade) { const L = []; motor.sahne.traverse((n) => { if (n.isSpotLight) L.push(n); }); for (const n of L) n.removeFromParent(); }
     /* zemin en son: önündeki yapıların kapattığı piksele boyanmaz */
-    for (const p of this.arazi.parcalar) p.renderOrder = 6; for (const q of this.cimen.K) q.m.renderOrder = 5;
+    for (const p of this.arazi.parcalar) p.renderOrder = 6; if (ayarlar.sade) this.arazi.bol(ayarlar.tost ? 25 : 40); for (const q of this.cimen.K) q.m.renderOrder = 5;
     motor.isikButcesiKur?.(motor.sahne, { adet: 6 });
     this.esyaEtki = new EsyaEtki(this, motor);
     const golge = motor.golgeButcesiKur?.(this.kok, { enAzBoy: 1.6 });
@@ -979,7 +979,7 @@ export class Dunya {
     this.sanayi.guncelle(dt, this.sanayi.guc); this.fabrikalar.guncelle(dt);
     this.kasraq.guncelle(dt, this.zaman.aktifHava?.ruzgar ?? 0.4, this.zaman?.geceOrani ?? 0);
     this.ulke.guncelle(dt, zaman, 0.45 + (this.zaman.aktifHava?.ruzgar ?? 0.3) * 0.6, this.zaman?.geceOrani ?? 0);
-    this._bolgeleriSec(dt, kameraKonumu); Kumas.goz = kameraKonumu; this.motor.dugumler?.ufaklariGizle(this.motor.kamera, this.motor.hedef.height, (ayarlar.sade ? 4 : 2.2) * (this.motor.sisKat < 1 ? 3.6 : 1));      /* havadan bütün harita görünür: birkaç piksellik eşya çizilmez */
+    this._bolgeleriSec(dt, kameraKonumu); Kumas.goz = kameraKonumu; this.motor.dugumler?.ufaklariGizle(this.motor.kamera, this.motor.hedef.height, (ayarlar.tost ? 9 : ayarlar.sade ? 4 : 2.2) * (this.motor.sisKat < 1 ? 3.6 : 1));      /* havadan bütün harita görünür: birkaç piksellik eşya çizilmez */
     this.pist.guncelle(dt, zaman, this._pistDurumu ?? 'park');
     this.dukkan.guncelle(dt, zaman, this.zaman.karanlikMi);
     this.karakollar.guncelle(dt, zaman, this.zaman.karanlikMi, this.alarmAcik, this.projektorGucu ?? 1);

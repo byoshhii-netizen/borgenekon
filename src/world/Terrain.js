@@ -243,6 +243,18 @@ export class Arazi {
     for (let i = 0; i < p.count; i++) { const z = p.getZ(i), xx = p.getX(i); if (Math.abs(z - k[2]) < 0.1 || Math.abs(z - k[3]) < 0.1 || Math.abs(xx - k[0]) < 0.1 || Math.abs(xx - k[1]) < 0.1) { this.normal(p.getX(i), z, v); N.setXYZ(i, v.x, v.y, v.z); } }
     N.needsUpdate = true; g.computeBoundingSphere(); m.userData.eski = false;
   }
+  /** Zayıf kartta zemin küçük karolara bölünür: köşeler ortaktır, yalnız görüş alanına giren karo çizilir. */
+  bol(b = 25) {
+    for (const m of this.parcalar) {
+      const P = m.geometry.parameters, w = P.widthSegments, h = P.heightSegments; m.visible = false;
+      for (let j = 0; j < h; j += b) for (let i = 0; i < w; i += b) {
+        const I = [], i1 = Math.min(w, i + b), j1 = Math.min(h, j + b); for (let y = j; y < j1; y++) for (let x = i; x < i1; x++) { const a = x + (w + 1) * y, c = x + (w + 1) * (y + 1); I.push(a, c, a + 1, c, c + 1, a + 1); }
+        const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(I); const p = m.geometry.attributes.position, kt = new THREE.Box3(), v = new THREE.Vector3(); for (let q = 0; q < I.length; q += 3) kt.expandByPoint(v.fromBufferAttribute(p, I[q])); kt.min.y -= 6; kt.max.y += 3; g.boundingBox = kt; g.boundingSphere = kt.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 4;
+        const n = new THREE.Mesh(g, m.material); n.name = m.name; n.userData = { yuzey: 'toprak' }; n.receiveShadow = m.receiveShadow; n.castShadow = m.castShadow; n.matrixAutoUpdate = false; n.renderOrder = m.renderOrder; n.raycast = () => {}; this.nesne.add(n);
+      }
+    }
+    this.nesne.updateMatrixWorld(true);
+  }
   /** Bütün düzlükler bitince: bekleyen normaller bir kez hesaplanır. */
   bitir() { this.kuruldu = true; this.kotDokusu(); for (const m of this.parcalar) if (m.userData.eski) this._normalle(m); }
 

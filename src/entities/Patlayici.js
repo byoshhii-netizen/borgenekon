@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { HILE } from '../core/HileDurumu.js';
 import { kistir, isaretliRastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
+import { BIRAKMA } from '../weapons/AtisKolu.js';
 import { alevSaati, patlayiciGovde } from '../weapons/PatlayiciModel.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V(), Z = V(0, 0, 1), YC = 11.5, FITIL = 4.2, EN_COK_C4 = 8;
@@ -24,7 +25,7 @@ const AYAR = { elbombasi: { hiz: 19.5, R: 7.2, h: 165, yikim: 160, fitil: 3.5 },
 
 export class Patlayicilar {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.L = []; this.havuz = { elbombasi: [], molotof: [], dinamit: [], c4: [] }; this.sira = []; this.z = 0; this._izKur(); }
-  sifirla() { for (const b of this.L) this._birak(b); this.L.length = this.sira.length = 0; this.iz.visible = false; }
+  sifirla() { this.gec = []; for (const b of this.L) this._birak(b); this.L.length = this.sira.length = 0; this.iz.visible = false; }
   get kurulu() { return this.L.filter((b) => b.tur === 'c4' && b.dur).length; }
   _al(tur) { const H = this.havuz[tur]; let m = H.pop(); if (!m) { m = patlayiciGovde(tur); this.D.kok.add(m.g); } m.g.visible = true; if (m.alev) m.alev.visible = tur !== 'c4'; if (m.pim) m.pim.visible = m.mandal.visible = false; return m; }
   _birak(b) { b.m.g.visible = false; if (b.m.g.parent !== this.D.kok) this.D.kok.add(b.m.g); this.havuz[b.tur].push(b.m); }
@@ -37,7 +38,7 @@ export class Patlayicilar {
     if (tur === 'c4' && g.bubasildi.has('Mouse2')) { if (this.kurulu) { P.bas = 1; ses.arayuz('sec'); this.patlat(); } else ses.kuruTetik(); }
     if (tik && bos && var_) { P.tut = true; P.t = 0; P.pim = 0; if (tur !== 'c4' && !bomba) ses.arayuz('gez'); }
     if (P.tut) { P.t += dt; if (tur !== 'c4' && !(bomba && P.pim < 0.6)) this._izCiz(o, tur); if (bomba ? !basili && P.pim > 0.8 : !basili || P.t > 3.2) { P.tut = false; P.at = 1; P.firlatti = false; this.iz.visible = false; } } else this.iz.visible = false;
-    if (P.at > 0 && !P.firlatti && P.at < 0.62) { P.firlatti = true; this._firlat(s, o, P); }
+    if (P.at > 0 && !P.firlatti && P.at < (tur === 'c4' ? 0.62 : BIRAKMA)) { P.firlatti = true; this._firlat(s, o, P); }
     /* hızlı atış bitti: eski silah ele, eski erzak yuvasına */ if (hz?.basti && P.firlatti && !P.tut && P.at < 0.30) { this._hz = null; const T = c.tecizhat; if (hz.eski5) { const i = T.canta.findIndex((k) => k.anahtar === hz.eski5); if (hz.geri !== hz.no) T.gec(hz.geri, true); if (i >= 0) T.yuvayaKoy(hz.no, i); } else if (hz.geri !== hz.no) T.gec(hz.geri, true); c.hud.envanteriGuncelle?.(T.seritVerisi()); }
   }
   /** Hızlı tuş: bomba ele gelir, tuş bırakılınca atılır, eski silah döner. */
@@ -48,14 +49,14 @@ export class Patlayicilar {
   _hiz(o, tur, v) { const y = o.ileriVektor, h = AYAR[tur].hiz; return v.copy(y).multiplyScalar(h).add(A.set(0, h * 0.20, 0)).add(B.copy(o.hiz).multiplyScalar(0.5)); }
   _firlat(s, o, P) {
     const tur = s.anahtar, kam = this.c.motor.kamera.position; if (!HILE.mermi) { if (s.sarjordaki > 0) s.sarjordaki--; else s.yedek--; if (s.sarjordaki === 0 && s.yedek > 0) { s.sarjordaki = 1; s.yedek--; } } this.c.hud.envanteriGuncelle?.(this.c.tecizhat.seritVerisi()); ses.savur('yumruk', o.konum);
-    const p = kam.clone().addScaledVector(o.ileriVektor, 0.45).addScaledVector(o.sagVektor, 0.16); p.y -= 0.06;
+    const p = kam.clone().addScaledVector(o.ileriVektor, 0.45).addScaledVector(o.sagVektor, 0.13); if (tur === 'c4') p.y -= 0.06; else { p.y += 0.05; /* gövde de atışa girer: bakış öne dürtülür */ o.sarsintiEkle?.(0.10); }
     if (tur === 'c4') { const v = this._bakilan(kam, o.ileriVektor, 2.7); if (v) { const b = this._ekle(tur, v.nokta, V()); this._yapis(b, v.nokta, v.normal, v.arac); return; } }
     const b = this._ekle(tur, p, this._hiz(o, tur, V())); b.fitil = AYAR[tur].fitil ?? FITIL - P.t; if (tur === 'elbombasi') { ses.mandal?.(p); this._mandalAt(p, o); } this.atildi?.(tur, p, b.v, b.fitil); b.don = V(isaretliRastgele(1), 0.4, isaretliRastgele(1)).normalize(); b.dh = tur === 'c4' ? 3 : 8;
   }
   /** Mandal: tapadan kurtulup yana sıçrayan ince saç. */
   _mandalAt(p, o) { const m = this._mnd ??= (() => { const n = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.0016), new THREE.MeshStandardMaterial({ color: 0x4a5134, roughness: 0.5, metalness: 0.5 })); n.raycast = () => {}; this.D.kok.add(n); return { n, v: V(), t: 9 }; })(); m.n.position.copy(p); m.n.visible = true; m.t = 0; m.v.copy(o.sagVektor).multiplyScalar(1.6).add(A.set(isaretliRastgele(0.5), 2.2, isaretliRastgele(0.5))).addScaledVector(o.ileriVektor, 2.4); }
   /** Ağdaki başka oyuncunun attığı: yalnız görünür, hasarı sunucu yazar. */
-  goster(tur, p, v, fitil) { if (!AYAR[tur]) return; const b = this._ekle(tur, p, v); b.fitil = fitil; b.don = V(0.6, 0.4, -0.7).normalize(); b.dh = 8; b.sahte = true; }
+  goster(tur, p, v, fitil, bekle = 0) { if (!AYAR[tur]) return; if (bekle > 0) { (this.gec ??= []).push([bekle, tur, p, v, fitil - bekle]); return; } const b = this._ekle(tur, p, v); b.fitil = fitil; b.don = V(0.6, 0.4, -0.7).normalize(); b.dh = 8; b.sahte = true; }
   _ekle(tur, p, v) { const b = { tur, p: p.clone(), v, m: this._al(tur), t: 0, dur: false, fitil: 9 }; b.m.g.position.copy(p); b.m.g.quaternion.setFromAxisAngle(A.set(0, 0, 1), 0.4); this.L.push(b); if (tur === 'c4') { const C = this.L.filter((q) => q.tur === 'c4'); if (C.length > EN_COK_C4) { const e = C[0]; this._birak(e); this.L.splice(this.L.indexOf(e), 1); } } return b; }
   /** Işın: araç gövdesi ya da dünya. */
   _bakilan(p, y, u) { const a = this.c.filo._isin(p, y, u); const r = this.c.balistik.isin; r.set(p, y); r.far = a ? a.u : u; const h = r.intersectObjects(this.D.isinHedefleri, false)[0]; if (h) return { nokta: h.point.clone(), normal: h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : V(0, 1, 0) }; if (a) return { nokta: a.nokta, normal: y.clone().negate(), arac: a.arac }; return null; }
@@ -68,6 +69,7 @@ export class Patlayicilar {
   /** Kumanda: hepsi, yakından uzağa, kısa aralıkla. */
   patlat() { const o = this.c.oyuncu.konum, C = this.L.filter((b) => b.tur === 'c4' && b.dur && !b.say).sort((a, b) => a.p.distanceTo(o) - b.p.distanceTo(o)); C.forEach((b, i) => { b.say = 0.18 + i * 0.16; }); return C.length; }
   guncelle(dt) {
+    if (this.gec?.length) this.gec = this.gec.filter((q) => (q[0] -= dt) > 0 || (this.goster(q[1], q[2], q[3], q[4]), false));
     this.z += dt; alevSaati(this.z); { const m = this._mnd; if (m && m.t < 6) { m.t += dt; m.v.y -= YC * dt; m.n.position.addScaledVector(m.v, dt); const y = this.D.zemin(m.n.position.x, m.n.position.y + 0.3, m.n.position.z) + 0.01; if (m.n.position.y < y) { m.n.position.y = y; m.v.y *= -0.3; m.v.x *= 0.5; m.v.z *= 0.5; m.n.rotation.x = Math.PI / 2; } else m.n.rotation.x += dt * 14; if (m.t >= 6) m.n.visible = false; } }
     for (let i = this.L.length - 1; i >= 0; i--) {
       const b = this.L[i]; b.t += dt; let bitti = false; if (b.m.lamba) b.m.lamba.visible = (this.z * (b.say ? 9 : 1.2)) % 1 < 0.35;
@@ -96,7 +98,7 @@ export class Patlayicilar {
   /* ---------------- düşeceği yer ---------------- */
   _izKur() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(90), 3)); const G = this.iz = new THREE.Group(); this.izN = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 5, sizeAttenuation: false, transparent: true, opacity: 0.75, depthWrite: false, fog: false })); this.izH = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.9, depthWrite: false, fog: false })); G.add(this.izN, this.izH); G.visible = false; G.traverse((n) => { n.frustumCulled = false; n.raycast = () => {}; }); this.D.kok.add(G); }
   _izCiz(o, tur) {
-    const kam = this.c.motor.kamera.position, p = this._ip ??= V(), v = this._iv ??= V(), P = this.izN.geometry.attributes.position; p.copy(kam).addScaledVector(o.ileriVektor, 0.45).addScaledVector(o.sagVektor, 0.16).y -= 0.06; this._hiz(o, tur, v); let n = 0, son = false; for (let i = 0; i < 120 && !son; i++) { const h = 0.028; v.y -= YC * h; p.addScaledVector(v, h); const z = this.D.zemin(p.x, p.y + 0.4, p.z); if (p.y <= z) { p.y = z; son = true; } if (i > 3 && i % 3 === 0 && n < 30) P.setXYZ(n++, p.x, p.y, p.z); }
+    const kam = this.c.motor.kamera.position, p = this._ip ??= V(), v = this._iv ??= V(), P = this.izN.geometry.attributes.position; p.copy(kam).addScaledVector(o.ileriVektor, 0.45).addScaledVector(o.sagVektor, 0.13).y += 0.05; this._hiz(o, tur, v); let n = 0, son = false; for (let i = 0; i < 120 && !son; i++) { const h = 0.028; v.y -= YC * h; p.addScaledVector(v, h); const z = this.D.zemin(p.x, p.y + 0.4, p.z); if (p.y <= z) { p.y = z; son = true; } if (i > 3 && i % 3 === 0 && n < 30) P.setXYZ(n++, p.x, p.y, p.z); }
     this.izN.geometry.setDrawRange(0, n); P.needsUpdate = true; this.izH.position.copy(p).y += 0.06; this.izH.visible = son; this.iz.visible = true;
   }
 }

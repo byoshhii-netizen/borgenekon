@@ -145,6 +145,8 @@ export class SiginakKapisi {
     }
   }
 
+  /** Kopmuş kanatlar yerine takılır (yeni oyun). */
+  onar() { if (!this.kirik) return; this.kirik = false; this.can = KANAT_CAN; for (const k of this.kanatlar) { k.kopuk = false; k.dusmeHizi = k.yatma = 0; k.kanat.rotation.x = k.kanat.rotation.z = 0; k.kanat.position.y = 0; } this.acik = true; this.hedefOran = this.oran = 1; this._aciyiUygula(1); this.kutu.pasif = true; }
   durumuVer() { return { no: this.no, acik: this.acik, kirik: this.kirik, can: this.can }; }
   durumuYukle(d) {
     if (!d) return;

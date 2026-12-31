@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { ses } from '../core/Audio.js';
 import { ayarlar } from '../core/Settings.js';
 import { varliklar } from '../core/Assets.js';
-import { helikopterYap, ucakYap, fuzeYap } from './HavaAraclari.js';
+import { ucakYap, fuzeYap } from './HavaAraclari.js';
+import { nakliyeHeliYap } from './NakliyeHeli.js';
 import { Ucus } from './Ucus.js';
 import { kistir, rastgele, isaretliRastgele, karistir as karistirSayi } from '../core/Utils.js';
 
@@ -61,7 +62,7 @@ export class HavaDestegi {
 
   _modelKur() {
     /* --- helikopter: hep sahnede, görev yokken pistte park hâlinde --- */
-    const h = helikopterYap();
+    const h = this.heliM = nakliyeHeliYap();
     this.helikopter = h.grup;
     this.pervane = h.pervane;
     this.kuyrukPervane = h.kuyrukPervane;

@@ -30,9 +30,16 @@ const SOZ = {
 };
 
 export class OzSavunma {
-  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.L = this.D.ozBatarya.L.map((b) => ({ ...b, T: TUR[b.k], enCan: 420 })); this.sifirla(); }
-  sifirla() { this.dusurulen = 0; this.atilan = 0; this.acik = true; this._soz = 0; for (const b of this.L) { Object.assign(b, { can: b.enCan, kalan: b.T.adet, dol: 0, t: 0, onarim: 0, goren: null }); this._gorunus(b); } }
-  _gorunus(b) { const f = b.m.fir; f.yuk.forEach((y, i) => { y.visible = i < b.kalan; }); b.g.rotation.z = b.can > 0 ? 0 : 0.08; f.kol.rotation.x = b.can > 0 ? f.aci[1] : -0.3; }
+  constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.L = this.D.ozBatarya.L.map((b) => ({ ...b, T: TUR[b.k], enCan: 300 })); this.sifirla(); }
+  sifirla() { this.dusurulen = 0; this.atilan = 0; this.acik = true; this._soz = 0; for (const b of this.L) { Object.assign(b, { can: b.enCan, kalan: b.T.adet, dol: 0, t: 0, onarim: 0, goren: null, yan: null }); this._gorunus(b); } }
+  _gorunus(b) { const f = b.m.fir; f.yuk.forEach((y, i) => { y.visible = i < b.kalan; }); const sag = b.can > 0; b.g.rotation.z = sag ? 0 : 0.11; b.g.rotation.x = sag ? 0 : -0.05; f.kol.rotation.x = sag ? f.aci[1] : -0.16; b.g.updateMatrix(); f.kol.updateMatrix(); b.g.updateMatrixWorld(true); if (sag !== b._sag) { b._sag = sag; this._karart(b, !sag); } }
+  /** Yanan bataryanın sacı isle kaplanır, onarılınca eski rengine döner. */
+  _karart(b, k) { b.g.traverse((n) => { if (!n.isMesh || Array.isArray(n.material)) return; if (k) { if (n._temiz) return; n._temiz = n.material; const m = this._is ??= new Map(); if (!m.has(n.material)) { const y = n.material.clone(); y.onBeforeCompile = n.material.onBeforeCompile; y.customProgramCacheKey = n.material.customProgramCacheKey; y.color?.multiplyScalar(0.16); y.emissive?.setHex(0); if ('roughness' in y) y.roughness = 0.95; m.set(n.material, y); } n.material = m.get(n.material); } else if (n._temiz) { n.material = n._temiz; n._temiz = null; } }); }
+  /** Vurulan batarya: dolu tüpler sırayla patlar, sonra uzun uzun yanar. */
+  _yan(b, dt) {
+    const Y = b.yan; if (!Y) return; Y.t += dt; if (Y.n > 0 && Y.t > Y.s) { Y.n--; Y.s = Y.t + rastgele(0.25, 0.9); const p = V(b.x + isaretliRastgele(2.2), b.y + rastgele(1.2, 3), b.z + isaretliRastgele(2.2)); this.c.havaDestegi._patlamaEfekti(p, Y.n ? 5 : 9); const o = this.c.oyuncu, u = o.konum.distanceTo(p); if (u < 9) o.hasarAl(46 * (1 - u / 10), p, 'patlama'); }
+    if (Y.t > 75) { b.yan = null; return; } if ((Y.k = (Y.k ?? 0) - dt) <= 0 && this.c.motor.kamera.position.distanceToSquared(b.konum) < 160000) { Y.k = 0.12; this.c.patlama.yanma(b.x + isaretliRastgele(1.6), b.y + 1.2, b.z + isaretliRastgele(1.6), Y.t < 50 ? 1.7 : 0.9, Math.random() < 0.4); }
+  }
   get ayakta() { return this.L.filter((b) => b.can > 0).length; }
   get ozet() { const n = this.ayakta; return n ? `${n} batarya nöbette, ${this.L.reduce((a, b) => a + (b.can > 0 ? b.kalan : 0), 0)} füze atışa hazır${this.dusurulen ? `. Bugüne dek ${this.dusurulen} hedef düşürdüler` : ''}.` : 'Bataryaların hepsi onarımda, gökyüzü açık.'; }
 
@@ -43,7 +50,7 @@ export class OzSavunma {
   }
   _paylasildi(a) { const F = this.c.fuzeler; return F.ucan.filter((m) => m.ucak === a && !m.bitti).length; }
   _batarya(b, dt, H) {
-    if (b.can <= 0) { if ((b.onarim -= dt) <= 0) { b.can = b.enCan; b.kalan = b.T.adet; this._gorunus(b); this.c.hud.birlikSesi?.(b.ad, 'Onarım bitti, radar yeniden dönüyor.'); } return; }
+    if (b.can <= 0) { if ((b.onarim -= dt) <= 0) { b.can = b.enCan; b.kalan = b.T.adet; b.yan = null; this._gorunus(b); this.c.havaDefteri?.yaz(`${b.ad} bataryası yeniden nöbette`, 'iyi'); this.c.hud.birlikSesi?.(b.ad, 'Onarım bitti, radar yeniden dönüyor.'); } return; }
     if (this.D.ozBatarya.nesne.visible && b.m.fir.radar) b.m.fir.radar.rotation.y += dt * (H.length ? 3.2 : 1.3);
     if (b.kalan < b.T.adet && (b.dol += dt) >= b.T.yenile / b.T.adet) { b.dol = 0; b.kalan++; this._gorunus(b); }
     if (b.kalan <= 0 || (b.t -= dt) > 0 || !H.length) { if (!H.length) b.goren = null; return; }
@@ -55,15 +62,16 @@ export class OzSavunma {
   }
   _soyle(b, k, once = false) { const z = this.c.zaman; if (once && z - this._soz < 7) return; this._soz = z; if (once || Math.random() < 0.6) this.c.hud.birlikSesi?.(b.ad, rastgeleSec(SOZ[k])); }
   /** Karşının bombası, füzesi bataryaya da değer. */
-  alan(p, R, h) { for (const b of this.L) { if (b.can <= 0) continue; const u = Math.hypot(p.x - b.x, p.z - b.z); if (u > R + 4) continue; b.can -= h * 2.1 * (1 - u / (R + 6)); if (b.can <= 0) { b.can = 0; b.onarim = 210; b.kalan = 0; this._gorunus(b); this.c.havaDestegi._patlamaEfekti(b.konum, 8); this.c.hud.bildirim(`${b.ad} SUSTU`, 'Ekip onarıyor, birkaç dakika bu yan açık', 'tehlike', 5200, 'batarya'); } } }
+  alan(p, R, h) { for (const b of this.L) { if (b.can <= 0) continue; const u = Math.hypot(p.x - b.x, p.z - b.z); if (u > R + 4) continue; b.can -= h * 4.4 * (1 - u / (R + 6)); if (b.can > 0) { this.c.hud.birlikSesi?.(b.ad, 'Yakına düştü, hasar aldık. Radar hâlâ ayakta!'); continue; } { b.can = 0; b.onarim = 210; b.yan = { t: 0, n: 2 + b.kalan, s: 0.35 }; b.kalan = 0; this._gorunus(b); this.c.havaDestegi._patlamaEfekti(b.konum, 11); this.c.havaDefteri?.yaz(`${b.ad} bataryası vuruldu`, 'kotu', { x: b.x, z: b.z }); this.c.hud.bildirim(`${b.ad} SUSTU`, 'Ekip onarıyor, birkaç dakika bu yan açık', 'tehlike', 5200, 'batarya'); } } }
 
   guncelle(dt) {
+    for (const b of this.L) if (b.yan) this._yan(b, dt);
     if (this.c.modAdi !== 'cephe' && !(this.c.serbestMod && this.c.takil.bizSav)) return; const H = this.H = this._tehdit(); for (const b of this.L) if (H.length || b.can <= 0 || b.kalan < b.T.adet || this.D.ozBatarya.nesne.visible) this._batarya(b, dt, H);
     /* göğümüzden çıkan uçağın sayacı sıfırlanır: her akın yeni bir akındır */ for (const a of this.c.maresal.havaAraclari) if (a._ozN && !a.havada) a._ozN = 0;
     /* parktaki GÖKPERDE'nin mürettebatı alarmda kendisi kurar */
     if (H.length && (this._k = (this._k ?? 0) - dt) <= 0) { this._k = 2; const Y = this.c.fuzeAraclari; if (this.c.kuvvet.acik('fuzearac')) for (const a of Y.liste) { const f = Y.hal(a); if (a.T.fuze.k === 'gokboru' && f.u <= 0 && !f.is && !a.koltuk.surucu && this.c.filo.binili !== a && Math.abs(a.v) < 0.2) Y.kur(a); } }
   }
   durumuVer() { return { b: this.L.map((b) => [Math.round(b.can), b.kalan, Math.round(b.onarim)]), d: this.dusurulen }; }
-  durumuYukle(k) { this.sifirla(); if (!k) return; this.dusurulen = k.d ?? 0; k.b?.forEach(([can, kalan, on], i) => { const b = this.L[i]; if (b) { Object.assign(b, { can, kalan, onarim: on }); this._gorunus(b); } }); }
+  durumuYukle(k) { this.sifirla(); if (!k) return; this.dusurulen = k.d ?? 0; k.b?.forEach(([can, kalan, on], i) => { const b = this.L[i]; if (b) { Object.assign(b, { can: Math.min(can, b.enCan), kalan, onarim: on }); this._gorunus(b); } }); }
 }
 void ses; void isaretliRastgele;

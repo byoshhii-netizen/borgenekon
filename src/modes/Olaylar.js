@@ -37,7 +37,7 @@ export class Olaylar {
   get aktif() { return !!this.O; }
 
   /* ---------------- seçim ---------------- */
-  get _sakin() { const c = this.c, d = c.dalgalar; return c.modAdi === 'cephe' && !c.bitti && !c.isgal.surer && !c.isgal.bayrakYok && d.dalgaDurumu !== 'aktif' && !(d.dalgaDurumu === 'ara' && d.araSuresi < 22) && !c.nukleer.is && !c.nukleer.serpinti.tehlikeli({ x: 0, z: 40 }, 0.08) && !c.uyuyor && !c.pilot.binili && c.oyuncu.can > 0 && !c.makam.acik && !c._brifing; }
+  get _sakin() { const c = this.c, d = c.dalgalar; return c.modAdi === 'cephe' && !c.bitti && !c.isgal.surer && !c.isgal.bayrakYok && d.dalgaDurumu !== 'aktif' && !(d.dalgaDurumu === 'ara' && d.araSuresi < 22) && !c.nukleer.is && !c.nukleer.serpinti.tehlikeli({ x: 0, z: 40 }, 0.08) && !c.uyuyor && !c.pilot.binili && c.oyuncu.can > 0 && !c.makam.acik && !c.radar?.acik && !c._brifing; }
   havuz() { const c = this.c, g = c.takvim?.gun ?? 1, baris = c.devlet.yonetimde || c.devlet.durum === 'baris'; return (baris ? BARIS : SENARYOLAR).filter((s) => (s.gun ?? 1) <= g && !this.son.includes(s.k) && !(s.tek && this.iz.has(s.k)) && (!s.iz || this.iz.has(s.iz)) && (s.sart?.(c) ?? true)); }
   _sec() { const L = this.havuz(); if (!L.length) return null; let t = Math.random() * L.reduce((a, s) => a + (s.agir ?? 1), 0); for (const s of L) if ((t -= s.agir ?? 1) <= 0) return s; return L[0]; }
   baslat(k = null) {

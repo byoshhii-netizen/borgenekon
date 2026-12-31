@@ -152,5 +152,11 @@ export function golgelendiricileriHafiflet() {
     }
   #endif`;
   C.fog_fragment = '#ifdef USE_FOG\n\tgl_FragColor.rgb = havaPus( gl_FragColor.rgb );\n#endif';
+  /* 9. TOST: parlama, ortam yansıması, kabartma hiç yok; sis tek işlem. Işık döngüsü durur (fener ve lamba gerekir). */
+  if (ayarlar.tost) {
+    C.normal_fragment_maps = ''; C.lights_fragment_maps = ''; C.aomap_fragment = '';
+    C.lights_physical_pars_fragment = C.lights_physical_pars_fragment.replace(/reflectedLight\.directSpecular \+= irradiance \* BRDF_GGX\( directLight\.direction, geometryViewDir, geometryNormal, material \);/, ';').replace(/if \( material\.roughness < 0\.45 && dotNL > 0\.0 \) ;/, '');
+    C.fog_fragment = '#ifdef USE_FOG\n\t{ float u = length( vSisYer ); gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, 1.0 - exp( - u * fogDensity ) ); }\n#endif';
+  }
   for (const m of Object.values(THREE.ShaderLib)) if (m.uniforms?.fogColor) m.uniforms.uAtmos = { value: ATMOS };
 }

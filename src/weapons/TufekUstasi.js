@@ -16,6 +16,7 @@ import { grubuBirlestir } from '../core/Birlestir.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { elYonu } from './El.js';
 import { Serit } from './Serit.js';
+import { ulkeTarifleri, tamburKur } from './UlkeSilahlari.js';
 
 const EKSEN = 0.005;
 
@@ -188,6 +189,7 @@ function agizlik(u, x, M, tip = 'kafes', r = 0.011) {
   if (tip === 'egik') {                                  // AK ağızlığı
     u.p([[0, -r], [0, r], [0.026, r], [0.04, -r * 0.3], [0.04, -r]], r * 1.9, M.koyu, x, EKSEN, 0, 0.003); return x + 0.034;
   }
+  if (tip === 'yokk') return x + 0.002;
   if (tip === 'yok') { u.t([[0, r], [0.012, r], [0.014, r * 0.6]], M.koyu, x, EKSEN); return x + 0.014; }
   u.t([[0, r * 0.94], [0.004, r * 1.12], [0.05, r * 1.12], [0.054, r * 0.95], [0.054, 0.0055]], M.koyu, x, EKSEN);
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + 0.3, m = u.k(0.032, 0.0035, 0.0035, M.bosluk, x + 0.031, EKSEN + Math.cos(a) * r * 1.03, Math.sin(a) * r * 1.03, 0.0006); m.rotation.x = -a; }
@@ -629,6 +631,7 @@ export function tufekKur(ad, ayar, takviyeler, { durbunYap }) {
     const [x, y] = T.pompa, v = new Usta(sarjor);
     v.t([[0, 0.0135], [0, 0.021], [0.008, 0.0225], [0.122, 0.0225], [0.13, 0.021], [0.13, 0.0135]], M.polimer, x - 0.065, y, 0, 22);
     for (let i = 0; i < 9; i++) v.t([[0, 0.0222], [0.0025, 0.0238], [0.005, 0.0222]], M.koyu, x - 0.052 + i * 0.0125, y, 0, 22);
+  } else if (sj.tambur) { tamburKur(new Usta(sarjor), sj, M);
   } else if (sj.kutu) {
     const v = new Usta(sarjor);
     v.k(0.13, 0.105, 0.078, M.haki, sj.x, sj.y - 0.055, sj.z ?? -0.004, 0.006); v.k(0.136, 0.012, 0.084, M.haki, sj.x, sj.y - 0.008, sj.z ?? -0.004, 0.003); v.k(0.03, 0.02, 0.006, M.celik, sj.x, sj.y - 0.02, (sj.z ?? -0.004) + 0.043, 0.001);
@@ -740,74 +743,5 @@ TARIFLER.m416 = (u, M, o) => {
   return { arka: o.dipcik ? 0 : teleskopik(u, -0.112, M.polimer, M), dipX: -0.112, dipMal: M.polimer, kabzaX: -0.062, kundakX: 0.22, kundakAlt: -0.018, namluUcu: 0.42, rayY: 0.058, gez: [-0.085, 0.061], arp: [0.305, 0.039], nisanY: 0.094, pencere: [0.022, 0.025],
     sarjor: { x: 0.048, y: -0.05, boy: 0.125, en: 0.05, enUc: 0.048, kavis: 0.034, egim: 0.05, kal: 0.024, mal: M.polimer, oluk: 3, pencere: true } };
 };
-
-/* ------------------------------------------------------------
-   Tabanca (Glock 19 ve büyütülmüş hâli)
-   ------------------------------------------------------------ */
-export function tabancaKur(takviyeler = [], { buyuk = false } = {}) {
-  const M = tufekMalzemeleri(), t = new Set(takviyeler), bore = 0.03, ACI = -0.37;
-  const kok = new THREE.Group(), sabit = new THREE.Group(), u = new Usta(sabit), govde = M.polimer, kizak = buyuk ? M.parlak : M.koyu;
-  kok.name = buyuk ? 'magnum' : 'glock19';
-  if (buyuk) kok.scale.set(1.22, 1.18, 1.15);
-  kok.add(sabit);
-
-  /* gövde: toz kapağı, kunduz kuyruğu ve kabza tek siluet */
-  u.p([[0.104, 0.016], [0.106, 0.004], [0.098, 0.0], [0.032, -0.003], [-0.014, -0.01], [-0.02, -0.018], [-0.0245, -0.036], [-0.0345, -0.052], [-0.0375, -0.066],
-    [-0.0475, -0.08], [-0.051, -0.094], [-0.059, -0.112], [-0.1, -0.1], [-0.0965, -0.078], [-0.084, -0.045], [-0.0715, -0.016], [-0.0725, 0.0], [-0.076, 0.009], [-0.062, 0.016]], 0.028, govde, 0, 0, 0, 0.006);
-  for (let i = 0; i < 7; i++) for (const s of [1, -1]) u.k(0.027, 0.0024, 0.0014, M.koyu, -0.052 - i * 0.0042, -0.032 - i * 0.0108, s * 0.0143, 0.0005, ACI);
-  for (let i = 0; i < 3; i++) u.k(0.008, 0.0035, 0.02, M.koyu, 0.058 + i * 0.014, -0.0005, 0, 0.0008);
-  /* tetik korkuluğu */
-  u.p([[0.036, 0.0], [0.038, -0.03], [0.03, -0.036], [-0.012, -0.034], [-0.022, -0.026], [-0.021, -0.02], [-0.01, -0.0285], [0.026, -0.031], [0.0315, -0.026], [0.03, 0.0]], 0.014, govde, 0, 0, 0, 0.0018);
-  u.k(0.016, 0.0055, 0.004, M.celik, -0.012, 0.0115, 0.0142, 0.001); u.k(0.008, 0.006, 0.005, M.celik, -0.024, -0.0135, 0.0142, 0.001);
-  for (const [x, y] of [[-0.002, 0.006], [-0.052, 0.004], [0.03, 0.007]]) u.civata(x, y, 0.0288, M.celik, 0.0019);
-
-  /* sürgü: pahlı üst, çapraz tırtıklar, kovan penceresi */
-  const surgu = new THREE.Group(), v = new Usta(surgu);
-  v.p([[-0.061, 0.0165], [-0.061, 0.041], [-0.057, 0.0445], [0.108, 0.0445], [0.1135, 0.039], [0.1135, 0.0215], [0.108, 0.0165]], 0.0255, kizak, 0, 0, 0, 0.0036);
-  for (let i = 0; i < 7; i++) for (const s of [1, -1]) v.k(0.0022, 0.02, 0.0012, M.bosluk, -0.053 + i * 0.0052, 0.03, s * 0.0128, 0.0004, -0.14);
-  for (let i = 0; i < 4; i++) for (const s of [1, -1]) v.k(0.0022, 0.018, 0.0012, M.bosluk, 0.085 + i * 0.0052, 0.03, s * 0.0128, 0.0004, -0.14);
-  v.k(0.034, 0.013, 0.012, M.bosluk, 0.03, 0.0395, 0.0075, 0.001); v.k(0.031, 0.01, 0.011, M.parlak, 0.0305, 0.039, 0.0066, 0.002);
-  v.t([[0, 0.0072], [0.0035, 0.0072], [0.0035, 0.0048], [0.0005, 0.0046]], M.celik, 0.1115, bore, 0, 18); v.t([[0, 0.0045], [0.0025, 0.0045]], M.bosluk, 0.1115, bore, 0, 14);
-  v.t([[0, 0.0042], [0.002, 0.0042]], M.celik, 0.1125, 0.0205, 0, 12);
-  /* nişangâh: U gez, beyaz noktalı arpacık */
-  const beyaz = M.beyaz ?? (M.beyaz = new THREE.MeshBasicMaterial({ color: 0xe9ece4 }));
-  for (const s of [1, -1]) { v.k(0.009, 0.0085, 0.0075, M.koyu, -0.05, 0.0485, s * 0.0065, 0.0008); v.k(0.0006, 0.0022, 0.0022, beyaz, -0.0548, 0.0496, s * 0.0062, 0.0002); }
-  v.k(0.009, 0.004, 0.02, M.koyu, -0.05, 0.0455, 0, 0.0008);
-  v.k(0.0075, 0.009, 0.0035, M.koyu, 0.1, 0.0482, 0, 0.0006); v.k(0.0006, 0.0024, 0.0024, beyaz, 0.0959, 0.0505, 0, 0.0002);
-  kok.add(surgu);
-
-  const tetik = new THREE.Group(), w = new Usta(tetik);
-  w.p([[-0.003, 0.002], [0.005, 0.002], [0.0045, -0.01], [0.0085, -0.021], [0.0055, -0.0225], [-0.0005, -0.011]], 0.0075, M.koyu, 0, 0, 0, 0.001);
-  w.k(0.002, 0.012, 0.003, M.celik, 0.0052, -0.011, 0, 0.0005);
-  tetik.position.set(0.002, -0.006, 0);
-  kok.add(tetik);
-
-  /* şarjör */
-  const sarjor = new THREE.Group(), y = new Usta(sarjor), ek = t.has('genisSarjor') ? 0.045 : 0;
-  sarjor.position.set(-0.04, -0.004, 0); sarjor.rotation.z = ACI;
-  y.k(0.029, 0.106 + ek, 0.0215, M.celik, 0, -0.058 - ek / 2, 0, 0.003);
-  if (ek) y.k(0.036, ek, 0.026, M.koyu, 0, -0.118 - ek / 2 + 0.006, 0, 0.003);
-  y.k(0.046, 0.009, 0.029, M.koyu, 0.001, -0.1175 - ek, 0, 0.003, 0.05);
-  y.t([[0, 0.0048], [0.018, 0.0048], [0.026, 0.0015]], M.pirinc, -0.012, -0.002, 0, 12);
-  kok.add(sarjor);
-
-  const sus = t.has('susturucu');
-  if (sus) {
-    u.t([[0, 0.009], [0.006, 0.0155], [0.012, 0.0165], [0.122, 0.0165], [0.128, 0.015], [0.128, 0.005]], M.koyu, 0.115, bore, 0, 26);
-    for (let i = 0; i < 6; i++) u.t([[0, 0.0166], [0.0018, 0.0172], [0.0036, 0.0166]], M.koyu, 0.135 + i * 0.01, bore, 0, 26);
-  }
-  for (const g of [sabit, surgu, tetik, sarjor]) grubuBirlestir(g, { geometrileriAt: false, golge: { castShadow: false, receiveShadow: false } });
-  const namluNoktasi = new THREE.Object3D(); namluNoktasi.position.set(sus ? 0.25 : 0.122, bore, 0); kok.add(namluNoktasi);
-  const kovanNoktasi = new THREE.Object3D(); kovanNoktasi.position.set(0.03, bore + 0.012, 0.016); kok.add(kovanNoktasi);
-  kok.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.frustumCulled = false; } });
-  return {
-    grup: kok, namluNoktasi, kovanNoktasi, hareketli: { tetik, surgu, sarjor },
-    elTutuslari: {
-      sag: { ...KABZA, konum: new THREE.Vector3(-0.036, -0.034, 0.028) },
-      sol: { konum: new THREE.Vector3(-0.022, -0.050, -0.036), aci: elYonu([0.92, -0.30, 0.25], [0.12, -0.10, -1]), parmakBukumu: [[0.95, 1.05, 0.5], [0.98, 1.05, 0.5], [1.0, 1.05, 0.5], [1.0, 1.05, 0.5]], basparmakBukumu: [0.05, 0.1, 0.1, 0.05] }
-    },
-    nisanYuksekligi: 0.0525,
-    noktalar: { optik: [-0.03, 0.05], namlu: [sus ? 0.18 : 0.113, bore], altray: [0.07, 0.002], sarjor: [-0.078, -0.105], dipcik: [-0.07, 0.01], mermi: [0.03, 0.04] },
-    olcu: { arka: -0.076, uc: sus ? 0.243 : 0.1135, namluBas: 0.03, namluY: bore, ust: 0.0445 }
-  };
-}
+/* Volkarya ve Kasraq yapımı silahların tarifleri kendi dosyasında */
+Object.assign(TARIFLER, ulkeTarifleri({ kabza, tetikTakimi, namlu }));

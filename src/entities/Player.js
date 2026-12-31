@@ -370,7 +370,12 @@ export class Oyuncu {
       bobRoll + sz * 0.5 + this._egimYatirma(dt) - (this.yanEgim ?? 0) * 0.3 + (this.cokmeRoll ?? 0)
     );
 
-    /* FOV: nişan alırken daralt */
+    this.fovKare(silah, dt);
+  }
+
+  /** Görüş açısı: nişan alırken daralır. Helikopterin arkasında otururken de çağrılır. */
+  fovKare(silah, dt) {
+    const kam = this.motor.kamera;
     const temelFov = ayarlar.al('gorusAlani');
     const nisanFov = silah?.etkinNisanFov ?? silah?.tanim.nisanFov ?? temelFov;
     const kosuFov = this.kosuyor ? 3.5 : 0;

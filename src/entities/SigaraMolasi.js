@@ -33,7 +33,7 @@ export class SigaraMolasi {
   _yurut(s, dt, yakin) {
     const a = s.a, P = parcalar(), el = a.kollar; s.t += dt; const t = s.t;
     if (s.kes) { s.kt += dt; s.w = Math.max(0, 1 - s.kt / 0.35); for (const q of ['pk', 'ck', 'alev']) if (s[q]) s[q].visible = false; this._duruma(s, s.w); return s.kt > 0.36; }
-    s.w = yum(0, S.as, t); const d = T1.copy(YAN), l = T2.copy(SOLYAN); let bas = 0;
+    s.agz = 0; s.w = yum(0, S.as, t); const d = T1.copy(YAN), l = T2.copy(SOLYAN); let bas = 0;
     if (t < S.indir) {
       /* sol: paketi çıkarır, sonra çakmak; sağ: dalı çeker, ağza koyar */
       const p1 = yum(S.as, S.cep, t), p2 = yum(S.cep, S.cik, t), p3 = yum(S.agiz, S.kaldir, t), p4 = yum(S.kaldir, S.cak, t), p5 = yum(S.yan, S.indir, t); l.lerp(SOLCEP, p1).lerp(PAKET, p2).lerp(SOLCEP, p3).lerp(CAKMAK, p4).lerp(SOLYAN, p5);
@@ -43,7 +43,7 @@ export class SigaraMolasi {
       if (t > S.kaldir && t < S.indir) { const n = this._parca(s, 'ck', P.cakmak, P.mCakmak, el.sol.el); n.visible = true; n.position.set(0.004, -0.078, 0.034); n.rotation.set(0.4, 0, 0.1); const y = t > S.cak && t < S.yan + 0.1; if (y && !s.alev) { s.alev = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.030, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, 0.7), toneMapped: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); s.alev.raycast = () => {}; n.add(s.alev); s.alev.position.y = 0.045; } if (s.alev) { s.alev.visible = y; s.alev.scale.set(1, 0.8 + Math.random() * 0.4, 1); } } else if (s.ck) s.ck.visible = false;
       if (t > S.cek - 0.35 && !s.dal) this._dalYap(s); if (s.dal) this._dalYeri(s, t > S.agiz - 0.08); if (t > S.cak + 0.45 && !s.yanik) s.yanik = true;
     } else {
-      /* içme: el ağza gider, çeker, iner; arada külünü silkeler */ s.don += dt; const D = s.don, u = yum(0, 0.55, D) * (1 - yum(1.75, 2.4, D)); d.lerp(AGIZ, u); d.y += Math.sin(D * 1.7) * 0.004; this._dalYeri(s, u > 0.90 || (s.sayi === 0 && D < 0.5)); s.cek = D > 0.6 && D < 1.75 ? 1 : 0; if (s.cek) { s.boy = Math.max(0.006, s.boy - dt * 0.0060); bas = -0.05; } else s.boy = Math.max(0.006, s.boy - dt * 0.0003); s.kagit.scale.y = s.boy; s.koz.position.y = 0.026 + s.boy;
+      /* içme: el ağza gider, çeker, iner; arada külünü silkeler */ s.don += dt; const D = s.don, u = yum(0, 0.55, D) * (1 - yum(1.75, 2.4, D)); s.agz = u; d.y += Math.sin(D * 1.7) * 0.004; this._dalYeri(s, u > 0.90 || (s.sayi === 0 && D < 0.5)); s.cek = D > 0.6 && D < 1.75 ? 1 : 0; if (s.cek) { s.boy = Math.max(0.006, s.boy - dt * 0.0060); bas = -0.05; } else s.boy = Math.max(0.006, s.boy - dt * 0.0003); s.kagit.scale.y = s.boy; s.koz.position.y = 0.026 + s.boy;
       if (D > 2.0 && !s.ufle) { s.ufle = true; if (yakin) for (let i = 0; i < 8; i++) this._ufle(a); } const sl = D > 3.0 && D < 3.35 && s.sayi % 2 === 1; if (sl) { d.y += Math.sin((D - 3) / 0.35 * PI * 3) * 0.012; }
       if (D > 2.4 + s.ara) { s.don = 0; s.ufle = false; s.sayi++; s.ara = rastgele(2.2, 5.5); if (s.sayi >= s.cekis || s.boy < 0.008) { s.at = 0; } }
       if (s.at !== undefined) { s.at += dt; const f = yum(0, 0.35, s.at), g = yum(0.35, 0.46, s.at); d.copy(YAN).lerp(V(0.16, 1.12, 0.26), f).lerp(V(0.24, 1.16, 0.42), g); if (s.at > 0.42 && s.dal) this._birak(s, false); if (s.at > 1.0) { s.kes = true; s.kt = 0; } }
@@ -54,12 +54,21 @@ export class SigaraMolasi {
   }
   /** Tüfek sırta geçer, kollar hedefe gider. w: ağırlık */
   _duruma(s, w) {
-    const a = s.a, n = a.silahTasiyici; if (!n) return; const e = w * w * (3 - 2 * w); n.position.lerp(T1.set(-0.08, 1.14, -0.175), e); n.quaternion.slerp(Q1, e); if (w > 0.02) { a._koluHedefe('sag', T1.copy(s.hd).lerp(T2.set(0.16, 1.10, 0.24), 1 - e), null, YON_S); a._koluHedefe('sol', T1.copy(s.hs).lerp(T2.set(-0.04, 1.16, 0.34), 1 - e), null, YON_L); }
+    const a = s.a, n = a.silahTasiyici; if (!n) return; const e = w * w * (3 - 2 * w); n.position.lerp(T1.set(-0.08, 1.14, -0.175), e); n.quaternion.slerp(Q1, e); if (w > 0.02) { T1.copy(s.hd).lerp(T2.set(0.16, 1.10, 0.24), 1 - e); if (s.agz > 0.01) agzaEl(a, T1.clone(), s.agz * e); else { a._koluHedefe('sag', T1, null, YON_S); a.kollar.sag.el.quaternion.identity(); } a._koluHedefe('sol', T1.copy(s.hs).lerp(T2.set(-0.04, 1.16, 0.34), 1 - e), null, YON_L); }
   }
   _ufle(a) { const s = Math.sin(a.yaw), q = Math.cos(a.yaw), v = rastgele(0.5, 1.1); a.kafaGrup.getWorldPosition(T2); this.c.balistik.parcacikEkle({ konum: V(T2.x + s * 0.16, T2.y - 0.02, T2.z + q * 0.16), hiz: V(s * v + isaretliRastgele(0.12), rastgele(0.02, 0.22), q * v + isaretliRastgele(0.12)), renk: new THREE.Color(0xc4c5c0), boyut: rastgele(0.10, 0.20), sure: rastgele(1.2, 2.2), yercekimi: -0.02, surukleme: 1.6, saydam: 0.38 }); }
   /** Dal elden çıkar, izmarit olur. */
   _birak(s, dusur) { const a = s.a; s.dal.updateWorldMatrix(true, false); s.dal.getWorldPosition(T1); const y = Math.sin(a.yaw), q = Math.cos(a.yaw), h = dusur ? 0.4 : rastgele(1.6, 2.6); this.c.izmaritler?.at(T1.clone(), V(y * h + isaretliRastgele(0.4), dusur ? 0.2 : rastgele(1.4, 2.2), q * h + isaretliRastgele(0.4)), { boy: kistir(0.45 + s.boy * 9, 0.45, 1), yanik: s.yanik }); s.dal.removeFromParent(); s.koz.material.dispose(); s.dal = null; }
   _bitir(s, normal) { const a = s.a; if (s.dal) this._birak(s, true); for (const q of ['pk', 'ck']) s[q]?.removeFromParent(); s.alev?.material.dispose(); a._sm = false; a._smD = this.c.zaman + (normal ? rastgele(110, 300) : rastgele(40, 90)); }
   temizle() { for (const s of this.L) this._bitir(s, false); this.L.length = 0; this.bek = 8; for (const a of this.c.birlik?.askerler ?? []) a._smD = 0; }
+}
+/* ---------------- el ağza ----------------
+   Baş nerede olursa olsun (ayakta, bağdaşta, araçta) dal iki parmağın
+   arasında dudağa değer: bilek, dudaktan geriye doğru hesaplanır. */
+const TUT = V(-0.006, -0.090, 0.030), DUDAK = V(0.013, -0.014, 0.150), AM = new THREE.Matrix4(), AX = V(), AY = V(), AZ = V(), AP = V(), AH = V(), AQ = new THREE.Quaternion(), AK = new THREE.Quaternion();
+export function agzaEl(k, taban, u, kol = 'sag', dudak = DUDAK) {
+  const K = k.kollar[kol], i = kol === 'sag' ? 1 : -1; k.kafaGrup.updateWorldMatrix(true, false); const ana = K.omuz.parent; ana.updateWorldMatrix(true, false); AP.copy(dudak); AP.x *= i; k.kafaGrup.localToWorld(AP); ana.worldToLocal(AP);
+  /* parmaklar yukarı ve içe, avuç yüze dönük */ AY.set(i * 0.62, -0.74, 0.26).normalize(); AX.set(i * 0.42, 0.10, 0.90); AX.addScaledVector(AY, -AX.dot(AY)).normalize(); AZ.crossVectors(AX, AY); AQ.setFromRotationMatrix(AM.makeBasis(AX, AY, AZ)); AH.set(TUT.x, TUT.y, TUT.z).applyQuaternion(AQ); AP.sub(AH);
+  AH.copy(taban).lerp(AP, u); AH.z += Math.sin(u * Math.PI) * 0.05; k._koluHedefe(kol, AH); if (u > 0.02) { AK.copy(K.el.quaternion); k._koluHedefe(kol, AH, AQ); const h = K.el.quaternion.clone(); K.el.quaternion.copy(AK).slerp(h, u * u * (3 - 2 * u)); }
 }
 const Q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.7, 0.35, 1.45)), YON_S = V(0.75, -1, -0.25), YON_L = V(-0.7, -1, -0.25);

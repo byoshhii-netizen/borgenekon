@@ -312,7 +312,7 @@ export class ZamanSistemi extends OlayYayici {
     if (hava.bulutKoyu > 0.01) g.lerp(g2.setHex(0x6b7278), hava.bulutKoyu * 0.5);
     m.sis.color.copy(g);
     this._temelSis = karistir(a.sisCarpan, b.sisCarpan, t) * hava.sisCarpan;
-    m.hacimSis = this.hacimSisi() * Math.min(1, m.sisKat ?? 1); m.sis.density = 0.0015 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1);
+    m.hacimSis = this.hacimSisi() * Math.min(1, m.sisKat ?? 1); m.sis.density = 0.0015 * this._temelSis * (ayarlar.al('sisYogunlugu') ?? 1) * (m.sisKat ?? 1); /* tost: dünya yakında biter, sis bitişi örter */ if (ayarlar.tost) m.sis.density = Math.max(m.sis.density, (m.sisKat ?? 1) * 2.1 / (ayarlar.al('gorusMesafesi') || 190));
 
     /* --- hava perspektifi ve gök: ufuk pusla aynı renge oturur --- */
     const iy = this._isikYon, sg = kistir(etkinGunes / 3, 0, 1) * (1 - 0.88 * hava.bulutKoyu * hava.bulutKoyu);

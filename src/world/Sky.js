@@ -119,7 +119,7 @@ export class Gokyuzu {
 
   guncelle(dt, zaman, kameraKonumu) {
     this.u.uZaman.value = zaman; this.harita.guncelle(dt);
-    if (kameraKonumu) { const p = this.nesne.position, uzak = p.distanceToSquared(kameraKonumu) > 4e4; p.copy(kameraKonumu); /* ışınlanınca gök geride kalmasın */ if (uzak) this.nesne.traverse((n) => { n.updateMatrix(); n.matrixWorldNeedsUpdate = true; }); }
+    if (kameraKonumu) { const p = this.nesne.position, uzak = p.distanceToSquared(kameraKonumu) > 0.01; p.copy(kameraKonumu); /* ışınlanınca gök geride kalmasın */ if (uzak) this.nesne.traverse((n) => { n.updateMatrix(); n.matrixWorldNeedsUpdate = true; }); }
     const hedefOlcek = Math.max(80, this.motor.kamera.far * 0.88);
     if (Math.abs(this.nesne.scale.x - hedefOlcek) > 1) this.nesne.scale.setScalar(hedefOlcek);
   }

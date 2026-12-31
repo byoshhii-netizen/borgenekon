@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
 import { DUMAN_UNI, DUMAN_GLSL, PUF_ADIM } from '../core/Hacim.js';
 import { ses } from '../core/Audio.js';
+import { InceDuman } from './InceDuman.js';
 import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
 const PI = Math.PI, TUR = { YER: 0, TOZ: 1, HAVA: 2, KIVILCIM: 3, PARLAMA: 4, HALKA: 5, DUMAN: 6, JET: 7 };
@@ -74,7 +75,7 @@ const FS = `
     else if (vT < 2.5) {
       float son = vT < .5 ? 63. : 15., f = mix(vT < .5 ? 5. : 1.5, son, pow(vK, .571)), i = floor(f); vec2 iz = vT < .5 ? vec2(8., 8.) : vec2(8., 4.); float tb = vT > 1.5 ? 2. : 0.;
       vec3 A = vT < .5 ? oku(uYer, i, iz, 0., vUv) : oku(uKart, i, iz, tb, vUv), B = vT < .5 ? oku(uYer, min(i + 1., son), iz, 0., vUv) : oku(uKart, min(i + 1., son), iz, tb, vUv), m = mix(A, B, f - i);
-      a = smoothstep(vT < .5 ? .15 : .03, .97, m.b) * (1. - smoothstep(.62, 1., vK)) * vTo * yakin * (vT < 1.5 ? smoothstep(.0, vT < .5 ? .07 : .2, vUv.y) : 1.); float l = pow(m.r, 2.6) * 1.55 + .035, h = m.g * m.g * 1.35;
+      a = smoothstep(vT < .5 ? .15 : .03, .97, m.b) * (1. - smoothstep(.62, 1., vK)) * vTo * yakin * (vT < 1.5 ? smoothstep(.0, vT < .5 ? .07 : .2, vUv.y) : 1.); float l = pow(m.r, 2.6) * 1.55 + .035, h = m.g * m.g * 1.35 * (vT < .5 ? exp(-max(0., vY - .09) * 4.2) : 1.); /* gerçek patlayıcıda alev bir an görünür, gerisi toz ve istir */ if (vT < .5) l *= .62 + .55 * vUv.y;
       c = vR * l * uIsik * a * (1. - .82 * smoothstep(.0, .16, h)); c += vec3(h * 8.5, pow(h, 1.22) * 3.9, pow(h, 2.3) * 1.5) * yakin * vTo * (vT < .5 ? smoothstep(.0, .05, vUv.y) : 1.);
     } else if (vT < 3.5) { vec2 q = vUv - .5; float g = smoothstep(.5, .0, abs(q.x)) * smoothstep(.5, .1, abs(q.y)) * (1. - vK); c = mix(vec3(9., 2.4, .4), vec3(12., 8., 3.6), (1. - vK) * g) * g; a = 0.; }
     else if (vT < 4.5) { float r = length(vUv - .5) * 2., g = pow(max(0., 1. - r), 3.4) * 1.7 * (1. - vK) * (1. - vK); c = vR * g * 7.; a = 0.; }
@@ -94,7 +95,7 @@ export class Patlama {
     /* duman tutamları ayrı, yarım çözünürlüklü hacim geçişinde çizilir; aynı örnek dizisini paylaşır */
     if (motor.hacim) { const mal = this.kart.material; mal.defines = { DUMANSIZ: 1 }; const d = mal.clone(); d.uniforms = Object.assign({}, this.u, DUMAN_UNI); d.defines = { HACIMLI: 1, PUF: PUF_ADIM }; d.depthTest = false; d.side = THREE.DoubleSide; this.tutam = new THREE.Mesh(g, d); this.tutam.frustumCulled = false; this.tutam.name = 'patlama-duman'; motor.hacim.dumanSahnesi.add(this.tutam); }
     const yuk = new THREE.TextureLoader(), al = (ad, k) => yuk.load(`assets/patlama/${ad}`, (t) => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; this.u[k].value = t; motor.render.initTexture?.(t); }); al(sade ? 'yer-k.jpg' : 'yer.jpg', 'uYer'); al(sade ? 'kart-k.jpg' : 'kart.jpg', 'uKart');
-    this._enkazKur(sade ? 150 : 300);
+    this._enkazKur(sade ? 150 : 300); this.ince = new InceDuman(motor.sahne, this.u);
   }
 
   _enkazKur(n) {
@@ -119,7 +120,7 @@ export class Patlama {
    * @param {object} o {hava: havada mı, zemin: 'toprak'|'beton'|'metal', sessiz, kucuk}
    */
   patlat(p, R, { hava = false, zemin = 'toprak', sessiz = false, guc = 1 } = {}) {
-    const goz = this.m.kamera.position, u = goz.distanceTo(p), oran = kistir(ayarlar.al('parcacikYogunlugu') ?? 1, 0.3, 1) * (u > 260 ? 0.35 : u > 140 ? 0.6 : 1), yer = this.D.yukseklik(p.x, p.z), havada = hava || p.y - yer > R * 0.5 + 3, y0 = havada ? p.y : p.y, c = TOZ[zemin] ?? TOZ.toprak, S = Math.sqrt(R / 9), W = R * 2.5, x = p.x, z = p.z, is = [0.30, 0.265, 0.235];
+    const goz = this.m.kamera.position, u = goz.distanceTo(p), oran = kistir(ayarlar.al('parcacikYogunlugu') ?? 1, 0.3, 1) * (u > 260 ? 0.35 : u > 140 ? 0.6 : 1), yer = this.D.yukseklik(p.x, p.z), havada = hava || p.y - yer > R * 0.5 + 3, y0 = havada ? p.y : p.y, c = TOZ[zemin] ?? TOZ.toprak, S = Math.sqrt(R / 9), W = R * 2.5, x = p.x, z = p.z, is = [0.215, 0.188, 0.162];
     if (!sessiz) setTimeout(() => ses.patlama(p, kistir(S * 1.35 * guc, 0.7, 2.4), zemin), Math.min(1500, u / 0.34));
     /* parlama */ this._k(TUR.PARLAMA, x, y0 + R * 0.25, z, 0, 0, 0, 0.16 + 0.05 * S, R * 3.6, R * 5.2, 0, 1, 0.70, 0.40); this._k(TUR.PARLAMA, x, y0 + R * 0.4, z, 0, R * 0.6, 0, 0.9 * S, R * 3.4, R * 2, 1, 0.42, 0.17, 0.05);
     if (havada) { for (let i = 0; i < 4; i++) { const a = i * 2.2 + Math.random(), u = i ? R * 0.42 : 0; this._k(TUR.HAVA, x + Math.cos(a) * u, y0 + isaretliRastgele(R * 0.3) * (i ? 1 : 0), z + Math.sin(a) * u, Math.cos(a) * u * 0.5, 0.6, Math.sin(a) * u * 0.5, (4.4 - i * 0.4) * S, W * (i ? 0.62 : 0.95), W * (i ? 0.95 : 1.25), 1, ...is, 1, i * 0.04); } }
@@ -127,8 +128,8 @@ export class Patlama {
       /* şok halkası ve yere yayılan toz */
       this._k(TUR.HALKA, x, y0, z, 0, 0, 0, 0.55 * S, 0, R * 6.5, 0, ...c.map((q) => q * 1.2), 0.5); const n = Math.round(10 * oran);
       for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + isaretliRastgele(0.3), v = rastgele(1.2, 2.3) * R; this._k(TUR.DUMAN, x + Math.cos(a) * R * 0.35, y0 + R * 0.10, z + Math.sin(a) * R * 0.35, Math.cos(a) * v, rastgele(0.2, 0.7), Math.sin(a) * v, rastgele(3.2, 5.6) * S, R * 0.35, R * rastgele(1.0, 1.7), 2.3, c[0] * 0.78, c[1] * 0.78, c[2] * 0.78, 0.62, 0.02); }
-      /* sivri toprak fışkırmaları */ const j = Math.round((zemin === 'metal' ? 6 : 22) * oran); for (let i = 0; i < j; i++) { const a = Math.random() * 6.283, e = rastgele(0.45, 1.48), v = rastgele(1.7, 3.7) * R * (0.7 + 0.5 * Math.sin(e)), q = rastgele(0.42, 0.75); this._k(TUR.JET, x + Math.cos(a) * R * 0.12, y0 - R * 0.05, z + Math.sin(a) * R * 0.12, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, rastgele(0.9, 1.9) * S, R * rastgele(0.05, 0.13), R * rastgele(0.16, 0.34), 0.8, c[0] * q, c[1] * q * 0.95, c[2] * q * 0.9, Math.random(), Math.random() * 0.03); }
-      /* ardından tüten koyu sütun */ for (let i = 0; i < Math.round(6 * oran); i++) this._k(TUR.DUMAN, x + isaretliRastgele(R * 0.25), y0 + R * (0.3 + i * 0.12), z + isaretliRastgele(R * 0.25), 0.5 + isaretliRastgele(0.4), R * rastgele(0.30, 0.62), 0.3, rastgele(6, 11) * S, R * 0.55, R * rastgele(1.4, 2.2), 0.42, 0.15, 0.135, 0.12, 0.78, 0.25 + i * 0.16);
+      /* sivri toprak fışkırmaları */ const j = Math.round((zemin === 'metal' ? 8 : 34) * oran); for (let i = 0; i < j; i++) { const a = Math.random() * 6.283, e = rastgele(0.45, 1.48), v = rastgele(1.9, 5.2) * R * (0.7 + 0.5 * Math.sin(e)), q = rastgele(0.26, 0.62); this._k(TUR.JET, x + Math.cos(a) * R * 0.12, y0 - R * 0.05, z + Math.sin(a) * R * 0.12, Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v, rastgele(0.9, 1.9) * S, R * rastgele(0.05, 0.13), R * rastgele(0.16, 0.34), 0.8, c[0] * q, c[1] * q * 0.95, c[2] * q * 0.9, Math.random(), Math.random() * 0.03); }
+      /* ardından tüten koyu sütun */ for (let i = 0; i < Math.round(9 * oran); i++) this._k(TUR.DUMAN, x + isaretliRastgele(R * 0.25), y0 + R * (0.3 + i * 0.12), z + isaretliRastgele(R * 0.25), 0.5 + isaretliRastgele(0.4), R * rastgele(0.30, 0.62), 0.3, rastgele(8, 16) * S, R * 0.5, R * rastgele(1.5, 2.6), 0.36, 0.13, 0.118, 0.105, 0.80, 0.18 + i * 0.22);
       /* asıl gövde: arkada büyük, önde biraz geç açılan ikinci */
       this._k(TUR.YER, x - R * 0.12, y0, z, 0, 0, 0, 5.4 * S, W * 0.92, W * 1.08, 1, ...is, 1, 0.03); this._k(TUR.YER, x + isaretliRastgele(R * 0.2), y0, z + isaretliRastgele(R * 0.2), 0, 0, 0, 5.2 * S, W * 0.98, W * 1.1, 1, ...is, 1); if (R > 12) this._k(TUR.YER, x + R * 0.4, y0, z - R * 0.3, 0, 0, 0, 6 * S, W * 0.7, W * 0.95, 1, ...is, 0.95, 0.09);
       /* fışkıran toprak: yay çizen, arkasında iz bırakan parçalar */
@@ -141,6 +142,8 @@ export class Patlama {
   }
   /** Kısa toz: iri merminin saplanması, yıkılan duvar, lastik tozu. */
   toz(x, y, z, R = 1.6, zemin = 'toprak', { sure = 1.6, hx = 0, hy = 0.8, hz = 0, t = 0.7 } = {}) { const c = TOZ[zemin] ?? TOZ.toprak; this._k(TUR.DUMAN, x, y + R * 0.2, z, hx, hy, hz, sure, R * 0.5, R * 1.25, 1.4, c[0] * 0.86, c[1] * 0.86, c[2] * 0.86, t); }
+  /** Parçacık çağrılarından gelen iri duman: hacimli tutam. */
+  bulut(p, h, c, boyut, sure, yercekimi = 0, surukleme = 1.4) { const y = Math.max(0, -17.5 * yercekimi / Math.max(0.6, surukleme)) * 0.6; this._k(TUR.DUMAN, p.x, p.y, p.z, h.x, h.y + y * surukleme * 0.5, h.z, sure * 1.25 + 0.3, boyut * 0.42, boyut * 1.15, Math.max(0.4, surukleme), c.r, c.g, c.b, 0.5); }
   /** Yanan araç, yapı: tek duman tutamı ve istenirse alev. */
   yanma(x, y, z, R, alev = true) { this._k(TUR.DUMAN, x + isaretliRastgele(R * 0.2), y + R * 0.5, z + isaretliRastgele(R * 0.2), 0.8, 2.6, 0.3, rastgele(4, 6), R * 0.6, R * 2.3, 0.35, 0.10, 0.095, 0.09, 0.8); if (alev) this._k(TUR.HAVA, x + isaretliRastgele(R * 0.3), y + R * 0.35, z + isaretliRastgele(R * 0.3), 0, 1.4, 0, rastgele(0.9, 1.4), R * 0.7, R * 1.1, 1, 0.25, 0.22, 0.2, 0.95); }
   /** Mühimmat tutuşması: kapaktan yukarı fışkıran basınçlı alev ve kıvılcım yağmuru. */
@@ -149,9 +152,9 @@ export class Patlama {
   namlu(p, yon, R = 1.4) { for (let i = 0; i < 3; i++) this._k(TUR.HAVA, p.x + yon.x * i * R * 0.5, p.y + yon.y * i * R * 0.5, p.z + yon.z * i * R * 0.5, yon.x * 9, yon.y * 9, yon.z * 9, 0.5 + i * 0.12, R * (0.9 - i * 0.12), R * 1.7, 3, 0.5, 0.47, 0.43, 0.9); this._k(TUR.PARLAMA, p.x, p.y, p.z, 0, 0, 0, 0.1, R * 5, R * 5, 0, 1, 0.75, 0.42); for (let i = 0; i < 4; i++) this._k(TUR.DUMAN, p.x, p.y, p.z, yon.x * (4 + i * 5) + isaretliRastgele(1), yon.y * 6 + 0.6, yon.z * (4 + i * 5) + isaretliRastgele(1), rastgele(1.4, 2.4), R * 0.5, R * 2, 2.4, 0.55, 0.53, 0.5, 0.45); }
 
   guncelle(dt) {
-    this.z += dt; const u = this.u; u.uZ.value = this.z; this.kart.visible = this.z < this.son + 0.05; this.eM.visible = this.z < (this.eSon ?? 0); if (this.tutam) this.tutam.visible = this.kart.visible;
+    this.ince.guncelle(dt, 0.35); this.z += dt; const u = this.u; u.uZ.value = this.z; this.kart.visible = this.z < this.son + 0.05; this.eM.visible = this.z < (this.eSon ?? 0); if (this.tutam) this.tutam.visible = this.kart.visible;
     if (this.kirli) { this.kirli = false; for (const k in this.T) this.T[k].needsUpdate = true; } if (this.eKirli) { this.eKirli = false; for (const k in this.E) this.E[k].needsUpdate = true; }
-    if (!this.kart.visible && !this.eM.visible) return; const e = this.m.kamera.matrixWorld.elements; u.uUst.value.set(e[4], e[5], e[6]); const ge = this.D.zaman?.geceOrani ?? 0, g = 1 - ge * 0.93; u.uIsik.value.setRGB(g * 1.05, g, g * (0.93 + ge * 0.25)); const s = this.m.sahne.fog; if (s) { u.uSisR.value.copy(s.color); u.uSisY.value = s.density; }
+    /* ortam ışığını toz ve kan da okur: her kare yazılır */ const e = this.m.kamera.matrixWorld.elements; u.uUst.value.set(e[4], e[5], e[6]); const ge = this.D.zaman?.geceOrani ?? 0, g = 1 - ge * 0.93; u.uIsik.value.setRGB(g * 1.05, g, g * (0.93 + ge * 0.25)); const s = this.m.sahne.fog; if (s) { u.uSisR.value.copy(s.color); u.uSisY.value = s.density; }
   }
-  temizle() { for (const k of [this.T, this.E]) { k.aP.array.fill(-999); k.aP.needsUpdate = true; } this.son = this.eSon = 0; }
+  temizle() { this.ince.temizle(); for (const k of [this.T, this.E]) { k.aP.array.fill(-999); k.aP.needsUpdate = true; } this.son = this.eSon = 0; }
 }

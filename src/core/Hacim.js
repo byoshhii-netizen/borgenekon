@@ -104,7 +104,7 @@ export class Hacim {
       S._dilim(this.f1); S._ciz(this.mF, this.f1); S._dilim(this.f2); S._ciz(this.mFb, this.f2); S._ciz(this.mFe, S.hedef);
     }
     /* --- hız --- */
-    this.VP.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); const ist = Number(ayarlar.al('hareketBulanikligi') ?? 0.5), p = this.v.set(K[12], K[13], K[14]), sic = p.distanceToSquared(this.ep) > 25 || !this.var; let g = 0; if (ist > 0.01 && kis < 3 && !sic && dt > 0.001) { const V = this.mV.uniforms; V.uEski.value.copy(this.eski); V.uKat.value = ist * Math.min(1.2, 0.0167 / dt); S._dilim(this.hiz); S._ciz(this.mV, this.hiz); g = 1; } this.eski.copy(this.VP); this.ep.copy(p); this.var = true; S.hizAyarla(g ? this.hiz.texture : null); void o; void sg;
+    this.VP.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); const fvD = Math.abs(kam.fov - (this._fv ?? kam.fov)) > 0.02; this._fv = kam.fov; const ist = m.pencere || fvD || kam.fov < 22 ? 0 : Number(ayarlar.al('hareketBulanikligi') ?? 0.5), p = this.v.set(K[12], K[13], K[14]), sic = p.distanceToSquared(this.ep) > 25 || !this.var; let g = 0; if (ist > 0.01 && kis < 3 && !sic && dt > 0.001) { const V = this.mV.uniforms; V.uEski.value.copy(this.eski); V.uKat.value = ist * Math.min(1.2, 0.0167 / dt); S._dilim(this.hiz); S._ciz(this.mV, this.hiz); g = 1; } this.eski.copy(this.VP); this.ep.copy(p); this.var = true; S.hizAyarla(g ? this.hiz.texture : null); void o; void sg;
   }
   yikim() { for (const h of [this.dum, this.hz1, this.hz2, this.hiz, this.f1, this.f2]) h.dispose(); }
 }

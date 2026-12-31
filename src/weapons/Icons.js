@@ -40,6 +40,22 @@ export const IKON_M416 = `
   </g>
 </svg>`;
 
+/* ---------------- .50 Magnum ---------------- */
+const IKON_MAGNUM = `
+<svg viewBox="0 0 200 72" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="${CIZ}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 16 H92 V30 H44 Z" fill="${GOV}"/>
+    <path d="M92 16 H170 L166 27 H92 Z" fill="${GOV}"/>
+    <path d="M92 27 H152 V31 H92 Z" fill="${GOV}"/>
+    <path d="M98 14 H160" stroke-dasharray="3 3"/>
+    <path d="M48 20 V28 M52 20 V28 M56 20 V28 M60 20 V28"/>
+    <path d="M36 32 H152 V37 L100 39 H72 L62 66 H38 L46 40 L36 34 Z" fill="${GOV}"/>
+    <path d="M72 39 C71 50 80 53 96 52 L100 39" />
+    <path d="M84 40 C85 45 87 47 89 49"/>
+    <path d="M44 22 L37 19 L35 23 L41 30" fill="${GOV}"/>
+  </g>
+</svg>`;
+
 /* ---------------- Glock 19 ---------------- */
 export const IKON_GLOCK = `
 <svg viewBox="0 0 200 72" xmlns="http://www.w3.org/2000/svg">
@@ -203,6 +219,7 @@ export const KUCUK = {
   el: IKON_EL,
   m416: IKON_M416,
   glock19: IKON_GLOCK,
+  magnum: IKON_MAGNUM,
   bicak: IKON_BICAK,
   mpt76: IKON_MPT76,
   sar109t: IKON_SAR109T,

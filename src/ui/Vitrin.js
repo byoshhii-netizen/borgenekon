@@ -16,6 +16,7 @@ import { kasaKur } from '../market/KasaModeli.js';
 import { YENILER } from '../entities/FuzeArge.js';
 import { boya } from '../entities/Fuzeler.js';
 import { roketGovde } from '../weapons/RoketModel.js';
+import { durbunKur } from '../weapons/ElDurbunu.js';
 import { OlcerModeli } from '../weapons/OlcerModel.js';
 import * as THREE from 'three';
 import { fuzeGrubu, parca } from '../entities/FuzeModel.js';
@@ -135,6 +136,7 @@ export class Vitrin {
     if (tur.startsWith('fuze:')) { const f = fuzeGrubu(tur.slice(5)), g = new THREE.Group(); f.rotation.z = -Math.PI / 2; g.add(f); g.scale.setScalar(0.12); return { grup: g }; }
     if (tur.startsWith('parca:')) { const g = parca((K) => parcaCiz(K, tur.slice(6)), { ad: 'parca' }); g.scale.setScalar(0.6); return { grup: g }; }
     if (tur === 'olcer') { const m = new OlcerModeli(new THREE.Group()); m._el.grup.removeFromParent(); m.tasiyici.removeFromParent(); return { grup: m.tasiyici }; }
+    if (tur === 'durbun') { const g = durbunKur().grup, y = new THREE.Group(); g.position.z = 0.075; y.add(g); return { grup: y }; }
     if (tur.startsWith('iha:')) { const y = ihaYap(tur.slice(4)); y.grup.scale.setScalar(1.6 / Math.max(IHA[tur.slice(4)].g, IHA[tur.slice(4)].boy ?? 1)); return { grup: y.grup }; }
     if (tur.startsWith('kutu:kasa:')) { const [, , ad, renk] = tur.split(':'); return kasaKur(ad, renk); }
     if (tur.startsWith('kutu:')) return { grup: kutuKur(tur.slice(5)) };

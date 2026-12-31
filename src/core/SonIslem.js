@@ -149,7 +149,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D tKaynak;
 uniform vec2 uPiksel;
-uniform float uOran, uZaman, uTanecik, uVinyet, uFxaa, uKanDurumu, uKeskin, uBaygin, uDamla;
+uniform vec4 uDurbun; uniform float uOran, uZaman, uTanecik, uVinyet, uFxaa, uKanDurumu, uKeskin, uBaygin, uDamla;
 float dh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 /* mercekteki damlalar: xy kırılma, z kenar gölgesi. Büyükleri ağırlaşıp aşağı süzülür. */
 vec3 damlalar(vec2 p){ vec3 r = vec3(0.); for (int k = 0; k < 3; k++){ float o = k == 0 ? 9. : k == 1 ? 17. : 31.; vec2 q = p * o; float su = floor(q.x); float ak = k == 0 ? uZaman * .10 * (.4 + dh(vec2(su, 3.))) : 0.; q.y += ak + dh(vec2(su, 7.)); vec2 c = floor(q), f = fract(q) - .5; float a = dh(c + float(k) * 31.), om = fract(uZaman * (.05 + .07 * dh(c + 5.)) + dh(c + 9.)); if (a > uDamla * (k == 2 ? .34 : .16)) continue; vec2 m = (vec2(dh(c + 1.), dh(c + 2.)) - .5) * .5; vec2 d = (f - m) * vec2(1., k == 0 ? .74 : .9); float R = (.10 + .13 * dh(c + 4.)) * smoothstep(0., .06, om) * smoothstep(1., .72, om), u = length(d); if (u < R){ float t = u / R; r.xy += -d / max(u, 1e-4) * t * t * .045 / o * 9.; r.z += smoothstep(.55, 1., t) * .5 - smoothstep(.45, .0, length(d - vec2(-.3, .35) * R) / R) * .55; } } return r; }
@@ -157,8 +157,14 @@ float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 oku(vec2 u){ return texture2D(tKaynak, min(u, vec2(uOran) - uPiksel * 0.5)).rgb; }
 void main(){
   vec2 u = min(vUv * uOran, vec2(uOran) - uPiksel);
+  /* dürbünden bakan göz tüpün dışını seçemez: orası odak dışı kalır */
+  if (uDurbun.z > .01){ vec2 dk = (vUv - uDurbun.xy) * vec2(uPiksel.y / uPiksel.x, 1.); if (length(dk) > uDurbun.z){ float js = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) * 6.283, B = uDurbun.w * smoothstep(uDurbun.z * .8, uDurbun.z * 1.5, length(dk)) + .004; vec3 t = vec3(0.); for (int i = 0; i < 18; i++){ float a = js + float(i) * 2.39996, r = sqrt((float(i) + .5) / 18.) * B; t += texture2D(tKaynak, clamp(u + vec2(cos(a) * uPiksel.x / uPiksel.y, sin(a)) * r * uOran, vec2(0.), vec2(uOran) - uPiksel)).rgb; } gl_FragColor = vec4(t / 18. * .80, 1.); return; } }
+  #ifdef TOST
+  vec3 M = oku(u), N = M, S = M, E = M, W = M;
+  #else
   vec3 M = oku(u), N = oku(u + vec2(0.0, uPiksel.y)), S = oku(u - vec2(0.0, uPiksel.y)),
        E = oku(u + vec2(uPiksel.x, 0.0)), W = oku(u - vec2(uPiksel.x, 0.0));
+  #endif
   float lM = lum(M), lN = lum(N), lS = lum(S), lE = lum(E), lW = lum(W);
   float mn = min(lM, min(min(lN, lS), min(lE, lW))), mx = max(lM, max(max(lN, lS), max(lE, lW)));
   vec3 dm = vec3(0.); if (uDamla > .01){ dm = damlalar(vUv * vec2(uPiksel.y / uPiksel.x, 1.)); if (dm.x != 0. || dm.y != 0.){ u = clamp(u + dm.xy * uOran, vec2(0.), vec2(uOran) - uPiksel); M = oku(u); N = S = E = W = M; lN = lS = lE = lW = lM = lum(M); mn = mx = lM; } }
@@ -235,7 +241,7 @@ export class SonIslem {
     this.mPi = M(PAR_IN, { tK: F(null), uP: V(1, 1), uOran: this.oran, uIlk: F(0), uPozlama: this.poz });
     this.mPc = M(PAR_CIK, { tK: F(null), uP: V(1, 1), uOran: this.oran }, { blending: THREE.AdditiveBlending, transparent: true });
     this.mBir = M(BIRLESTIR, { tKaynak: F(this.hedef.texture), tParlama: F(this.par[0].h.texture), uOran: this.oran, uParlama: F(0.5), uParlaklik: F(1), uKontrast: F(1), uPozlama: this.poz, uGece: F(0), tHiz: F(null), tDerin: F(this.hedef.depthTexture), uPx: V(1, 1), uHiz: F(0), uSilah: F(1), uKal: { value: new THREE.Vector3() }, uGama: { value: new THREE.Vector3(1, 1, 1) }, uKaz: { value: new THREE.Vector3(1, 1, 1) }, uDoy: F(1) });
-    this.malzeme = M(EKRAN, { tKaynak: F(this.ldr.texture), uPiksel: V(1 / 1920, 1 / 1080), uOran: this.oran, uZaman: F(0), uTanecik: F(0.03), uVinyet: F(0.32), uFxaa: F(1), uKanDurumu: F(0), uBaygin: F(0), uDamla: F(0), uKeskin: F(0.16) });
+    this.malzeme = M((ayarlar.tost ? "#define TOST\n" : "") + EKRAN, { tKaynak: F(this.ldr.texture), uPiksel: V(1 / 1920, 1 / 1080), uOran: this.oran, uZaman: F(0), uTanecik: F(0.03), uVinyet: F(0.32), uFxaa: F(1), uKanDurumu: F(0), uBaygin: F(0), uDurbun: { value: new THREE.Vector4(.5, .5, 0., .03) }, uDamla: F(0), uKeskin: F(0.16) });
 
     this.sahne = new THREE.Scene(); this.kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.dortlu = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.malzeme); this.dortlu.frustumCulled = false; this.sahne.add(this.dortlu);

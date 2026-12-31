@@ -335,6 +335,7 @@ export class DalgaYoneticisi {
     for (let i = this.dusmanlar.length - 1; i >= 0; i--) {
       const d = this.dusmanlar[i];
       if (!HILE.dondur || !d.canli) d.guncelle(dt, baglam);
+      /* yolda zehirden düşen, geri püskürtülmüş sayılmaz: arkadan yenisi gelir */ if (!d.canli && !d._sayT) { d._sayT = true; if (this.dalgaDurumu === 'aktif' && d._olumKaynak === 'radyasyon' && d.konum.z < -60 && !d.garnizon && !d.olay && (this.plan.yedek = (this.plan.yedek ?? 0) + 1) < this.plan.adet) this.dogacakKalan++; }
       if (d.temizlensinMi()) {
         this.dusmanlar.splice(i, 1);
         this._havuzaKoy(d);            // yok etme: yeniden kullan

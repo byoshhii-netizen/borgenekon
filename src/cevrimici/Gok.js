@@ -9,11 +9,12 @@
 import * as THREE from 'three';
 import { kistir, isaretliRastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
-import { helikopterYap, ucakYap, dusmanJetiYap, dusmanHelikopteriYap } from '../entities/HavaAraclari.js';
+import { nakliyeHeliYap } from '../entities/NakliyeHeli.js';
+import { ucakYap, dusmanJetiYap, dusmanHelikopteriYap } from '../entities/HavaAraclari.js';
 import { ihaYap } from '../entities/IhaModel.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), GEC = 140;
-const MODEL = { heli: helikopterYap, jet: ucakYap, vj: dusmanJetiYap, kuzgun: dusmanHelikopteriYap, muhur: () => ihaYap('muhur'), tb2: () => ihaYap('tb2'), kizilelma: () => ihaYap('kizilelma') };
+const MODEL = { heli: nakliyeHeliYap, jet: ucakYap, vj: dusmanJetiYap, kuzgun: dusmanHelikopteriYap, muhur: () => ihaYap('muhur'), tb2: () => ihaYap('tb2'), kizilelma: () => ihaYap('kizilelma') };
 const AD = { heli: 'Helikopter', jet: 'F-16', vj: 'VJ-31', kuzgun: 'Kuzgun', muhur: 'Mühür', tb2: 'TB2', kizilelma: 'Kızılelma' };
 
 export class Gok {

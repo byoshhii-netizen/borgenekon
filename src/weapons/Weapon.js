@@ -4,6 +4,7 @@
    saçılma, sallanma, çekme/kaldırma ve yakın dövüş animasyonu.
    ============================================================ */
 
+import { ATIS_SURE, atisKoluAl, atisKoluYaz } from './AtisKolu.js';
 import { sapanEkrani } from './RoketModel.js';
 import { RevolverOyunu, revolverPozu } from './Revolver.js';
 import { icecekCiz, kadehiKaldir, kadehiFirlat, FIRLAT } from './Icecek.js';
@@ -1071,10 +1072,9 @@ export class Silah {
 
     /* elle atılan: kol geri gerilir, savrulur, yenisi alttan gelir */
     if (this.model.patlayici && this.atis) {
-      const P = this.atis; const eb = this.anahtar === 'elbombasi'; P.kur = yaklas(P.kur, P.tut && (!eb || P.pim > 0.62) ? 1 : 0, P.tut ? (eb ? 6.5 : 9) : 16, dt); if (P.at > 0) P.at = Math.max(0, P.at - dt / 0.62); P.bas = Math.max(0, (P.bas ?? 0) - dt * 3.2); const h = this.model.hareketli, k = P.kur, a = P.at, sav = a > 0.62 ? (1 - a) / 0.38 : a > 0 ? Math.max(0, (a - 0.30) / 0.32) : 0, alt = a > 0 && a < 0.34 ? Math.sin(a / 0.34 * Math.PI) : 0, c4 = this.anahtar === 'c4', var_ = (this.sarjordaki ?? 0) + (this.yedek ?? 0) > 0;
-      if (!c4) { hedefKonum.x += 0.050 * k; hedefKonum.y += 0.085 * k; hedefKonum.z += 0.150 * k; hedefAci.x += 0.75 * k; hedefAci.z -= 0.18 * k; }
-      hedefKonum.z -= 0.20 * sav; hedefKonum.y += (c4 ? 0.03 : 0.06) * sav; hedefKonum.x -= 0.07 * sav; hedefAci.x -= (c4 ? 0.35 : 0.95) * sav; hedefKonum.y -= 0.20 * alt; if (P.bas > 0) { hedefKonum.y += 0.035 * P.bas; hedefKonum.z -= 0.03 * P.bas; hedefAci.x += 0.12 * P.bas; }
-      h.govde.visible = P.firlatti ? a <= 0.20 && var_ : var_ || a > 0; if (a <= 0) P.firlatti = false; if (eb) this._pimCek(P, h, dt); if (h.alev) h.alev.visible = !!P.tut || (a > 0.6 && !P.firlatti); if (h.kLamba) h.kLamba.visible = P.bas > 0 || this.tutulsun;
+      const P = this.atis; const eb = this.anahtar === 'elbombasi'; P.kur = yaklas(P.kur, P.tut && (!eb || P.pim > 0.62) ? 1 : 0, P.tut ? (eb ? 6.5 : 9) : 16, dt); if (P.at > 0) P.at = Math.max(0, P.at - dt / (this.anahtar === 'c4' ? 0.62 : ATIS_SURE)); P.bas = Math.max(0, (P.bas ?? 0) - dt * 3.2); const h = this.model.hareketli, k = P.kur, a = P.at, sav = a > 0.62 ? (1 - a) / 0.38 : a > 0 ? Math.max(0, (a - 0.30) / 0.32) : 0, alt = a > 0 && a < 0.34 ? Math.sin(a / 0.34 * Math.PI) : 0, c4 = this.anahtar === 'c4', var_ = (this.sarjordaki ?? 0) + (this.yedek ?? 0) > 0;
+      if (c4) { hedefKonum.z -= 0.20 * sav; hedefKonum.y += 0.03 * sav; hedefKonum.x -= 0.07 * sav; hedefAci.x -= 0.35 * sav; hedefKonum.y -= 0.20 * alt; } else if (P.tut && P.kur > 0.5 && !P._ger) { P._ger = true; ses.savur?.(false); } if (!P.tut) P._ger = false; if (P.bas > 0) { hedefKonum.y += 0.035 * P.bas; hedefKonum.z -= 0.03 * P.bas; hedefAci.x += 0.12 * P.bas; }
+      h.govde.visible = P.firlatti ? a <= (c4 ? 0.20 : 0.40) && var_ : var_ || a > 0; if (a <= 0) P.firlatti = false; if (eb) this._pimCek(P, h, dt); if (h.alev) h.alev.visible = !!P.tut || (a > 0.8 && !P.firlatti); if (h.kLamba) h.kLamba.visible = P.bas > 0 || this.tutulsun;
     }
 
     // çekme animasyonu
@@ -1177,11 +1177,13 @@ export class Silah {
     /* dal dudaktayken koşu ve dönüş onu ağızdan çıkarmaz */
     if (this.paketOyunu?.aktif) { const k = 0.9; hedefKonum.lerp(this.belKonum, k); hedefAci.x += (this.belAci.x - hedefAci.x) * k; hedefAci.y += (this.belAci.y - hedefAci.y) * k; hedefAci.z += (this.belAci.z - hedefAci.z) * k; }
 
-    const yumusakHiz = this.savuruyor ? 34 : 18;
+    const yumusakHiz = this.savuruyor ? 34 : 18; atisKoluAl(this.tasiyici);
     this.tasiyici.position.lerp(hedefKonum, 1 - Math.exp(-yumusakHiz * dt));
     this.tasiyici.rotation.x = yaklas(this.tasiyici.rotation.x, hedefAci.x, yumusakHiz, dt);
     this.tasiyici.rotation.y = yaklas(this.tasiyici.rotation.y, hedefAci.y, yumusakHiz, dt);
     this.tasiyici.rotation.z = yaklas(this.tasiyici.rotation.z, hedefAci.z, yumusakHiz, dt);
+    /* elle atış: savuruş yumuşatmanın üstüne biner; bırakınca parmaklar açılır */
+    this._atisD = null; if (this.model.patlayici && this.atis && this.anahtar !== 'c4') { const P = this.atis; this._atisD = atisKoluYaz(this.tasiyici, P, baglam.zaman ?? 0); const tt = this.model.elTutuslari?.sag, ac = P.firlatti && P.at > 0.40 ? Math.min(1, (0.83 - P.at) / 0.10) : 0; if (this.eller?.sag && tt?.parmakBukumu && (ac > 0 || this._atAc > 0)) { this._atAc = Math.max(0, ac); this.eller.sag.parmaklariAyarla(tt.parmakBukumu.map((b) => b.map((q, i) => (i < 3 ? q * (1 - 0.72 * this._atAc) : q))), (tt.basparmakBukumu ?? [0.2, 0, 0.3, 0.3]).map((q) => q * (1 - 0.8 * this._atAc))); } }
   }
 
   /**
@@ -1328,10 +1330,10 @@ export class Silah {
     // sürgü geri gitme
     if (h.surgu) {
       const geri = this._surguGeri ?? 0;
-      const mesafe = this.anahtar === 'glock19' ? 0.028 : 0.016;
+      const mesafe = this.model.surguYolu ?? 0.016;
       h.surgu.position.x = -geri * mesafe;
       // boş şarjörde sürgü açık kalsın
-      if (this.sarjordaki === 0 && !this.sarjorDegistiriyor && this.anahtar === 'glock19') {
+      if (this.sarjordaki === 0 && !this.sarjorDegistiriyor && this.model.surguYolu) {
         h.surgu.position.x = -mesafe * 0.82;
       }
     }
@@ -1375,7 +1377,7 @@ export class Silah {
   /** Önkollar ekran dışındaki dirseklere uzanır (her kare). */
   kollariBagla() {
     if (!this.modelKok.visible) return;
-    this.eller?.sag?.kolBagla();
+    this.eller?.sag?.kolBagla(this._atisD ?? null);
     this.eller?.sol?.kolBagla();
   }
 
