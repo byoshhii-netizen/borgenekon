@@ -20,7 +20,7 @@ import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { SILAHLAR } from '../weapons/WeaponRegistry.js';
 import { cantaTanim, KORU } from '../weapons/CantaEsya.js';
-import { Tecizhat, YUVA_SIRASI } from '../weapons/Loadout.js';
+import { ALETLER, Tecizhat, YUVA_SIRASI } from '../weapons/Loadout.js';
 import { vitrin } from './Vitrin.js';
 import { KUCUK } from '../weapons/Icons.js';
 import { SINIF_ADI, silahKunyesi } from './SilahOlcut.js';
@@ -42,7 +42,7 @@ export class Canta {
 
   ac(cephe) {
     if (this.acik) return false;
-    this.c = cephe; this.tz = cephe.tecizhat; /* her askerin yanında duran alet */ if (!this.tz.canta.some((k) => k.anahtar === 'olcer')) this.tz.canta.push({ tur: 'esya', anahtar: 'olcer', adet: 1 }); if (!this.tz.canta.some((k) => k.anahtar === 'durbun')) this.tz.canta.push({ tur: 'esya', anahtar: 'durbun', adet: 1 }); { const Kr = cephe.koruyucu, C = this.tz.canta; KORU.k = Kr; for (const [a, v] of [['rad_giysi', Kr.giysi !== 'yok'], ['rad_maske', Kr.maske !== 'yok']]) { const i = C.findIndex((k) => k.anahtar === a); if (v && i < 0) C.push({ tur: 'esya', anahtar: a, adet: 1 }); else if (!v && i >= 0) C.splice(i, 1); } } this.acik = true; this.vit = vitrin();
+    this.c = cephe; this.tz = cephe.tecizhat; /* her askerin yanında duran alet */ if (!this.tz.nerede('olcer')) this.tz.canta.push({ tur: 'esya', anahtar: 'olcer', adet: 1 }); if (!this.tz.nerede('durbun')) this.tz.canta.push({ tur: 'esya', anahtar: 'durbun', adet: 1 }); { const Kr = cephe.koruyucu, C = this.tz.canta; KORU.k = Kr; for (const [a, v] of [['rad_giysi', Kr.giysi !== 'yok'], ['rad_maske', Kr.maske !== 'yok']]) { const i = C.findIndex((k) => k.anahtar === a); if (v && i < 0) C.push({ tur: 'esya', anahtar: a, adet: 1 }); else if (!v && i >= 0) C.splice(i, 1); } } this.acik = true; this.vit = vitrin();
     this.vit.ac({ kay: [0.60, 0.36], oran: 0.27, izgara: 0, renk: 0x434a42, sallan: 0.2, alan: $('#cn-alan') });
     this.kok.style.display = 'block'; void this.kok.offsetWidth; this.kok.classList.remove('gizli');
     window.addEventListener('pointermove', this._git); window.addEventListener('pointerup', this._bit); window.addEventListener('pointercancel', this._bit); window.addEventListener('keydown', this._tus, true);
@@ -103,9 +103,9 @@ export class Canta {
   _koy(a, b) {
     if (a.yuva && b.yuva) { if (this.tz.yuvaDegis(a.yuva, b.yuva)) this._bitti({ yuva: b.yuva }); return; }
     if (a.yuva) { /* yuvadan dolu göze: ele alınabiliyorsa yer değiştir */
-      const h = this.tz.canta[b.goz]; if (h?.tur === 'silah') { this.tz.yuvayaKoy(a.yuva, b.goz); this._bitti({ goz: b.goz }); } else { this.tz.cantayaKoy(a.yuva); this._bitti({ goz: this.tz.canta.length - 1 }); } return;
+      const h = this.tz.canta[b.goz]; if (h?.tur === 'silah' || ALETLER.includes(h?.anahtar)) { this.tz.yuvayaKoy(a.yuva, b.goz); this._bitti({ goz: b.goz }); } else { this.tz.cantayaKoy(a.yuva); this._bitti({ goz: this.tz.canta.length - 1 }); } return;
     }
-    if (b.yuva) { const k = this.tz.canta[a.goz]; if (k?.tur !== 'silah') { ses.arayuz('hata'); this._soyle('Bu ele alınmaz, çantadan kullanılır'); return; } this.tz.yuvayaKoy(b.yuva, a.goz); this._bitti({ yuva: b.yuva }); return; }
+    if (b.yuva) { const k = this.tz.canta[a.goz]; if (k?.tur !== 'silah' && !ALETLER.includes(k?.anahtar)) { ses.arayuz('hata'); this._soyle('Bu ele alınmaz, çantadan kullanılır'); return; } this.tz.yuvayaKoy(b.yuva, a.goz); this._bitti({ yuva: b.yuva }); return; }
     const C = this.tz.canta, [k] = C.splice(a.goz, 1), n = b.goz === null ? C.length : b.goz; C.splice(n, 0, k); this._bitti({ goz: C.indexOf(k) }, 'gez');
   }
 

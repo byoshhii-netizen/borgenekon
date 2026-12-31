@@ -112,11 +112,11 @@ export class Maresal {
 
   /** Baskın sürerken: beş saniyede bir bakar, gerekirse planı bozar. */
   _yonet(dt) {
-    const d = this.c.dalgalar, B = this.baskin; if (!B) return; if (d.dalgaDurumu !== 'aktif') { this._bitti(); return; } B.t += dt; for (let i = B.is.length - 1; i >= 0; i--) if (B.t >= B.is[i][0]) { const f = B.is[i][1]; B.is.splice(i, 1); f(); }
-    const L = d.aktifDusmanlar.filter((q) => !q.garnizon); for (const q of L) { const k = kesimBul(q.gecit ?? q.konum.x).x; B.enZ[k] = Math.max(B.enZ[k] ?? -200, q.konum.z); } if (B.general && !B.general.canli && !B.generalOldu) { B.generalOldu = true; const g = B.general.general; if (g) { g.not = 0.2; g.n++; } this.moral -= 14; this.c.hud.bildirim('GENERAL VURULDU', 'Başsız kalan birlik çözülüyor', 'basari', 5200, 'general'); this._geriCek('Komutasız kaldık, geri çekilin!'); return; }
+    const d = this.c.dalgalar; /* kayıttan açılan baskın: komuta kaldığı yerden sürer */ if (!this.baskin && d.dalgaDurumu === 'aktif' && d.plan?.baskin && this.c.modAdi === 'cephe') this.baskin = { plan: d.plan, basla: Math.max(d.dalgaToplam || 0, d.aktifSayi + d.dogacakKalan), enZ: {}, t: 40, karar: 12, kaydi: 1, is: [] }; const B = this.baskin; if (!B) return; if (d.dalgaDurumu !== 'aktif') { this._bitti(); return; } B.t += dt; for (let i = B.is.length - 1; i >= 0; i--) if (B.t >= B.is[i][0]) { const f = B.is[i][1]; B.is.splice(i, 1); f(); }
+    const L = d.aktifDusmanlar.filter((q) => !q.garnizon && !q.olay && !q.uzakta); for (const q of L) { const k = kesimBul(q.gecit ?? q.konum.x).x; B.enZ[k] = Math.max(B.enZ[k] ?? -200, q.konum.z); } if (B.general && !B.general.canli && !B.generalOldu) { B.generalOldu = true; const g = B.general.general; if (g) { g.not = 0.2; g.n++; } this.moral -= 14; this.c.hud.bildirim('GENERAL VURULDU', 'Başsız kalan birlik çözülüyor', 'basari', 5200, 'general'); this._geriCek('Komutasız kaldık, geri çekilin!'); return; }
     /* son kalan yalnız generalse o da döner */
     if (L.length === 1 && L[0] === B.general && d.dogacakKalan <= 0) { B.general.nobet = null; B.general.geriCekil = true; }
-    for (const q of L) if (q.geriCekil && q.konum.z < -168) { q.canli = false; q.can = 0; q.kok.visible = false; q.olumZamani = 20; this.er++; }
+    /* çekilenleri MangaAkli._gidenler kaldırır */
     if ((B.karar -= dt) > 0 || B.cekildi) return; B.karar = this.vekil > 0 ? 11 : 5; if (!this.ayakta('telsiz')) return;
     const x = B.plan.baskin.asil, kol = L.filter((q) => kesimBul(q.gecit ?? q.konum.x).x === x), kalan = L.length + d.dogacakKalan, kayip = 1 - kalan / B.basla, ic = Math.max(-200, ...Object.values(B.enZ)), S = this._hattiOku();
     /* gedik açıldı: yedeği sür */

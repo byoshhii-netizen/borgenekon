@@ -133,7 +133,7 @@ const HAVA_BEKLEME = 95;
    helikopterden sert vurur, o yüzden daha seyrek çağrılır. */
 const UCAK_BEKLEME = 115;   // 210 sn çok uzundu: bir dalga boyunca hiç dolmuyordu
 import { Komutan } from '../entities/Commander.js';
-import { Tecizhat } from '../weapons/Loadout.js';
+import { ALETLER, Tecizhat } from '../weapons/Loadout.js';
 import { Balistik } from '../weapons/Ballistics.js';
 import { KovanYoneticisi } from '../weapons/Casings.js';
 import { TelsizModeli } from '../weapons/RadioModel.js';
@@ -887,8 +887,9 @@ export class CepheModu {
     if (this._havaDestegiGirdisi(dt, g)) return;
     if (this._ucakGirdisi(g)) return;
     if (g.eylemBasildi('sihhiyeCagir')) { this._sihhiyeCagir(); return; }
-    if (g.eylemBasildi('elDurbun')) { this.elDurbun.al(); return; } if (this.elDurbun.girdi(g)) return;
-    if (g.eylemBasildi('olcer')) { this._telsizEldeAyarla(this._telsizElde === 'olcer' ? false : 'olcer'); if (this._telsizElde && !this._olcerIpucu) { this._olcerIpucu = true; this.hud.altyazi('N: göstergeyi ekranın köşesine sabitle', 3200); } return; }
+    this._aletAl();
+    if (g.eylemBasildi('elDurbun')) { this._aletTus('durbun'); return; } if (this.elDurbun.girdi(g)) return;
+    if (g.eylemBasildi('olcer')) { this._aletTus('olcer'); if (this._telsizElde === 'olcer' && !this._olcerIpucu) { this._olcerIpucu = true; this.hud.altyazi('N: göstergeyi ekranın köşesine sabitle', 3200); } return; }
     if (g.eylemBasildi('olcerKose') && (this._telsizElde === 'olcer' || this.olcerModeli.kose)) { this.olcerModeli.kosede(!this.olcerModeli.kose); ses.arayuz('sec'); return; }
     if (g.eylemBasildi('telsiz')) {
       this._telsizEldeAyarla(true);
@@ -915,8 +916,9 @@ export class CepheModu {
     if (this._telsizElde) {
       const silahSecildi = ['yuva1', 'yuva2', 'yuva3', 'yuva4', 'yuva5']
         .some((eylem) => g.eylemBasildi(eylem));
-      if (!silahSecildi) return;
-      this._telsizEldeAyarla(false);
+      /* dürbün ve ölçer elindeyken tekerlek de silaha döndürür */ const cevir = !silahSecildi && this._telsizElde !== true && g.fare.tekerlek !== 0;
+      if (!silahSecildi && !cevir) return;
+      this._telsizEldeAyarla(false); if (cevir && !this.tecizhat.aktif?.alet) { g.fare.tekerlek = 0; return; }
     }
     for (const [eylem, yuva] of [['yuva1', 1], ['yuva2', 2], ['yuva3', 3], ['yuva4', 4], ['yuva5', 5]]) {
       if (g.eylemBasildi(eylem)) this.tecizhat.gec(yuva);
@@ -2020,6 +2022,10 @@ export class CepheModu {
     return true;
   }
 
+  /** Seçili yuvada alet varsa ve el boşsa alet ele gelir. */
+  _aletAl() { const T = this.tecizhat, a = T.aktif?.alet; if (this._aletY !== T.aktifYuva) { this._aletY = T.aktifYuva; if (a && ALETLER.includes(this._telsizElde) && this._telsizElde !== a) this._telsizEldeAyarla(false); } if (!a || this._telsizElde || this.harita.buyukAcik) return; if (a === 'durbun') this.elDurbun.al(); else this._telsizEldeAyarla(a); }
+  /** 7 ve 8: ele al; elindeyse bırak, silaha dön. */
+  _aletTus(a) { if (this._telsizElde !== a) { if (a === 'durbun') this.elDurbun.al(); else this._telsizEldeAyarla(a); return; } this._telsizEldeAyarla(false); this.tecizhat.aletBirak(); }
   /** @param {boolean|'olcer'} gorunur true telsiz, 'olcer' radyasyon ölçer */
   _telsizEldeAyarla(gorunur) {
     if (this._telsizElde === gorunur) return;
@@ -2610,7 +2616,7 @@ export class CepheModu {
         this._sonDusmanSure = (this._sonDusmanSure ?? 0) + dt;
         if (this._sonDusmanSure > 14) {
           let m = Infinity;
-          for (const x of d.aktifDusmanlar) {
+          for (const x of d.aktifDusmanlar) { if (x.uzakta || x.garnizon || x.olay) continue;
             const k = x.konum.distanceToSquared(this.oyuncu.konum);
             if (k < m) { m = k; hedef = x.konum; }
           }

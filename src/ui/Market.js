@@ -135,7 +135,7 @@ export class Market {
     }
   }
   _silahGoster(a) {
-    const s = SILAHLAR[a], takili = oyun.takiliAl(a), eldeki = this.tecizhat?.yuvalar.get(s.yuva), elde = !!this.tecizhat?.nerede(a)?.no, sahip = oyun.silahSahip(a), ucret = s.ucretli && !sahip ? s.fiyat : 0, yeter = oyun.kunye.para >= ucret, kl = !sahip && this.olaylar.kilit?.(a); this.vit.odakla(null); this.vit.koy(a, takili);
+    const s = SILAHLAR[a], takili = oyun.takiliAl(a), eldeki = [this.tecizhat?.yuvalar.get(s.yuva)].find((q) => q && !q.alet), elde = !!this.tecizhat?.nerede(a)?.no, sahip = oyun.silahSahip(a), ucret = s.ucretli && !sahip ? s.fiyat : 0, yeter = oyun.kunye.para >= ucret, kl = !sahip && this.olaylar.kilit?.(a); this.vit.odakla(null); this.vit.koy(a, takili);
     const kiyas = eldeki && !elde && SILAHLAR[eldeki.anahtar]?.tur === 'atesli' ? silahiHesapla(eldeki.anahtar, oyun.takiliAl(eldeki.anahtar)) : null;
     this._kunye({ ust: SINIF_ADI[s.sinif] ?? s.sinif, ad: s.ad, aciklama: s.aciklama ?? '', olcut: [silahiHesapla(a, takili), kiyas], kunye: silahKunyesi(a, takili), not: kiyas ? `Renkli farklar elindeki ${SILAHLAR[eldeki.anahtar].ad} ile karşılaştırmadır.` : elde ? `Parçalarını değiştirmek için oyunda Y'ye bas.` : '',
       alt: ucret ? `Paran ${paraYaz(oyun.kunye.para)}` : 'İkmal karşılıksızdır',

@@ -17,6 +17,8 @@
      makineli  yerleşti mi kolay kalkmaz, uzun seri atar.
      nişancı   uzakta durur, iki atışta bir yer değiştirir.
      bomba     siperden çıkmayana el bombası atılır.
+     yüklenme  duvarın önünde çakılan manga beklemez: kollar sırayla
+               gediğe koşar, öbürü örter.
      çözülme   manga üçte birine düşerse kalanlar sis altında çekilir.
    ============================================================ */
 import * as THREE from 'three';
@@ -26,7 +28,7 @@ import { rastgele, rastgeleSec } from '../core/Utils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V(), Y = V();
 const AGIR = new Set(['makineli', 'vk60', 'kasr']), UZUN = new Set(['nisanci', 'kasdrg']);
-const SOZ = { temas: ['Temas! Siper al!', 'Karşıdalar, yere!'], sicra: ['Ben çıkıyorum, bastır!', 'Sıradaki sipere! Örtün beni!'], bomba: ['Bomba atıyorum!', 'El bombası! Eğilin!'], sarjor: ['Şarjör!', 'Boşaldım!'], geri: ['Geri çekiliyoruz! Geri!', 'Çok kayıp verdik, çekilin!'], kanat: ['Kanattan dolanıyorum!', 'Soldan sarın şunu!'] };
+const SOZ = { temas: ['Temas! Siper al!', 'Karşıdalar, yere!'], sicra: ['Ben çıkıyorum, bastır!', 'Sıradaki sipere! Örtün beni!'], bomba: ['Bomba atıyorum!', 'El bombası! Eğilin!'], sarjor: ['Şarjör!', 'Boşaldım!'], geri: ['Geri çekiliyoruz! Geri!', 'Çok kayıp verdik, çekilin!'], kanat: ['Kanattan dolanıyorum!', 'Soldan sarın şunu!'], yuklen: ['Burada çakılıp kaldık! Gediğe, koşun!', 'Beklemek yok! Geçide yüklenin!'] };
 
 export class MangaAkli {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.M = []; this.t = 0; this.butce = 0; this.soz = 0; this.atilacak = []; }
@@ -35,12 +37,33 @@ export class MangaAkli {
   /* ---------------- manga: kim kiminle ---------------- */
   guncelle(dt) {
     for (let i = this.atilacak.length - 1; i >= 0; i--) { const q = this.atilacak[i]; if ((q.t -= dt) > 0) continue; this.atilacak.splice(i, 1); if (q.d.canli) this.c.elBombalari.at(q.d.konum.clone().setY(q.d.konum.y + 1.8), q.h, true); }
-    this.butce = 3; this.soz -= dt; for (const m of this.M) { m.sonra += dt; m.temas += dt; m.bomba -= dt; } if ((this.t -= dt) > 0) return; this.t = 0.5; const L = this.c.dalgalar.aktifDusmanlar;
+    this.butce = 3; this.soz -= dt; this._gidenler(dt); for (const m of this.M) { m.sonra += dt; m.temas += dt; m.yas += dt; m.bomba -= dt; if (m.temas < 1) m.gordu = true; } if ((this.t -= dt) > 0) return; this.t = 0.5; const L = this.c.dalgalar.aktifDusmanlar;
     for (const m of this.M) m.L = m.L.filter((d) => d.canli && d._mng === m); this.M = this.M.filter((m) => m.L.length);
-    for (const d of L) { if (!d.canli || d.nobet || d.tur.intihar || d._mng?.L.includes(d)) continue; let en = null, u = 34; for (const m of this.M) { if (m.L.length >= 7) continue; const k = m.L[0].konum.distanceTo(d.konum); if (k < u && !!m.L[0].garnizon === !!d.garnizon) { u = k; en = m; } } if (!en) this.M.push(en = { L: [], ilk: 0, sira: 0, sonra: 0, temas: 99, bomba: rastgele(8, 16), geri: false }); en.L.push(d); en.ilk = Math.max(en.ilk, en.L.length); d._mng = en; d._kol = (en.L.length - 1) % 2; d._kanat = en.L.length % 4 === 3 ? 1 : en.L.length % 4 === 0 ? -1 : 0; }
-    /* temas koptuysa sinip beklenmez: önce yürüyüşe dönülür, yaralılar ve dağılmış mangalar çekilir */
-    for (const m of this.M) { if (m.temas < 25 || m.geri || m.L[0].garnizon || m.L[0].isgalci) continue; for (const d of m.L) if (d.toplan && !d.toplan.bitti) d.toplan.bitti = true; const Y = m.L.filter((d) => !d.geriCekil && !d._halat && d.can < d.enFazlaCan * 0.4), hepsi = m.temas > 70 && m.L.length <= 4 && !(this.c.dalgalar.dogacakKalan > 0) && !this.c.isgal?.surer; for (const d of hepsi ? m.L : Y) this._cek(d); if (hepsi) m.geri = true; }
+    for (const d of L) { if (!d.canli || d.nobet || d.tur.intihar || d._mng?.L.includes(d)) continue; let en = null, u = 34; for (const m of this.M) { if (m.L.length >= 7) continue; const k = m.L[0].konum.distanceTo(d.konum); if (k < u && !!m.L[0].garnizon === !!d.garnizon) { u = k; en = m; } } if (!en) this.M.push(en = { L: [], ilk: 0, sira: 0, sonra: 0, temas: 99, yas: 0, gordu: false, bomba: rastgele(8, 16), geri: false }); en.L.push(d); en.ilk = Math.max(en.ilk, en.L.length); d._mng = en; d._kol = (en.L.length - 1) % 2; d._kanat = en.L.length % 4 === 3 ? 1 : en.L.length % 4 === 0 ? -1 : 0; }
+    /* temas koptuysa sinip beklenmez: önce yürüyüşe dönülür. Ağır yaralı ve yarıdan çoğunu yitirmiş manga çekilir;
+       hiç çatışmamış, eksilmemiş manga dönmez, hatta yürür */
+    for (const m of this.M) { if (m.temas < 25 || (!m.gordu && m.yas < 60) || m.geri || m.L[0].garnizon || m.L[0].isgalci) continue; for (const d of m.L) if (d.toplan && !d.toplan.bitti) d.toplan.bitti = true; if (!m.gordu) continue; const Y = m.L.filter((d) => !d.geriCekil && !d._halat && d.can < d.enFazlaCan * 0.3), hepsi = m.temas > 70 && m.L.length <= Math.min(4, m.ilk * 0.5) && !(this.c.dalgalar.dogacakKalan > 0) && !this.c.isgal?.surer; for (const d of hepsi ? m.L : Y) this._cek(d); if (hepsi) m.geri = true; }
+    for (const m of this.M) this._cakildi(m);
     for (const m of this.M) { if (m.temas > 6) continue; /* sıçrayanlar yerleştiyse ya da çok beklediyse kollar değişir */ const H = m.L.filter((d) => d._kol === m.sira), kosan = H.some((d) => d._akil?.evre === 'kos'); if ((!kosan && m.sonra > 3.2) || m.sonra > 9 || !H.length) { m.sira = 1 - m.sira; m.sonra = 0; } if (!m.geri && m.ilk >= 5 && m.L.length <= Math.max(1, Math.floor(m.ilk * 0.34)) && !m.L[0].garnizon && !m.L[0].isgalci) { m.geri = true; this._soyle(m.L[0], 'geri'); for (const d of m.L) this._cek(d); } }
+  }
+  /**
+   * Çekilenler: geçidi yürüyüp ülkelerine döner, gözden uzaklaşınca sahneden kalkar.
+   * Her modda ve kayıttan açılan baskında da işler (eskiden yalnız Maresal.js kaldırıyordu,
+   * öbür hâllerde hattın kuzeyinde bir noktada dönüp duruyor, baskın bitmiyordu).
+   */
+  _gidenler(dt) {
+    if ((this._gt = (this._gt ?? 0) - dt) > 0) return; this._gt = 0.4; const o = this.c.oyuncu, k = o.konum, by = o.bakis.yaw;
+    for (const q of this.c.dalgalar.dusmanlar) {
+      if (!q.canli || !q.geriCekil || q.garnizon || q.konum.z > -168) continue; q.uzakta = true; const x = q.konum.x - k.x, z = q.konum.z - k.z, u = Math.hypot(x, z), arkada = -Math.sin(by) * x - Math.cos(by) * z < u * 0.3;
+      if (q.konum.z > -620 && u < 170 && !(arkada && u > 22) && !(u > 45 && !q.oyuncuyuGoruyor && !this.D.gorusAcikMi(A.set(k.x, k.y + 1.6, k.z), B.set(q.konum.x, q.konum.y + 1.4, q.konum.z)))) continue;
+      siperiBirak(q); q.canli = false; q.can = 0; q.kok.visible = false; q.olumZamani = 20; if (this.c.maresal) this.c.maresal.er++;
+    }
+  }
+  /** Hattın kuzeyinde yirmi beş saniye yol alamayan manga sırayla gediğe yüklenir. */
+  _cakildi(m) {
+    const q = m.L[0]; if (m.geri || q.garnizon || q.isgalci || q.gorevYeri) return; const L = m.L.filter((d) => !d.geriCekil && !d.nobet && d.konum.z < 0); if (!L.length) { m.durT = 0; if (m.yas > 420 && m.L.length <= 2 && m.temas > 12) for (const d of m.L) this._cek(d); return; }
+    const z = L.reduce((t, d) => t + d.konum.z, 0) / L.length; if (m.enZ === undefined || z > m.enZ + 3 || z < m.enZ - 25) { m.enZ = z; m.durT = 0; return; } if ((m.durT = (m.durT ?? 0) + 0.5) < 25) return;
+    m.durT = 11; let K = L.filter((d) => d._kol === m.sira && !(d._yuklen > 0)); if (L.length < 3 || !K.length) K = L; const uzun = K.length > 1 ? K.filter((d) => !UZUN.has(d.tur.silah)) : K; for (const d of uzun.length ? uzun : K) { d._yuklen = 22; if (d.toplan) d.toplan.bitti = true; this.D.gecisNoktasi(d.gecit ?? d.konum.x, d._yukH ??= V()); } this._soyle(K[0], 'yuklen');
   }
   _cek(d) { if (d.geriCekil || d._sancak !== undefined && this.c.isgal?.surer) return; d.geriCekil = true; d.nobet = d.toplan = d.ustHedef = d._akil = null; siperiBirak(d); d.durum = DURUM.YAKLASIYOR; d._hedefSec(); }
   _soyle(d, k) { if (this.soz > 0) return; const u = d.konum.distanceTo(this.c.oyuncu.konum); if (u > 38) return; this.soz = rastgele(5, 10); this.c.hud.altyazi?.(`${d.ulkeAdi ?? 'Düşman askeri'}: ${rastgeleSec(SOZ[k])}`, 1900); }
@@ -50,6 +73,7 @@ export class MangaAkli {
    * @returns {null|{hiz:number, comel:number, ates:boolean, yuz:boolean}} null: temas yok, kendi işine bakar
    */
   yonet(d, dt, oyuncu, mesafe) {
+    if (d._yuklen > 0) { d._yuklen -= dt; if (d.konum.z > 2.5 || d.geriCekil) d._yuklen = 0; else { if (d._akil) { d._akil = null; siperiBirak(d); } d.durum = DURUM.YAKLASIYOR; d._zorlaGecis = true; d.hedefNokta.copy(d._yukH); if (d.konum.z > -2.5) d.hedefNokta.z = 7; return null; } }
     const m = d._mng; if (!m || d._halat || d.geriCekil || oyuncu.bos || (m.temas > 9 && !d.oyuncuyuGoruyor) || mesafe > d.tur.menzil * 1.45 + 12) { if (d._akil) { d._akil = null; siperiBirak(d); if (d.durum !== DURUM.YAKLASIYOR) { d.durum = DURUM.YAKLASIYOR; d._hedefSec(); } } return null; }
     const a = d._akil ??= { evre: 'karar', t: 0, bak: 0, asagi: true, kal: 0, gormedi: 0, yer: V(), R: { hiz: 0, comel: 0, ates: false, yuz: true }, bomba: Math.random() < 0.4 ? 1 : 0, vurT: 9, can: d.can }, R = a.R, h = oyuncu.konum, gor = d.oyuncuyuGoruyor; a.t += dt; a.vurT += dt; if (gor) { if (m.temas > 8) this._soyle(d, 'temas'); m.temas = 0; a.gormedi = 0; } else a.gormedi += dt; if (d.can < a.can - 0.5) { a.vurT = 0; } a.can = d.can; R.ates = false; R.yuz = true; const dolum = d.sarjorDegistiriyor > 0, bas = d.bastirilma, agir = AGIR.has(d.tur.silah), uzun = UZUN.has(d.tur.silah);
 

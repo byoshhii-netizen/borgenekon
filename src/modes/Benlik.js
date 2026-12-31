@@ -38,11 +38,14 @@ function gogusTak() {
   ek(g, new THREE.CylinderGeometry(0.0215, 0.0215, 0.005, 8), M.al, 0.086, 1.352, 0.134, PI / 2 - 0.12, 0, -0.2); return g;
 }
 
+/** Kasketi, gözlüğü, nişanları takar: araçta, selamda, şınavda, bağdaşta hep aynı Genelkurmay Başkanı. */
+export function baskanTak(k) { k.k.kafaGrup.add(basTak()); k.k.govde.add(gogusTak()); }
+
 export class Benlik {
   constructor(cephe) { this.c = cephe; this.k = null; this.im = ''; this.son = 0; }
   get kimlik() { const o = this.c.online; return o?.acik && o.sen ? { ...o.sen, id: -3 } : BASKAN; }
   _kur() {
-    const q = this.kimlik, im = q.ulke + q.rutbe + JSON.stringify(q.gor); if (this.k && this.im === im) return this.k; this.birak(); this.im = im; const k = this.k = new Karakter(this.c.dunya, { ...q, olu: false }); k.sabit = true; if (q === BASKAN) { const b = this.bas = basTak(), g = gogusTak(); k.k.kafaGrup.add(b); k.k.govde.add(g); } return k;
+    const q = this.kimlik, im = q.ulke + q.rutbe + JSON.stringify(q.gor); if (this.k && this.im === im) return this.k; this.birak(); this.im = im; const k = this.k = new Karakter(this.c.dunya, { ...q, olu: false }); k.sabit = true; if (q === BASKAN) baskanTak(k); return k;
   }
   /** Koltuğa oturtur. y: { a, rol, no }; ic: göz karakterin içinde (baş ve kollar çizilmez). Her kare çağrılır. */
   otur(dt, y, ic = false, { silah = true, kol = true } = {}) {

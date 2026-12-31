@@ -20,6 +20,7 @@ import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { ayarlar } from '../core/Settings.js';
 import { Karakter } from '../cevrimici/Karakterler.js';
+import { BASKAN, baskanTak } from './Benlik.js';
 import { SILAH_NO } from '../cevrimici/Veri.mjs';
 import { SaatBakisi } from '../weapons/SaatBakisi.js';
 import { bagdasPozu, dik, saatPozu, selamPozu, sinavPozu } from '../entities/Pozlar.js';
@@ -73,9 +74,9 @@ export class Hareketler {
 
   /* ---------------- beden ---------------- */
   _bedenKur() {
-    /* çevrimiçinde kurduğun karakter; normal oyunda da odur, üniforması Korhartu'nundur */
-    const s = this.c.online?.acik ? this.c.online.sen : null, p = { id: 'ben', ad: '', soyad: '', ulke: s?.ulke ?? 'korhartu', rutbe: s?.rutbe ?? 5, gor: s?.gor ?? oyun.kunye.cvGorunum ?? { ten: 2, goz: 0, sacRenk: 1, sac: 1, kil: 1, yuz: 0, ust: 0, alt: 0, kiyafet: 'gunluk', baslik: 'askerBere', aks: [], boy: 1 } }, im = JSON.stringify([p.ulke, p.rutbe, p.gor]);
-    if (this.k && this._kim !== im) { this.k.yikim(); this.k = null; } if (!this.k) { this._kim = im; this.k = new Karakter(this.c.dunya, p); this.k.sabit = true; this.k.k.kok.name = 'oyuncu-beden'; }
+    /* çevrimiçinde kurduğun karakter; normal oyunda ve serbest modda Genelkurmay Başkanı (bkz. Benlik.js) */
+    const q = this.c.benlik.kimlik, p = { ...q, id: 'ben', ad: '', soyad: '', olu: false }, im = JSON.stringify([p.ulke, p.rutbe, p.gor]);
+    if (this.k && this._kim !== im) { this.k.yikim(); this.k = null; } if (!this.k) { this._kim = im; this.k = new Karakter(this.c.dunya, p); this.k.sabit = true; if (q === BASKAN) baskanTak(this.k); this.k.k.kok.name = 'oyuncu-beden'; }
     const k = this.k.k; k.kok.visible = true; /* gözünün önündeki beden her zaman en ince hâliyle */ k._lod = -1; k._ayrintiSec(1); for (const n of k._golgeAglar ?? []) n.castShadow = true; k._yuzKemik && (k._yuzKemik.matrixWorld.elements[0] = 0); if (k.canBariGrup) k.canBariGrup.visible = false; this._silahYaz();
   }
   _silahYaz() { const a = this.o.aktifSilah?.anahtar, i = SILAH_NO.indexOf(a); this.k._silahTak(this.mod === 'sinav' ? -1 : i >= 0 ? i : -1); }

@@ -13,6 +13,7 @@ import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { varliklar } from '../core/Assets.js';
 import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliRastgele, gauss } from '../core/Utils.js';
+import { gecitX } from '../world/Terrain.js';
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
 import { ISKELET, TON_SAYISI, bedenGeometrisi, bedenMalzemesi, bedenleriBosalt } from './Beden.js';
 import { firlatPozu } from './Pozlar.js';
@@ -556,7 +557,7 @@ export class Dusman {
     this._tikanma = 0; this._zorlaGecis = false; this._sonZ = konum.z; this._ilerlemeSayac = 0;
     this._cikisRota = null; this._yersiz = 0; this._denemeNo = 0; this._izX = undefined;
     this.nobet = null; this.yeniAlarm = false; this.sizmaz = false; this.olay = null; this._kusatmaHedefi = null;
-    this.gecit = undefined; this.garnizon = null; this.gorevYeri = null; this.ustHedef = null; this.isgalci = false; this.geriCekil = false; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
+    this.gecit = undefined; this.garnizon = null; this.gorevYeri = null; this.ustHedef = null; this.isgalci = false; this.geriCekil = this.uzakta = false; this._yuklen = 0; this.toplan = null; this._kisi = null; this.comelme = this.comelHedef = 0; this._yavas = 0; siperiBirak(this);
     this.kok.visible = true;
     this.kok.rotation.set(0, 0, 0);
     this.yaw = Math.PI;  // kuzeye (bizim tarafa) bakıyor
@@ -697,7 +698,7 @@ export class Dusman {
     }
     /* hattı geçen ya da savunma çözülünce: doğruca gönder */
     if (this.ustHedef && this.konum.z > SINIR_Z - 2 && !this._kusatmaHedefi) { this.hedefNokta.copy(this.ustHedef); return; }
-    if (this.geriCekil) { this.hedefNokta.set(this.konum.x * 0.7, 0, -205); return; }
+    if (this.geriCekil) { /* önce geçidin ağzı, sonra yol boyunca kuzey */ const z = this.konum.z > -150 ? -170 : this.konum.z - 45; this.hedefNokta.set(this.konum.z > -150 ? this.konum.x * 0.7 : gecitX(z) + isaretliRastgele(5), 0, z); this.hedefNokta.y = yurumeZemini(this, this.hedefNokta.x, this.konum.y, z); return; }
     // sınırı geçme noktası, sonra sızma çizgisi
     if (this.konum.z < SINIR_Z - 2) {
       if (this.toplan && !this.toplan.bitti) this.hedefNokta.copy(this.toplan.yer);

@@ -482,6 +482,10 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.4.3** — Baskın takılmaları (`entities/MangaAkli.js`): çekilen askerler hattın kuzeyinde bir noktada dönüp durmaz, geçidi yürüyüp gider ve gözden uzakta sahneden kalkar (`_gidenler`); hiç çatışmamış manga geri dönmez; duvarın önünde yirmi beş saniye yol alamayan manga kol kol gediğe yüklenir (`_cakildi`). Kayıttan açılan baskının komutası kaldığı yerden sürer (`modes/Maresal.js`). Şafakta ve gün batımında yer ile silah kapkara kalmaz (`core/Zaman.js`).
+
+**s3.4.2** — Selamda, şınavda, bağdaşta ve dış kamerada bedenin artık araçtakiyle aynı Genelkurmay Başkanı (`modes/Benlik.js` `baskanTak`); çevrimiçinde kurduğun karakter yalnız çevrimiçinde görünür. Dürbün ve radyasyon ölçer gerçek birer el eşyası: çantadan 1–5 yuvalarından birine sürükle ya da üstündeyken rakama bas, sonra o rakamla ya da tekerlekle eline al (`weapons/Loadout.js` `Alet`). 7 ve 8 kısayolları durur; ikinci basış silahına döndürür. Yuvadaki alet kayda girer.
+
 **s3.4.1** — Kuvvetler kilitsiz: tank, helikopter, uçak, yedi rampa ve atom programı ilk günden emrinde, para istemez (`modes/Kuvvet.js`). Yeni oyun dolu rampalarla başlar; eski kayıtta kilitli kalmış rampalar bir kere doldurulur. Çevrimiçinde rütbe düzeni durur.
 
 **s3.4.0** — Nakliye helikopteri, ülke silahları, manga aklı, canlı radar.

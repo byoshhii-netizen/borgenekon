@@ -276,7 +276,7 @@ export class DalgaYoneticisi {
       if (this.dusmanlar[i].canli) a.push(this.dusmanlar[i]);
     }
     /* baskın sayımına ülkesini koruyanlar girmez */
-    let g = 0; for (const d of a) if (d.garnizon || d.olay) g++;
+    let g = 0; for (const d of a) if (d.garnizon || d.olay || d.uzakta) g++;
     this._aktifSayi = a.length - g;
     return a;
   }
@@ -287,7 +287,7 @@ export class DalgaYoneticisi {
   get aktifSayi() {
     if (this._aktifSayi !== undefined) return this._aktifSayi;
     let n = 0;
-    for (const d of this.dusmanlar) if (d.canli && !d.garnizon) n++;
+    for (const d of this.dusmanlar) if (d.canli && !d.garnizon && !d.uzakta) n++;
     return n;
   }
 
@@ -356,7 +356,7 @@ export class DalgaYoneticisi {
   durumuVer() {
     const dusmanlar = [];
     for (const d of this.dusmanlar) {
-      if (!d.canli || d.garnizon) continue;
+      if (!d.canli || d.garnizon || d.uzakta) continue;
       dusmanlar.push({
         t: d.turAnahtari,
         x: Math.round(d.konum.x * 100) / 100,

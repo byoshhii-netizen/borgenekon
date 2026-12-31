@@ -15,9 +15,9 @@ const yelek = (anahtar) => ({
 const atom = (k) => ({ ad: PARCALAR[k].ad, sinif: 'Görev eşyası', aciklama: PARCALAR[k].tanim + ' Atom Araştırma Merkezi\'ndeki yuvasına takılacak.', model: 'parca:' + k, dugme: 'Yuvasına götür', gorev: true });
 
 /** Ele alınan aletler: çantadan da kısayoldan da çıkar, harcanmaz, bırakılmaz. */
-const olcer = { ad: 'RADYASYON ÖLÇER', sinif: 'Teçhizat', aciklama: 'Bulunduğun yerdeki radyasyonu gösterir. 7 ile eline al; elindeyken N ile göstergesini ekranın köşesine sabitle.', model: 'olcer', dugme: 'Eline al', gorev: true, kullan(c) { c.canta.kapat(); setTimeout(() => c._telsizEldeAyarla('olcer'), 30); return null; } };
+const olcer = { ad: 'RADYASYON ÖLÇER', kisa: 'ÖLÇER', sinif: 'Teçhizat', aciklama: 'Bulunduğun yerdeki radyasyonu gösterir. Bir yuvaya sürükle ya da 7 ile eline al; elindeyken N ile göstergesini ekranın köşesine sabitle.', model: 'olcer', dugme: 'Eline al', gorev: true, kullan(c) { c.canta.kapat(); setTimeout(() => c._telsizEldeAyarla('olcer'), 30); return null; } };
 
-const durbun = { ad: 'KARTAL GÖZÜ DÜRBÜN', sinif: 'Teçhizat', aciklama: '4 ile 20 kat arası yaklaştırır, uzaklığı ve yönü camın içinde yazar, baktığın yeri haritaya işaretler. Gece görüşü vardır. 8 ile eline al, sağ tıkla göze kaldır.', model: 'durbun', dugme: 'Eline al', gorev: true, kullan(c) { c.canta.kapat(); setTimeout(() => { if (!c.elDurbun.elde) c.elDurbun.al(); }, 30); return null; } };
+const durbun = { ad: 'KARTAL GÖZÜ DÜRBÜN', kisa: 'DÜRBÜN', sinif: 'Teçhizat', aciklama: '4 ile 20 kat arası yaklaştırır, uzaklığı ve yönü camın içinde yazar, baktığın yeri haritaya işaretler. Gece görüşü vardır. Bir yuvaya sürükle ya da 8 ile eline al, sağ tıkla göze kaldır.', model: 'durbun', dugme: 'Eline al', gorev: true, kullan(c) { c.canta.kapat(); setTimeout(() => { if (!c.elDurbun.elde) c.elDurbun.al(); }, 30); return null; } };
 
 /** Üstte ya da çantada duran koruyucu parçalar: kullanınca giyilir ya da çıkarılır. */
 export const KORU = { k: null };

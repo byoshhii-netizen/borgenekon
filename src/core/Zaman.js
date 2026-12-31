@@ -304,6 +304,8 @@ export class ZamanSistemi extends OlayYayici {
     const gun = kistir(gunesGuc / 1.5, 0, 1);
     m.yansimaGucu?.(karistir(0.5, 1, gun));
     m.gokIsigi.intensity *= karistir(8.5, 1.55, gun);
+    /* alacakaranlık: güneş ufukta yeri aydınlatmaz ama gök aydınlıktır; ön plan gece yarısından karanlık kalıyordu */
+    m.gokIsigi.intensity *= 1 + (this.saat > 12 ? 2.8 : 1.6) * kistir(1 - yon.y / 0.24, 0, 1) * kistir(gun / 0.12, 0, 1);
     if (yon.y < 0.02) m.gunes.intensity *= 3.2;
     m.dolguIsigi.color.setHex(0x6d8cc4).lerp(this._dolguGunduz, kistir(etkinGunes / 0.9, 0, 1));
 
