@@ -429,21 +429,6 @@ class Oyun {
           oyun.durumaGec(DURUM.AYARLAR);
           this.ayarMenusu.ac();
           break;
-        case 'yeniden': if (this.cephe.online.acik) { this.devamEt(); break; }
-          this.duraklatma.kapat();
-          {
-            const bolum = this.cephe.bolum, takil = this.cephe.serbestMod;
-            this.cephe.bitirVeTemizle(); if (takil) { this.takilmacaBaslat(); break; }
-            if (bolum) {
-              this.cephe.basla({ sinematik: false, hedef: bolum.hedef, mod: 'hikaye', bolum });
-              break;
-            }
-          }
-          /* bitirVeTemizle() harekâtı kaydeder; kayıt silinmezse
-             "yeniden başlat" yalnızca kaldığı yere dönüyordu. */
-          oyun.oturumTemizle();
-          this.cepheBaslat(false);
-          break;
         case 'anamenu':
           this.duraklatma.kapat();
           this.anaMenuyeDon();
