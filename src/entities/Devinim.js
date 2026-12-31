@@ -14,6 +14,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { kistir, karistir, rastgele, yaklas } from '../core/Utils.js';
+import { elBirak, elSec } from './ElBicim.js';
 
 const PI = Math.PI, V = () => new THREE.Vector3(), A1 = V(), A2 = V(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E1 = new THREE.Euler();
 const yumusak = (a, b, x) => { const t = kistir((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tepe = (a, b, x) => { const t = (x - a) / (b - a); return t <= 0 || t >= 1 ? 0 : Math.sin(t * PI); };
@@ -33,7 +34,7 @@ function adim(p, st, kosu, out) {
 const LA = [0, 0];
 
 export function canlandir(k, dt, zaman) {
-  /* geçen kare üstüne eklenen poz payı (atış, saate bakma) geri alınır; yoksa yumuşatma onu biriktirir */ if (k._ek) { const e = k._ek; k.govde.rotation.x -= e[0]; k.kafaGrup.rotation.x -= e[2]; k.kafaGrup.rotation.y -= e[3]; k._ek = null; }
+  if (k._elBs) elBirak(k); /* geçen kare üstüne eklenen poz payı (atış, saate bakma) geri alınır; yoksa yumuşatma onu biriktirir */ if (k._ek) { const e = k._ek; k.govde.rotation.x -= e[0]; k.kafaGrup.rotation.x -= e[2]; k.kafaGrup.rotation.y -= e[3]; k._ek = null; }
   const d = k._dv ?? kur(k); dt = Math.min(dt, 0.1); const hx = k.hiz.x, hz = k.hiz.z, hiz = Math.hypot(hx, hz); d.v = yaklas(d.v, hiz, 10, dt); const v = d.v, s = Math.sin(k.yaw), c = Math.cos(k.yaw);
   /* hız, bakılan yöne göre: ileri ve yan */ const ile = hiz > 0.05 ? (hx * s + hz * c) / hiz : 1, yan = hiz > 0.05 ? -(hx * c - hz * s) / hiz : 0; d.iv = yaklas(d.iv, ile, 8, dt); d.hv = yaklas(d.hv, yan, 8, dt);
   /* yerinde dönüş: ayak değiştirir */ let don = k.yaw - d.yaw; don = Math.atan2(Math.sin(don), Math.cos(don)); d.yaw = k.yaw; d.dn = yaklas(d.dn, don / Math.max(dt, 1e-3), 9, dt); const cev = v < 0.35 ? kistir((Math.abs(d.dn) - 0.5) / 1.6, 0, 1) : 0;
@@ -114,5 +115,5 @@ export function selamPozu(k, o) {
   k.kafaGrup.rotation.set(karistir(k.kafaGrup.rotation.x, -0.04, e), karistir(k.kafaGrup.rotation.y, 0, e), karistir(k.kafaGrup.rotation.z, 0, e)); const sag = A1.set(0.12, 1.0, 0.1); let q0 = null;
   if (t && k._tutusSag) { /* namlu yere bakar, silah bacağın yanında */ sag.copy(k._tutusSag).applyMatrix4(t.matrix); q0 = Q1.copy(t.quaternion).multiply(k._elSag); E1.set(1.50, 0.10, 0.04); Q2.setFromEuler(E1); const hq = Q2; A2.copy(k._tutusSol).applyQuaternion(hq); A2.set(-0.262 - A2.x, 0.915 - A2.y, 0.075 - A2.z); t.position.lerp(A2, e); t.quaternion.slerp(hq, e); t.updateMatrix(); const sol = (k._hSol ??= V()).copy(k._tutusSol).applyMatrix4(t.matrix); k._koluHedefe('sol', sol, Q2.copy(t.quaternion).multiply(k._elSol)); }
   else { const s = k.kollar.sol; s.omuz.rotation.set(0, 0, -0.06); s.dirsek.rotation.x = -0.06; }
-  /* el, silahı bıraktıktan sonra kavisle alna çıkar */ A2.set(0.236, 1.668, 0.105); const y = sag.y; sag.lerp(A2, e); sag.x += Math.sin(e * PI) * 0.09; sag.z += Math.sin(e * PI) * 0.10; void y; k._koluHedefe('sag', sag, (q0 ?? Q1.identity()).slerp(EL_S, e), DIRK.lerpVectors(DIR0, DIR, e));
+  /* el, silahı bıraktıktan sonra kavisle alna çıkar */ A2.set(0.236, 1.668, 0.105); const y = sag.y; sag.lerp(A2, e); sag.x += Math.sin(e * PI) * 0.09; sag.z += Math.sin(e * PI) * 0.10; void y; k._koluHedefe('sag', sag, (q0 ?? Q1.identity()).slerp(EL_S, e), DIRK.lerpVectors(DIR0, DIR, e)); if (e > 0.25) elSec(k, 'sag', 'duz'); if (!t && e > 0.4) elSec(k, 'sol', 'duz');
 }

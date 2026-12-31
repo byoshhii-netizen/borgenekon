@@ -266,7 +266,7 @@ export class Silah {
     }
 
     if (h.kor) {
-      const korParlakligi = (1 - s.bitmis * 0.6) * (s.yandi ? 1 : 0.5 + 0.5 * (this.cakmak?.koz ?? 1));
+      const korParlakligi = s.yandi ? (s.korI = yaklas(s.korI ?? 0.8, s.nefes > 0 ? 1.75 + Math.sin(s.icme * 11) * 0.12 : 0.62 + Math.sin((this._sgT ?? 0) * 1.9) * 0.05, s.nefes > 0 ? 6 : 1.6, dt)) : 0.2 + 1.5 * (this.cakmak?.koz ?? 1);
       h.kor.material.color.setRGB(korParlakligi, korParlakligi * 0.42, 0.08);
     }
 

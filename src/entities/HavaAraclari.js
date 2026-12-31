@@ -80,6 +80,25 @@ export function rotorDiskDoku() { return (RDD ??= (() => {
     const g = c.createRadialGradient(128, 128, 8, 128, 128, 128); g.addColorStop(0, 'rgba(20,22,20,.10)'); g.addColorStop(0.2, 'rgba(24,26,24,.34)'); g.addColorStop(0.90, 'rgba(30,32,30,.24)'); g.addColorStop(0.93, 'rgba(200,170,70,.34)'); g.addColorStop(0.985, 'rgba(200,170,70,.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g; c.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(t);
   })()); }
+/**
+ * Dönen pervanenin göz izi: her palin arkasında dönüş hızı kadar yay
+ * çizen bulanıklık. Hız, bağlı olduğu göbeğin iki kare arası dönüşünden
+ * kendiliğinden ölçülür; yavaşken paller, hızlanınca iz görünür.
+ * @param {number} R yarıçap  @param {number} n pal sayısı  @param {number} en pal eni / R
+ */
+export function rotorDisk(R, n, en = 0.1, eksen = 'y', uc = 0xc9a83a) {
+  const u = { uN: { value: n }, uE: { value: en }, uB: { value: 0.02 }, uA: { value: 0 }, uS: { value: 1 }, uK: { value: new THREE.Color(0x15171a) }, uU: { value: new THREE.Color(uc) }, uI: { value: 1 } };
+  const m = new THREE.Mesh(new THREE.CircleGeometry(R, 72), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying vec2 v;\n#include <common>\n#include <logdepthbuf_pars_vertex>\nvoid main(){ v = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader: `varying vec2 v; uniform float uN, uE, uB, uA, uS, uI; uniform vec3 uK, uU;\n#include <common>\n#include <logdepthbuf_pars_fragment>\nvoid main(){\n#include <logdepthbuf_fragment>\n float r = length(v); if (r > 1.0 || r < 0.07) discard; float T = 6.2831853 / uN, a = mod(atan(v.y, v.x) * uS, T); a = min(a, T);
+      float w = uE / max(r, 0.12), iz = max(uB, 0.02); /* pal eninin, iz yayı boyunca ortalaması */ float d = a, ort = 0.0; for (int i = -1; i <= 1; i++) { float x = d + float(i) * T; ort += max(0.0, min(x, w) - max(x - iz, 0.0)); } ort = clamp(ort / iz, 0.0, 1.0);
+      float g = smoothstep(0.07, 0.16, r) * (1.0 - smoothstep(0.985, 1.0, r)); vec3 k = mix(uK, uU, step(0.945, r) * 0.8); gl_FragColor = vec4(k * uI, clamp(ort * 0.92 + 0.045, 0.0, 0.95) * g * uA);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
+  if (eksen === 'y') m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.raycast = () => {}; m.frustumCulled = false; m.castShadow = false; m.name = 'rotor-disk'; let son = null, ts = 0, hiz = 0, pal = null;
+  m.onBeforeRender = () => { const p = m.parent; if (!p) return; const t = performance.now(), a = p.rotation[eksen]; if (son === null) { son = a; ts = t; } const dt = (t - ts) / 1000; if (dt < 0.004) return; let d = a - son; son = a; ts = t; if (dt < 0.3) hiz += (Math.abs(d) - hiz) * 0.25; u.uS.value = d < 0 ? 1 : -1; u.uB.value = Math.min(1.25, hiz * 1.7); const k = THREE.MathUtils.smoothstep(hiz, 0.10, 0.30); u.uA.value = k; pal ??= p.children.filter((q) => q !== m && /pal|krotor/.test(q.name)); for (const q of pal) q.visible = k < 0.75; };
+  return m;
+}
+/** Gece disk de kararır. */
+export const rotorIsigi = (g) => g;
 
 /* ============================================================
    HELİKOPTER

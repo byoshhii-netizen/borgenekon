@@ -30,7 +30,7 @@ export const BOLUMLER = [
       ['KOMUTAN', 'Üç kere gelirler diye düşünüyorum. İlk ikisi yoklama olur, asıl üçüncüsü. Onu da atlatırsak tamam.']
     ],
     cevaplar: [
-      { metin: 'Emredersiniz komutanım.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
+      { metin: 'Emredersiniz paşam.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
       { metin: 'Üç dalga ne kadar sürer?', deger: 'sure' },
       { metin: 'Benden önceki nöbetçiye ne oldu?', deger: 'once' },
       { metin: 'İlk nöbetinizi hatırlıyor musunuz?', deger: 'ilk' }
@@ -82,7 +82,7 @@ export const BOLUMLER = [
       ['KOMUTAN', 'Yanına iki asker veriyorum. Batıdan gir, karakola kadar temizle. Sonra meydanda bekle, yardıma gelirler onlara.']
     ],
     cevaplar: [
-      { metin: 'Emredersiniz komutanım.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
+      { metin: 'Emredersiniz paşam.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
       { metin: 'Bizi bekliyorlar mı?', deger: 'pusu' },
       { metin: 'Yanımdaki askerler kim?', deger: 'tim' },
       { metin: 'İçeride kalan olabilir mi?', deger: 'sivil' }
@@ -142,10 +142,10 @@ export const BOLUMLER = [
       ['KOMUTAN', 'Sonra hemen geri dön, hattı tut. Yine de gelirler çünkü.']
     ],
     cevaplar: [
-      { metin: 'Emredersiniz komutanım.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
+      { metin: 'Emredersiniz paşam.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
       { metin: 'Fark edilirsem?', deger: 'fark' },
       { metin: 'Karanlıkta yolumu nasıl bulacağım?', deger: 'yol' },
-      { metin: 'Neden ben komutanım?', deger: 'neden' }
+      { metin: 'Neden ben paşam?', deger: 'neden' }
     ],
     cevapKarsiligi: {
       fark: [['KOMUTAN', 'Karanlıkta seni yakından görürler ancak. Ama ateş edersen herkes uyanır.'], ['KOMUTAN', 'O zaman da çabuk ol, uzatma.']],
@@ -207,7 +207,7 @@ export const BOLUMLER = [
       ['KOMUTAN', 'Vurunca orada oyalanma, hemen geri dön.']
     ],
     cevaplar: [
-      { metin: 'Emredersiniz komutanım.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
+      { metin: 'Emredersiniz paşam.', deger: 'tamam', onemli: true, etiket: 'BAŞLA' },
       { metin: 'Onu nasıl tanırım?', deger: 'kim' },
       { metin: 'Sağ yakalama ihtimali var mı?', deger: 'sag' },
       { metin: 'Bu iş bitince ne olacak?', deger: 'sonra' }

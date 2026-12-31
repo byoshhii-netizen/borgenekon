@@ -36,8 +36,8 @@ export const KURSLAR = {
 const ADLAR = ['Emre Taşkın', 'Selin Kaya', 'Burak Ünal', 'Derya Aksoy', 'Kerem Yurt', 'Nazlı Demir', 'Onur Çetin', 'Pelin Sarı', 'Tolga Erdem', 'Esra Bulut', 'Mert Koçak', 'Ceren Uysal', 'Hakan Doğru', 'Gizem Arı', 'Volkan Tunç', 'İrem Polat'];
 const SOYADLAR = ['Aslan', 'Kurt', 'Yavuz', 'Özkan', 'Şimşek', 'Tekin', 'Karaca', 'Bozkurt', 'Sezer', 'Güneş', 'Acar', 'Ateş', 'Ekinci', 'Soylu', 'Turan'], KADIN_ILK = new Set(['Selin', 'Derya', 'Nazlı', 'Pelin', 'Esra', 'Ceren', 'Gizem', 'İrem']);
 const KADIN = new Set(['Selin Kaya', 'Derya Aksoy', 'Nazlı Demir', 'Pelin Sarı', 'Esra Bulut', 'Ceren Uysal', 'Gizem Arı', 'İrem Polat']);
-const TEKNISYEN_SOZ = ['Anlaşıldı komutanım, rampa sizin. Kalkıyor.', 'Koordinat girildi. Kulaklarınızı kapatın.', 'Tamamdır, hesap tuttu. Ateşliyorum.', 'Aldım. On saniyeye kalkar.', 'Rampa boş komutanım, çekilin önünden. Gidiyor.'];
-const KOOR_SOZ = ['Kalabalığı gördüm, üstlerine bir tane bırakıyorum. Kafanızı eğin.', 'Orada toplandılar. Atıyorum komutanım, yaklaşmayın.', 'Hedef oturdu. Füze yolda.', 'Bunları ben alırım, siz soldakilere bakın.'];
+const TEKNISYEN_SOZ = ['Anlaşıldı paşam, rampa sizin. Kalkıyor.', 'Koordinat girildi. Kulaklarınızı kapatın.', 'Tamamdır, hesap tuttu. Ateşliyorum.', 'Aldım. On saniyeye kalkar.', 'Rampa boş paşam, çekilin önünden. Gidiyor.'];
+const KOOR_SOZ = ['Kalabalığı gördüm, üstlerine bir tane bırakıyorum. Kafanızı eğin.', 'Orada toplandılar. Atıyorum paşam, yaklaşmayın.', 'Hedef oturdu. Füze yolda.', 'Bunları ben alırım, siz soldakilere bakın.'];
 
 /** Füze gövdesini verilen renge boyar; null özgün rengi geri getirir. */
 const TB = new THREE.Color(), TC = new THREE.Color();
@@ -283,11 +283,11 @@ void FUZE_USSU;
 function uzmanKisisi(u) {
   const kadin = KADIN.has(u.ad), koor = u.tur === 'koordinator', ilk = u.ad.split(' ')[0];
   return { k: 'uzman-' + u.ad, ad: u.ad, tur: kadin ? 'kadin' : 'isci', gor: { asker: true, kadin, ust: koor ? '#4c5a66' : '#5b6244', bere: koor ? '#23415a' : '#3a3d38', sac: ['#2b1d14', '#19130e', '#4a3322'][ilk.length % 3], sacTip: ilk.length % 2 },
-    tanis: koor ? [`Komutanım, ben ${ilk}. Koordinatör. Yüzbaşı yolladı. Nereye otururum?`] : [`${ilk} ben komutanım, teknisyen. Hangi rampadayım, onu söyleyin yeter.`],
-    selam: { her: koor ? ['Buyurun komutanım. Ekran açık, bakabilirsiniz.', 'Hoş geldiniz. Bir şey mi var?'] : ['Komutanım. Elim yağlı, tokalaşmayayım.', 'Rampada sorun yok komutanım.', 'Kolay gelsin demenize gerek yok, kolay zaten.'] },
+    tanis: koor ? [`Paşam, ben ${ilk}. Koordinatör. Yüzbaşı yolladı. Nereye otururum?`] : [`${ilk} ben paşam, teknisyen. Hangi rampadayım, onu söyleyin yeter.`],
+    selam: { her: koor ? ['Buyurun paşam. Ekran açık, bakabilirsiniz.', 'Hoş geldiniz. Bir şey mi var?'] : ['Paşam. Elim yağlı, tokalaşmayayım.', 'Rampada sorun yok paşam.', 'Kolay gelsin demenize gerek yok, kolay zaten.'] },
     konular: [
-      { k: 'nasil', s: 'Nasıl gidiyor burası?', a: koor ? ['İyi. Bir baskın var bir yok, araları çay.', 'Yalnız kalabalık gelirlerse beklemiyorum, basıyorum. Bilginiz olsun.'] : ['İyi komutanım. Dolum işi sıkıcı, gerisi güzel.', 'Akşamları tel örgünün oradan rüzgâr geliyor, üşüyoruz biraz. O kadar.'], y: ['Aynı komutanım. İş var, yapıyoruz.', 'Bugün sakin.'] },
+      { k: 'nasil', s: 'Nasıl gidiyor burası?', a: koor ? ['İyi. Bir baskın var bir yok, araları çay.', 'Yalnız kalabalık gelirlerse beklemiyorum, basıyorum. Bilginiz olsun.'] : ['İyi paşam. Dolum işi sıkıcı, gerisi güzel.', 'Akşamları tel örgünün oradan rüzgâr geliyor, üşüyoruz biraz. O kadar.'], y: ['Aynı paşam. İş var, yapıyoruz.', 'Bugün sakin.'] },
       { k: 'is', s: 'Tam olarak ne yapıyorsun?', a: koor ? ['Hat sıkışınca nerede toplandıklarına bakıyorum, uygun rampaya koordinat geçiyorum. Rampada teknisyen yoksa elim kolum bağlı tabii.', 'Sizinkiler yakındaysa atmam. O konuda rahat olun.'] : ['Füze gidince yenisini takıyorum. Tek başıma kırk dakikalık işti, alıştım, şimdi yarısı.', 'Telsizden isterseniz ben atıyorum, buraya kadar yürümeyin boşuna.'], y: [koor ? 'Nerede toplanıyorlarsa orayı veriyorum, o kadar.' : 'Tak, bağla, çekil. Üç kelime.'] },
-      { k: 'korku', s: 'Korkutuyor mu bunların yanında durmak?', a: ['İlk hafta uyuyamadım. Şimdi yanında simit yiyorum, düşünün.', 'Annem bilmiyor bu arada. Depocu sanıyor.'], y: ['Alıştım artık komutanım.'] }
-    ], veda: ['Sağ olun komutanım.', 'Kolay gelsin size de.'] };
+      { k: 'korku', s: 'Korkutuyor mu bunların yanında durmak?', a: ['İlk hafta uyuyamadım. Şimdi yanında simit yiyorum, düşünün.', 'Annem bilmiyor bu arada. Depocu sanıyor.'], y: ['Alıştım artık paşam.'] }
+    ], veda: ['Sağ olun paşam.', 'Kolay gelsin size de.'] };
 }

@@ -481,7 +481,8 @@ export const SEMA = {
           olcerKose: { etiket: 'Ölçeri köşeye sabitle', tur: 'tus', varsayilan: 'KeyN' },
           maske: { etiket: 'Gaz maskesini tak / çıkar', tur: 'tus', varsayilan: 'KeyM' },
           makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
-          canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' }
+          canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' },
+          disGorunum: { etiket: 'Kendini dışarıdan gör', tur: 'tus', varsayilan: 'KeyK' }
         }
       },
       {

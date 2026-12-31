@@ -33,8 +33,9 @@ function basTak() {
   /* güneş gözlüğü: Alt çarkından takılır, çıkarılır */ g.add(gozlukKur()); return g;
 }
 /** Göğse takılanlar: sırma kordon, şerit rozetler, yaka işareti, kayış. Gövde uzayı (yer 0). */
+const T0 = new THREE.Vector3();
 function gogusTak() {
-  const M = mal(), g = new THREE.Group(), R = [0x9a1f1f, 0xd8d2bd, 0x1f4a7a, 0x2f6a3a, 0xc79a2e, 0x4a2a6a, 0x9a1f1f, 0x1f4a7a, 0xd8d2bd]; for (let i = 0; i < 9; i++) ek(g, new THREE.BoxGeometry(0.027, 0.0085, 0.004), new THREE.MeshStandardMaterial({ color: R[i], roughness: 0.8 }), 0.052 + (i % 3) * 0.029, 1.392 - ((i / 3) | 0) * 0.0105, 0.136 - (i % 3) * 0.006, -0.14, 0.22, 0);
+  const M = mal(), g = new THREE.Group(); g.name = 'baskan-gogus'; const R = [0x9a1f1f, 0xd8d2bd, 0x1f4a7a, 0x2f6a3a, 0xc79a2e, 0x4a2a6a, 0x9a1f1f, 0x1f4a7a, 0xd8d2bd]; for (let i = 0; i < 9; i++) ek(g, new THREE.BoxGeometry(0.027, 0.0085, 0.004), new THREE.MeshStandardMaterial({ color: R[i], roughness: 0.8 }), 0.052 + (i % 3) * 0.029, 1.392 - ((i / 3) | 0) * 0.0105, 0.136 - (i % 3) * 0.006, -0.14, 0.22, 0);
   /* sağ omuzdan göğse inen iki kat kordon */ for (const [d, r] of [[0, 0.0052], [0.018, 0.0045], [0.034, 0.0038]]) ek(g, boru([[-0.148, 1.505, 0.012], [-0.150, 1.44 - d, 0.098], [-0.118, 1.345 - d * 1.4, 0.139], [-0.060, 1.352 - d, 0.146], [-0.018, 1.418, 0.128]], r, 30), M.al); for (const q of [0, 1]) ek(g, new THREE.CylinderGeometry(0.0045, 0.0028, 0.034, 8), M.al, -0.022 - q * 0.013, 1.396, 0.137, 0.12);
   for (const s of [-1, 1]) { ek(g, new THREE.BoxGeometry(0.024, 0.046, 0.004), M.kz, s * 0.046, 1.492, 0.086, -0.52, s * 0.42, s * -0.28); ek(g, new THREE.CylinderGeometry(0.0062, 0.0062, 0.003, 5), M.al, s * 0.046, 1.494, 0.0895, PI / 2 - 0.52, 0, s * 0.42); }
   ek(g, new THREE.CylinderGeometry(0.0215, 0.0215, 0.005, 8), M.al, 0.086, 1.352, 0.134, PI / 2 - 0.12, 0, -0.2); return g;
@@ -52,9 +53,9 @@ export class Benlik {
     const q = this.kimlik, im = q.ulke + q.rutbe + JSON.stringify(q.gor); if (this.k && this.im === im) return this.k; this.birak(); this.im = im; const k = this.k = new Karakter(this.c.dunya, { ...q, olu: false }); k.sabit = true; if (q === BASKAN) baskanTak(k); return k;
   }
   /** Koltuğa oturtur. y: { a, rol, no }; ic: göz karakterin içinde (baş ve kollar çizilmez). Her kare çağrılır. */
-  otur(dt, y, ic = false, { silah = true, kol = true } = {}) {
+  otur(dt, y, ic = false, { silah = true, kol = true, yan = 0 } = {}) {
     const k = this._kur(); gozlukBak(k); const c = this.c, s = silah ? SILAH_NO.indexOf(c.tecizhat?.aktif?.anahtar) : 0; if (k.s !== s) k._silahTak(s); if (!this._y || this._y.a !== y.a || this._y.rol !== y.rol || this._y.no !== y.no) this._y = { ...y }; k.otur(this._y); k.k.aracNo = y.no ?? k.k.aracNo; k.guncelle(dt, 0, c, c.zaman ?? 0); this.son = performance.now();
-    /* birinci şahısta baş, gerekirse kollar yok sayılır */ const m = ic ? 0.0001 : 1, K = k.k.kafaGrup; this._ky ??= K.position.clone(); K.scale.setScalar(m); K.position.copy(this._ky); if (ic) { K.position.y -= 0.36; K.position.z -= 0.10; } for (const q of ['sag', 'sol']) k.k.kollar?.[q]?.omuz.scale.setScalar(ic && !kol ? 0.0001 : 1); if (k.k.silahTasiyici && ic) k.k.silahTasiyici.visible = false; return k;
+    /* birinci şahısta baş, gerekirse kollar yok sayılır */ const m = ic ? 0.0001 : 1, K = k.k.kafaGrup; this._ky ??= K.position.clone(); K.scale.setScalar(m); K.position.copy(this._ky); if (ic) { K.position.y -= 0.36; K.position.z -= 0.10; } for (const q of ['sag', 'sol']) k.k.kollar?.[q]?.omuz.scale.setScalar(ic && !kol ? 0.0001 : 1); if (k.k.silahTasiyici && ic) k.k.silahTasiyici.visible = false; if (k.omuz) k.omuz.visible = !ic; k.k.beden.visible = !ic || !(yan > 0.95); for (const n of k.k.govde.children) if (n.name === 'baskan-gogus') n.visible = !ic; if (ic && y.rol === 'arka' && !kol) { /* göz göğsün içine girmesin */ const g = k.k.kok; g.position.add(T0.set(0, -0.17, -0.10).applyQuaternion(g.quaternion)); g.updateMatrixWorld(true); } return k;
   }
   /** Kara aracında: şoför ya da yan koltuk. İçeriden bakarken gövde ve bacak görünür, eller direksiyonun kendi elleridir. */
   aracta(dt) {

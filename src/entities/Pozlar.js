@@ -12,6 +12,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { selamPozu } from './Devinim.js';
+import { elBirak } from './ElBicim.js';
 
 export { selamPozu };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), X = V(), Y = V(), Z = V(), H = V(), D = V(), A = V(), B = V();
@@ -22,7 +23,7 @@ export function bacakKur(k, yon, d1, s, w = 1) {
   const b = k.bacaklar[yon]; A.copy(d1).normalize(); B.copy(s).normalize(); const u = Math.min(1, Math.max(-1, A.dot(B))); Y.copy(A).negate(); Z.copy(B).addScaledVector(A, -u).normalize().negate(); X.crossVectors(Y, Z); Q.setFromRotationMatrix(M.makeBasis(X, Y, Z)); if (w < 1) { b.kalca.quaternion.slerp(Q, w); b.diz.rotation.set(kar(b.diz.rotation.x, Math.acos(u), w), 0, 0); } else { b.kalca.quaternion.copy(Q); b.diz.rotation.set(Math.acos(u), 0, 0); }
 }
 /** Bütün eklemleri dimdik duruşa çeker. */
-export function dik(k) { const G = k.govde; G.position.set(0, 0, 0); G.rotation.set(0, 0, 0); k.kafaGrup.rotation.set(0, 0, 0); for (const [y, i] of [['sag', 1], ['sol', -1]]) { const b = k.bacaklar[y], c = k.kollar[y]; b.kalca.rotation.set(0, 0, i * 0.02); b.diz.rotation.set(0.02, 0, 0); c.omuz.rotation.set(0.03, 0, i * 0.085); c.dirsek.rotation.set(-0.16, 0, 0); c.el.rotation.set(-0.08, 0, 0); } }
+export function dik(k) { if (k._elBs) elBirak(k); const G = k.govde; G.position.set(0, 0, 0); G.rotation.set(0, 0, 0); k.kafaGrup.rotation.set(0, 0, 0); for (const [y, i] of [['sag', 1], ['sol', -1]]) { const b = k.bacaklar[y], c = k.kollar[y]; b.kalca.rotation.set(0, 0, i * 0.02); b.diz.rotation.set(0.02, 0, 0); c.omuz.rotation.set(0.03, 0, i * 0.085); c.dirsek.rotation.set(-0.16, 0, 0); c.el.rotation.set(-0.08, 0, 0); } }
 
 const OMZ = 1.44, AYAK = 0.15, GERI = 0.86;
 export function sinavPozu(k, e, inis, t = 0) {

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { kistir, isaretliRastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
-import { nakliyeHeliYap } from '../entities/NakliyeHeli.js';
+import { murettebatKur, nakliyeHeliYap } from '../entities/NakliyeHeli.js';
 import { ucakYap, dusmanJetiYap, dusmanHelikopteriYap } from '../entities/HavaAraclari.js';
 import { ihaYap } from '../entities/IhaModel.js';
 
@@ -20,7 +20,7 @@ const AD = { heli: 'Helikopter', jet: 'F-16', vj: 'VJ-31', kuzgun: 'Kuzgun', muh
 export class Gok {
   constructor(m) { this.m = m; this.L = new Map(); this.liste = []; this.dis = []; }
   basladi(id, k) {
-    this.bitti(id); if (!MODEL[k]) return; const y = MODEL[k](), g = y.grup ?? y.kok ?? y; const h = { cvUcus: id, k, ad: AD[k], nesne: g, y, p: g.position, hiz: V(), hizV: V(), havada: true, canli: true, can: 100, enCan: 100, T: { tur: 'hava' }, D: [], hasarAl: (d, s) => { if (h.canli) { this.m.hat.yolla('ucusVur', { id, d: Math.round(d), n: s === 'fuze' || d >= 200 ? 'fuze' : 'mermi' }); this._kiv(h); } return { oldurdu: false }; } };
+    this.bitti(id); if (!MODEL[k]) return; const y = MODEL[k](); if (k === 'heli') murettebatKur(y, this.c?.dunya ?? this.D); const g = y.grup ?? y.kok ?? y; const h = { cvUcus: id, k, ad: AD[k], nesne: g, y, p: g.position, hiz: V(), hizV: V(), havada: true, canli: true, can: 100, enCan: 100, T: { tur: 'hava' }, D: [], hasarAl: (d, s) => { if (h.canli) { this.m.hat.yolla('ucusVur', { id, d: Math.round(d), n: s === 'fuze' || d >= 200 ? 'fuze' : 'mermi' }); this._kiv(h); } return { oldurdu: false }; } };
     if (y.parasut) y.parasut.visible = false; if (y.alev) y.alev.visible = k === 'jet' || k === 'vj'; g.traverse((n) => { if (n.isMesh) { n.userData.hava = h; n.userData.yuzey = 'metal'; } }); g.visible = false; this.m.D.kok.add(g); this.rotorlar(h); this.L.set(id, h);
   }
   rotorlar(h) { h.rotor = []; h.nesne.traverse((n) => { if (/rotor|pervane/i.test(n.name)) h.rotor.push(n); }); for (const k of ['rotor', 'anaRotor', 'pervane']) if (h.y[k]?.isObject3D && !h.rotor.includes(h.y[k])) h.rotor.push(h.y[k]); }

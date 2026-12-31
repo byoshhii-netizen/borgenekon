@@ -49,7 +49,7 @@ export class Tahliye {
   }
   /** Arkadan verilen söz: yön, dur, çember, yüksel, alçal. */
   soyle(ne, x = null, yon = 1) {
-    if (!this.aktif || this.T?.is !== 'tasi') return; const p = this.b.p, hud = this.c.hud, de = (L) => hud.birlikSesi('Pilot', rastgeleSec(L)), yer = this.P.yer(p.x, p.y, p.z), kot = this.kom?.agl ?? Math.max(this.yerde ? 26 : 12, p.y - yer - PAY); if (ne === 'cember' && !x) { de(['Neresi komutanım? Yeri gösterin.']); return; }
+    if (!this.aktif || this.T?.is !== 'tasi') return; const p = this.b.p, hud = this.c.hud, de = (L) => hud.birlikSesi('Pilot', rastgeleSec(L)), yer = this.P.yer(p.x, p.y, p.z), kot = this.kom?.agl ?? Math.max(this.yerde ? 26 : 12, p.y - yer - PAY); if (ne === 'cember' && !x) { de(['Neresi paşam? Yeri gösterin.']); return; }
     const K = this.kom ??= { tur: 'dur', agl: kot }; K.agl = kot; if (ne === 'yon') { K.tur = 'yon'; K.dx = -Math.sin(x); K.dz = -Math.cos(x); de(['O yöne gidiyoruz.', 'Anlaşıldı, burnu çevirdim.', 'Tamam, tutunun.']); } else if (ne === 'dur') { K.tur = 'dur'; de(['Havada bekliyorum.', 'Duruyorum.', 'Asılı kaldım, bakın rahat rahat.']); } else if (ne === 'cember') { K.tur = 'cember'; K.m = x.clone(); K.yon = yon; K.r = kistir(Math.hypot(p.x - x.x, p.z - x.z), 45, 110); de(['Çevresinde dönüyorum, namlular o yanda.', 'Yatıyorum, sıkı tutunun.']); } else if (ne === 'yuksel') { K.agl = Math.min(170, Math.max(K.agl, 14) * 1.35 + 8); de(['Yükseliyorum.', 'Tırmanıyoruz.']); } else if (ne === 'alcal') { K.agl = Math.max(7, K.agl * 0.62 - 3); de(['Alçalıyorum.', 'İniyoruz biraz.']); }
     if (this.evre === 'yerde' || this.yerde) { this.evre = 'kalk'; this.t = 0; } else if (this.evre !== 'kalk') this.evre = 'serbest';
   }
@@ -61,7 +61,7 @@ export class Tahliye {
   bindi() { this.T = { is: 'tasi', t: 0 }; this.P.arka.karsila(); }
   /** Haritadan ya da 1-4 ile yer gösterildi. */
   yolcuHedefi(x, z) {
-    if (!this.aktif || this.T?.is !== 'tasi') return false; const y = this.inisYeri(x, z, 60, 0); this.kom = null; if (!y) { this.c.hud.birlikSesi('Pilot', 'Oraya inemem komutanım, etrafı dolu.'); return true; }
+    if (!this.aktif || this.T?.is !== 'tasi') return false; const y = this.inisYeri(x, z, 60, 0); this.kom = null; if (!y) { this.c.hud.birlikSesi('Pilot', 'Oraya inemem paşam, etrafı dolu.'); return true; }
     this._git(y); this.T.vardi = false; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Anlaşıldı, gidiyoruz.', 'Tamamdır, tutunun.', 'Görüyorum orayı, bırakırım.'])); return true;
   }
   durak(i) { const d = DURAKLAR[i]; if (!d) return; const p = d.x === undefined ? this.H.parkNoktasi : d; if (d.x === undefined && this.aktif && this.T?.is === 'tasi') { this._git(this.H.parkNoktasi.clone()); this.c.hud.birlikSesi('Pilot', 'Üsse dönüyoruz.'); } else this.yolcuHedefi(p.x, p.z); }
@@ -72,9 +72,9 @@ export class Tahliye {
 
   guncelle(dt) {
     if (!this.aktif) return; const T = this.T, o = this.c.oyuncu, b = this.b; T.t += dt; this._ucur(dt); this._ses?.(b.p); if (!this.aktif) return;
-    if (T.is === 'gel') { if (this.evre === 'yerde') { this.T = { is: 'bekle', t: 0 }; this.c.hud.birlikSesi('Pilot', rastgeleSec(['İndim komutanım, atlayın!', 'Yerdeyim. Hadi, çabuk!', 'Kapı açık, binin!'])); this._topla(); } else if (o.konum.distanceTo(this.hedef) > 75 && this.evre !== 'in' && T.t > 3) { const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); T.t = 0; if (y) this._git(y); } }
+    if (T.is === 'gel') { if (this.evre === 'yerde') { this.T = { is: 'bekle', t: 0 }; this.c.hud.birlikSesi('Pilot', rastgeleSec(['İndim paşam, atlayın!', 'Yerdeyim. Hadi, çabuk!', 'Kapı açık, binin!'])); this._topla(); } else if (o.konum.distanceTo(this.hedef) > 75 && this.evre !== 'in' && T.t > 3) { const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); T.t = 0; if (y) this._git(y); } }
     else if (T.is === 'bekle') { if (T.t > 75 || (T.t > 12 && o.konum.distanceTo(b.p) > 90)) { this.c.filo.indir(b); this.c.hud.birlikSesi('Pilot', 'Üsse dönüyorum, lazım olursam seslenin.'); this._don(); } }
-    else if (T.is === 'tasi') { if (this.evre === 'yerde' && this.hedef && !T.vardi && T.t > 2 && this._ucti) { T.vardi = true; this._ucti = false; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Geldik komutanım.', 'İndik. Dikkatli olun.', 'Buyurun, burası.'])); } }
+    else if (T.is === 'tasi') { if (this.evre === 'yerde' && this.hedef && !T.vardi && T.t > 2 && this._ucti) { T.vardi = true; this._ucti = false; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Geldik paşam.', 'İndik. Dikkatli olun.', 'Buyurun, burası.'])); } }
     else if (T.is === 'don' && this.evre === 'yerde') { this.aktif = false; this._sus(); this.H.helikopterDurum = 'inis'; this.H.inisSure = 0; }
   }
   /** Peşindeki askerler de binsin; mevzidekiler yerinde kalsın. */
@@ -86,7 +86,7 @@ export class Tahliye {
     if (this.evre === 'kalk') { if (this.rotor > 0.75) { this.yerde = false; this._ucti = true; hz.y += (6.5 - hz.y) * Math.min(1, dt * 1.1); if (p.y - yer > 13) this.evre = this.kom ? 'serbest' : 'yol'; } }
     else if (this.evre === 'serbest') this._serbest(dt, p, hz, yer);
     else if (this.evre === 'yol') {
-      const v = Math.min(46, Math.sqrt(2 * 5.2 * Math.max(0, u - 0.6))); hz.x += (dx / (u || 1) * v - hz.x) * iyi; hz.z += (dz / (u || 1) * v - hz.z) * iyi; const agl = 12 + 20 * kistir((u - 25) / 110, 0, 1); let ty = -1e9; for (const s of [0, 0.9, 1.9, 3]) ty = Math.max(ty, this._kot(p.x + hz.x * s, p.z + hz.z * s, agl)); hz.y += (kistir((ty - p.y) * 0.85, -8, 11) - hz.y) * Math.min(1, dt * 1.9); if (u < 2.2 && Math.hypot(hz.x, hz.z) < 3.2) this.evre = 'in';
+      const v = Math.min(33, Math.sqrt(2 * 3.4 * Math.max(0, u - 0.6))); hz.x += (dx / (u || 1) * v - hz.x) * iyi; hz.z += (dz / (u || 1) * v - hz.z) * iyi; const agl = 12 + 20 * kistir((u - 25) / 110, 0, 1); let ty = -1e9; for (const s of [0, 0.9, 1.9, 3]) ty = Math.max(ty, this._kot(p.x + hz.x * s, p.z + hz.z * s, agl)); hz.y += (kistir((ty - p.y) * 0.85, -8, 11) - hz.y) * Math.min(1, dt * 1.9); if (u < 2.2 && Math.hypot(hz.x, hz.z) < 3.2) this.evre = 'in';
     } else if (this.evre === 'in') { hz.x += (dx * 0.9 - hz.x) * Math.min(1, dt * 2); hz.z += (dz * 0.9 - hz.z) * Math.min(1, dt * 2); const a = p.y - yer; hz.y += (-Math.min(6, 0.9 + a * 0.5) - hz.y) * Math.min(1, dt * 2.2); if (a <= 0.03) { p.y = yer; hz.set(0, 0, 0); this.yerde = true; this.evre = 'yerde'; P._toprak(p, 5); } }
     if (!this.yerde) { p.addScaledVector(hz, dt); if (p.y < yer) { p.y = yer; hz.y = Math.max(0, hz.y); } } else if (this.evre !== 'kalk') { p.y = yer; hz.set(0, 0, 0); }
     const v = Math.hypot(hz.x, hz.z), f = v > 3.5 ? fark(Math.atan2(-hz.z, hz.x), this.by) : 0; this.w += (kistir(f * 1.5, -0.95, 0.95) * (this.yerde ? 0 : 1) - this.w) * Math.min(1, dt * 2.5); this.by += this.w * dt; const ix = Math.cos(this.by), iz = -Math.sin(this.by), il = hz.x * ix + hz.z * iz, iv = ((hz.x - vx0) * ix + (hz.z - vz0) * iz) / Math.max(dt, 1e-3);

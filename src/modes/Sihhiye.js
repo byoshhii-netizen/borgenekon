@@ -47,8 +47,8 @@ export class Sihhiye {
   _enYakin(p, r = Infinity) { let en = null, u = r; for (const y of this._yaralilar()) { if (y._sihhiyeAtla > this.c.zaman) continue; const d = yatay(y.konum, p); if (d < u) { u = d; en = y; } } return en; }
   /** Gelmeyecekse nedeni, gelecekse null. */
   engel() {
-    const o = this.c.oyuncu; if (this.s) return this.s.canli ? 'Sıhhiye zaten yolda komutanım.' : 'Sıhhiyecimiz vuruldu, yenisini hazırlıyoruz.';
-    const y = this.senYarali ? null : this._enYakin(o.konum); if (!this.senYarali && !y) return 'Yaralı yok komutanım. Sıhhiyeyi boşuna çıkarmıyoruz.';
+    const o = this.c.oyuncu; if (this.s) return this.s.canli ? 'Sıhhiye zaten yolda paşam.' : 'Sıhhiyecimiz vuruldu, yenisini hazırlıyoruz.';
+    const y = this.senYarali ? null : this._enYakin(o.konum); if (!this.senYarali && !y) return 'Yaralı yok paşam. Sıhhiyeyi boşuna çıkarmıyoruz.';
     if (this.sogu > 0) return `Sıhhiye yeni döndü, ${Math.ceil(this.sogu)} saniyeye hazır.`;
     if (this.c.nukleer?.serpinti?.tehlikeli((y ?? o).konum, 0.12)) return 'Orada serpinti var, sıhhiyeyi gönderemeyiz.';
     return null;
@@ -60,7 +60,7 @@ export class Sihhiye {
     const s = this.s = new Asker('sihhiyeci', this.D, { kimlik: askerKimligiUret({ rutbeAnahtari: 'er' }) }); s.ad = 'SIH. ' + s.kimlik.ad + ' ' + s.kimlik.soyad; s._etiketDurumu = null; s.gorev = GOREV.SIHHIYE; s.durumKodu = 'gorevde'; s.dogur(cik.clone()); s.dostIsareti.visible = false;
     this.canta = canta(); s.kok.add(this.canta); this._cantaYeri(false);
     this.ev = cik.clone(); this.asama = 'gidis'; this.t = this.sure = this.bekle = 0; this.rota = null; this.rt = 0; this.yon = Math.atan2(h.x - cik.x, h.z - cik.z); this.sarilan = 0; this.dus = 0; if (this.y) this.y._saran = s;
-    this._de(this.sana ? 'Dayanın komutanım, geliyorum!' : 'Yaralıya gidiyorum komutanım.'); return true;
+    this._de(this.sana ? 'Dayanın paşam, geliyorum!' : 'Yaralıya gidiyorum paşam.'); return true;
   }
   _merkez(m) { ses.arayuz('hata'); this.c.hud.altyazi('MERKEZ: ' + m, 3000); }
   _de(m, sn = 2400) { this.c.hud.altyazi(`${this.s?.ad ?? 'SIHHİYE'}: ${m}`, sn); }
@@ -89,10 +89,10 @@ export class Sihhiye {
       else {
         const u = yatay(s.konum, h), menzil = this.sana ? 1.7 : 1.25, dy = Math.abs(s.konum.y - h.y), aracta = this.sana && (c.filo.binili || c.pilot.binili);
         if (this.asama === 'gidis') {
-          if (u < menzil && dy < 1.7 && !aracta) { this.asama = 'tedavi'; this.t = 0; this.ilk = o.can; this._cantaYeri(true); if (this.sana) this._de(rastgeleSec(['Geldim komutanım. Kıpırdamayın, sarıyorum.', 'Durun komutanım, kanamayı keseyim.']), 2600); else this._de('Tamam aslanım, geldim. Dayan.', 2200); }
+          if (u < menzil && dy < 1.7 && !aracta) { this.asama = 'tedavi'; this.t = 0; this.ilk = o.can; this._cantaYeri(true); if (this.sana) this._de(rastgeleSec(['Geldim paşam. Kıpırdamayın, sarıyorum.', 'Durun paşam, kanamayı keseyim.']), 2600); else this._de('Tamam aslanım, geldim. Dayan.', 2200); }
           else {
             hiz = u > (aracta ? 3.4 : menzil * 0.8) || dy > 1.7 ? this._yuru(dt, h, aracta ? 3.4 : menzil * 0.8) : 0;
-            /* yol yok ya da araçtasın: dibinde bekler, sonra vazgeçer */ if (!hiz) { if ((this.bekle += dt) > 1 && !this._dedi) { this._dedi = true; if (this.sana) this._de(aracta ? 'Araçtan inin komutanım, sizi sarayım.' : 'Size ulaşamıyorum komutanım, yanıma gelin.', 3200); } } else this.bekle = Math.max(0, this.bekle - dt * 0.3);
+            /* yol yok ya da araçtasın: dibinde bekler, sonra vazgeçer */ if (!hiz) { if ((this.bekle += dt) > 1 && !this._dedi) { this._dedi = true; if (this.sana) this._de(aracta ? 'Araçtan inin paşam, sizi sarayım.' : 'Size ulaşamıyorum paşam, yanıma gelin.', 3200); } } else this.bekle = Math.max(0, this.bekle - dt * 0.3);
             if (this.bekle > 24 || this.sure > 100) this._gec();
           }
         } else this._sar(dt, u, menzil);
@@ -109,7 +109,7 @@ export class Sihhiye {
     if (this.sana) {
       if (u > menzil + 1.1) { this.asama = 'gidis'; this._cantaYeri(false); c.hud.ilerlemeGizle(); this.rota = null; return; }
       this.t += dt; const k = kistir(this.t / SARMA.sen, 0, 1); o.can = Math.max(o.can, Math.min(o.enFazlaCan, this.ilk + (o.enFazlaCan - this.ilk) * k)); c.hud.ilerlemeGoster('TEDAVİ EDİLİYORSUN', k);
-      if (k >= 1) { o.can = o.enFazlaCan; o.sakinlikVer(0.6); c.hud.ilerlemeGizle(); this.sana = false; this.sarilan++; this._de(rastgeleSec(['Tamamdır komutanım, turp gibisiniz.', 'Sardım komutanım. Ağrı kesici de yaptım, eliniz titremez.']), 2600); this._sonraki(); }
+      if (k >= 1) { o.can = o.enFazlaCan; o.sakinlikVer(0.6); c.hud.ilerlemeGizle(); this.sana = false; this.sarilan++; this._de(rastgeleSec(['Tamamdır paşam, turp gibisiniz.', 'Sardım paşam. Ağrı kesici de yaptım, eliniz titremez.']), 2600); this._sonraki(); }
       return;
     }
     this.t += dt; if (this.t < SARMA.yarali) return; const y = this.y; y._saran = null; this.y = null; this.sarilan++;

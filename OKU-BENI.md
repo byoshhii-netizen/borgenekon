@@ -482,6 +482,16 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.6.0** — Büyük liste, birinci bölüm.
+- **El bombası** (`weapons/ElBombaModel.js`): dilimli dökme demir gövde, aşınmış sarı kuşak, kırmızı conta, uzun mandal, büyük halka.
+- **Eller** (`entities/ElBicim.js`, `Beden.elGeometrisi`): dışarıdan görünen bedenlerde el biçimi işe göre değişir (düz selam eli, sigara, yumruk, bardak). Genelkurmay Başkanı eldivenli.
+- **Selam** (`modes/Selamlik.js`): asker yanından geçerken selam durur; selam emri itibara bakmaz. Hitap "paşam".
+- **Askerin sigarası** (`entities/SigaraMolasi.js`): anahtar duruşlarla yeniden yazıldı; baş artık eğilip kalmaz.
+- **Kendini gör** (`modes/DisGorunum.js`, K): arkadan, önden, içeriden. Sigara yakma, içme, öksürme, fiske ve çay dışarıdan da birebir görünür.
+- **Sigara** (`weapons/ElEsyalari.js`): taneli köz, kavruk kâğıt halkası, katmanlı kül, çekince parlayan ışıma, tül gibi duman.
+- **KARAKUŞ** (`entities/HeliKabin.js`, `HeliMurettebat.js`): kabin ve kokpit baştan; karşılıklı koltuklar, içeride oturulur; altı namlulu kapı makinelisi; gerçek beden pilotlar; dönüşe göre iz bırakan pervane (`HavaAraclari.rotorDisk`). Göreve giderken ve dönerken hızı yola göre, ağır.
+- **Müzik** (`server/cevrimici/muzik.js`, panelde Müzik sayfası): altı yer için dosya yükleme, bağlantıdan alma, ses düzeyi (0-300), aç/kapa. Nükleer müziği yükseltildi.
+
 **s3.5.1** — İsimler, isabet, derin nefes.
 - **İsabet** (`entities/Isabet.js`): mermi artık gövdenin görünen üçgenlerine bakar; yanından, omuz üstünden, bacak arasından geçen mermi saymaz. Eski kutu ve silindirler kaldırıldı. Düşman, dost ve çevrimiçi oyuncu aynı hesabı kullanır.
 - **İsimler** (`entities/Friendly.js` `_etiketGorunurluk`): ayaktaki askerin adı 9 metreden yakında ve ona bakınca, yaralı, sedyedeki ve şehidinki 13 metreden yakında ve ona bakınca okunur. Dürbün mesafeyi uzatmaz, duvar arkasından görünmez. Ayarlar'daki "Hep" seçeneği en çok 30 metre.

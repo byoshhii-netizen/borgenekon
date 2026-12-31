@@ -44,7 +44,7 @@ export class Siginma {
     if (this.c.modAdi !== 'cephe') return 'Şu an olmaz.'; if (this.c.isgal?.kapali) return 'Kasaba işgal altında, halk toplanamıyor.'; if (this.halk === 'gir') return 'Zaten topluyorlar.'; if (this.halk === 'iceride') return 'Halk zaten sığınakta.';
     const H = this.H; if (H.kapi.kirik) this._onar(H); if (!H.kapi.acik) H.kapi.degistir(); this.halk = 'gir'; this.ilk = this.sayac = 75; const Y = [...H.yerler].sort(() => Math.random() - 0.5); for (const y of H.yerler) y.dolu = null; let i = 0;
     for (const s of this.kitle) { if (s.esir || s.durumKodu) continue; this._al(s, Y[i++ % Y.length]); } this._hayvanGir(); ses.siren?.(KASABA, 12); ses.siren?.(H.disi, 12);
-    this.rehber.forEach((g, n) => { g._yerE = g.yer; g.yer = null; g.tahliye = { asama: 'rehber', h: V(n ? 30 : -34, 0, 208) }; }); this._soyle('Emredersiniz komutanım, halkı topluyoruz. Kapı kapanana kadar içeride olacaklar.'); this._yaz(); this.c._oturumKaydet?.(); return null;
+    this.rehber.forEach((g, n) => { g._yerE = g.yer; g.yer = null; g.tahliye = { asama: 'rehber', h: V(n ? 30 : -34, 0, 208) }; }); this._soyle('Emredersiniz paşam, halkı topluyoruz. Kapı kapanana kadar içeride olacaklar.'); this._yaz(); this.c._oturumKaydet?.(); return null;
   }
   _al(s, y, yerinde = false) {
     s.tahliyeE ??= { yer: s.yer, oturak: s.oturak, durum: s.durumSivil, konum: s.konum.clone(), yolIndis: s.yolIndis }; s.konusmayiBitir?.(); s.siginiyor = null; s.evde = null; s.icerde = false; s.sohbetSure = 0; if (s.durumSivil === 'oturuyor') s.konum.y = this.D.zemin(s.konum.x, s.konum.y + 1, s.konum.z); s.yer = null; s.oturak = null; s.durumSivil = 'yuruyor'; if (s.govde) s.govde.position.y = 0;
@@ -67,7 +67,7 @@ export class Siginma {
   /* ---------------- halk: kapan ve çık ---------------- */
   _kapan() {
     const H = this.H, o = this.c.oyuncu.konum; for (const s of this.kitle) if (s.tahliye && s.tahliye.asama !== 'icerde') this._yerlestir(s); for (const h of this.D.hayvanlar?.hayvanlar ?? []) if (h.tahliye && !h.tahliye.vardi) { h.konum.copy(h.tahliye.son); h.tahliye.vardi = true; } this.rehber.forEach((g) => { if (g._yerE) { g.yer = g._yerE; g._yerE = null; g.tahliye = null; g.konum.copy(g.yer.konum); } });
-    this.halk = 'iceride'; if (H.kapi.acik && !H.kapi.kirik) { H.kapi.degistir(); ses.kapi?.('demir', false, H.onu); } this._soyle('Sığınağın kapılarını kapattık komutanım. Herkes içeride, hayvanlar da.'); if (o.distanceTo(H.onu) < 60) ses.isabet?.('metal', H.onu); this._yaz(); this.c._oturumKaydet?.();
+    this.halk = 'iceride'; if (H.kapi.acik && !H.kapi.kirik) { H.kapi.degistir(); ses.kapi?.('demir', false, H.onu); } this._soyle('Sığınağın kapılarını kapattık paşam. Herkes içeride, hayvanlar da.'); if (o.distanceTo(H.onu) < 60) ses.isabet?.('metal', H.onu); this._yaz(); this.c._oturumKaydet?.();
   }
   halkCik() {
     if (this.halk !== 'iceride' && this.halk !== 'gir') return 'Halk zaten dışarıda.'; const H = this.H, rs = this.c.nukleer?.serpinti; if (rs?.tehlikeli(H.onu)) return `Dışarıda radyasyon var. Temizlenmesi yaklaşık ${rs.constructor.sureYaz(rs.temizlenme(H.onu))} sürer.`; if (!H.kapi.acik) { H.kapi.degistir(); ses.kapi?.('demir', true, H.onu); }
@@ -87,7 +87,7 @@ export class Siginma {
   }
   _askerAdim(dt) {
     if (this.asker === 'yok') return; const L = this.c.birlik.askerler.filter((a) => a._bs), ic = L.filter((a) => a.konum.distanceToSquared(a._bs.konum) < 9 || (Math.abs(a.konum.y - this.A.y) < 1 && this.D.siginaktaMi(a.konum.x, a.konum.y, a.konum.z)));
-    for (const a of L) a.gizli = ic.includes(a); if (this.asker !== 'gir') return; this.sayacA -= dt; if (ic.length < L.length && this.sayacA > 0) return; const o = this.c.oyuncu.konum; for (const a of L) if (!ic.includes(a) && a.konum.distanceTo(o) > 30) { a.konum.copy(a._bs.konum).setY(this.A.y); a.gizli = true; } else if (!ic.includes(a) && this.sayacA > -20) return; this.asker = 'iceride'; if (this.A.kapi.acik && o.distanceTo(this.A.esik) > 3) this.A.kapi.degistir(); this._soyle('Son adam da girdi, kapıyı kapattık komutanım.', L[0]?.ad ?? 'Birlik'); this._yaz(); this.c._oturumKaydet?.();
+    for (const a of L) a.gizli = ic.includes(a); if (this.asker !== 'gir') return; this.sayacA -= dt; if (ic.length < L.length && this.sayacA > 0) return; const o = this.c.oyuncu.konum; for (const a of L) if (!ic.includes(a) && a.konum.distanceTo(o) > 30) { a.konum.copy(a._bs.konum).setY(this.A.y); a.gizli = true; } else if (!ic.includes(a) && this.sayacA > -20) return; this.asker = 'iceride'; if (this.A.kapi.acik && o.distanceTo(this.A.esik) > 3) this.A.kapi.degistir(); this._soyle('Son adam da girdi, kapıyı kapattık paşam.', L[0]?.ad ?? 'Birlik'); this._yaz(); this.c._oturumKaydet?.();
   }
 
   /* ---------------- kapı baskını ---------------- */

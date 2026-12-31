@@ -113,7 +113,7 @@ export function fuzeAraciKur(cik, R, parca) {
 /* ============================================================
    Yönetim: kurma, nişan, atış, hava nöbeti
    ============================================================ */
-const KURULDU = ['Kurulduk komutanım, hedef bekliyoruz.', 'Ayaklar yerde, kol kalktı. Hazırız.', 'Sistem ayakta.'], VURDUK = ['Vurduk! Havada dağıldı.', 'Gökte bitti işi.', 'Düşürdük, parçalara dikkat!'];
+const KURULDU = ['Kurulduk paşam, hedef bekliyoruz.', 'Ayaklar yerde, kol kalktı. Hazırız.', 'Sistem ayakta.'], VURDUK = ['Vurduk! Havada dağıldı.', 'Gökte bitti işi.', 'Düşürdük, parçalara dikkat!'];
 export class FuzeAraclari {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.no = 0; }
   get liste() { return this.c.filo.liste.filter((a) => a.T.fuze && a.canli && !a.yok); }

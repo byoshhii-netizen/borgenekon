@@ -23,7 +23,7 @@ export const CEVAP_SESLERI = [
 
 export const CEVAP_METINLERI = [
   'Emredersiniz!',
-  'Anlaşıldı komutanım.',
+  'Anlaşıldı paşam.',
   'Başüstüne!',
   'Emriniz olur.'
 ];

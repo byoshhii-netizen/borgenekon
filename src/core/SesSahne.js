@@ -11,16 +11,21 @@
    Ölüm: darbe, kesilen nefes, uzaklaşan dünya, kulak çınlaması,
    yavaşlayan kalp. Hepsi tek çıkıştan, duyma kapandıkça süzülür.
    ============================================================ */
-import { SesMotoru } from './Audio.js';
+import { SesMotoru, ses } from './Audio.js';
 import { ayarlar } from './Settings.js';
 import { rastgele, isaretliRastgele } from './Utils.js';
 
 const adlar = (...K) => K.flatMap((k) => [k + '.mp3', k + '.MP3', 'ses/' + k + '.mp3', 'ses/' + k + '.MP3']);
 const PARCA = {
   menu: { ayar: 'menuMuzigi', ses: 0.55, dosya: adlar('mainmüzik', 'mainmuzik', 'mainmu\u0308zik') },
-  nukleer: { ayar: 'nukleerMuzigi', ses: 0.62, dosya: adlar('müziknükleer', 'muziknukleer', 'mu\u0308ziknu\u0308kleer') }
+  nukleer: { ayar: 'nukleerMuzigi', ses: 1.75, dosya: adlar('müziknükleer', 'muziknukleer', 'mu\u0308ziknu\u0308kleer') },
+  /* bunların oyunla gelen parçası yoktur; yönetici koyarsa çalar */ saha: { ayar: 'menuMuzigi', ses: 0.4, dosya: [] }, baskin: { ayar: 'menuMuzigi', ses: 0.5, dosya: [] }, esir: { ayar: 'menuMuzigi', ses: 0.5, dosya: [] }, ihanet: { ayar: 'menuMuzigi', ses: 0.55, dosya: [] }
 };
 const P = SesMotoru.prototype;
+/** Yönetici panelinden konan parçalar: { menu: { s: düzey, k: kapalı, v: sürüm } } */
+let YON = {}, yonHazir = false;
+Promise.race([fetch('cevrimici/muzik', { cache: 'no-store' }).then((r) => (r.ok && /json/.test(r.headers.get('content-type') ?? '') ? r.json() : {})).then((o) => { YON = o && typeof o === 'object' ? o : {}; }).catch(() => { YON = {}; }), new Promise((r) => { setTimeout(r, 4000); })]).then(() => { yonHazir = true; ses.parcalariTazele(); });
+const yonSes = (ad) => { const y = YON[ad]; return y ? (y.k ? 0 : Math.max(0, Math.min(3, Number(y.s) || 0))) : 1; };
 
 /* ---------------- akıtılan müzik ---------------- */
 P._parca = function (ad) {
@@ -28,12 +33,12 @@ P._parca = function (ad) {
   e.preload = 'auto'; e.crossOrigin = 'anonymous'; const src = c.createMediaElementSource(e), g = q.g = c.createGain(); g.gain.value = 0;
   if (ad === 'nukleer') {
     /* uzak: tizi yok, uzun karanlık yankı, iki yana ayrı ayrı gezinen iki kopya */
-    const al = q.al = c.createBiquadFilter(), yk = c.createBiquadFilter(), ya = c.createConvolver(), kuru = c.createGain(), islak = c.createGain(); al.type = 'lowpass'; al.frequency.value = 1050; al.Q.value = 0.3; yk.type = 'highpass'; yk.frequency.value = 60; ya.buffer = this._karanlikYanki(6.5); kuru.gain.value = 0.24; islak.gain.value = 1.15;
+    const al = q.al = c.createBiquadFilter(), yk = c.createBiquadFilter(), ya = c.createConvolver(), kuru = c.createGain(), islak = c.createGain(); al.type = 'lowpass'; al.frequency.value = 1500; al.Q.value = 0.3; yk.type = 'highpass'; yk.frequency.value = 60; ya.buffer = this._karanlikYanki(6.5); kuru.gain.value = 0.42; islak.gain.value = 1.15;
     src.connect(al); al.connect(yk); yk.connect(ya); ya.connect(islak); islak.connect(g);
     for (const [d, f, y] of [[0.0, 0.031, 1], [0.043, 0.023, -1]]) { const ge = c.createDelay(0.2), pa = c.createStereoPanner(), lf = c.createOscillator(), lg = c.createGain(); ge.delayTime.value = d; lf.frequency.value = f; lg.gain.value = 0.85 * y; lf.connect(lg); lg.connect(pa.pan); lf.start(); yk.connect(ge); ge.connect(pa); pa.connect(kuru); }
-    kuru.connect(g); /* soluk alır gibi yükselip alçalır */ const lf = c.createOscillator(), lg = c.createGain(), so = c.createGain(); so.gain.value = 0.8; lf.frequency.value = 0.05; lg.gain.value = 0.2; lf.connect(lg); lg.connect(so.gain); lf.start(); g.connect(so); so.connect(this.kanallar.muzik);
+    kuru.connect(g); /* soluk alır gibi yükselip alçalır */ const lf = c.createOscillator(), lg = c.createGain(), so = c.createGain(); so.gain.value = 0.8; lf.frequency.value = 0.05; lg.gain.value = 0.2; lf.connect(lg); lg.connect(so.gain); lf.start(); g.connect(so); const sk = c.createDynamicsCompressor(); sk.threshold.value = -9; sk.ratio.value = 8; sk.knee.value = 12; so.connect(sk); sk.connect(this.kanallar.muzik);
   } else { src.connect(g); g.connect(this.kanallar.muzik); }
-  /* sunucu elindeki dosyaları söylüyorsa olmayanı hiç istemez */ const var_ = globalThis.__BORGENEKON_KOK_MUZIK, sade = (a) => a.normalize('NFC').toLocaleLowerCase('tr-TR'); if (Array.isArray(var_)) { const K = new Set(T.dosya.map(sade)); q.L = var_.filter((a) => K.has(sade(a))); } else q.L = T.dosya;
+  /* sunucu elindeki dosyaları söylüyorsa olmayanı hiç istemez */ const var_ = globalThis.__BORGENEKON_KOK_MUZIK, sade = (a) => a.normalize('NFC').toLocaleLowerCase('tr-TR'); if (Array.isArray(var_)) { const K = new Set(T.dosya.map(sade)); q.L = var_.filter((a) => K.has(sade(a))); } else q.L = T.dosya; if (YON[ad]?.v) q.L = [`cevrimici/muzik/${ad}?v=${YON[ad].v}`, ...q.L];
   const dene = () => { if (q.i >= q.L.length) { q.yok = true; return; } e.src = encodeURI(q.L[q.i]); e.load(); };
   e.addEventListener('error', () => { if (q.oldu) return; q.i++; dene(); if (q.hedef > 0 && !q.yok) q.cal(); }); e.addEventListener('canplay', () => { q.oldu = true; });
   /* bitince baştan: aralıklı okuma vermeyen sunucuda da döner */ e.addEventListener('ended', () => { if (!(q.hedef > 0)) return; try { e.currentTime = 0; } catch { /* sarılamadı */ } e.play().catch(() => { e.load(); e.play().catch(() => {}); }); });
@@ -41,7 +46,7 @@ P._parca = function (ad) {
 };
 /** Bir müziği istenen düzeye getirir (0 susturur). Ayarı kapalıysa hiç çalmaz. */
 P.parcaCal = function (ad, duzey = 1, sure = 4) {
-  (this._istek ??= {})[ad] = [duzey, sure]; if (!this.hazir) return; const T = PARCA[ad], h = ayarlar.al(T.ayar) === false ? 0 : duzey * T.ses; if (!(h > 0) && !this._parcalar?.[ad]) return;
+  (this._istek ??= {})[ad] = [duzey, sure]; if (!this.hazir || !yonHazir) return; const T = PARCA[ad], h = ayarlar.al(T.ayar) === false ? 0 : duzey * T.ses * yonSes(ad); if (!(h > 0) && !this._parcalar?.[ad]) return;
   const q = this._parca(ad); if (q.yok || Math.abs(q.hedef - h) < 0.004) return; const once = q.hedef; q.hedef = h; const t = this.ctx.currentTime, G = q.g.gain; G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(h, t + sure);
   if (h > 0 && (!(once > 0) || q.e.paused)) { clearTimeout(q.dur); q.cal(); } if (!(h > 0)) { clearTimeout(q.dur); q.dur = setTimeout(() => { if (!(q.hedef > 0)) q.e.pause(); }, sure * 1000 + 200); }
 };

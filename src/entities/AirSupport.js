@@ -10,7 +10,8 @@ import { ses } from '../core/Audio.js';
 import { ayarlar } from '../core/Settings.js';
 import { varliklar } from '../core/Assets.js';
 import { ucakYap, fuzeYap } from './HavaAraclari.js';
-import { nakliyeHeliYap } from './NakliyeHeli.js';
+import { murettebatKur, nakliyeHeliYap } from './NakliyeHeli.js';
+import { kabinIsigi } from './HeliKabin.js';
 import { Ucus } from './Ucus.js';
 import { kistir, rastgele, isaretliRastgele, karistir as karistirSayi } from '../core/Utils.js';
 
@@ -62,7 +63,7 @@ export class HavaDestegi {
 
   _modelKur() {
     /* --- helikopter: hep sahnede, görev yokken pistte park hâlinde --- */
-    const h = this.heliM = nakliyeHeliYap();
+    const h = this.heliM = murettebatKur(nakliyeHeliYap(), this.dunya);
     this.helikopter = h.grup;
     this.pervane = h.pervane;
     this.kuyrukPervane = h.kuyrukPervane;
@@ -247,11 +248,7 @@ export class HavaDestegi {
   _rotorDondur(dt, hiz) {
     this.pervane.rotation.y += dt * 30 * hiz;
     this.kuyrukPervane.rotation.z += dt * 55 * hiz;
-    const hizli = hiz > 0.62;
-    if (this.rotorDisk.visible !== hizli) {
-      this.rotorDisk.visible = hizli;
-      for (const p of this.rotorPal) p.material.opacity = 1;
-    }
+    this.rotorDisk.visible = true; /* iz ve paller: HavaAraclari.rotorDisk */
   }
 
   /** @param {object} o bkz. Patlama.patlat */
@@ -263,6 +260,7 @@ export class HavaDestegi {
   }
 
   guncelle(dt, baglam) {
+    kabinIsigi(1 - (this.dunya.zaman?.geceOrani ?? 0));
     if (this.patlamaIsigi.intensity > 0) {
       this.patlamaIsigi.intensity *= Math.pow(0.0004, dt);
       if (this.patlamaIsigi.intensity < 0.5) this.patlamaIsigi.intensity = 0;
@@ -272,7 +270,7 @@ export class HavaDestegi {
     if (this.parkNoktasi) {
       if (this.helikopterDurum === 'donus') {
         this.donusSure += dt;
-        const k = kistir(this.donusSure / 9, 0, 1);
+        const yol = Math.hypot(this.donusBaslangic.x - this.parkNoktasi.x, this.donusBaslangic.z - this.parkNoktasi.z), k = kistir(this.donusSure / Math.max(10, 7 + yol / 14), 0, 1);
         const e = k * k * (3 - 2 * k);
         /* 0-YAKLASMA: güvenli kotta pistin ÜSTÜNE gelir.
            YAKLASMA-1: olduğu yerde dikine iner. */
@@ -354,7 +352,7 @@ export class HavaDestegi {
     if (this.turAnahtari === 'helikopter') {
       if (this.helikopterDurum === 'kalkis') {
         this.kalkisSure += dt;
-        const k = kistir(this.kalkisSure / HELI_KALKIS_SURE, 0, 1);
+        const k = kistir(this.kalkisSure / Math.max(HELI_KALKIS_SURE, 5 + Math.hypot(this.baslangic.x - this.parkNoktasi.x, this.baslangic.z - this.parkNoktasi.z) / 15), 0, 1); /* makine ağırdır: yol uzunsa geç varır */
         const e = k * k * (3 - 2 * k);
         /* Önce OLDUĞU YERDE dikine yükselir (gerçek bir helikopter
            gibi), ancak güvenli kota çıkınca yatay yol alır. Eskiden

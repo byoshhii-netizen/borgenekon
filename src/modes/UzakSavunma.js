@@ -127,7 +127,7 @@ export class UzakSavunma {
     if (d > 1.6) {
       metin = rastgeleSec([
         'Hat sağlam, karşıyı tutuyoruz.',
-        'Temas kontrol altında komutanım.',
+        'Temas kontrol altında paşam.',
         'İlerlemeye çalıştılar, püskürttük.'
       ]);
     } else if (d > 0.95) {
@@ -138,13 +138,13 @@ export class UzakSavunma {
       ]);
     } else if (d > 0.55) {
       metin = rastgeleSec([
-        'Zorlanıyoruz komutanım, takviye lazım!',
+        'Zorlanıyoruz paşam, takviye lazım!',
         'Hat esniyor, sağ kanatta baskı var!',
         'Yaralımız var, dayanmaya çalışıyoruz!'
       ]);
     } else {
       metin = rastgeleSec([
-        'Hat çöküyor! Neredesiniz komutanım?!',
+        'Hat çöküyor! Neredesiniz paşam?!',
         'Dayanamıyoruz, geri çekilme emri verin!',
         'Mevzi düşüyor! Acil destek!'
       ]);

@@ -8,7 +8,7 @@
    ============================================================ */
 'use strict';
 const path = require('path'), crypto = require('crypto'), http = require('http');
-const { bagla } = require('./ws'), { Depo } = require('./depo'), { Oyun } = require('./oyun'), { Yonetim } = require('./yonetim');
+const { bagla } = require('./ws'), { Depo } = require('./depo'), { Oyun } = require('./oyun'), { Yonetim } = require('./yonetim'), { Muzik } = require('./muzik');
 const YOL = '/cevrimici';
 
 const ipAl = (istek) => { const x = String(istek.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean); return (process.env.RAILWAY_ENVIRONMENT && x.length ? x[x.length - 1] : istek.socket.remoteAddress) || ''; };
@@ -19,13 +19,13 @@ class Cevrimici {
     /* tek anahtar: src/cevrimici/Acik.mjs */ if (!(await import('../../src/cevrimici/Acik.mjs')).ACIK) { this.neden = 'Çevrimiçi şimdilik kapalı.'; await this._yalnizPanel(); console.log('[çevrimiçi] kapalı, market paneli açık'); return; }
     this.port = port; bagla(sunucu, YOL, (i) => this._kim(i), (b, kim) => this.oyun.gir(b, kim)); const V = await import('../../src/cevrimici/Veri.mjs'), dene = async (n = 0) => {
       const d = new Depo(this.kok); try { await d.ac(); } catch (e) { this.neden = 'Kayıt sunucusuna ulaşılamıyor.'; console.error('[çevrimiçi] kapalı:', e.message); setTimeout(() => dene(n + 1), Math.min(60000, 4000 * (n + 1))).unref(); return; }
-      this.depo = d; this.oyun = new Oyun(d, V); this.M = await import('../../src/market/MarketVeri.mjs'); this.yonetim = new Yonetim(this.oyun, d, V, this.M); this.hazir = true; console.log('[çevrimiçi] açık');
+      this.depo = d; this.oyun = new Oyun(d, V); this.M = await import('../../src/market/MarketVeri.mjs'); this.muzik = new Muzik(d, this.kok); this.yonetim = new Yonetim(this.oyun, d, V, this.M, this.muzik); this.hazir = true; console.log('[çevrimiçi] açık');
     }; await dene();
   }
   /** Çevrimiçi kapalıyken yalnız kayıt ve yönetim paneli (market) çalışır. */
   async _yalnizPanel(n = 0) {
     const d = new Depo(this.kok); try { await d.ac(); } catch (e) { console.error('[market] kayıt açılamadı:', e.message); setTimeout(() => this._yalnizPanel(n + 1), Math.min(60000, 4000 * (n + 1))).unref(); return; }
-    this.depo = d; this.M = await import('../../src/market/MarketVeri.mjs'); this.yonetim = new Yonetim(null, d, null, this.M);
+    this.depo = d; this.M = await import('../../src/market/MarketVeri.mjs'); this.muzik = new Muzik(d, this.kok); this.yonetim = new Yonetim(null, d, null, this.M, this.muzik);
   }
   /** Bağlanan kim: hesabı varsa hesabı; hesap sistemi olmayan yerel sunucuda cihaz anahtarı. */
   async _kim(istek) {
@@ -40,6 +40,7 @@ class Cevrimici {
   isle(istek, cevap) {
     const yol = (istek.originalUrl ?? istek.url).split('?')[0]; if (yol === YOL + '/durum') { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); cevap.end(JSON.stringify(this.hazir ? { acik: true, oyuncu: [...this.oyun.L.values()].filter((p) => p.hazir).length, enCok: this.oyun.ayar.enCok, ad: this.oyun.ayar.ad } : { acik: false, neden: this.neden })); return true; }
     if (yol === YOL + '/market') { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); cevap.end(JSON.stringify(this.M ? this.M.marketDuzelt(this.depo?.al('market')) : {})); return true; }
+    if (yol === YOL + '/muzik') { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); cevap.end(JSON.stringify(this.muzik?.acik() ?? {})); return true; } if (yol.startsWith(YOL + '/muzik/')) { if (!this.muzik) { cevap.writeHead(503); cevap.end(); } else this.muzik.ver(istek, cevap, yol.slice((YOL + '/muzik/').length)); return true; }
     if (yol !== '/lulubadumdum' && !yol.startsWith('/lulubadumdum/')) return false; if (!this.yonetim) { cevap.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' }); cevap.end(this.neden); return true; } this.yonetim.isle(istek, cevap, yol, ipAl(istek)); return true;
   }
   async kapat() { if (!this.depo) return; this.hazir = false; this.oyun?.kapat(); await this.depo.kapat(); }

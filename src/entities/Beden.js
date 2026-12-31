@@ -163,10 +163,10 @@ const GOVDE_BOYA = {
 };
 
 /* Kol: +X tarafı yontulur, diğeri aynalanır. */
-function kolParcalari(tip) {
+function kolParcalari(tip, eldiven = tip === 'zirhKol') {
   const ince = tip === 'kadinKol' ? 0.0065 : tip === 'cocukKol' ? 0.0060 : 0, p = [], ek = (f, k, b) => p.push({ f: ince ? (u, v, w) => f(u, v, w) + (v < 0.95 ? ince * 0.4 : ince) : f, k, b });
   const x = ISKELET.omuzX, sivri = tip === 'sivilKol' || tip === 'kadinKol';
-  const sivali = tip === 'sivaliKol' || tip === 'cocukKol', el = tip === 'zirhKol' ? B.ELDIVEN : B.TEN;
+  const sivali = tip === 'sivaliKol' || tip === 'cocukKol', el = eldiven ? B.ELDIVEN : B.TEN;
   ek(S.elips(x - 0.016, 1.428, -0.008, 0.0545, 0.0560, 0.0570), 0.038, B.UST);
   ek(kr(S.kapsul(x + 0.001, 1.390, -0.004, x + 0.005, 1.17, -0.002, 0.0480, 0.0400), 0.0030, 61), 0.035, B.UST);
   ek(S.elips(x + 0.004, 1.295, 0.010, 0.0440, 0.0620, 0.0440), 0.030, B.UST);
@@ -190,21 +190,37 @@ function kolParcalari(tip) {
 }
 
 /* El: yarı kapalı, avuç içe (-X) bakar, parmaklar -Y'den içe kıvrılır. */
-function elParcalari(eldiven) {
-  const p = [], b = eldiven ? B.ELDIVEN : B.TEN, x = ISKELET.omuzX + 0.003, y = 0.89;
+/* Parmak biçimleri: [ilk açı, boğum artışı] × 4 parmak, başparmak uçları. */
+const EL_BICIM = {
+  yari:   { p: [[0.42, 0.92], [0.42, 0.92], [0.42, 0.92], [0.42, 0.92]] },
+  /* selam: parmaklar bitişik ve düz, başparmak avucun kenarında */
+  duz:    { p: [[0.03, 0.02], [0.02, 0.02], [0.02, 0.02], [0.04, 0.02]], z: [0.0265, 0.0088, -0.0090, -0.0258], bas: [[-0.004, 0.028, 0.030], [-0.008, 0.066, 0.041], [-0.009, 0.096, 0.040]] },
+  /* sigara: işaret ve orta parmak uzun, öbürleri avuca döner */
+  sigara: { p: [[0.16, 0.20], [0.12, 0.22], [0.62, 0.80], [0.74, 0.86]], z: [0.0305, 0.0080, -0.0105, -0.028], bas: [[-0.006, 0.030, 0.032], [-0.026, 0.056, 0.044], [-0.046, 0.078, 0.030]] },
+  /* yumruk: çakmak, paket, kabza */
+  yumruk: { p: [[0.95, 1.10], [0.98, 1.12], [1.0, 1.12], [1.02, 1.12]], bas: [[-0.006, 0.030, 0.032], [-0.026, 0.050, 0.046], [-0.046, 0.066, 0.040]] },
+  /* bardak: geniş, yarım kavrama */
+  kavra:  { p: [[0.55, 0.62], [0.55, 0.62], [0.58, 0.62], [0.62, 0.62]], bas: [[-0.006, 0.030, 0.032], [-0.030, 0.052, 0.050], [-0.058, 0.066, 0.044]] },
+  /* rüzgâra karşı siper avuç */
+  siper:  { p: [[0.24, 0.26], [0.22, 0.26], [0.22, 0.26], [0.24, 0.28]], z: [0.0265, 0.0088, -0.0090, -0.0258], bas: [[-0.004, 0.028, 0.031], [-0.016, 0.062, 0.044], [-0.026, 0.090, 0.040]] }
+};
+export const EL_BICIMLERI = Object.keys(EL_BICIM);
+function elParcalari(eldiven, bicim = 'yari') {
+  const D = EL_BICIM[bicim]; const p = [], b = eldiven ? B.ELDIVEN : B.TEN, x = ISKELET.omuzX + 0.003, y = 0.89;
   const ek = (f, k = 0.008, r = b) => p.push({ f, k, b: r });
   ek(S.elips(x, y - 0.012, 0, 0.021, 0.034, 0.027), 0.012);
   ek(S.kutu(x, y - 0.052, 0, 0.0135, 0.036, 0.039, 0.012), 0.014);
   if (eldiven) ek(S.kutu(x + 0.013, y - 0.055, 0, 0.005, 0.026, 0.032, 0.004), 0.004, B.KAYIS);
   const boy = [[0.036, 0.04, 0.037, 0.03], [0.026, 0.029, 0.027, 0.021], [0.021, 0.022, 0.021, 0.017]];
-  [0.029, 0.0098, -0.0095, -0.028].forEach((z, i) => {
-    let a = 0.42, fx = x, fy = y - 0.084;
+  (D.z ?? [0.029, 0.0098, -0.0095, -0.028]).forEach((z, i) => {
+    let a = D.p[i][0], fx = x, fy = y - 0.084;
     for (let t = 0; t < 3; t++) {
       const l = boy[t][i], nx = fx - Math.sin(a) * l, ny = fy - Math.cos(a) * l, r = 0.0098 - i * 0.0004 - t * 0.0007;
       ek(S.kapsul(fx, fy, z, nx, ny, z, r, r * 0.95), 0.004);
-      fx = nx; fy = ny; a += 0.92;
+      fx = nx; fy = ny; a += D.p[i][1];
     }
   });
+  if (D.bas) { const [u, v, w] = D.bas; ek(S.kapsul(x + u[0], y - u[1], u[2], x + v[0], y - v[1], v[2], 0.0128, 0.0108), 0.01); ek(S.kapsul(x + v[0], y - v[1], v[2], x + w[0], y - w[1], w[2], 0.0106, 0.009), 0.005); return p; }
   ek(S.kapsul(x - 0.006, y - 0.03, 0.032, x - 0.022, y - 0.056, 0.05, 0.0128, 0.0108), 0.01);
   ek(S.kapsul(x - 0.022, y - 0.056, 0.05, x - 0.045, y - 0.072, 0.045, 0.0106, 0.009), 0.005);
   return p;
@@ -494,10 +510,9 @@ function parcalariTopla(kalip, baslik, yuz, ozellik, lod) {
   const ekle = (m, w) => L.push({ m, w });
   ekle(ag(`g|${q.govde}|${lod}`, () => yont(govdeParcalari(q.govde), [-0.27, q.govde === 'sivilKadin' || q.govde === 'sivilEntari' ? 0.12 : 0.74, -0.33, 0.27, 1.6, 0.24], IZGARA.govde[lod], { boya: GOVDE_BOYA[q.govde] })),
     q.govde === 'sivilKadin' || q.govde === 'sivilEntari' ? AGIRLIK.etek : AGIRLIK.govde);
-  const kol = ag(`k|${q.kol}|${lod}`, () => yont(kolParcalari(q.kol), [0.09, 0.84, -0.11, 0.3, 1.55, 0.11], IZGARA.kol[lod]));
+  const eldiven = eldivenli(kalip, ozellik), kol = ag(`k|${q.kol}|${eldiven}|${lod}`, () => yont(kolParcalari(q.kol, eldiven), [0.09, 0.84, -0.11, 0.3, 1.55, 0.11], IZGARA.kol[lod]));
   ekle(kol, AGIRLIK.kol(KEMIK.sagOmuz, KEMIK.sagDirsek));
-  ekle(ag(`ka|${q.kol}|${lod}`, () => aynala(kol)), AGIRLIK.kol(KEMIK.solOmuz, KEMIK.solDirsek));
-  const eldiven = q.kol === 'zirhKol';
+  ekle(ag(`ka|${q.kol}|${eldiven}|${lod}`, () => aynala(kol)), AGIRLIK.kol(KEMIK.solOmuz, KEMIK.solDirsek));
   const el = ag(`e|${eldiven}|${lod}`, () => yont(elParcalari(eldiven), [0.08, 0.7, -0.07, 0.26, 0.93, 0.09], IZGARA.el[lod]));
   ekle(el, AGIRLIK.el(KEMIK.sagDirsek, KEMIK.sagEl));
   ekle(ag(`ea|${eldiven}|${lod}`, () => aynala(el)), AGIRLIK.el(KEMIK.solDirsek, KEMIK.solEl));
@@ -529,6 +544,15 @@ function parcalariTopla(kalip, baslik, yuz, ozellik, lod) {
    Kalıp geometrisi: konum/normal/ağırlık paylaşılır,
    yalnız renk dizisi türe özeldir.
    ------------------------------------------------------------ */
+const eldivenli = (kalip, ozellik) => !/ciplakEl/.test(ozellik ?? '') && ((KALIPLAR[kalip] ?? KALIPLAR.hafif).kol === 'zirhKol' || /eldivenli/.test(ozellik ?? ''));
+const EL_GEO = new Map();
+/** Belirli bir biçimde duran tek el; ön kolun ucuna, bileğin yerine takılır (bilek orijinde). */
+export function elGeometrisi(t, bicim, sol = false, lod = 0) {
+  const eld = eldivenli(t.kalip, t.ozellik), r = t.renkler, sv = t.kalip.startsWith('sivil'), an = [bicim, sol, lod, eld, sv, eld ? r.eldiven : r.bas, r.kayis].join('|'); let g = EL_GEO.get(an); if (g) return g;
+  const h = ag(`eb|${bicim}|${eld}|${lod}`, () => yont(elParcalari(eld, bicim), [0.08, 0.66, -0.07, 0.26, 0.93, 0.09], IZGARA.el[lod])), m = sol ? ag(`eba|${bicim}|${eld}|${lod}`, () => aynala(h)) : h, n = m.pos.length / 3, pal = paletYap(r, sv), P = new Float32Array(m.pos), R = new Uint8Array(n * 3), Y = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { P[i * 3] -= sol ? -ISKELET.omuzX : ISKELET.omuzX; P[i * 3 + 1] -= 0.89; const c = pal[m.bol[i]], a = m.bol[i] === B.TEN ? 0.5 + m.ao[i] * 0.5 : m.ao[i]; R[i * 3] = Math.min(255, c.r * a * 255); R[i * 3 + 1] = Math.min(255, c.g * a * 255); R[i * 3 + 2] = Math.min(255, c.b * a * 255); Y[i * 2 + 1] = YUZEY[m.bol[i]][1]; }
+  g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(m.nor), 3)); g.setAttribute('color', new THREE.BufferAttribute(R, 3, true)); g.setAttribute('aYuzey', new THREE.BufferAttribute(Y, 2)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(m.ind) : new Uint16Array(m.ind), 1)); g.computeBoundingSphere(); EL_GEO.set(an, g); return g;
+}
 const TASLAKLAR = new Map();
 function taslak(kalip, baslik, yuz, ozellik, desen, lod, gri = 0) {
   const anahtar = [kalip, baslik, yuz, ozellik, desen, lod, gri].join('|');

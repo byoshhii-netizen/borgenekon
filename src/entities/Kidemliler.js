@@ -150,7 +150,7 @@ export class Kidemliler {
         ]);
         if (geri && !c.diyalog._atlandi) {
           this.kin = Math.max(0, this.kin - cevap.kin); this.moral -= cevap.moral;
-          await soyle(['* Omuzları biraz iniyor.', 'Estağfurullah komutanım. Sağ olun.']);
+          await soyle(['* Omuzları biraz iniyor.', 'Estağfurullah paşam. Sağ olun.']);
         }
       }
     } catch { /* atlandı */ }
