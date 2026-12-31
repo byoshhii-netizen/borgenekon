@@ -13,7 +13,7 @@ import { kistir, rastgeleSec } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, fark = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const PAY = 1.8, YANINDA = new Set(['koruma', 'yanina', 'bekle']);
+const A = V(), PAY = 1.8, YANINDA = new Set(['koruma', 'yanina', 'bekle']);
 export const DURAKLAR = [{ t: '1', ad: 'Karargâh' }, { t: '2', ad: 'Kasaba', x: 0, z: 196 }, { t: '3', ad: 'Havalimanı', x: 60, z: 372 }, { t: '4', ad: 'Hat', x: 0, z: 34 }];
 
 export class Tahliye {
@@ -23,15 +23,22 @@ export class Tahliye {
   sifirla() { this.aktif = false; this._sus(); this.T = null; if (this.H.helikopterDurum === 'tahliye') this.H.helikopterDurum = 'park'; }
   _sus() { this._ses?.(); this._ses = null; }
 
-  get durum() { const H = this.H, P = this.P; if (P.heliYok > 0 || H.helikopterDurum === 'yok') return 'yedeği hazırlanıyor'; if (this.aktif) return this.T.is === 'bekle' ? 'indi, bekliyor' : this.T.is === 'gel' ? 'yolda' : 'hazır'; return H.aktif || !['park', 'bekle'].includes(H.helikopterDurum) || P.binili?.tip === 'heli' ? 'görevde' : 'hazır'; }
+  get durum() { const H = this.H, P = this.P; if (P.heliYok > 0 || H.helikopterDurum === 'yok') return 'yedeği hazırlanıyor'; if (this.aktif) return this.T.is === 'bekle' ? 'indi, bekliyor' : this.T.is === 'gel' ? 'yolda' : this.T.is === 'takip' ? 'seni izliyor' : this.T.is === 'gonder' ? (this.evre === 'yerde' ? 'indi, bekliyor' : 'gönderildiği yere uçuyor') : 'hazır'; return H.aktif || !['park', 'bekle'].includes(H.helikopterDurum) || P.binili?.tip === 'heli' ? 'görevde' : 'hazır'; }
 
   /** @returns {string|null} olmadıysa nedeni */
   cagir() {
-    const d = this.durum, o = this.c.oyuncu, H = this.H; if (d === 'yedeği hazırlanıyor') return 'Helikopter düştü, yedeği hazırlanıyor.'; if (d !== 'hazır') return d === 'görevde' ? 'Helikopter şu an görevde.' : 'Helikopter zaten geliyor.';
+    const d = this.durum, o = this.c.oyuncu, H = this.H; if (d === 'yedeği hazırlanıyor') return 'Helikopter düştü, yedeği hazırlanıyor.'; if (d !== 'hazır' && !['takip', 'gonder'].includes(this.T?.is)) return d === 'görevde' ? 'Helikopter şu an görevde.' : 'Helikopter zaten geliyor.';
     if (o.konum.z < -1525 || o.konum.x > 296 || o.konum.x < -1520) return 'Oraya helikopter inemez.'; const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); if (!y) return 'Yakında inecek düzlük yok, biraz açığa çık.';
     if (!this.aktif) { const b = this.b; b.p.copy(H.helikopter.position); this.P.bekleyen = null; H.helikopterDurum = 'tahliye'; H.helikopter.rotation.order = 'YZX'; Object.assign(this, { hz: V(), by: H.helikopter.rotation.y, w: 0, yunus: 0, yatis: 0, rotor: 0.1, yerde: true, t: 0 }); this._ses = ses.helikopter?.(b.p); this.aktif = true; }
     this.T = { is: 'gel', t: 0 }; this._git(y); return null;
   }
+  _havalandir() { if (this.aktif) return true; return this.hazirla(); }
+  _musait() { const d = this.durum; if (d === 'yedeği hazırlanıyor') return 'Helikopter düştü, yedeği hazırlanıyor.'; if (!this.aktif && d === 'görevde') return 'Helikopter şu an görevde.'; if (this.T?.is === 'tasi') return 'Zaten içindesin, pilota kendin söyle.'; return this._havalandir() ? null : 'Helikopter şu an hazır değil.'; }
+  /** Telsizden: üstünde uçarak seni izler. Araçtayken de hızına uyar. */
+  takipEt() { const h = this._musait(); if (h) return h; this.T = { is: 'takip', t: 0 }; this.kom = { tur: 'takip', agl: 30 }; if (this.yerde) { this.evre = 'kalk'; this.t = 0; } else this.evre = 'serbest'; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Anlaşıldı paşam, tepenizdeyim.', 'Peşinizdeyim paşam, siz ilerleyin.', 'Görüyorum sizi paşam, ayrılmam.'])); return null; }
+  /** Telsizden: gösterilen yere iner, yeni emre kadar orada durur. */
+  suraya(n) { const y = this.inisYeri(n.x, n.z, 60, 0); if (!y) return 'Oraya inecek düzlük yok, başka yer göster.'; const h = this._musait(); if (h) return h; this.T = { is: 'gonder', t: 0 }; this._git(y); this.c.hud.birlikSesi('Pilot', rastgeleSec(['Yeri gördüm paşam, oraya iniyorum.', 'Anlaşıldı paşam, orada bekleyeceğim.'])); return null; }
+  usseDon() { if (!this.aktif || this.T?.is === 'tasi') return 'Helikopter zaten üste.'; this.c.filo.indir(this.b); this.c.hud.birlikSesi('Pilot', 'Üsse dönüyorum paşam.'); this._don(); return null; }
 
   /** Rotorun sığacağı, eğimi az, üstü açık en yakın yer. */
   inisYeri(x0, z0, rEn = 46, rAz = 0) {
@@ -75,6 +82,8 @@ export class Tahliye {
     if (T.is === 'gel') { if (this.evre === 'yerde') { this.T = { is: 'bekle', t: 0 }; this.c.hud.birlikSesi('Pilot', rastgeleSec(['İndim paşam, atlayın!', 'Yerdeyim. Hadi, çabuk!', 'Kapı açık, binin!'])); this._topla(); } else if (o.konum.distanceTo(this.hedef) > 75 && this.evre !== 'in' && T.t > 3) { const y = this.inisYeri(o.konum.x, o.konum.z, 46, 8); T.t = 0; if (y) this._git(y); } }
     else if (T.is === 'bekle') { if (T.t > 75 || (T.t > 12 && o.konum.distanceTo(b.p) > 90)) { this.c.filo.indir(b); this.c.hud.birlikSesi('Pilot', 'Üsse dönüyorum, lazım olursam seslenin.'); this._don(); } }
     else if (T.is === 'tasi') { if (this.evre === 'yerde' && this.hedef && !T.vardi && T.t > 2 && this._ucti) { T.vardi = true; this._ucti = false; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Geldik paşam.', 'İndik. Dikkatli olun.', 'Buyurun, burası.'])); } }
+    else if (T.is === 'takip') { if (!this.yerde && this.evre === 'yerde') this.evre = 'serbest'; if (o.konum.z < -1525 && T.t > 5) { T.t = 0; } }
+    else if (T.is === 'gonder') { if (this.evre === 'yerde' && !T.vardi && T.t > 2) { T.vardi = true; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Gösterdiğiniz yere indim paşam, bekliyorum.', 'Yerdeyim paşam. Emrinizi bekliyorum.'])); } }
     else if (T.is === 'don' && this.evre === 'yerde') { this.aktif = false; this._sus(); this.H.helikopterDurum = 'inis'; this.H.inisSure = 0; }
   }
   /** Peşindeki askerler de binsin; mevzidekiler yerinde kalsın. */
@@ -97,6 +106,7 @@ export class Tahliye {
   /** Sözle uçuş: yön tutar, asılı kalır ya da bir noktanın çevresinde döner. */
   _serbest(dt, p, hz, yer) {
     const K = this.kom ?? { tur: 'dur', agl: 20 }; let vx = 0, vz = 0; if (K.tur === 'yon') { const s = this.P._sinirla(this.b); vx = s ? s.x * 34 : K.dx * 34; vz = s ? s.z * 34 : K.dz * 34; if (s) { K.dx = s.x; K.dz = s.z; } } else if (K.tur === 'cember') { const dx = p.x - K.m.x, dz = p.z - K.m.z, u = Math.hypot(dx, dz) || 1, c = kistir((u - K.r) / 40, -0.7, 0.7), v = 24; vx = (-dz / u * K.yon - dx / u * c) * v; vz = (dx / u * K.yon - dz / u * c) * v; }
+    if (K.tur === 'takip') { const o = this.c.oyuncu.konum, e = this._eo ??= o.clone(); const oh = this._oh ??= V(); oh.lerp(A.copy(o).sub(e).divideScalar(Math.max(dt, 1e-3)).clampLength(0, 60), Math.min(1, dt * 1.6)); e.copy(o); const hx = o.x + oh.x * 0.8 - 17, hz2 = o.z + oh.z * 0.8 + 9, dx = hx - p.x, dz = hz2 - p.z, u = Math.hypot(dx, dz), v = Math.min(52, Math.sqrt(2 * 4 * Math.max(0, u - 5))); vx = oh.x * Math.min(1, 14 / (u + 1)) + dx / (u || 1) * v; vz = oh.z * Math.min(1, 14 / (u + 1)) + dz / (u || 1) * v; const lim = Math.hypot(vx, vz); if (lim > 55) { vx *= 55 / lim; vz *= 55 / lim; } }
     const iyi = Math.min(1, dt * (K.tur === 'dur' ? 0.75 : 0.6)); hz.x += (vx - hz.x) * iyi; hz.z += (vz - hz.z) * iyi; let ty = -1e9; for (const s of [0, 0.9, 1.9, 3]) ty = Math.max(ty, this._kot(p.x + hz.x * s, p.z + hz.z * s, K.agl)); hz.y += (kistir((ty - p.y) * 0.8, -7, 9) - hz.y) * Math.min(1, dt * 1.6); void yer;
   }
   _kot(x, z, agl) { return x < 300 && x > -1540 && z > -1520 && z < 520 ? this.D.guvenliUcusKotu(x, z, agl, 8, 8) : this.P.yer(x, 0, z) + agl; }

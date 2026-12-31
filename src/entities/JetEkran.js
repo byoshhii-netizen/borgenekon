@@ -1,0 +1,29 @@
+/* ============================================================
+   JetEkran.js — KOKPİTTEKİ İKİ EKRAN VE BAŞ ÜSTÜ GÖSTERGE
+
+   Sol: radar kapsamı (öndeki 120°, hava ve yer hedefleri, kilit).
+   Sağ: yapay ufuk, hız, irtifa, silah. Camda uçuş yolu, irtifa
+   merdiveni ve hız. Yalnız kokpitten bakarken saniyede on iki kez
+   çizilir.
+   ============================================================ */
+import * as THREE from 'three';
+
+const PI = Math.PI, N = 256, YZ = '"Barlow Condensed","Arial Narrow",Arial', Y1 = '#7df2a4', Y2 = '#2f7a4c', KR = '#ff6a4a', V = new THREE.Vector3(), D = new THREE.Vector3();
+const ekran = (mal) => { const t = document.createElement('canvas'); t.width = t.height = N; const d = new THREE.CanvasTexture(t); d.colorSpace = THREE.SRGBColorSpace; d.anisotropy = 4; return { c: t.getContext('2d'), d, m: new THREE.MeshBasicMaterial({ map: d, toneMapped: false, ...mal }) }; };
+
+export class JetEkran {
+  /** @param {THREE.Object3D} ana uçağın grubu; F-16'nın gösterge tahtası */
+  constructor(ana) {
+    this.L = [-1, 1].map((s) => { const e = ekran({}), n = new THREE.Mesh(new THREE.PlaneGeometry(0.135, 0.135), e.m); n.position.set(4.552, 0.545, s * 0.145); n.rotation.set(0, -PI / 2, 0); n.rotateX(-0.16); ana.add(n); return e; });
+    const h = this.h = ekran({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), n = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.205), h.m); n.position.set(4.625, 0.815, 0); n.rotation.y = -PI / 2; n.renderOrder = 8; ana.add(n); this.t = 0;
+  }
+  guncelle(dt, j, a, c) {
+    if ((this.t -= dt) > 0) return; this.t = 0.08; const [R, U] = this.L, H = this.h, temiz = (g, r = '#04110a') => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); if (r) { g.fillStyle = r; g.fillRect(0, 0, N, N); } g.strokeStyle = g.fillStyle = Y1; g.lineWidth = 2; }, yaz = (g, m, x, y, b = 20, h = 'left', r = Y1) => { g.font = `600 ${b}px ${YZ}`; g.textAlign = h; g.fillStyle = r; g.fillText(m, x, y); };
+    { const g = R.c; temiz(g); g.strokeStyle = Y2; for (const r of [60, 120, 180]) { g.beginPath(); g.arc(128, 226, r, PI * 1.16, PI * 1.84); g.stroke(); } for (const q of [-0.98, 0, 0.98]) { g.beginPath(); g.moveTo(128, 226); g.lineTo(128 + Math.sin(q) * 190, 226 - Math.cos(q) * 190); g.stroke(); } const s = Math.sin(performance.now() / 700) * 0.98; g.strokeStyle = 'rgba(125,242,164,.6)'; g.beginPath(); g.moveTo(128, 226); g.lineTo(128 + Math.sin(s) * 188, 226 - Math.cos(s) * 188); g.stroke();
+      const by = Math.atan2(j.f.x, j.f.z), koy = (p, hava, kl) => { const dx = p.x - a.p.x, dz = p.z - a.p.z, u = Math.hypot(dx, dz), q = Math.atan2(Math.sin(by - Math.atan2(dx, dz)), Math.cos(by - Math.atan2(dx, dz))); if (u > 1500 || Math.abs(q) > 1.02) return; const r = u / 1500 * 180, x = 128 + Math.sin(q) * r, y = 226 - Math.cos(q) * r; g.strokeStyle = g.fillStyle = kl ? KR : Y1; if (hava) { g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 6, y + 5); g.lineTo(x - 6, y + 5); g.closePath(); g.fill(); } else g.fillRect(x - 3, y - 3, 6, 6); if (kl) { g.strokeRect(x - 10, y - 10, 20, 20); yaz(g, Math.round(u) + ' m', x + 14, y + 6, 18, 'left', KR); } };
+      for (const h of c.maresal?.havaAraclari ?? []) if (h.havada && h.canli) koy(h.p, true, j.kilit?.h === h); for (const h of c.filo.liste) if (h.volk && h.canli && !h.yok) koy(h.p, false, j.kilit?.h === h); yaz(g, 'RADAR', 10, 22, 18); yaz(g, '1500 m', 246, 22, 18, 'right', Y2); R.d.needsUpdate = true; }
+    const yat = Math.atan2(j.sag.y, j.ust.y), yn = Math.asin(Math.max(-1, Math.min(1, j.f.y))), kmh = Math.round(a.v * 3.6), irt = Math.round(a.p.y);
+    { const g = U.c; temiz(g); g.save(); g.beginPath(); g.rect(20, 34, 216, 150); g.clip(); g.translate(128, 109); g.rotate(yat); const o = yn * 170; g.fillStyle = '#1d5f96'; g.fillRect(-260, -400 + o, 520, 400); g.fillStyle = '#6b4a26'; g.fillRect(-260, o, 520, 400); g.strokeStyle = '#eef6ee'; g.beginPath(); g.moveTo(-260, o); g.lineTo(260, o); for (let i = -6; i <= 6; i++) if (i) { const w = i % 2 ? 16 : 34, y = o - i * 170 * PI / 18; g.moveTo(-w, y); g.lineTo(w, y); } g.stroke(); g.restore(); g.strokeStyle = '#ffd24a'; g.lineWidth = 5; g.beginPath(); g.moveTo(84, 109); g.lineTo(114, 109); g.lineTo(128, 119); g.lineTo(142, 109); g.lineTo(172, 109); g.stroke(); yaz(g, `${kmh}`, 12, 24, 24); yaz(g, `${irt} m`, 246, 24, 24, 'right'); yaz(g, `GAZ ${Math.round(j.gaz * 100)}`, 12, 214, 20, 'left', j.yakici ? KR : Y1); yaz(g, `${(j.g ?? 1).toFixed(1)} G`, 246, 214, 20, 'right', (j.g ?? 1) > 7.2 ? KR : Y1); yaz(g, `${{ roket: 'ROKET', bomba: 'BOMBA', agir: 'AĞIR BOMBA', gudumlu: 'GÜDÜMLÜ', hava: 'HAVA FÜZESİ', aziz: 'AZİZ' }[j.sec] ?? ''}  ${a.yuk?.[j.sec] ?? ''}`, 128, 244, 22, 'center', '#ffd24a'); U.d.needsUpdate = true; }
+    { const g = H.c; temiz(g, null); g.lineWidth = 2.4; const yl = V.copy(j.yol ?? j.f), sg = yl.dot(j.sag), us = yl.dot(j.ust), K = 420, fx = 128 + sg * K, fy = 104 - us * K; g.strokeStyle = '#8dffb0'; g.beginPath(); g.arc(fx, fy, 8, 0, 7); g.moveTo(fx - 22, fy); g.lineTo(fx - 8, fy); g.moveTo(fx + 8, fy); g.lineTo(fx + 22, fy); g.moveTo(fx, fy - 8); g.lineTo(fx, fy - 18); g.stroke(); g.save(); g.translate(128, 104); g.rotate(yat); for (let i = -9; i <= 9; i++) { const y = (yn - i * PI / 36) * K; if (Math.abs(y) > 96) continue; g.setLineDash(i < 0 ? [7, 5] : []); g.beginPath(); const w = i ? 22 : 90; g.moveTo(-w - 26, y); g.lineTo(-26, y); g.moveTo(26, y); g.lineTo(w + 26, y); g.stroke(); if (i) yaz(g, String(i * 5), w + 30, y + 5, 14, 'left', '#8dffb0'); } g.setLineDash([]); g.restore(); yaz(g, String(kmh), 6, 110, 24, 'left', '#8dffb0'); yaz(g, String(irt), 250, 110, 24, 'right', '#8dffb0'); yaz(g, `${(j.g ?? 1).toFixed(1)}`, 6, 24, 18, 'left', '#8dffb0'); if (j.kilit && j.kilitT > 0.45) { D.copy(j.kilit.p).sub(a.p).normalize(); const x = 128 + D.dot(j.sag) * K, y = 104 - D.dot(j.ust) * K; g.strokeRect(x - 13, y - 13, 26, 26); } H.d.needsUpdate = true; }
+  }
+}

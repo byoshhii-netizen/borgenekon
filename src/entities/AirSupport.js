@@ -12,6 +12,7 @@ import { varliklar } from '../core/Assets.js';
 import { ucakYap, fuzeYap } from './HavaAraclari.js';
 import { murettebatKur, nakliyeHeliYap } from './NakliyeHeli.js';
 import { kabinIsigi } from './HeliKabin.js';
+import { jetPilotu } from './HeliMurettebat.js';
 import { Ucus } from './Ucus.js';
 import { kistir, rastgele, isaretliRastgele, karistir as karistirSayi } from '../core/Utils.js';
 
@@ -77,7 +78,7 @@ export class HavaDestegi {
     this.motor.golge?.hareketli.add(this.helikopter);
 
     /* --- taarruz uçağı --- */
-    const u = ucakYap();
+    const u = this.ucakM = jetPilotu(ucakYap(), this.dunya);
     this.ucak = u.grup;
     this.alev = u.alev;
     /* uçak havalimanında, siper hangarında durur (bkz. Ucus.js) */

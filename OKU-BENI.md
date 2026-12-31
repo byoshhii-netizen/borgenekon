@@ -482,6 +482,8 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.7.0** — Uçaklar ve AZİZ. F-16 baştan yapıldı: gerçek kokpit, çalışan ekranlar, ağırlığı olan uçuş (art yakıcı, G, tutunma kaybı). Volkarya'nın kendi uçağı, helikopteri ve İHA'ları var; üstleri Kiril yazılı. AZİZ: atom tesisinde yapılır (parçalar Kasraq'tan, ilişkiye göre bedava ya da paralı), F-16'ya yüklenir, bırakınca paraşütle iner, 60 saniye sonra patlar. T ile koruma uçağı alınır. İlişkiler çok bozulursa Volkarya da nükleer atar: 4 dakika sayım, 5 saniye kala patlar, füze yolda düşürülebilir. SİHA'da V ile dış bakışa geçince uçağı kendin sürersin, bombalar arttı. Telsizde helikoptere "beni takip et", "şuraya in", "üsse dön".
+
 **s3.6.0** — Büyük liste, birinci bölüm.
 - **El bombası** (`weapons/ElBombaModel.js`): dilimli dökme demir gövde, aşınmış sarı kuşak, kırmızı conta, uzun mandal, büyük halka.
 - **Eller** (`entities/ElBicim.js`, `Beden.elGeometrisi`): dışarıdan görünen bedenlerde el biçimi işe göre değişir (düz selam eli, sigara, yumruk, bardak). Genelkurmay Başkanı eldivenli.

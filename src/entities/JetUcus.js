@@ -12,6 +12,11 @@
      C etrafa bak  V kamera           1-5, tekerlek: silah
      L otomatik iniş                  F atla
 
+   Burun önce döner, uçak ardından gelir: dönüşte hız vektörü burnun
+   gerisinde kalır (hücum açısı), sürtünme artar, hız düşer. Dönüş
+   kuvvetle sınırlıdır; en çevik hız 300-400 km/sa arasıdır. Uzun süre
+   yüksek kuvvette göz kararır.
+
    Yer uyarısı pilot sersemlese bile çalışır: çarpmaya az kala
    burun kendiliğinden kalkar.
    ============================================================ */
@@ -19,6 +24,7 @@ import * as THREE from 'three';
 import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { HILE } from '../core/HileDurumu.js';
+import { JetEkran } from './JetEkran.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, YUK = V(0, 1, 0);
 const A = V(), B = V(), C = V(), D = V(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4();
@@ -31,12 +37,14 @@ export const YUKLER = [
   { k: 'bomba', ad: 'Bomba', adet: 16, ara: 0.24 },
   { k: 'agir', ad: 'Ağır bomba', adet: 4, ara: 0.9 },
   { k: 'gudumlu', ad: 'Güdümlü füze', adet: 8, ara: 0.6 },
-  { k: 'hava', ad: 'Hava füzesi', adet: 6, ara: 0.6 }
+  { k: 'hava', ad: 'Hava füzesi', adet: 6, ara: 0.6 },
+  { k: 'aziz', ad: 'AZİZ', adet: 0, ara: 3, ozel: true }
 ];
 export const YUK_TAM = () => Object.fromEntries(YUKLER.map((y) => [y.k, y.adet]));
-const KAMERA = [{ d: 19, h: 4.4 }, { d: 13.5, h: 3.1 }, { burun: true }];
+const KAMERA = [{ d: 19, h: 4.4 }, { d: 13.5, h: 3.1 }, { kokpit: true }, { burun: true }];
 const ISILDAK = 24;
 
+const pl_eskort = (p) => p.eskort?.degistir();
 export class JetUcus {
   /** @param {import('./Pilot.js').Pilot} pilot */
   constructor(pilot) { this.p = pilot; this.c = pilot.c; this.q = new THREE.Quaternion(); this.f = V(1, 0, 0); this.ust = V(0, 1, 0); this.sag = V(0, 0, 1); this.hedefYon = V(1, 0, 0); this.kam = 0; this.sec = 'roket'; this.kilit = null; }
@@ -72,19 +80,19 @@ export class JetUcus {
     if (a.yerde) { if (!this._yerde(a, u, gz, v, dt)) return; } else if (!this._havada(a, u, v, dt)) return;
     this.tekerOr += kistir(this.teker - this.tekerOr, -dt * 0.62, dt * 0.62); this.sag.crossVectors(this.f, this.ust).normalize(); a.havadaMi = !a.yerde; const f = this.f;
     M4.makeBasis(f, A.crossVectors(this.sag, f), this.sag); u.nesne.quaternion.setFromRotationMatrix(M4); if (a.yerde && !this.govde) u.nesne.rotateZ(kistir((a.v - 40) / 90, 0, 0.13));
-    pl.by = Math.atan2(-f.z, f.x); a.yaw = pl.by + PI / 2; pl.hz.copy(f).multiplyScalar(a.v); u.p.copy(a.p); pl.gaz = this.gaz; u.takim?.uygula(this.tekerOr); u.yuzeyler?.(kistir((this.dik ?? 0) * 0.8, -1, 1), kistir(this.rr / 3, -1, 1), this.frenOr);
+    pl.by = Math.atan2(-f.z, f.x); a.yaw = pl.by + PI / 2; if (a.yerde || !this.yol) (this.yol ??= V()).copy(f); pl.hz.copy(this.yol).multiplyScalar(a.v); if (a.yerde) { this.g = 1; this.hucum = 0; } u.p.copy(a.p); pl.gaz = this.gaz; u.takim?.uygula(this.tekerOr); u.yuzeyler?.(kistir((this.dik ?? 0) * 0.8, -1, 1), kistir(this.rr / 3, -1, 1), this.frenOr, kistir((v.x ?? 0) * 0.35, -0.4, 0.4));
     if (u.parasut) { const ac = !!(a.yerde && this.indi && this.fren && a.v > 9 && !this.govde); if (ac !== u.parasut.visible) u.parasut.visible = ac; }
     if (u.alev) { u.alev.visible = this.gaz > 0.12; u.alev.userData.ayar?.(this.gaz, this.yakici ? 1 : 0); } pl._ses?.(a.p, 0.15 + this.gaz * 0.6 + (this.yakici ? 0.3 : 0));
-    if (a.yerde && !this.govde && a.v < 1 && pl._pist(a.p.x, a.p.z, 0) && (pl._ik = (pl._ik ?? 0) + dt) > 0.3) { pl._ik = 0; for (const y of YUKLER) a.yuk[y.k] = Math.min(y.adet, a.yuk[y.k] + Math.ceil(y.adet / 12)); a.mermi = Math.min(a.T.mermi, a.mermi + 150); a.can = Math.min(a.enCan, a.can + 30); this.isildak = Math.min(ISILDAK, this.isildak + 2); }
+    if (a.yerde && !this.govde && a.v < 1 && pl._pist(a.p.x, a.p.z, 0) && (pl._ik = (pl._ik ?? 0) + dt) > 0.3) { pl._ik = 0; for (const y of YUKLER) if (!y.ozel) a.yuk[y.k] = Math.min(y.adet, a.yuk[y.k] + Math.ceil(y.adet / 12)); a.mermi = Math.min(a.T.mermi, a.mermi + 150); a.can = Math.min(a.enCan, a.can + 30); this.isildak = Math.min(ISILDAK, this.isildak + 2); }
   }
 
   _yerde(a, u, gz, v, dt) {
     const pl = this.p, f = this.f, k = pl._yon;
     if (this.govde) { a.v = Math.max(0, a.v - 17 * dt); this.gaz = 0; if (a.v > 3 && Math.random() < 0.8) { this._kivilcim(a.p, 2); if (Math.random() < 0.3) this.c.oyuncu.sarsintiEkle(0.12); } }
-    else { const h = this.gaz * 92 + (this.yakici ? 50 : 0); a.v += ((h - a.v) * (this.gaz > 0.1 ? 0.24 : 0.5) - ((gz < 0 ? 9 : 0) + (this.fren ? 22 : 0)) * Math.min(1, a.v)) * dt; a.v = Math.max(0, a.v); }
+    else { const h = this.gaz * 92 + (this.yakici ? 50 : 0); a.v += ((h - a.v) * (this.gaz > 0.1 ? 0.135 : 0.5) - ((gz < 0 ? 9 : 0) + (this.fren ? 22 : 0)) * Math.min(1, a.v)) * dt; a.v = Math.max(0, a.v); }
     const hd = Math.atan2(k.x, k.z), yy = Math.atan2(f.x, f.z), d = this.govde ? 0 : kistir(Math.atan2(Math.sin(hd - yy), Math.cos(hd - yy)) * 1.2 - v.x * 0.5, -0.7, 0.7) * kistir(a.v / 6, 0, 1) * (a.v > 30 ? 0.35 : 1), y = yy + d * dt; f.set(Math.sin(y), 0, Math.cos(y)); this.ust.set(0, 1, 0); this.rr = this.dik = this.w = 0;
     a.p.addScaledVector(f, a.v * dt); a.p.y = pl.yer(a.p.x, a.p.y, a.p.z) + (this.govde ? 1.12 : u.teker);
-    if (a.v > 54 && !this.fren && !this.govde && this.gaz > 0.35) { a.yerde = false; this.indi = false; f.y = 0.10; f.normalize(); this.kalkis = 2.6; this.teker = 1; this.tekerEl = false; }
+    if (a.v > 64 && !this.fren && !this.govde && this.gaz > 0.35) { a.yerde = false; this.indi = false; f.y = 0.10; f.normalize(); this.kalkis = 2.6; this.teker = 1; this.tekerEl = false; }
     B.set(a.p.x, a.p.y - 1, a.p.z); const ox = B.x, oz = B.z; pl._coz(B, 2.2, 2.4, 0); if (Math.hypot(B.x - ox, B.z - oz) > 0.02) { a.p.x = B.x; a.p.z = B.z; if (a.v > 16) { pl.hasarAl(a, a.v * 9, 'carpma'); if (!pl.binili) return false; } a.v *= 0.4; } return true;
   }
 
@@ -93,7 +101,7 @@ export class JetUcus {
     { const x = Math.abs(a.p.x) > S.x ? -Math.sign(a.p.x) : 0, z = a.p.z < S.z0 ? 1 : a.p.z > S.z1 ? -1 : 0; if (x || z) h.set(x, a.p.y < 120 ? 0.1 : -0.05, z).normalize(); if (a.p.y > S.y && h.y > -0.1) { h.y = -0.15; h.normalize(); } }
     if (this.kalkis > 0) { this.kalkis -= dt; if (h.y < 0.22) { h.y = 0.22; h.normalize(); } }
     /* hıza göre dönüş kabiliyeti: en çevik olduğu aralık 300-450 km/sa */
-    const enH = 2.05 * kistir(a.v / 78, 0.35, 1) * kistir(1.3 - (a.v - 95) / 330, 0.78, 1.05); this.kac = 0;
+    const enH = Math.min(2.15 * kistir(a.v / 82, 0.28, 1), 172 / a.v + 0.06); this.kac = 0;
     if (!pistte && f.y < -0.03) { const R = a.v / enH, kayip = R * (1 - Math.sqrt(Math.max(0, 1 - f.y * f.y))); if (agl < kayip * 1.2 + a.v * 0.28 + 9) { const m = Math.hypot(f.x, f.z); if (m > 0.25) h.set(f.x / m, 0.35, f.z / m); else h.copy(ust).addScaledVector(YUK, 0.3); h.normalize(); this.kac = 1; } }
     if (!pistte && h.y < 0.8) { let en = -1; const m = Math.hypot(f.x, f.z) || 1; for (const s of [0.3, 0.6, 0.95, 1.35, 1.8, 2.3]) { const uz = s * a.v * m; if (uz < 6) continue; en = Math.max(en, (pl.yer(a.p.x + f.x / m * uz, 9999, a.p.z + f.z / m * uz) + 9 - a.p.y) / uz); } if (en > Math.max(h.y, f.y - 0.05) && en > -0.35) { const n = Math.hypot(h.x, h.z) || 1, y = Math.min(0.9, en + 0.12), t = Math.sqrt(1 - y * y); h.set(h.x / n * t, y, h.z / n * t); this.kac = 1; } }
 
@@ -105,8 +113,11 @@ export class JetUcus {
     let rr; if (Math.abs(v.x) > 0.25) rr = v.x * 3.7; else if (w0.lengthSq() > 0.01) { w0.normalize(); rr = kistir(Math.atan2(B.crossVectors(ust, w0).dot(f), ust.dot(w0)) * 4.4, -3.6, 3.6); } else rr = 0; this.rr += (rr - this.rr) * Math.min(1, dt * 8); ust.applyAxisAngle(f, this.rr * dt).normalize();
 
     /* hız: itki, yerçekimi, dönüşte sürtünme, fren, teker */
-    const top = 46 + this.gaz * 88 + (this.yakici ? 62 : 0) - (this.teker ? 10 : 0); a.v += ((top - a.v) * (this.yakici ? 0.55 : 0.36) - 9.4 * f.y - this.w * a.v * 0.055 - this.frenOr * a.v * 0.34) * dt; a.v = Math.max(26, a.v); if (a.v < 40) { f.y -= dt * (40 - a.v) * 0.035; f.normalize(); } a.p.addScaledVector(f, a.v * dt);
-    if (this.w > 1.55 && a.v > 110) this.c.oyuncu.sarsintiEkle(0.012);
+    const yol = this.yol ??= V().copy(f), tut = 1.05 + a.v / 30, onceki = yol.angleTo(f); yol.lerp(f, 1 - Math.exp(-tut * dt)).normalize(); const aci = this.hucum = Math.min(0.62, yol.angleTo(f)); void onceki;
+    const itki = 4.5 + this.gaz * 21 + (this.yakici ? 22 : 0), dir = 0.00100 * (1 + this.teker * 0.8 + this.frenOr * 5.5); a.v += (itki - dir * a.v * a.v - 9.4 * f.y - a.v * aci * aci * 2.6 - this.w * a.v * 0.032) * dt; a.v = Math.max(24, a.v);
+    /* tutunma kaybı: yavaşlayınca burun düşer, kanat titrer */ if (a.v < 46) { const q = (46 - a.v) / 22; f.y -= dt * q * 0.75; f.normalize(); yol.y -= dt * q * 0.55; yol.normalize(); if (!this.teker) { this.c.oyuncu.sarsintiEkle(0.02 * q); if ((this._svT = (this._svT ?? 0) - dt) <= 0 && agl > 12) { this._svT = 1.1; ses.arayuz('hata'); } } } this.savrul = a.v < 46 && !this.teker; a.p.addScaledVector(yol, a.v * dt);
+    /* kuvvet */ const gg = 1 + this.w * a.v / 9.81 * 0.46 * Math.sign(this.dik || 1); this.g = (this.g ?? 1) + (gg - (this.g ?? 1)) * Math.min(1, dt * 6); this.gT = kistir((this.gT ?? 0) + (this.g > 7.2 ? dt * (this.g - 6.4) * 0.55 : -dt * 1.1), 0, 4); if (this.gT > 1.6) this.c._karart = Math.max(this.c._karart ?? 0, kistir((this.gT - 1.6) / 2.4, 0, 1) * 0.72);
+    { const b = kistir((aci - 0.16) / 0.3, 0, 1) + kistir((a.v - 185) / 60, 0, 0.5); if (b > 0.02) this.c.oyuncu.sarsintiEkle(b * 0.03); }
 
     /* tekerler: oyuncu karışmadıkça kendisi açar kapar */
     const iner = this.kalkis <= 0 && pl._pist(a.p.x, a.p.z, 420) && a.v < 92 && agl < 70 && f.y < 0.05; if (!this.tekerEl) { if (iner && !this.teker) this._tekerCevir(1); else if (agl > 34 && this.teker && !iner && this.kalkis <= 0) this._tekerCevir(0); } else if (iner && !this.teker && this.uyarT <= 0) { this.uyarT = 2.2; ses.arayuz('hata'); this.uyari = 1; } if (this.teker) this.uyari = 0;
@@ -127,7 +138,7 @@ export class JetUcus {
   /* ---------------- tuşlar ---------------- */
   girdi(g) {
     const a = this.p.binili, t = (k) => g.bubasildi.has(k); if (this.p.oto) return;
-    if (t('KeyG')) { if (a.yerde) this.c.hud.altyazi('Yerdeyken tekerler kapanmaz.', 1300); else { this.tekerEl = true; this._tekerCevir(this.teker ? 0 : 1); } }
+    if (t('KeyT')) pl_eskort(this.p); if (t('KeyG')) { if (a.yerde) this.c.hud.altyazi('Yerdeyken tekerler kapanmaz.', 1300); else { this.tekerEl = true; this._tekerCevir(this.teker ? 0 : 1); } }
     if (t('KeyX') && !a.yerde && this.isildak > 0 && this.isikSure < 3) { this.isikSure = 4.5; if (!HILE.mermi) this.isildak -= 4; this._isildakAt(a); }
     if (t('KeyZ') && !a.yerde && this.takla <= 0 && a.v > 48) this.takla = PI * 2; if (t('KeyV')) { this.kam = (this.kam + 1) % KAMERA.length; ses.arayuz('gez'); }
     for (let i = 0; i < YUKLER.length; i++) if (t('Digit' + (i + 1))) this._sec(YUKLER[i].k); const tk = Math.sign(g.fare.tekerlek), don = tk || (t('KeyE') || t('KeyR') ? 1 : t('KeyQ') ? -1 : 0); if (don) { const i = YUKLER.findIndex((y) => y.k === this.sec); this._sec(YUKLER[(i + don + YUKLER.length) % YUKLER.length].k); }
@@ -150,17 +161,21 @@ export class JetUcus {
     const pl = this.p, bosluk = HILE.aracSaglam || HILE.mermi, y = YUKLER.find((q) => q.k === this.sec); if ((this._kt = (this._kt ?? 0) - dt) <= 0) { this._kilitBul(k, 0.06 - this._kt); this._kt = 0.06; }
     if (!(g.fareTusu(2) || pl._ates2)) return; if (pl.rk > 0) return; if (a.yuk[y.k] <= 0) { if (g.fareBasildi?.(2)) ses.arayuz('hata'); pl.rk = 0.35; return; } if (y.k === 'hava' && !this.kilitli) return;
     pl.sira ^= 1; const s = pl.sira ? 1 : -1, cik = (yan, asagi, ileri = 0) => V().copy(a.p).addScaledVector(this.sag, yan * s).addScaledVector(this.ust, asagi).addScaledVector(this.f, ileri); let ok = false;
+    if (y.k === 'aziz') { const agl = a.p.y - pl.yer(a.p.x, a.p.y, a.p.z); if (agl < 130) { this.c.hud.altyazi('Çok alçak. Paraşüt açılsın diye 130 metrenin üstüne çık.', 2400); pl.rk = 0.8; return; } if (this.c.aziz?.birak(V().copy(a.p).addScaledVector(this.ust, -1.6), V().copy(pl.hz))) { a.yuk.aziz = 0; pl.rk = y.ara; this._sec('roket'); } return; }
     if (y.k === 'roket') { const p = cik(2.88, -0.6, 1.6), yn = V().copy(pl.nis).sub(p).normalize(); if (yn.angleTo(this.f) > 0.24) yn.copy(this.f); yn.x += isaretliRastgele(0.011); yn.y += isaretliRastgele(0.011); yn.z += isaretliRastgele(0.011); ok = pl._at('roket', p, yn.normalize().multiplyScalar(150).add(pl.hz)); if (ok) { this.c.patlama.namlu(p, yn.normalize(), 0.4); ses.atis('roket', p); } }
     else if (y.k === 'bomba' || y.k === 'agir') { ok = pl._at(y.k, cik(1.92, -1.1), V().copy(pl.hz).addScaledVector(this.ust, -3)); if (ok) ses.isabet?.('metal', a.p); }
     else { const p = cik(y.k === 'hava' ? 4.8 : 2.88, -0.7, 0.8), kl = this.kilitli ? this.kilit : null; ok = pl._at(y.k, p, V().copy(this.f).multiplyScalar(40).add(pl.hz), { hedef: kl, nokta: kl ? null : V().copy(pl.nis) }); if (ok) { this.c.patlama.namlu(p, V().copy(this.f), 0.7); ses.atis('roket', p); } }
     if (ok) { pl.rk = y.ara; if (!bosluk) a.yuk[y.k]--; }
   }
 
+  get goz() { return this.p.U?.nesne?.userData.goz ?? null; }
+  _kokpitte(v) { if (v === !!this._kk) return; this._kk = v; for (const q of (this._kN = v ? this.p.U?.nesne?.userData.pilotlar : this._kN) ?? []) q.visible = !v; document.body.classList.toggle('jet-kokpit', v); if (!v) { const k = this.c.motor.kamera; k.near = 0.5; k.updateProjectionMatrix(); } }
   /* ---------------- kamera ---------------- */
   kamera(kam, a, dt) {
-    const T = KAMERA[this.p.oto ? 0 : this.kam], pl = this.p, yon = A.set(0, 0, -1).applyQuaternion(this.q), ust = B.set(0, 1, 0).applyQuaternion(this.q);
+    const T = KAMERA[this.p.oto ? 0 : KAMERA[this.kam].kokpit && !this.goz ? 3 : this.kam], pl = this.p, yon = A.set(0, 0, -1).applyQuaternion(this.q), ust = B.set(0, 1, 0).applyQuaternion(this.q);
     if (T.burun) { kam.position.copy(a.p).addScaledVector(this.f, 5.05).addScaledVector(this.ust, 1.02); const r = Math.atan2(C.crossVectors(ust, this.ust).dot(yon), ust.dot(this.ust)); kam.quaternion.copy(this.q).premultiply(Q.setFromAxisAngle(yon, r)); pl.kam0.copy(kam.position); return; }
-    const d = T.d + kistir((a.v - 50) * 0.035, -1.5, 4) + (this.yakici ? 1 : 0), hd = C.copy(a.p).addScaledVector(yon, -d).addScaledVector(ust, T.h); const zy = pl.yer(hd.x, a.p.y + 3, hd.z) + 1.2; if (hd.y < zy) hd.y = zy;
+    if (T.kokpit && this.goz && !this.p.oto) { const n = pl.U.nesne; n.updateMatrixWorld(true); kam.position.copy(n.localToWorld(D.set(...this.goz))); const y0 = Math.atan2(C.crossVectors(ust, this.ust).dot(yon), ust.dot(this.ust)); kam.quaternion.copy(this.q).premultiply(Q.setFromAxisAngle(yon, y0)); const s = 0.0009 + a.v * 0.000008 + (this.yakici ? 0.0014 : 0) + (this.hucum ?? 0) * 0.008; kam.position.addScaledVector(this.ust, Math.sin(pl.t * 57) * s + ((this.g ?? 1) - 1) * -0.004).addScaledVector(this.sag, Math.sin(pl.t * 43) * s * 0.7); pl.kam0.copy(kam.position); if (Math.abs(kam.near - 0.05) > 1e-4) { kam.near = 0.05; kam.updateProjectionMatrix(); } this._kokpitte(true); if (pl.U.nesne === pl.H.ucak) (this.ekran ??= new JetEkran(pl.H.ucak)).guncelle(dt, this, a, this.c); return; } this._kokpitte(false);
+    const d = T.d + kistir((a.v - 50) * 0.030, -1.5, 5) + (this._ay = (this._ay ?? 0) + ((this.yakici ? 2.6 : 0) - this.frenOr * 1.6 - (this._ay ?? 0)) * Math.min(1, dt * 3)), hd = C.copy(a.p).addScaledVector(yon, -d).addScaledVector(ust, T.h); const zy = pl.yer(hd.x, a.p.y + 3, hd.z) + 1.2; if (hd.y < zy) hd.y = zy;
     pl.kamIzle(a.p, hd, 7.5, dt); kam.position.copy(pl.kam0); kam.quaternion.copy(this.q); kam.rotateZ(-this.ust.dot(D.crossVectors(yon, ust)) * 0.12);
   }
 }

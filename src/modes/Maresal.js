@@ -18,6 +18,7 @@
                 garnizon onu korur. Vurulursa ordusu başsız kalır.
    ============================================================ */
 
+import { jetPilotu } from '../entities/HeliMurettebat.js';
 import * as THREE from 'three';
 import { HILE } from '../core/HileDurumu.js';
 import { ses } from '../core/Audio.js';
@@ -46,14 +47,14 @@ const TESIS_ETKI = { cephane: 'Topçusu ve roketçisi azalacak', vdemir: 'Yeni m
 export class Maresal {
   constructor(cephe) {
     this.c = cephe; this.D = cephe.dunya; this.u = this.D.ulke; const m = cephe.motor;
-    this.jetler = this.u.meydanlar.slice(0, 4).map((q) => { const j = new Ucus(dusmanJetiYap(), { dunya: this.D, motor: m, meydan: q, hiz: 88, can: 520, kalin: 1.25 }); j.olaylar.dusuyor = () => this._dustu('DÜŞMAN UÇAĞI VURULDU', 1800); j.olaylar.carpti = (_, k) => cephe.havaDestegi._patlamaEfekti(k, 15); return j; });
-    { const P = this.u.helipist, P2 = P.clone(); P2.x -= 22; P2.z -= 10; this.heliler = [P, P2].map((park) => { const h = new HeliUcus(dusmanHelikopteriYap(), { dunya: this.D, motor: m, park, can: 640 }); h.olaylar.dusuyor = () => this._dustu('KUZGUN DÜŞÜYOR', 1500); h.olaylar.carpti = (_, k) => cephe.havaDestegi._patlamaEfekti(k, 13); h.olaylar.cekildi = () => cephe.hud.bildirim('KUZGUN ÇEKİLİYOR', 'Ağır isabet aldı', 'basari', 3200, 'kuzgun'); return h; }); this.heli = this.heliler[0]; }
+    this.jetler = this.u.meydanlar.slice(0, 4).map((q) => { const j = new Ucus(jetPilotu(dusmanJetiYap(), this.D), { dunya: this.D, motor: m, meydan: q, hiz: 88, can: 520, kalin: 1.25 }); j.olaylar.dusuyor = () => this._dustu('DÜŞMAN UÇAĞI VURULDU', 1800); j.olaylar.carpti = (_, k) => cephe.havaDestegi._patlamaEfekti(k, 15); return j; });
+    { const P = this.u.helipist, P2 = P.clone(); P2.x -= 22; P2.z -= 10; this.heliler = [P, P2].map((park) => { const h = new HeliUcus(jetPilotu(dusmanHelikopteriYap(), this.D), { dunya: this.D, motor: m, park, can: 640 }); h.olaylar.dusuyor = () => this._dustu('KUZGUN DÜŞÜYOR', 1500); h.olaylar.carpti = (_, k) => cephe.havaDestegi._patlamaEfekti(k, 13); h.olaylar.cekildi = () => cephe.hud.bildirim('KUZGUN ÇEKİLİYOR', 'Ağır isabet aldı', 'basari', 3200, 'kuzgun'); return h; }); this.heli = this.heliler[0]; }
     /** Karşının bütün uçanları: savunmalar, mermiler, füzeler bu listeye bakar. */ this.havaAraclari = [...this.jetler, ...this.heliler];
     for (const a of this.havaAraclari) { a.nesne.userData.hava = a; a.nesne.traverse((n) => { if (n.isMesh) { n.userData.hava = a; n.userData.yuzey = 'metal'; } }); }
     this.roket = new Roketler(m);
     const biz = this.D.ucaksavarlar ?? [];
     this.bizimSavunma = new HavaSavunma(biz, () => this.havaAraclari, { menzil: 240, isabet: 0.15, hasar: 15 });
-    this.onunSavunmasi = new HavaSavunma(this.u.ucaksavarlar, () => { const h = cephe.havaDestegi, L = [h.ucus], pl = cephe.pilot?.hedef; if (pl) L.push(pl); if (h.aktif && h.turAnahtari === 'helikopter' && h.helikopterDurum === 'gorev') L.push({ p: h.helikopter.position, havada: true, canli: true, hasarAl() {} }); return L; }, { menzil: 210, isabet: 0.1, hasar: 15 });
+    this.onunSavunmasi = new HavaSavunma(this.u.ucaksavarlar, () => { const h = cephe.havaDestegi, L = [h.ucus], pl = cephe.pilot?.hedef; if (pl) L.push(pl); L.push(...(cephe.pilot?.eskort?.hedefler ?? [])); if (h.aktif && h.turAnahtari === 'helikopter' && h.helikopterDurum === 'gorev') L.push({ p: h.helikopter.position, havada: true, canli: true, hasarAl() {} }); return L; }, { menzil: 210, isabet: 0.1, hasar: 15 });
     this._konvoyKur(); this.halk = []; this.sifirla();
     for (const t of this.u.tesisler) if (t.enCan) this.u.etkilesimler.push({ tur: 'sabotaj', tesis: t, konum: t.konum.clone(), yaricap: t.r + 2.5, metin: `PATLAYICI YERLEŞTİR · ${t.ad}` });
     this.u.etkilesimler.push({ tur: 'volkBayrak', konum: V(0, 3, -1164), yaricap: 3.6, metin: 'BAYRAĞI İNDİR' }, { tur: 'ganimet', konum: V(-182, 3, -1200), yaricap: 3, metin: 'VOLKARYA CEPHANESİNİ AL' }, { tur: 'ganimet', konum: V(-165, 3, -1200), yaricap: 3, metin: 'VOLKARYA CEPHANESİNİ AL' });
