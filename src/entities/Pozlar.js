@@ -55,6 +55,11 @@ export function saatPozu(k, e) {
   if (e < 1) { s.omuz.quaternion.slerpQuaternions(g, s.omuz.quaternion.clone(), e); s.dirsek.quaternion.slerpQuaternions(d, s.dirsek.quaternion.clone(), e); } ekPay(k, 0, 0, 0.42 * e, 0.10 * e);
 }
 
+/** Sağ el gözlüğün sapına gider. e: 0..1 */
+export function gozlukPozu(k, e) {
+  if (e < 0.003) return; const s = k.kollar.sag, g = s.omuz.quaternion.clone(), d = s.dirsek.quaternion.clone(); H.set(0.13, 1.665, 0.135); D.set(0.8, -0.75, 0.25); k._koluHedefe('sag', H, null, D); if (e < 1) { s.omuz.quaternion.slerpQuaternions(g, s.omuz.quaternion.clone(), e); s.dirsek.quaternion.slerpQuaternions(d, s.dirsek.quaternion.clone(), e); }
+}
+
 /** Omuz üstü atış, dışarıdan. p: 0..1; eli 0,52'de bırakır. */
 export function firlatPozu(k, p) {
   const g = yum(0, 0.42, p), s = yum(0.42, 0.60, p), b = yum(0.62, 1, p), w = Math.min(1, p / 0.08) * (1 - yum(0.86, 1, p)); ekPay(k, (-0.12 * g + 0.40 * s - 0.28 * b) * w, (-0.55 * g + 1.05 * s - 0.50 * b) * w, 0, (0.40 * g - 0.62 * s + 0.22 * b) * w);

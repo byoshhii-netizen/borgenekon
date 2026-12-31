@@ -2452,7 +2452,7 @@ export class CepheModu {
     this.tecizhat.guncelle(dt, baglam); if (ag) this.online.ara(dt);
     /* telsiz de aynı bağlamla oynasın: yürüyüş sallanması, koşu
        duruşu, nefes ve yatma silahla aynı hissi versin */
-    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
+    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.hareket.gozluk.guncelle(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
 
     /* --- düşmanlar --- */
     this.oyuncu.siginakta = ag && this.oyuncu.konum.y < -30 || (this.dunya.siginaktaMi?.(this.oyuncu.konum.x, this.oyuncu.konum.y, this.oyuncu.konum.z) ?? false);
@@ -2681,7 +2681,7 @@ export class CepheModu {
     this._isaretKipiniBitir(true);
     this.emirCarki?.kapat?.();
     this._havaRadyoKomutunuBitir();
-    this._telsizEldeAyarla(false); this.telsiz.kapat(); this.harita.buyukKapat(); this.tablet.sifirla();
+    this.hareket.gozluk.sifirla(); this._telsizEldeAyarla(false); this.telsiz.kapat(); this.harita.buyukKapat(); this.tablet.sifirla();
     this._oturumKaydet(true); this.takil.kapat(); this.online.kapat();
     this.aktif = false;
     this.duraklatildi = false;

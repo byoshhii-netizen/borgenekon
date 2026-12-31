@@ -264,7 +264,7 @@ function geometriler(giysi = GIYSI) {
   s(new THREE.LatheGeometry([[0.0150, 0.0026], [0.0186, 0.0026], [0.0186, 0.0046], [0.0172, 0.0056], [0.0153, 0.0052], [0.0150, 0.0036]].map((p) => new THREE.Vector2(...p)), 40), B.ped, X, Y, 0);
   for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; s(new THREE.BoxGeometry(0.0011, 0.0019, 0.0022), B.ped, X + Math.cos(a) * 0.0188, Y + 0.0036, Math.sin(a) * 0.0188, 0, -a, 0); }
   s(new THREE.CylinderGeometry(0.0152, 0.0152, 0.0006, 32), B.kadran, X, Y + 0.0031, 0);
-  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, on = i % 5 === 0, uc = i % 15 === 0; s(new THREE.BoxGeometry(uc ? 0.0034 : on ? 0.0024 : 0.0011, 0.0004, uc ? 0.0014 : on ? 0.0009 : 0.0003), B.ekran, X + Math.cos(a) * (0.0140 - (uc ? 0.0017 : on ? 0.0012 : 0.0005)), Y + 0.0036, Math.sin(a) * (0.0140 - (uc ? 0.0017 : on ? 0.0012 : 0.0005)), 0, -a, 0); }
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, on = i % 5 === 0, uc = i % 15 === 0, u = uc ? 0.0021 : on ? 0.0017 : 0.0009, r = 0.0144 - u / 2; s(new THREE.BoxGeometry(u, 0.0004, uc ? 0.0012 : on ? 0.0008 : 0.00026), B.ekran, X + Math.cos(a) * r, Y + 0.0036, Math.sin(a) * r, 0, -a, 0); }
   /* akrep, yelkovan, saniye: hepsi 12'de kurulur, köşe gölgelendiricisi oyunun saatine çevirir */
   for (const [q, b, k] of [[B.akrep, 0.0078, 0.0015], [B.yelkovan, 0.0112, 0.0010], [B.saniye, 0.0118, 0.0004]]) s(new THREE.BoxGeometry(b, 0.0004, k), q, X, Y + 0.0040 + (q - B.akrep) * 0.00006, -b * 0.42, 0, Math.PI / 2, 0);
   s(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0010, 10), B.saat, X, Y + 0.0042, 0);
@@ -350,21 +350,32 @@ void eBoya(vec3 p, int b, float ny, float t){ b = eKol(p, b);
   eR = vec3(.2); }`;
 /* koldaki saat: oyunun saatini gösterir (akrep, yelkovan); saniye gerçek zamanla tıklar */
 const SAAT = { value: new THREE.Vector3(5.31, 0.84, 3.4) };
+/* kadranın baskısı: on iki rakam, içte 24 saat halkası. Yazı tipi yüklenince bir kez daha basılır. */
+const KADRAN = { value: null };
+function kadranDokusu() {
+  if (KADRAN.value) return; const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), t = KADRAN.value = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  const bas = () => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.save(); g.translate(n / 2, n / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; const R = n / 2;
+    const yaz = (m, r, a, b, boy, yazi) => { g.font = `${b} ${boy}px ${yazi}`; const q = g.measureText(m), y = (q.actualBoundingBoxAscent - q.actualBoundingBoxDescent) / 2; g.fillText(m, Math.sin(a) * r, -Math.cos(a) * r + y); };
+    g.fillStyle = '#fff'; for (let i = 1; i <= 12; i++) yaz(String(i), R * 0.715, i * Math.PI / 6, 700, i % 3 ? 74 : 86, '"Saira Condensed","Arial Narrow",Arial');
+    g.fillStyle = '#6a6a6a'; for (let i = 13; i <= 24; i++) yaz(String(i), R * 0.445, i * Math.PI / 6, 600, 30, '"Saira Condensed","Arial Narrow",Arial'); g.strokeStyle = '#3a3a3a'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, R * 0.545, 0, 7); g.stroke(); g.restore(); t.needsUpdate = true;
+  }; bas(); document.fonts?.load?.('700 86px "Saira Condensed"', '12').then(bas, () => {});
+}
 export function kolSaati(saat, sn) { const T = Math.PI * 2, d = Math.floor(saat * 60) / 60; SAAT.value.set((d % 12) / 12 * T, (d % 1) * T, Math.floor(sn % 60) / 60 * T); }
 function elYuzeyi() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEl; attribute vec3 aDur; varying vec4 vEl; varying vec3 vDur; uniform vec3 uSaat;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvEl = aEl; vDur = aDur;\nif (aEl.x > ${B.akrep}. - .5) { float a = aEl.x < ${B.yelkovan}. - .5 ? uSaat.x : aEl.x < ${B.saniye}. - .5 ? uSaat.y : uSaat.z, c = -cos(a), n = sin(a); vec2 q = vec2(transformed.x + .118, transformed.z); transformed.xz = vec2(q.x * c - q.y * n - .118, q.x * n + q.y * c); }`); s.uniforms.uSaat = SAAT;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + EL_GLSL)
-      .replace('#include <color_fragment>', /* glsl */`int eB = int(vEl.x + .5); if (eB >= ${B.akrep}) eB = ${B.ekran}; eBoya(vDur, eB, vEl.y, vEl.z); diffuseColor.rgb = eR * mix(.42, 1., vEl.w);`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEl; attribute vec3 aDur; varying vec4 vEl; varying vec3 vDur; uniform vec3 uSaat;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvEl = aEl; vDur = aDur;\nif (aEl.x > ${B.akrep}. - .5) { float a = aEl.x < ${B.yelkovan}. - .5 ? uSaat.x : aEl.x < ${B.saniye}. - .5 ? uSaat.y : uSaat.z, c = -cos(a), n = sin(a); vec2 q = vec2(transformed.x + .118, transformed.z); transformed.xz = vec2(q.x * c - q.y * n - .118, q.x * n + q.y * c); }`); s.uniforms.uSaat = SAAT; kadranDokusu(); s.uniforms.uKadran = KADRAN;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uKadran;\n' + EL_GLSL)
+      .replace('#include <color_fragment>', /* glsl */`int eB = int(vEl.x + .5); if (eB >= ${B.akrep}) eB = ${B.ekran}; eBoya(vDur, eB, vEl.y, vEl.z); float eRk = texture2D(uKadran, vec2(.5 + (vDur.x + .118) / .0288, .5 + vDur.z / .0288)).r; if (eB == ${B.kadran}) eR = mix(eR, vec3(.60, .84, .66), eRk); else eRk = 0.; diffuseColor.rgb = eR * mix(.42, 1., vEl.w);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = eP;')
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = eB == ${B.saat} ? .55 : 0.;`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), dx = dFdx(vDur), dy = dFdy(vDur); float o = max(length(dx), length(dy)), k = clamp(1.5 - o * 1500., 0., 1.);
           if (k > .01 && fwidth(vEl.x) < .01) { float h = ey(vDur, eB, vEl.y, vEl.z), hx = ey(vDur + dx, eB, vEl.y + dFdx(vEl.y), vEl.z + dFdx(vEl.z)) - h, hy = ey(vDur + dy, eB, vEl.y + dFdy(vEl.y), vEl.z + dFdy(vEl.z)) - h; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float d = dot(px, r1); normal = normalize(abs(d) * normal + sign(d) * (hx * r1 + hy * r2) * k); } }`)
-      .replace('#include <opaque_fragment>', /* glsl */`{ /* kumaşın kenarında tüy parlaması */ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), tuy = eP > .8 ? pow(1. - nv, 3.) : 0.; outgoingLight += diffuseColor.rgb * tuy * reflectedLight.indirectDiffuse * 2.2; if (eB == ${B.ekran}) outgoingLight += vec3(.05, .16, .09); }
+      .replace('#include <opaque_fragment>', /* glsl */`{ /* kumaşın kenarında tüy parlaması */ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), tuy = eP > .8 ? pow(1. - nv, 3.) : 0.; outgoingLight += diffuseColor.rgb * tuy * reflectedLight.indirectDiffuse * 2.2; if (eB == ${B.ekran}) outgoingLight += vec3(.05, .16, .09); outgoingLight += vec3(.05, .16, .09) * eRk; }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'el-yuzey5'; return m;
+  m.customProgramCacheKey = () => 'el-yuzey6'; return m;
 }
 function malzeme() { return (MALZEME ??= elYuzeyi()); }
 

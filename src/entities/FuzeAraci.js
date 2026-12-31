@@ -137,20 +137,29 @@ export class FuzeAraclari {
 
   /* ---------------- yere atış ---------------- */
   engel(a, x, z, dost = true) { const f = this.hal(a), T = a.T.fuze; if (T.k === 'gokboru') return 'Bu araç yer hedefine atmaz.'; if (f.u < 1) return 'Araç kurulu değil.'; return this.c.fuzeler.engel(T.k, x, z, { dost, yer: a.p, menzil: T.menzil }); }
-  ates(a, x, z, { izle = false } = {}) {
+  ates(a, x, z, { izle = false, kilit = null } = {}) {
     const f = this.hal(a), T = a.T.fuze; if (f.is) return 'Araç hazır değil.'; if (f.kalan <= 0) return f.yedek > 0 ? 'Yeni yük takılıyor.' : 'Füze kalmadı. Araç parkına ya da füze üssüne götür.'; const e = this.engel(a, x, z, false); if (e) return e;
-    const y = this.D.yukseklik(x, z); if (a.m.fir.tabla) { const q = Math.atan2(x - a.p.x, z - a.p.z) - a.yaw; f.yonHedef = Math.atan2(Math.sin(q), Math.cos(q)); } f.is = 'atis'; f.t = 0; f.atildi = 0; f.r = { k: T.k, T: { dik: !a.m.fir.tabla }, yer: { konum: a.p }, yuk: a.m.fir.yuk, hedef: V(x, y, z), kaynak: 'el', olcek: T.olcek }; this.c.fuzeler.not(`${a.T.ad} ateşliyor. Hedef ${this.c.harita?._izgaraReferansi(x, z) ?? ''}.`); if (izle) this.c.fuzeler.izle(f.r); return null;
+    const y = this.D.yukseklik(x, z); if (a.m.fir.tabla) { const q = Math.atan2(x - a.p.x, z - a.p.z) - a.yaw; f.yonHedef = Math.atan2(Math.sin(q), Math.cos(q)); } f.is = 'atis'; f.t = 0; f.atildi = 0; f.r = { k: T.k, T: { dik: !a.m.fir.tabla }, yer: { konum: a.p }, yuk: a.m.fir.yuk, hedef: V(x, y, z), kaynak: 'el', olcek: T.olcek, kilit }; this.c.fuzeler.not(`${a.T.ad} ateşliyor. ${kilit ? 'Kilit: ' + kilit.ad.toLocaleLowerCase('tr-TR') : 'Hedef ' + (this.c.harita?._izgaraReferansi(x, z) ?? '')}.`); if (izle) this.c.fuzeler.izle(f.r); return null;
   }
   _atis(a, f, T, dt) {
     f.t += dt; const fir = a.m.fir; if (fir.tabla) fir.yon = (fir.yon ?? 0) + kistir((f.yonHedef ?? 0) - (fir.yon ?? 0), -dt * 0.9, dt * 0.9); const bas = fir.tabla ? Math.max(1.2, 0) : 2.4, hazir = !fir.tabla || Math.abs((f.yonHedef ?? 0) - fir.yon) < 0.02; if (!hazir) { f.t = Math.min(f.t, 0.6); return; } if (f.t < bas) return;
     a.nesne.updateWorldMatrix(true, true); while (f.kalan > 0 && f.t - bas >= f.atildi * T.ara) { this.c.fuzeler._firlat(f.r, T.adet === 1 ? 0 : T.adet - f.kalan); f.kalan--; f.atildi++; a.sars = 1; if (!T.ara) break; } if (f.kalan <= 0) f.is = null;
   }
 
+  /** Gökperde: seçilen uçağa ya da füzeye kendin atarsın. */
+  havaAtes(a, k, { izle = false } = {}) {
+    const f = this.hal(a), T = a.T.fuze; if (f.u < 1) return 'Araç kurulu değil.'; if (f.is) return 'Araç hazır değil.'; if (f.kalan <= 0) return f.yedek > 0 ? 'Yeni yük takılıyor.' : 'Füze kalmadı. Araç parkına ya da füze üssüne götür.'; if (!k?.canli) return 'Hedef gitti.'; if (Math.hypot(k.x - a.p.x, k.z - a.p.z) > T.menzil) return `Menzil dışında, en çok ${T.menzil} m gider.`;
+    this._havaFirlat(a, f, T, k.n, 'el', izle); this.c.fuzeler.not(`${a.T.ad} kilitlendi: ${k.ad.toLocaleLowerCase('tr-TR')}.`); return null;
+  }
+  _havaFirlat(a, f, T, en, kaynak = 'oto', izle = false) {
+    a.nesne.updateWorldMatrix(true, true); const no = T.adet - f.kalan, r = { k: T.k, T: { dik: true }, yer: { konum: a.p }, yuk: a.m.fir.yuk, hedef: en.p.clone(), kaynak, ucak: en, vuruldu: () => { if (Math.random() < 0.6 && this.c.oyuncu.konum.distanceTo(a.p) < 160) this.c.hud.altyazi(`${a.T.ad}: ${rastgeleSec(VURDUK)}`, 1900); } }; if (izle) this.c.fuzeler.izle(r); this.c.fuzeler._firlat(r, no); f.kalan--; f.t = T.ara; a.sars = 1;
+  }
+
   /* ---------------- hava nöbeti ---------------- */
   _nobet(a, f, T, dt) {
     if ((f.t -= dt) > 0) return; f.t = 0.25; if (f.kalan <= 0) return; const F = this.c.fuzeler, U = F.ucan, p = a.p; let en = null, u = T.menzil; const L = [...(this.c.dusmanFuze?.ucan ?? []), ...(this.c.maresal?.havaAraclari ?? [])];
     for (const h of L) { if (!h?.canli || !h.havada || (h.fuze && h.t < h.T * 0.34) || U.some((m) => m.ucak === h)) continue; const d = h.p.distanceTo(p); if (d < u) { u = d; en = h; } } if (!en) return;
-    a.nesne.updateWorldMatrix(true, true); const no = T.adet - f.kalan; F._firlat({ k: T.k, T: { dik: true }, yer: { konum: a.p }, yuk: a.m.fir.yuk, hedef: en.p.clone(), kaynak: 'oto', ucak: en, vuruldu: () => { if (Math.random() < 0.6 && this.c.oyuncu.konum.distanceTo(a.p) < 160) this.c.hud.altyazi(`${a.T.ad}: ${rastgeleSec(VURDUK)}`, 1900); } }, no); f.kalan--; f.t = T.ara; a.sars = 1;
+    this._havaFirlat(a, f, T, en);
   }
 
   guncelle(dt) { for (const a of this.liste) this._isle(a, dt); }

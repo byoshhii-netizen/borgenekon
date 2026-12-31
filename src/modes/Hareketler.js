@@ -20,10 +20,11 @@ import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
 import { ayarlar } from '../core/Settings.js';
 import { Karakter } from '../cevrimici/Karakterler.js';
-import { BASKAN, baskanTak } from './Benlik.js';
+import { BASKAN, baskanTak, gozlukBak } from './Benlik.js';
+import { Gozluk } from '../weapons/Gozluk.js';
 import { SILAH_NO } from '../cevrimici/Veri.mjs';
 import { SaatBakisi } from '../weapons/SaatBakisi.js';
-import { bagdasPozu, dik, saatPozu, selamPozu, sinavPozu } from '../entities/Pozlar.js';
+import { bagdasPozu, dik, gozlukPozu, saatPozu, selamPozu, sinavPozu } from '../entities/Pozlar.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), T1 = V(), T2 = V(), T3 = V(), yum = (t) => { t = kistir(t, 0, 1); return t * t * (3 - 2 * t); };
 const SIM = (d) => `<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
@@ -33,6 +34,7 @@ export const HAREKETLER = [
   { k: 'bagdas', ad: 'Bağdaş kur', not: 'Oturduğun yerde her şeyini kullanırsın', renk: '#8fc27a', s: SIM('<circle cx="24" cy="11" r="4.6"/><path d="M24 17v13M24 20l-9 11M24 20l9 11M24 31l-14 5 16 6M24 31l14 5-16 6"/>') },
   { k: 'sinav', ad: 'Şınav çek', not: 'Sol tık basılı in, bırak kalk', renk: '#e08a4a', s: SIM('<circle cx="40" cy="18" r="4.4"/><path d="M34 21L6 34M31 22v14M4 36h38"/>') },
   { k: 'saat', ad: 'Saatine bak', not: 'Kolunu getirir, oyunun saatini görürsün', renk: '#c9a6e8', s: SIM('<circle cx="24" cy="24" r="11"/><path d="M24 17v7l5 3M18 14l1.500-9h9l1.500 9M18 34l1.500 9h9l1.500-9"/>') },
+  { k: 'gozluk', ad: 'Gözlüğü çıkar', not: 'Güneş gözlüğün, tak ya da çıkar', renk: '#e0b060', s: SIM('<path d="M5 18h38M8 18c0 12 3 15 8 15s8-5 8-13c0 8 3 13 8 13s8-3 8-15"/>') },
   { k: 'kamera', ad: 'Kamerayı değiştir', not: 'Gözünden ya da dışarıdan', renk: '#7fb4d8', s: SIM('<path d="M7 16h9l3-5h10l3 5h9v22H7z"/><circle cx="24" cy="26" r="7"/>') }
 ];
 const N = HAREKETLER.length, DILIM = PI * 2 / N;
@@ -42,24 +44,26 @@ class HareketCarki {
     this.s = sahip; this.acik = false; this.sec = -1; this.v = new THREE.Vector2(); this.kok = el('div', { id: 'hareket-carki', class: 'carki', 'aria-hidden': 'true' }); this.halka = el('div', { class: 'bg-halka' }); this.orta = el('div', { class: 'bg-orta' });
     this.ogeler = HAREKETLER.map((h, i) => { const a = i * DILIM, im = el('i'); im.innerHTML = h.s; const o = el('div', { class: 'hk-oge', stil: { '--er': h.renk, '--x': Math.sin(a), '--y': -Math.cos(a) } }, [im, el('b', { metin: h.ad })]); this.halka.append(o); return o; }); this.kok.append(this.halka, this.orta); document.body.append(this.kok);
   }
-  ac() { this.acik = true; this.v.set(0, 0); this.sec = -1; this.kok.classList.add('acik'); this._ciz(); ses.arayuz('gez'); }
+  ac() { this.acik = true; this.ogeler[HAREKETLER.findIndex((h) => h.k === 'gozluk')].querySelector('b').textContent = this._ad(HAREKETLER.find((h) => h.k === 'gozluk')); this.v.set(0, 0); this.sec = -1; this.kok.classList.add('acik'); this._ciz(); ses.arayuz('gez'); }
   isle(g) { this.v.x += g.fare.dx; this.v.y += g.fare.dy; g.fare.dx = g.fare.dy = 0; const u = this.v.length(); if (u > 120) this.v.multiplyScalar(120 / u); const e = this.sec; this.sec = u < 30 ? -1 : (Math.round(Math.atan2(this.v.x, -this.v.y) / DILIM) + N) % N; if (e !== this.sec) { if (this.sec >= 0) ses.arayuz('gez'); this._ciz(); } }
   kapat(uygula) { if (!this.acik) return; this.acik = false; this.kok.classList.remove('acik'); if (uygula && this.sec >= 0) this.s.sec(HAREKETLER[this.sec].k); }
-  _ciz() { const h = HAREKETLER[this.sec], m = this.s.mod ?? 'normal'; this.ogeler.forEach((o, i) => { o.classList.toggle('aktif', i === this.sec); o.classList.toggle('simdi', HAREKETLER[i].k === m); }); this.orta.replaceChildren(el('b', { metin: h?.ad ?? 'Hareket seç' }), el('p', { metin: h?.not ?? 'Fareyi harekete doğru it, Alt tuşunu bırak' })); }
+  _ad(h) { return h?.k === 'gozluk' ? (this.s.gozluk.takili ? 'Gözlüğü çıkar' : 'Gözlüğü tak') : h?.ad; }
+  _ciz() { const h = HAREKETLER[this.sec], m = this.s.mod ?? 'normal'; this.ogeler.forEach((o, i) => { o.classList.toggle('aktif', i === this.sec); o.classList.toggle('simdi', HAREKETLER[i].k === m); }); this.orta.replaceChildren(el('b', { metin: this._ad(h) ?? 'Hareket seç' }), el('p', { metin: h?.not ?? 'Fareyi harekete doğru it, Alt tuşunu bırak' })); }
 }
 
 export class Hareketler {
-  constructor(cephe) { this.c = cephe; this.mod = null; this.dis = false; this.t = 0; this.in = 0; this.cikis = 0; this.cark = new HareketCarki(this); this.uz = 0; this.saat = new SaatBakisi(cephe); this.sayac = el('div', { id: 'sinav-sayac', 'aria-hidden': 'true' }); document.body.append(this.sayac); }
+  constructor(cephe) { this.c = cephe; this.mod = null; this.dis = false; this.t = 0; this.in = 0; this.cikis = 0; this.cark = new HareketCarki(this); this.uz = 0; this.saat = new SaatBakisi(cephe); this.gozluk = new Gozluk(cephe); this.sayac = el('div', { id: 'sinav-sayac', 'aria-hidden': 'true' }); document.body.append(this.sayac); }
   get o() { return this.c.oyuncu; }
   get etkin() { return !!this.mod; }
 
   /** Alt tuşu. true dönerse girdi burada biter. */
   girdiCark(g) {
-    const c = this.c, o = this.o, uygun = !o.arac?.binili && !c.pilot?.binili && !c.agir?.basinda && !o.olu && !o.uyku && !o.donuk && !(o.ozel && o.ozel !== this) && !(o.oturma && !o.oturma.bagdas) && !c.harita.buyukAcik && !c._telsizElde && (o.aktifSilah?.nisanOrani ?? 0) < 0.3;
+    const c = this.c, o = this.o, uygun = !o.arac?.binili && !c.pilot?.binili && !c.agir?.basinda && !o.olu && !o.uyku && !o.donuk && !(o.ozel && o.ozel !== this) && !(o.oturma && !o.oturma.bagdas) && !c.harita.buyukAcik && (!c._telsizElde || c._telsizElde === 'saat') && (o.aktifSilah?.nisanOrani ?? 0) < 0.3;
     if (g.eylem('hareketPaneli') && uygun) { if (!this.cark.acik) { if (!g.eylemBasildi('hareketPaneli')) return false; this.cark.ac(); } if (g.bubasildi.has('Mouse2')) { this.cark.kapat(false); return true; } if (g.bubasildi.has('Mouse0') && this.cark.sec >= 0) { this.cark.kapat(true); return true; } this.cark.isle(g); return true; }
     if (this.cark.acik) { this.cark.kapat(true); return true; } return false;
   }
   sec(k) {
+    if (k === 'gozluk') { if (this.saat.acik) this.saat.birak(); this.gozluk.degistir(); return; }
     if (k === 'saat') { if (this.mod && this.mod !== 'bagdas') this.kalk(true); if (this.saat.acik) this.saat.indir(); else this.saat.basla(); return; } if (k === 'normal') { this.saat.indir(); this.kalk(); return; } if (k === 'kamera') { if (this.mod) { this.dis = !this.dis; this._kip(); } else this.c.hud.altyazi('Önce bir hareket seç.', 1600); return; } if (k === this.mod) return;
     const o = this.o; if (!o.yerde || o.yatayHiz > 6) { this.c.hud.altyazi('Önce dur.', 1400); return; } if (this.mod) this._birak(); this.mod = k; this.t = 0; this.cikis = 0; this.in = this.inH = 0; this.tam = false; this.v = 0; this.say = 0; this.can0 = o.can; this.yaw = o.bakis.yaw; this.bas = o.gozYuksekligi; o.yatiyor = o.egilmekIstiyor = o.kosuyor = false; o.egilmeOrani = o.yatmaOrani = o.yanEgim = 0; o.hiz.set(0, 0, 0); this.dis = k !== 'bagdas'; this._bedenKur(); ses.adim(false, o.konum);
     if (k === 'bagdas') { o.otur({ konum: o.konum.clone(), yaw: o.bakis.yaw, goz: 0.80, bagdas: true, c: this.c }); this.c.hud.altyazi('Alt: kalkmak için Normal seç', 2600); } else { o.ozel = this; if (k === 'sinav') this.c.hud.altyazi('Sol tık basılı: in. Bırak: kalk. Alt: Normal', 3400); else this._karsilik(); } this._kip();
@@ -90,7 +94,7 @@ export class Hareketler {
     if (m === 'sinav') { this.e = e; sinavPozu(k, e, this.in, t); }
     else if (m === 'bagdas') { this.e = e; const a = o.aktifSilah, sg = !!a?.sigaraDurum?.dalVar, ic = a?.tanim?.sinif === 'icecek', sil = k.silahTasiyici; bagdasPozu(k, e, { el: sil ? 'bos' : 'diz', t, bak: kistir(Math.atan2(Math.sin(o.bakis.yaw - this.yaw), Math.cos(o.bakis.yaw - this.yaw)), -1, 1) * (this.dis ? 0 : 0.8) }); if (sil) this._kucakta(k, e); if (sg || ic) { this.k.f = 0; this.k._ekPoz(dt, sg ? 128 : 2048, this.c, 1); } else if (this.k._sg || this.k._by) this.k._ekPoz(0, 0, this.c, 1); }
     else if (m === 'selam') { this.e = e; if (k.silahTasiyici) { k.silahTasiyici.position.set(-0.02, 1.16, 0.26); k.silahTasiyici.rotation.set(0.55, 0.95, 0.35); k.silahTasiyici.updateMatrix(); } selamPozu(k, e); k.kafaGrup.rotation.x += Math.sin(t * 1.2) * 0.006; }
-    if (this.dis && this.saat.acik) saatPozu(k, this.saat.e); k.kok.updateMatrixWorld(true); return true;
+    gozlukBak(this.k); if (this.dis && this.saat.acik) saatPozu(k, this.saat.e); if (this.dis && this.gozluk.acik) gozlukPozu(k, this.gozluk.e); k.kok.updateMatrixWorld(true); return true;
   }
   /** Tüfek kucakta, iki el üstünde. */
   _kucakta(k, e) { const t = k.silahTasiyici, w = yum(e); t.position.set(0.02, 1.10 - 0.02 * w, 0.27); t.rotation.set(0.10, PI / 2 * 0.98, 0.16); t.updateMatrix(); if (!k._tutusSag) return; k._koluHedefe('sag', T1.copy(k._tutusSag).applyMatrix4(t.matrix)); k._koluHedefe('sol', T2.copy(k._tutusSol).applyMatrix4(t.matrix)); }

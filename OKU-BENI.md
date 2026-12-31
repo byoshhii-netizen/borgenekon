@@ -482,6 +482,12 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.5.0** — Gözlük, saat, dürbün, füze kilidi.
+- **Güneş gözlüğü** (`weapons/Gozluk.js`): Alt çarkında "Gözlüğü çıkar / tak". Yüze tam oturan yeni model; takınca dünya camın bal rengine boyanır, göz alıştıkça (yaklaşık yedi saniye) normale döner; çıkarınca ışık kısa bir an kamaştırır. Seçim kayıtta durur. Yalnız tek kişilik modlarda.
+- **Füze kilidi** (`entities/HedefKilidi.js`): füze araçlarının ekranında ve füze üssünün atış masasında iki kip: *Hedefe kilitlen* (araç, manga, pistteki uçak; hedef yürürse füze peşinden döner, güdümsüz DOLU ve SAĞANAK gideceği yere çıkar) ve *Konuma at* (harita, koordinat, bilinen yerler). Gökperde'nin de ekranı var: havadaki uçağı, füzeyi seçip kendin atarsın.
+- Kol saatinde on iki rakam ve içte 24 saat halkası (`weapons/El.js` kadranDokusu). Saate bakarken Alt çarkı açılır.
+- Dürbün iki elle, avuç borunun üstünde kavranır. Genelkurmay Başkanı'nın ense tıraşı düzgün iner, saç kasketten taşmaz (`core/YuzGlsl.js`). Araç parkındaki yakıt tankı toprak yolun girişinden kenara alındı.
+
 **s3.4.5** — Araçta kendi karakterin araçla aynı karede yerleşir; hızlanınca kabinin arkasından kasaya taşmaz (`Frontline.guncelle`: `benlik`, `filo`dan sonra). Duraklatma menüsünden "Harekâtı yeniden başlat" kaldırıldı.
 
 **s3.4.4** — Araçta füze atıp izledikten sonra eller ve silah ekrana gelmez (`Frontline.silahGizliMi`). Saate bakış: sağ el yok, cama dokunulmaz; kol sen indirene kadar durur (sol tık, tekerlek, silah tuşu ya da Alt). Drenova'nın içinde havada asılı duran göl harita dışına taşındı (`world/DisArazi.js` OVA). Düşük grafik ayarında gece el, silah ve araçlar simsiyah kalmaz.

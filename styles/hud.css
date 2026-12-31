@@ -791,3 +791,7 @@ body.temiz-cekim #hud{visibility:hidden!important;}
 .ik b{position:absolute;right:calc(100% + 10px);top:0;font:600 16px/1 var(--f-govde);opacity:0;} .ik b.arti{color:#a9d98a;} .ik b.eksi{color:#ff8b74;} .ik b.acik{animation:ikGoster 3.2s ease-out;} @keyframes ikGoster{0%{opacity:0;transform:translateY(5px);}12%,70%{opacity:1;transform:none;}100%{opacity:0;}} .kill-akisi{top:258px;} body.mobil .itibar-kutu,body.takilmaca .itibar-kutu,.hikayede .itibar-kutu{display:none;}
 /* aynı anda yapılabilecek öteki işler: tekerlekle seçilir */
 .etk-ek{position:absolute;left:0;top:calc(100% + 9px);display:grid;gap:6px;white-space:nowrap;} .etk-ek:empty{display:none;} .etk-ek span{font:600 14px/1 var(--f-baslik);color:rgba(255,255,255,.62);text-shadow:0 1px 3px rgba(0,0,0,.8);} .etk-ek span::before{content:"";display:inline-block;width:9px;height:14px;margin-right:9px;border:1.5px solid rgba(255,255,255,.55);border-radius:5px;vertical-align:-2px;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.8)) 50% 2px/1.5px 4px no-repeat;}
+
+/* ---- güneş gözlüğü: cam rengi, göz kamaşması ---- */
+#gozluk-cam{position:absolute;inset:0;pointer-events:none;display:none;isolation:auto;mix-blend-mode:normal;} #gozluk-cam i,#gozluk-cam b{position:absolute;inset:0;opacity:0;}
+#gozluk-cam i{mix-blend-mode:multiply;background:radial-gradient(120% 105% at 50% 46%,transparent 60%,rgba(24,13,5,.55) 100%),linear-gradient(#a87a48,#c69a66 40%,#dcbb8e);} #gozluk-cam b{mix-blend-mode:screen;background:radial-gradient(100% 90% at 50% 42%,#fff3dc,#e8d2a8);}
