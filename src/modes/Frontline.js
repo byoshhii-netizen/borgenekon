@@ -62,6 +62,7 @@ import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
 import { ses } from '../core/Audio.js';
 import { oyun, DURUM } from '../core/GameState.js';
+import { OKSURUK } from '../weapons/Weapon.js';
 import { isaretliRastgele, kistir, karistir, rastgele, rastgeleTam, rastgeleSec, sureBicim, sayiBicim, bekle, $, paraYaz } from '../core/Utils.js';
 
 import { Oyuncu } from '../entities/Player.js';
@@ -1095,15 +1096,8 @@ export class CepheModu {
         this._dumanUfle(olay.guc);
         break;
       case 'bogulma': {
-        // fazla kaçtı: öksürük, göz kararması, tepki
-        this._dumanUfle(1);
-        ses.oksuruk?.(o.konum);
-        o.sarsintiEkle(0.55);
-        this._gozKararmasi = 1.1;
-        this.hud.altyazi?.('— hay amk.', 2400);
-        ses.tepki?.('kotu', o.konum);
-        this.hud.bildirim('FAZLA KAÇTI', 'Öksürüyorsun', 'uyari');
-        this._izmaritBirak();
+        /* fazla kaçtı: göz kararır, iki büklüm öksürür; dalı kendisi fırlatır (Weapon.sigaraGuncelle) */
+        this._okT = 0; this._okN = 0; this._karart = 1; this.hud.altyazi?.('— hay amk.', 2400);
         break;
       }
       case 'atildi':
@@ -1114,6 +1108,16 @@ export class CepheModu {
     }
   }
 
+  /** Derin çekince göz kararır; boğulunca öksürük nöbeti ve yavaşça açılan görüş. */
+  _sigaraEtki(dt) {
+    const n = this.tecizhat.aktif?.sigaraDurum?.nefes ?? 0, o = this.oyuncu;
+    if (this._okT !== undefined && this._okT !== null) {
+      const once = this._okT; this._okT += dt; while (this._okN < OKSURUK.length && this._okT >= OKSURUK[this._okN]) { const i = this._okN++; if (i % 4 === 0) { ses.oksuruk?.(o.konum); this._dumanUfle(i ? 0.35 : 0.9); } const g = i % 4 === 0 ? 1 : 0.7; o.sarsintiEkle(0.42 * g); this._okV = (this._okV ?? 0) + 0.055 * g; this._karart = Math.min(1, (this._karart ?? 0) + 0.12 * g); } void once; if (this._okT > 3.2) this._okT = null;
+    }
+    /* baş her vuruşta öne düşer, geri kalkar */ if (this._okV > 0.0005 || this._okG > 0.0005) { const v = this._okV ?? 0, g = this._okG ?? 0, yeni = g + (v - g) * Math.min(1, dt * 16); o.bakis.pitch = kistir(o.bakis.pitch - (yeni - g), -1.5, 1.5); this._okG = yeni; this._okV = v * Math.exp(-6.5 * dt); if (this._okV < 0.0005 && yeni < 0.0008) { o.bakis.pitch = kistir(o.bakis.pitch + yeni, -1.5, 1.5); this._okG = this._okV = 0; } }
+    const cek = n > 0.42 ? ((n - 0.42) / 0.58) ** 1.5 * 0.72 : 0, k0 = this._karart ?? 0; this._karart = cek > k0 ? k0 + (cek - k0) * Math.min(1, dt * 7) : Math.max(cek, k0 - dt * (this._okT !== null && this._okT !== undefined ? 0.24 : 0.34)); const k = o.olu ? 0 : this._karart;
+    if (k < 0.004) { if (this._krAc) { this._krAc = false; this._kr.style.display = 'none'; } return; } if (!this._kr) { this._kr = document.createElement('div'); this._kr.id = 'goz-kararma'; this._kr.setAttribute('aria-hidden', 'true'); $('#sahne').after(this._kr); } if (!this._krAc) { this._krAc = true; this._kr.style.display = 'block'; } const nabiz = 1 + Math.sin(this.zaman * 7.5) * 0.035 * k; this._kr.style.setProperty('--r', `${(66 * (1 - k) * nabiz + 2).toFixed(1)}%`); this._kr.style.opacity = Math.min(1, k * 2.4).toFixed(3);
+  }
   _dumanUfle(guc = 1) {
     const o = this.oyuncu;
     const agiz = o.kameraKonumu.clone()
@@ -2452,7 +2456,7 @@ export class CepheModu {
     this.tecizhat.guncelle(dt, baglam); if (ag) this.online.ara(dt);
     /* telsiz de aynı bağlamla oynasın: yürüyüş sallanması, koşu
        duruşu, nefes ve yatma silahla aynı hissi versin */
-    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.hareket.gozluk.guncelle(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
+    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.hareket.gozluk.guncelle(dt); this._sigaraEtki(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
 
     /* --- düşmanlar --- */
     this.oyuncu.siginakta = ag && this.oyuncu.konum.y < -30 || (this.dunya.siginaktaMi?.(this.oyuncu.konum.x, this.oyuncu.konum.y, this.oyuncu.konum.z) ?? false);
@@ -2681,7 +2685,7 @@ export class CepheModu {
     this._isaretKipiniBitir(true);
     this.emirCarki?.kapat?.();
     this._havaRadyoKomutunuBitir();
-    this.hareket.gozluk.sifirla(); this._telsizEldeAyarla(false); this.telsiz.kapat(); this.harita.buyukKapat(); this.tablet.sifirla();
+    this.hareket.gozluk.sifirla(); this._karart = 0; this._okT = null; this._okV = this._okG = 0; if (this._kr) this._kr.style.display = 'none'; this._krAc = false; this._telsizEldeAyarla(false); this.telsiz.kapat(); this.harita.buyukKapat(); this.tablet.sifirla();
     this._oturumKaydet(true); this.takil.kapat(); this.online.kapat();
     this.aktif = false;
     this.duraklatildi = false;

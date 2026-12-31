@@ -528,7 +528,7 @@ export class HUD {
       }
     }
 
-    this.sigaraBari(silah?.sigaraDurum ?? (silah?.icecekDurum ? { dalVar: true, nefes: silah.icecekDurum.firlat ?? 0, atmaBar: 0, ad: 'FIRLAT' } : null));
+    /* sigarada gösterge yok: göz kararır, öksürürsün */ this.sigaraBari((silah?.icecekDurum ? { dalVar: true, nefes: silah.icecekDurum.firlat ?? 0, atmaBar: 0, ad: 'FIRLAT' } : null));
 
     if (etkilesim) {
       this.e.etkilesim.classList.remove('gizli');

@@ -795,3 +795,5 @@ body.temiz-cekim #hud{visibility:hidden!important;}
 /* ---- güneş gözlüğü: cam rengi, göz kamaşması ---- */
 #gozluk-cam{position:absolute;inset:0;pointer-events:none;display:none;isolation:auto;mix-blend-mode:normal;} #gozluk-cam i,#gozluk-cam b{position:absolute;inset:0;opacity:0;}
 #gozluk-cam i{mix-blend-mode:multiply;background:radial-gradient(120% 105% at 50% 46%,transparent 60%,rgba(24,13,5,.55) 100%),linear-gradient(#a87a48,#c69a66 40%,#dcbb8e);} #gozluk-cam b{mix-blend-mode:screen;background:radial-gradient(100% 90% at 50% 42%,#fff3dc,#e8d2a8);}
+/* ---- sigara ciğere oturunca göz kararması ---- */
+#goz-kararma{position:absolute;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse 100% 92% at 50% 52%,rgba(0,0,0,.10) 0,rgba(4,3,3,.22) var(--r,60%),rgba(3,2,2,.93) calc(var(--r,60%) + 30%),#020101 calc(var(--r,60%) + 52%));}

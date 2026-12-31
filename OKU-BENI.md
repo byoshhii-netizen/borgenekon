@@ -482,6 +482,11 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.5.1** — İsimler, isabet, derin nefes.
+- **İsabet** (`entities/Isabet.js`): mermi artık gövdenin görünen üçgenlerine bakar; yanından, omuz üstünden, bacak arasından geçen mermi saymaz. Eski kutu ve silindirler kaldırıldı. Düşman, dost ve çevrimiçi oyuncu aynı hesabı kullanır.
+- **İsimler** (`entities/Friendly.js` `_etiketGorunurluk`): ayaktaki askerin adı 9 metreden yakında ve ona bakınca, yaralı, sedyedeki ve şehidinki 13 metreden yakında ve ona bakınca okunur. Dürbün mesafeyi uzatmaz, duvar arkasından görünmez. Ayarlar'daki "Hep" seçeneği en çok 30 metre.
+- **Sigara** (`weapons/Weapon.js`, `Frontline._sigaraEtki`): nefes barı kalktı. Uzun çekince göz kararır, karakter öksürür, sigarayı fırlatır; görüş birkaç saniyede açılır.
+
 **s3.5.0** — Gözlük, saat, dürbün, füze kilidi.
 - **Güneş gözlüğü** (`weapons/Gozluk.js`): Alt çarkında "Gözlüğü çıkar / tak". Yüze tam oturan yeni model; takınca dünya camın bal rengine boyanır, göz alıştıkça (yaklaşık yedi saniye) normale döner; çıkarınca ışık kısa bir an kamaştırır. Seçim kayıtta durur. Yalnız tek kişilik modlarda.
 - **Füze kilidi** (`entities/HedefKilidi.js`): füze araçlarının ekranında ve füze üssünün atış masasında iki kip: *Hedefe kilitlen* (araç, manga, pistteki uçak; hedef yürürse füze peşinden döner, güdümsüz DOLU ve SAĞANAK gideceği yere çıkar) ve *Konuma at* (harita, koordinat, bilinen yerler). Gökperde'nin de ekranı var: havadaki uçağı, füzeyi seçip kendin atarsın.

@@ -46,6 +46,8 @@ const YUMRUK_ACI_SAG = elYonu([0.86, 0.44, -0.26], [-0.40, 0.80, 0.45]);
 const YUMRUK_ACI_SOL = elYonu([0.86, 0.44, 0.26], [-0.40, 0.80, -0.45]);
 
 /** Sigara fiskesi: kurulma, bırakma, elin yerine dönmesi (sn). */
+/** Öksürük nöbetinin vuruşları, saniye. */
+export const OKSURUK = [0, 0.33, 0.62, 0.98, 1.25, 1.58, 1.87, 2.23];
 const FISKE = { yuk: 0.26, birak: 0.315, son: 0.66 };
 const yumus = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 /** @returns {[number, number]} kurulma ve savrulma payı (0-1) */
@@ -219,7 +221,7 @@ export class Silah {
     if (!s.dalVar) {
       if (!this.paketOyunu) h.dal.visible = false;
       if (baglam.atesTetik && (this.sarjordaki ?? 0) > 0) {
-        s.dalVar = true; s.yandi = false; s.icme = 0; s.nefes = 0; s.bitmis = 0; s.atmaBar = 0;
+        s.dalVar = true; s.oks = 0; s.yandi = false; s.icme = 0; s.nefes = 0; s.bitmis = 0; s.atmaBar = 0;
         this.sarjordaki--; this.paketOyunu?.basla(this.sarjordaki);
         olay = { tur: 'dalCikti', kalan: this.sarjordaki };
       }
@@ -233,17 +235,15 @@ export class Silah {
     if (!s.yandi && (!this.paketOyunu?.aktif || this.paketOyunu.ck) && (!this.cakmak || this.cakmak.yandi)) { s.yandi = true; olay = { tur: 'yandi' }; }
 
     /* --- içme --- */
-    if (solBasili && s.yandi && s.bitmis < 1 && !s.at && !this.paketOyunu?.aktif) {
+    if (solBasili && s.yandi && s.bitmis < 1 && !s.at && !(s.oks > 0) && !this.paketOyunu?.aktif) {
       s.icme += dt;
-      s.nefes = Math.min(1, s.nefes + dt / 2.0);     // 2 sn'de bar dolar
+      s.nefes = Math.min(1, s.nefes + dt / 2.6);     // gösterge yok: ciğer doldukça göz kararır (Frontline._sigaraEtki)
       s.bitmis = Math.min(1, s.bitmis + dt * (0.085 + 0.05 * s.nefes));      // altı yedi nefeste biter; derin çekince çabuk
       // kor parlar
       if (h.kor) h.kor.material.color.setRGB(1, 0.42 + Math.sin(s.icme * 9) * 0.1, 0.1);
       if (s.nefes >= 1) {
-        // fazla kaçtı
-        s.dalVar = false; s.nefes = 0; s.atmaBar = 0;
-        h.dal.visible = false;
-        olay = { tur: 'bogulma' };
+        /* fazla kaçtı: iki büklüm öksürür, toparlanınca dalı fırlatır */
+        s.nefes = 0; s.oks = 2.45; olay = { tur: 'bogulma' };
       }
     } else {
       if (s.nefes > 0) {
@@ -254,11 +254,11 @@ export class Silah {
       if (h.kor) h.kor.material.color.setRGB(0.85, 0.24, 0.05);
       if (s.yandi && !s.at) s.bitmis = Math.min(1, s.bitmis + dt * 0.0045);      // elde dururken de yanar
     }
-    this._dalBoyu(s, h, dt);
+    this._dalBoyu(s, h, dt); if (s.oks > 0 && (s.oks -= dt) <= 0) { s.oks = 0; if (!s.at) { s.at = 1e-4; s.firladi = false; } }
 
     /* --- atma --- */
     /* dal tükenince de aynı fiskeyle gider */
-    if (s.dalVar && !s.at && (sagBasili || s.bitmis >= 1) && !this.cakmak?.aktif && !this.paketOyunu?.aktif) { s.at = 1e-4; s.firladi = false; s.nefes = 0; }
+    if (s.dalVar && !s.at && !(s.oks > 0) && (sagBasili || s.bitmis >= 1) && !this.cakmak?.aktif && !this.paketOyunu?.aktif) { s.at = 1e-4; s.firladi = false; s.nefes = 0; }
     if (s.at) {
       s.at += dt; s.atmaBar = Math.min(1, s.at / FISKE.yuk);
       if (!s.firladi && s.at >= FISKE.birak) { s.firladi = true; h.dal.visible = false; olay = { tur: 'atildi' }; }
@@ -270,7 +270,7 @@ export class Silah {
       h.kor.material.color.setRGB(korParlakligi, korParlakligi * 0.42, 0.08);
     }
 
-    this._sigaraDurum = { dalVar: s.dalVar, nefes: s.nefes, atmaBar: s.atmaBar, bitmis: s.bitmis };
+    this._sigaraDurum = { dalVar: s.dalVar, nefes: s.nefes, atmaBar: s.atmaBar, bitmis: s.bitmis, oks: s.oks ?? 0 };
     return olay;
   }
 
@@ -1167,6 +1167,7 @@ export class Silah {
 
     /* sigara: nefes çekerken el ağza gelir */
     if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : 0; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; if (k > 0.004) this._agzaGotur(k * k * (3 - 2 * k), hedefKonum, hedefAci);
+      /* öksürük: el ağızdan uzaklaşır, her nöbette sarsılır */ const ok = this._sg?.oks > 0 ? 1 : 0; this._okE = yaklas(this._okE ?? 0, ok, 7, dt); if (this._okE > 0.004) { const z = this._okE, t = 2.45 - (this._sg?.oks ?? 0), v = OKSURUK.reduce((a, b) => a + (t > b ? Math.exp(-(t - b) * 9) : 0), 0); hedefKonum.x += 0.035 * z; hedefKonum.y -= (0.070 + 0.030 * v) * z; hedefKonum.z += (0.020 + 0.018 * v) * z; hedefAci.x += (0.12 + 0.10 * v) * z; hedefAci.z -= 0.16 * z; }
       /* fiske: bilek içeri kurulur, sonra dışarı ve yukarı savrulur */ const at = this._sg?.at ?? 0; if (at) { const [y, f] = fiske(at); hedefKonum.x += -0.050 * y + 0.060 * f; hedefKonum.y += 0.030 * y + 0.050 * f; hedefKonum.z += 0.035 * y - 0.050 * f; hedefAci.z += 0.42 * y - 0.55 * f; hedefAci.y += 0.38 * y - 0.42 * f; hedefAci.x += -0.10 * y + 0.24 * f; } }
 
     // zıplama / düşme tepkisi

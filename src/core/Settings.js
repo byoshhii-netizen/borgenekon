@@ -359,7 +359,7 @@ export const SEMA = {
             etiket: 'Asker isim etiketleri', tur: 'secim',
             secenekler: [['kapali', 'KAPALI'], ['yakin', 'YAKINDAYKEN'], ['hep', 'HER ZAMAN']],
             varsayilan: 'yakin', perf: 'dusuk',
-            aciklama: 'Dost askerlerin başının üstünde rütbe ve isim yazısı.'
+            aciklama: 'Dost askerlerin başının üstünde rütbe ve isim yazısı. Yakındayken: yanına gidip bakınca, dokuz metreden sonra çıkmaz.'
           },
           emirBeklemeSuresi: {
             etiket: 'Emir menüsü bekleme süresi', tur: 'kaydirici',

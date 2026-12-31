@@ -14,6 +14,7 @@ import { ses } from '../core/Audio.js';
 import { varliklar } from '../core/Assets.js';
 import { kistir, karistir, yaklas, rastgele, rastgeleTam, rastgeleSec, isaretliRastgele, gauss } from '../core/Utils.js';
 import { gecitX } from '../world/Terrain.js';
+import { bedenIsini } from './Isabet.js';
 import { SIZMA_Z, SINIR_Z } from '../world/World.js';
 import { ISKELET, TON_SAYISI, bedenGeometrisi, bedenMalzemesi, bedenleriBosalt } from './Beden.js';
 import { firlatPozu } from './Pozlar.js';
@@ -288,7 +289,6 @@ export class Dusman {
 
     this._modelKur();
     this._canBariKur();
-    this._kutularKur();
   }
 
   /* ------------------------------------------------------------
@@ -435,105 +435,19 @@ export class Dusman {
     this.canBariGrup.traverse((n) => n.layers.set(1));
   }
 
-  /* ------------------------------------------------------------
-     İsabet kutuları
-     ------------------------------------------------------------ */
-  _kutularKur() {
-    const b = this.boyCarpan;
-    // yerel (model uzayı) kutular
-    this.kutular = [
-      { bolge: 'kafa', min: new THREE.Vector3(-0.12, 1.59, -0.13), max: new THREE.Vector3(0.12, 1.86, 0.13) },
-      { bolge: 'govde', min: new THREE.Vector3(-0.25, 0.8, -0.18), max: new THREE.Vector3(0.25, 1.56, 0.19) },
-      { bolge: 'kol', min: new THREE.Vector3(-0.38, 1.0, -0.16), max: new THREE.Vector3(0.38, 1.5, 0.16) },
-      { bolge: 'bacak', min: new THREE.Vector3(-0.24, 0.0, -0.18), max: new THREE.Vector3(0.24, 0.86, 0.18) }
-    ].map((k) => ({
-      bolge: k.bolge,
-      min: k.min,          // model uzayı (ölçek kök nesnede)
-      max: k.max,
-      kutu: new THREE.Box3()
-    }));
-    this._tersMatris = new THREE.Matrix4();
-    this._yerelIsin = new THREE.Ray();
-    this._kesisim = new THREE.Vector3();
-    this._kapsulAlt = new THREE.Vector3();
-    this._kapsulYon = new THREE.Vector3();
-    this._kapsulNokta = new THREE.Vector3();
-    this._isinNokta = new THREE.Vector3();
-    this._kapsulFark = new THREE.Vector3();
-  }
-
   /**
-   * Işın kesişimi. Model uzayına çevirip kutularla test eder.
+   * Işın görünen bedene değiyor mu? Kaba küreden geçen ışın, bedenin
+   * kendi üçgenlerine sorulur (bkz. Isabet.js): yanından geçen değmez.
    * @returns {{nokta, normal, mesafe, bolge}|null}
    */
-  isinKesisimi(isin, kaynak) {
-    if (!this.canli) return null;
-    // kaba küre testi
-    const merkez = ISIN_M.copy(this.konum);
-    merkez.y += 1.0 * this.boyCarpan;
-    const kureR = 1.35 * this.boyCarpan;
-    const fark = merkez.sub(isin.ray.origin);
-    const izdusum = fark.dot(isin.ray.direction);
-    if (izdusum < -kureR) return null;
-    const dik2 = fark.lengthSq() - izdusum * izdusum;
-    if (dik2 > kureR * kureR) return null;
-
-    // model uzayına çevir
-    this.kok.updateWorldMatrix(true, false);
-    this._tersMatris.copy(this.kok.matrixWorld).invert();
-    this._yerelIsin.copy(isin.ray).applyMatrix4(this._tersMatris);
-
-    let enIyi = null;
-    const siraliBolgeler = ['kafa', 'govde', 'kol', 'bacak'];
-    for (const bolgeAdi of siraliBolgeler) {
-      const k = this.kutular.find((x) => x.bolge === bolgeAdi);
-      if (!k) continue;
-      k.kutu.set(k.min, k.max);
-      const nokta = this._yerelIsin.intersectBox(k.kutu, this._kesisim);
-      if (!nokta) continue;
-      const dunyaNokta = nokta.clone().applyMatrix4(this.kok.matrixWorld);
-      const mesafe = dunyaNokta.distanceTo(isin.ray.origin);
-      if (mesafe > isin.far) continue;
-      if (!enIyi || mesafe < enIyi.mesafe - 0.08) {
-        enIyi = {
-          nokta: dunyaNokta,
-          normal: isin.ray.direction.clone().negate(),
-          mesafe, bolge: bolgeAdi
-        };
-      }
-    }
-    if (!enIyi) {
-      const taban = this._kapsulAlt.set(
-        this.konum.x,
-        this.konum.y + 0.18 * this.boyCarpan,
-        this.konum.z
-      );
-      const uzunluk = 1.52 * this.boyCarpan;
-      const eksen = this._kapsulYon.set(0, uzunluk, 0);
-      const kaynakVektor = this._kapsulFark.subVectors(isin.ray.origin, taban);
-      const yon = isin.ray.direction;
-      const b = yon.dot(eksen);
-      const d = yon.dot(kaynakVektor);
-      const e = eksen.dot(kaynakVektor);
-      const payda = uzunluk * uzunluk - b * b;
-      let segmentOrani = payda > 1e-8
-        ? THREE.MathUtils.clamp((e - b * d) / payda, 0, 1)
-        : THREE.MathUtils.clamp(e / (uzunluk * uzunluk), 0, 1);
-      const segmentNoktasi = this._kapsulNokta.copy(taban).addScaledVector(eksen, segmentOrani);
-      const isinMesafesi = Math.max(0, yon.dot(this._kapsulFark.copy(segmentNoktasi).sub(isin.ray.origin)));
-      const isinNoktasi = this._isinNokta.copy(isin.ray.origin).addScaledVector(yon, isinMesafesi);
-      const yaricap = 0.31 * this.boyCarpan;
-      if (isinMesafesi <= isin.far && isinNoktasi.distanceToSquared(segmentNoktasi) <= yaricap * yaricap) {
-        const yukseklik = segmentOrani * 1.52;
-        enIyi = {
-          nokta: isinNoktasi.clone(),
-          normal: yon.clone().negate(),
-          mesafe: isinMesafesi,
-          bolge: yukseklik > 1.38 ? 'kafa' : yukseklik < 0.62 ? 'bacak' : 'govde'
-        };
-      }
-    }
-    return enIyi;
+  isinKesisimi(isin) {
+    if (!this.canli || !this.beden || !this.kok.visible) return null;
+    const merkez = ISIN_M.copy(this.konum); merkez.y += 1.0 * this.boyCarpan;
+    const kureR = 1.35 * this.boyCarpan, fark = merkez.sub(isin.ray.origin), izdusum = fark.dot(isin.ray.direction);
+    if (izdusum < -kureR || izdusum > isin.far + kureR || fark.lengthSq() - izdusum * izdusum > kureR * kureR) return null;
+    /* en ince ağ gereksiz pahalıdır: yakında orta ağa, uzakta ekrandaki ağa sorulur */
+    const h = bedenIsini(this.beden, this.kok, this._lod === 0 ? bedenGeometrisi(this.gorunum, 1) : this.beden.geometry, isin.ray, isin.far); if (!h) return null;
+    return { nokta: isin.ray.at(h.t, new THREE.Vector3()), normal: isin.ray.direction.clone().negate(), mesafe: h.t, bolge: h.bolge };
   }
 
   /* ------------------------------------------------------------

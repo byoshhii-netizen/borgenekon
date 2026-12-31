@@ -461,7 +461,7 @@ export class Asker extends Dusman {
     this.durumKodu = 'sehit';
     this.can = 0;
     this.oldur(yon, bolge, 'dost');
-    this.isimEtiketi.visible = true;
+    this.isimEtiketi.visible = false;
     this._etiketiTazele();
   }
 
@@ -481,7 +481,7 @@ export class Asker extends Dusman {
       this._yaralanmaYonu.z, 0, -this._yaralanmaYonu.x).normalize();
     if (this._devrilmeEksen.lengthSq() < 0.01) this._devrilmeEksen.set(1, 0, 0);
     this.canBariGrup.visible = false;
-    this.isimEtiketi.visible = true;
+    this.isimEtiketi.visible = false;
     this._etiketiTazele();
   }
 
@@ -790,22 +790,17 @@ export class Asker extends Dusman {
     if (this.govde) this.govde.position.y = Math.sin(this._nefesFaz) * 0.012;
   }
 
-  /** İsim etiketinin görünürlüğü (ayara ve mesafeye göre). */
-  _etiketGorunurluk(baglam, zorla = false) {
-    const mod = ayarlar.al('askerIsimleri') ?? 'yakin';
-    this._etiketiTazele();
-    if (mod === 'kapali' && !zorla) { this.isimEtiketi.visible = false; return; }
-    if (mod === 'hep' || zorla) { this.isimEtiketi.visible = true; return; }
-    const o = baglam?.oyuncu?.konum;
-    if (!o) { this.isimEtiketi.visible = false; return; }
-    const dx = this.konum.x - o.x, dz = this.konum.z - o.z;
-    const u2 = dx * dx + dz * dz;
-    if (u2 > 1600) { this.isimEtiketi.visible = false; return; }
-    /* isim ancak ona bakınca okunur: ekranda aynı anda on isim olmaz */
-    if (!baglam.kamera) { this.isimEtiketi.visible = u2 < 100; return; }
-    baglam.kamera.getWorldDirection(ETIKET_YON);
-    const u = Math.sqrt(u2) + 0.001, on = (dx * ETIKET_YON.x + dz * ETIKET_YON.z) / u;
-    this.isimEtiketi.visible = on > (u < 2.5 ? 0.6 : 0.992);
+  /**
+   * Ad ancak yanına varınca okunur: ona bakıyorsan 9 metre, yerde yatan ya da
+   * sedyedeki için 13 metre. Dürbün ve nişangâh bunu uzatmaz; araya duvar girerse yazı çıkmaz.
+   * @param yatan yaralı, sedyede, şehit
+   */
+  _etiketGorunurluk(baglam, yatan = false) {
+    const mod = ayarlar.al('askerIsimleri') ?? 'yakin', E = this.isimEtiketi, o = baglam?.oyuncu?.konum; this._etiketiTazele();
+    if (mod === 'kapali' || !o) { E.visible = false; return; }
+    const dx = this.konum.x - o.x, dz = this.konum.z - o.z, u2 = dx * dx + dz * dz, en = mod === 'hep' ? 30 : yatan ? 13 : 9; if (u2 > en * en || Math.abs(this.konum.y - o.y) > 5) { E.visible = false; return; }
+    const kam = baglam.kamera ?? this.dunya.motor?.kamera; if (mod !== 'hep' && kam) { /* aynı anda on isim olmasın: baktığın okunur */ kam.getWorldDirection(ETIKET_YON); const u = Math.sqrt(u2) + 0.001, m = Math.hypot(ETIKET_YON.x, ETIKET_YON.z) || 1; if ((dx * ETIKET_YON.x + dz * ETIKET_YON.z) / u / m < (u < 2.5 ? 0.6 : 0.95)) { E.visible = false; return; } }
+    const an = performance.now(); if (u2 > 6 && kam && !(an - (this._etT ?? -1e9) < 350)) { this._etT = an; this._etA = this.dunya.gorusAcikMi(kam.position, ETIKET_YON.set(this.konum.x, this.konum.y + (yatan ? 0.7 : 1.7), this.konum.z)); } E.visible = u2 <= 6 || this._etA !== false;
   }
 
   /* ------------------------------------------------------------
