@@ -115,7 +115,7 @@ export const LISTE = [
   { kod: 'havatertemiz', ad: 'Radyasyonu temizle', is: (h) => { h.c.nukleer.serpinti.L.length = 0; return 'Hava temiz'; } },
   { kod: 'herkesiceri', ad: 'Halkı sığınağa al ya da çıkar', is: (h) => { const S = h.c.siginma; return (S.halk === 'iceride' ? S.halkCik() : S.halkGir()) ?? 'Emir verildi'; } },
   { grup: 'Kuvvet, savunma, senaryo' },
-  { kod: 'hepsibenimolsun', ad: 'Bütün kuvvetler açılsın', not: 'Tank, helikopter, uçak, yedi rampa, atom programı', is: (h) => { h.c.kuvvet.hepsi(); return 'Hepsi emrinde'; } },
+  { kod: 'hepsibenimolsun', ad: 'Bütün rampalar dolsun', not: 'Yedi rampanın deposunda en az iki füze olur', is: (h) => { h.c.kuvvet.hepsi(); return 'Rampalar doluyor'; } },
   { kod: 'gokyuzukimin', ek: 'hâl', ad: 'Volkarya hava savunmasının hâli', not: `gokyuzukimin kor. Hâller: ${Object.keys(HALLER).join(', ')}`, is: (h, a) => { if (!HALLER[a[0]]) return false; h.c.kalkan.halSec(a[0], true); return HALLER[a[0]].ad; } },
   { kod: 'pesimdekiler', ad: 'Düşman avcıları peşine takılsın', not: 'Uçakta ya da helikopterdeyken', is: (h) => { const A = h.c.havaAvi; if (!h.c.pilot.hedef) return 'Önce havalan'; h.c.maresal.yakit = 90; h.c.maresal.moral = Math.max(60, h.c.maresal.moral); A.gorulme = 999; A.bekle = 0; A.ara = 0; return 'Drenova\'ya haber gitti'; } },
   { kod: 'supurgemnerede', ad: 'Bütün enkaz kalksın', is: (h) => { const E = h.c.enkaz; if (!E.etkin) return 'Enkaz yok'; let n = 0; while (E.L.length && n++ < 2000) E._al(E.L[0], 9); return 'Her yer tertemiz'; } },

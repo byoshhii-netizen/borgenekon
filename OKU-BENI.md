@@ -482,6 +482,8 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.4.1** — Kuvvetler kilitsiz: tank, helikopter, uçak, yedi rampa ve atom programı ilk günden emrinde, para istemez (`modes/Kuvvet.js`). Yeni oyun dolu rampalarla başlar; eski kayıtta kilitli kalmış rampalar bir kere doldurulur. Çevrimiçinde rütbe düzeni durur.
+
 **s3.4.0** — Nakliye helikopteri, ülke silahları, manga aklı, canlı radar.
 - **KARAKUŞ** (`entities/NakliyeHeli.js`, `HeliUcus.js`, `HeliArka.js`, `HeliPano.js`): arkası yanlardan açık helikopter. G arkaya oturur, askerler sırayla biner, pilot emirle uçar, kapı makinelisi kullanılır, arkada çantadaki her şey serbesttir. Çevrimiçinde de binilir.
 - **Kendi bedenin** (`modes/Benlik.js`): araçlarda ve helikopterde görünürsün; normal oyunda Genelkurmay Başkanı, çevrimiçinde kurduğun karakter.

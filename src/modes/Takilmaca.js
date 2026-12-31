@@ -19,7 +19,7 @@ import { BICAK_SIRASI } from '../weapons/BicakTurleri.js';
 import { FUZE_SIRASI } from '../entities/FuzeModel.js';
 import { YENILER, OTO } from '../entities/FuzeArge.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), BAYRAK = ['kuvvet', 'fuzeSinirsiz', 'mermi', 'dalgaYok', 'hayalet'];
+const V = (x, y, z) => new THREE.Vector3(x, y, z), BAYRAK = ['fuzeSinirsiz', 'mermi', 'dalgaYok', 'hayalet'];
 /** Işınlanılacak yerler: [ad, Hileler.isinla anahtarı] */
 export const YERLER = [['Hat', ['hat']], ['Kasaba', ['meydan']], ['Füze üssü', ['fuze']], ['Atom merkezi', ['atom']], ['Araç parkı', ['garaj']], ['Havalimanı', ['havalimani']], ['Bor madeni', ['-150', '455']], ['Petrol sahası', ['130', '455']], ['Geçit', ['gecit']], ['Drenova', ['drenova']], ['Saray', ['saray']], ['Volkarya zırhlı parkı', ['zirhli']], ['Volkarya hava üssü', ['0', '-1355']], ['Volkarya sanayisi', ['20', '-1432']]];
 /** Volkarya'nın vurabileceği yerler */
@@ -31,7 +31,7 @@ export class Takilmaca {
   ac() {
     if (this.acik) return; this.acik = true; const c = this.c, k = oyun.kunye; SERBEST.acik = true; c.serbestMod = true; document.body.classList.add('takilmaca');
     this.kunye = structuredClone(k); k.para = 99999999; const L = Object.keys(SILAHLAR).filter((s) => [2, 4].includes(SILAHLAR[s].yuva)); k.sahipSilahlar = [...new Set([...k.sahipSilahlar, ...L])]; for (const s of L) k.takviyeler[s] = [...new Set([...(k.takviyeler[s] ?? []), ...Object.keys(TAKVIYELER)])]; k.bicaklar = [...BICAK_SIRASI];
-    this.hile = Object.fromEntries(BAYRAK.map((q) => [q, HILE[q]])); HILE.kuvvet = HILE.fuzeSinirsiz = HILE.mermi = HILE.dalgaYok = true; this.volkSav = 'kapali'; this.bizSav = false; this.hedef = 'hat'; this.volkBayrak = true;
+    this.hile = Object.fromEntries(BAYRAK.map((q) => [q, HILE[q]])); HILE.fuzeSinirsiz = HILE.mermi = HILE.dalgaYok = true; this.volkSav = 'kapali'; this.bizSav = false; this.hedef = 'hat'; this.volkBayrak = true;
   }
   /** cephe.basla dünyayı hazırladıktan sonra: insanlar çekilir, depolar dolar. */
   hazirla() {

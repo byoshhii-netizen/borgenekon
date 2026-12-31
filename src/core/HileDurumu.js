@@ -5,7 +5,6 @@
    bildirimler Hileler.js içindedir. Oturumluktur, kaydedilmez.
    ============================================================ */
 export const HILE = {
-  kuvvet: false,       // tank, uçak, rampa... baştan açık
   dalgaYok: false,     // yeni baskın çıkmaz
   fuzeSinirsiz: false, // rampalar hemen dolar, depo bitmez
   dondur: false,       // düşman kıpırdamaz
