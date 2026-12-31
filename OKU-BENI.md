@@ -482,6 +482,8 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.4.4** — Araçta füze atıp izledikten sonra eller ve silah ekrana gelmez (`Frontline.silahGizliMi`). Saate bakış: sağ el yok, cama dokunulmaz; kol sen indirene kadar durur (sol tık, tekerlek, silah tuşu ya da Alt). Drenova'nın içinde havada asılı duran göl harita dışına taşındı (`world/DisArazi.js` OVA). Düşük grafik ayarında gece el, silah ve araçlar simsiyah kalmaz.
+
 **s3.4.3** — Baskın takılmaları (`entities/MangaAkli.js`): çekilen askerler hattın kuzeyinde bir noktada dönüp durmaz, geçidi yürüyüp gider ve gözden uzakta sahneden kalkar (`_gidenler`); hiç çatışmamış manga geri dönmez; duvarın önünde yirmi beş saniye yol alamayan manga kol kol gediğe yüklenir (`_cakildi`). Kayıttan açılan baskının komutası kaldığı yerden sürer (`modes/Maresal.js`). Şafakta ve gün batımında yer ile silah kapkara kalmaz (`core/Zaman.js`).
 
 **s3.4.2** — Selamda, şınavda, bağdaşta ve dış kamerada bedenin artık araçtakiyle aynı Genelkurmay Başkanı (`modes/Benlik.js` `baskanTak`); çevrimiçinde kurduğun karakter yalnız çevrimiçinde görünür. Dürbün ve radyasyon ölçer gerçek birer el eşyası: çantadan 1–5 yuvalarından birine sürükle ya da üstündeyken rakama bas, sonra o rakamla ya da tekerlekle eline al (`weapons/Loadout.js` `Alet`). 7 ve 8 kısayolları durur; ikinci basış silahına döndürür. Yuvadaki alet kayda girer.

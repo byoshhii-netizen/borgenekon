@@ -876,7 +876,7 @@ export class CepheModu {
       if (this.bagirCarki.acik) { if (g.bubasildi.has('Mouse2')) this.bagirCarki.kapat(false); else if (g.bubasildi.has('Mouse0') && this.bagirCarki.sec >= 0) { this.bagirCarki.kapat(true, true); this._tabYut = true; return; } else { this.bagirCarki.isle(dt, g); return; } }
     } else if (this.bagirCarki.acik) { this.bagirCarki.kapat(true); return; }
 
-    if (this.hareket.girdiCark(g)) return; if (this.hareket.mod === 'bagdas' && this.hareket.dis && (g.bubasildi.has('Mouse0') || g.bubasildi.has('Mouse2'))) { this.hareket.sec('kamera'); return; }
+    if (this.hareket.girdiCark(g)) return; if (this.hareket.saat.girdi(g)) return; if (this.hareket.mod === 'bagdas' && this.hareket.dis && (g.bubasildi.has('Mouse0') || g.bubasildi.has('Mouse2'))) { this.hareket.sec('kamera'); return; }
     if (g.eylemBasildi('maske') && !this.harita.buyukAcik && !this.pilot.binili) { this.koruyucu.maskeTus(); return; }
     if (this.oyuncu.ozel) { this.oyuncu.ozel.girdi?.(g); return; }
     if (this.filo.binili && !this.harita.buyukAcik) { this.filo.girdi(g); if (this.filo.sigara) this._sigaraIsle(dt, g); return; }
@@ -2022,6 +2022,8 @@ export class CepheModu {
     return true;
   }
 
+  /** Elde silah ve el görünmemeli mi: direksiyonda, uçakta, ağır silahta, başka bir işin başında. */
+  silahGizliMi() { return (!!this.filo.binili && !this.filo.sigara) || (!!this.pilot.binili && !(this.pilot.arka?.no >= 0)) || !!this.agir.basinda || !!this.oyuncu.ozel || !!this.hareket._gizledi || document.body.classList.contains('temiz-cekim'); }
   /** Seçili yuvada alet varsa ve el boşsa alet ele gelir. */
   _aletAl() { const T = this.tecizhat, a = T.aktif?.alet; if (this._aletY !== T.aktifYuva) { this._aletY = T.aktifYuva; if (a && ALETLER.includes(this._telsizElde) && this._telsizElde !== a) this._telsizEldeAyarla(false); } if (!a || this._telsizElde || this.harita.buyukAcik) return; if (a === 'durbun') this.elDurbun.al(); else this._telsizEldeAyarla(a); }
   /** 7 ve 8: ele al; elindeyse bırak, silaha dön. */
@@ -2450,7 +2452,7 @@ export class CepheModu {
     this.tecizhat.guncelle(dt, baglam); if (ag) this.online.ara(dt);
     /* telsiz de aynı bağlamla oynasın: yürüyüş sallanması, koşu
        duruşu, nefes ve yatma silahla aynı hissi versin */
-    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); this.hareket.saat.guncelle(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
+    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
 
     /* --- düşmanlar --- */
     this.oyuncu.siginakta = ag && this.oyuncu.konum.y < -30 || (this.dunya.siginaktaMi?.(this.oyuncu.konum.x, this.oyuncu.konum.y, this.oyuncu.konum.z) ?? false);

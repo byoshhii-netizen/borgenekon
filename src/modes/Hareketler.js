@@ -60,7 +60,7 @@ export class Hareketler {
     if (this.cark.acik) { this.cark.kapat(true); return true; } return false;
   }
   sec(k) {
-    if (k === 'saat') { if (this.mod && this.mod !== 'bagdas') this.kalk(true); this.saat.basla(); return; } if (k === 'normal') { this.kalk(); return; } if (k === 'kamera') { if (this.mod) { this.dis = !this.dis; this._kip(); } else this.c.hud.altyazi('Önce bir hareket seç.', 1600); return; } if (k === this.mod) return;
+    if (k === 'saat') { if (this.mod && this.mod !== 'bagdas') this.kalk(true); if (this.saat.acik) this.saat.indir(); else this.saat.basla(); return; } if (k === 'normal') { this.saat.indir(); this.kalk(); return; } if (k === 'kamera') { if (this.mod) { this.dis = !this.dis; this._kip(); } else this.c.hud.altyazi('Önce bir hareket seç.', 1600); return; } if (k === this.mod) return;
     const o = this.o; if (!o.yerde || o.yatayHiz > 6) { this.c.hud.altyazi('Önce dur.', 1400); return; } if (this.mod) this._birak(); this.mod = k; this.t = 0; this.cikis = 0; this.in = this.inH = 0; this.tam = false; this.v = 0; this.say = 0; this.can0 = o.can; this.yaw = o.bakis.yaw; this.bas = o.gozYuksekligi; o.yatiyor = o.egilmekIstiyor = o.kosuyor = false; o.egilmeOrani = o.yatmaOrani = o.yanEgim = 0; o.hiz.set(0, 0, 0); this.dis = k !== 'bagdas'; this._bedenKur(); ses.adim(false, o.konum);
     if (k === 'bagdas') { o.otur({ konum: o.konum.clone(), yaw: o.bakis.yaw, goz: 0.80, bagdas: true, c: this.c }); this.c.hud.altyazi('Alt: kalkmak için Normal seç', 2600); } else { o.ozel = this; if (k === 'sinav') this.c.hud.altyazi('Sol tık basılı: in. Bırak: kalk. Alt: Normal', 3400); else this._karsilik(); } this._kip();
   }

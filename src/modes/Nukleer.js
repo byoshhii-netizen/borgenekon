@@ -89,7 +89,7 @@ export class Nukleer {
   _kamAc() { const c = this.c; this.kam = { t: 0 }; (this._gok ??= V()).copy(this.D.gokyuzu.nesne.position); c.hud.goster(false); c.motor.silahGizle = true; c._fuzeIzle = c.girdi.sustur = true; this._uzakAc(); }
   _uzakAc() { const k = this.c.motor.kamera; if (this._far) return; this._far = k.far; k.far = Math.max(k.far, 2600); k.updateProjectionMatrix(); }
   _uzakKapa() { const k = this.c.motor.kamera; if (!this._far) return; k.far = this._far; this._far = 0; k.updateProjectionMatrix(); }
-  izlemeBitir() { if (!this.kam) return; const c = this.c; this.kam = null; this.D.gokyuzu.nesne.position.copy(this._gok); this.D._bolgeSayac = 0; c._fuzeIzle = c.girdi.sustur = false; c.motor.silahGizle = false; this.yazi.classList.remove('acik'); if (c.aktif && !c.bitti) c.hud.goster(true); c.fuzeler.izlemeBitti?.(); }
+  izlemeBitir() { if (!this.kam) return; const c = this.c; this.kam = null; this.D.gokyuzu.nesne.position.copy(this._gok); this.D._bolgeSayac = 0; c._fuzeIzle = c.girdi.sustur = false; c.motor.silahGizle = c.silahGizliMi(); this.yazi.classList.remove('acik'); if (c.aktif && !c.bitti) c.hud.goster(true); c.fuzeler.izlemeBitti?.(); }
   _yaz(b, s = '') { this.yaziB.textContent = b; this.yaziS.textContent = s; this.yazi.classList.add('acik'); }
   kameraUygula(dt) {
     const K = this.kam, S = this.is; if (!K) return; const k = this.D.motor.kamera; K.t += dt; const P = this.fuze.position, Y = (x, z) => this.D.yukseklik(x, z), sars = (g) => { k.position.x += isaretliRastgele(g); k.position.y += isaretliRastgele(g); k.position.z += isaretliRastgele(g); };

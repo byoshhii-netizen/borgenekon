@@ -18,7 +18,7 @@ import { MOBIL } from './Donanim.js';
 golgelendiricileriHafiflet();
 
 /** Eldeki silahın ve kolun gece tabanı: dünyaya göre ne kadar okunur kalacağı. */
-export const SILAH_ISIK = { taban: 0.055, yeralti: 0.12 };
+export const SILAH_ISIK = { taban: 0.055, yeralti: 0.12, yansimasiz: 0.42 };
 export class Motor {
   constructor(tuval) {
     this.tuval = tuval;
@@ -330,7 +330,7 @@ export class Motor {
   /** Eldeki silah dünyanın güneşini alır: dönünce ışık namlunun üstünde gezer. Gölgede ve gece bile okunur kalır. */
   _silahIsigi() {
     const g = this.gunes, q = this._sQ ??= new THREE.Quaternion(), v = this._sV ??= new THREE.Vector3(); if (!this._sI) return; v.copy(g.position).sub(g.target.position).normalize().applyQuaternion(q.copy(this.kamera.quaternion).invert());
-    /* arkadan gelen güneş silahı kapkara bırakmasın: biraz göze doğru çekilir */ v.z = Math.max(v.z, -0.15) + 0.35; v.y = Math.max(v.y, 0.25); this._sI.position.copy(v.normalize()); const G = this.gokIsigi, P = SILAH_ISIK, T = P.taban + (this._yeralti ? P.yeralti : 0), E = this._sE ??= new THREE.Color(), W = this._sW ??= new THREE.Vector3();
+    /* arkadan gelen güneş silahı kapkara bırakmasın: biraz göze doğru çekilir */ v.z = Math.max(v.z, -0.15) + 0.35; v.y = Math.max(v.y, 0.25); this._sI.position.copy(v.normalize()); const G = this.gokIsigi, P = SILAH_ISIK, T = P.taban + (this._yeralti ? P.yeralti : 0) + /* yansıma kapalıyken (düşük ayar) gece silah ve kol simsiyah kalıyordu */ (ayarlar.al('ortamYansimasi') === false ? P.yansimasiz * (this.geceOrani ?? 0) : 0), E = this._sE ??= new THREE.Color(), W = this._sW ??= new THREE.Vector3();
     /* Silah sahnesi dünyanın ışık ölçüsünü birebir alır: güneş ya da ay, göğün rengi, yerin yansıması. */ this._sI.color.copy(g.color); this._sI.intensity = g.intensity * 0.82;
     /* yakındaki lambalar da kolu aydınlatır (dünyadaki havuzdan) */ E.setRGB(0, 0, 0); for (const l of this._isikHavuzu ?? []) { if (l.intensity < 0.02) continue; const d = l.getWorldPosition(W).distanceTo(this.kamera.position), m = l.distance || 14; if (d > m) continue; const y = l.intensity / (1 + d * d) * (1 - (d / m) ** 4) ** 2; E.r += l.color.r * y; E.g += l.color.g * y; E.b += l.color.b * y; }
     const L = this._sL ??= E.clone(); L.lerp(E, 0.12); const k = 0.95 * G.intensity, eL = L.r * 0.21 + L.g * 0.72 + L.b * 0.07, S = (G.color.r * 0.21 + G.color.g * 0.72 + G.color.b * 0.07) * G.intensity / 1.19;
