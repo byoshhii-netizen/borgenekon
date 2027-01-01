@@ -14,8 +14,8 @@ const ekran = (mal) => { const t = document.createElement('canvas'); t.width = t
 export class JetEkran {
   /** @param {THREE.Object3D} ana uçağın grubu; F-16'nın gösterge tahtası */
   constructor(ana) {
-    this.L = [-1, 1].map((s) => { const e = ekran({}), n = new THREE.Mesh(new THREE.PlaneGeometry(0.135, 0.135), e.m); n.position.set(4.552, 0.545, s * 0.145); n.rotation.set(0, -PI / 2, 0); n.rotateX(-0.16); ana.add(n); return e; });
-    const h = this.h = ekran({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), n = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.205), h.m); n.position.set(4.625, 0.815, 0); n.rotation.y = -PI / 2; n.renderOrder = 8; ana.add(n); this.t = 0;
+    this.L = [-1, 1].map((s) => { const e = ekran({}), n = new THREE.Mesh(new THREE.PlaneGeometry(0.151, 0.151), e.m); /* JetKabin.js ekranlarının tam üstü */ n.position.set(4.5505, 0.4855, s * 0.195); n.rotation.set(0, -PI / 2, 0); n.rotateX(-0.20); ana.add(n); return e; });
+    const h = this.h = ekran({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), n = new THREE.Mesh(new THREE.PlaneGeometry(0.176, 0.176), h.m); n.position.set(4.600, 0.808, 0); n.rotation.y = -PI / 2; n.renderOrder = 8; ana.add(n); this.t = 0;
   }
   guncelle(dt, j, a, c) {
     if ((this.t -= dt) > 0) return; this.t = 0.08; const [R, U] = this.L, H = this.h, temiz = (g, r = '#04110a') => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); if (r) { g.fillStyle = r; g.fillRect(0, 0, N, N); } g.strokeStyle = g.fillStyle = Y1; g.lineWidth = 2; }, yaz = (g, m, x, y, b = 20, h = 'left', r = Y1) => { g.font = `600 ${b}px ${YZ}`; g.textAlign = h; g.fillStyle = r; g.fillText(m, x, y); };

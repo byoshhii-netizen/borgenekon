@@ -8,7 +8,7 @@
    sıkışır, açığa çıkınca yeniden kurulur.
 
    Aynı emirler iki yoldan verilir:
-     · Tab  : bağırarak, sesin yettiği 45 metre içindekilere
+     · Tab  : bağırarak, sesin yettiği 160 metre içindekilere
      · Telsiz: haritadan, mesafe sınırı olmadan, sıralı duraklı
    ============================================================ */
 
@@ -19,7 +19,7 @@ import { siperiBirak } from './Taktik.js';
 import { siginakYolu } from '../world/YolAgi.js';
 
 const PI = Math.PI;
-export const SES_MENZILI = 45;
+export const SES_MENZILI = 160;
 /* Mangalar oyuncunundur: adı değişir, yenisi kurulur, sınırı konur.
    sinir 0: sınırsız. Liste yerinde değişir; herkes aynı diziye bakar. */
 const MANGA_ILK = [{ no: 1, ad: '1. Manga', renk: '#8fc27a', sinir: 0 }, { no: 2, ad: '2. Manga', renk: '#7ab3d9', sinir: 0 }, { no: 3, ad: '3. Manga', renk: '#e0b45a', sinir: 0 }, { no: 4, ad: 'Ağır Silah', renk: '#d98a6a', sinir: 5 }], MANGA_RENK = ['#8fc27a', '#7ab3d9', '#e0b45a', '#d98a6a', '#c79be0', '#6fd0bd', '#e58aa8', '#d6d27a'];
@@ -40,10 +40,16 @@ export const ORDU_EMIRLERI = [
   { k: 'cekil', ad: 'GERİ ÇEKİL', soz: 'Geri çekilin, birbirinizi örtün!', not: 'Koşarak ikinci hatta döner', renk: '#c9b48a' },
   { k: 'ateskes', ad: 'ATEŞ KES', soz: 'Ateş kes! Yerinizi belli etmeyin!', not: 'Burnunun dibine gelene kadar ateş etmez', renk: '#9aa7b0' },
   { k: 'serbestates', ad: 'ATEŞ SERBEST', soz: 'Ateş serbest!', not: 'Gördüğüne ateş eder', renk: '#e09a5a' },
-  { k: 'selam', ad: 'SELAM DUR', soz: 'Dikkat! Selam dur!', not: 'Silah iner, sağ el alna gider. Bir daha verirsen rahat olurlar', renk: '#e2b857' },
+  { k: 'selam', ad: 'SELAM DUR', soz: 'Dikkat! Selam dur!', not: 'Silah iner, sağ el alna gider. Bir daha verirsen elleri iner', renk: '#e2b857' },
+  { k: 'hazirol', ad: 'HAZIR OL', soz: 'Hazır ol!', not: 'Topuk bitişik, kollar yanda, sana döner. Yeni emre kadar böyle kalır', renk: '#e2b857' },
+  { k: 'rahat', ad: 'RAHAT', soz: 'Rahat!', not: 'Ayak açık, eller arkada. Yeni emre kadar böyle kalır', renk: '#e2b857' },
+  { k: 'sinav', ad: 'ŞINAV ÇEK', soz: 'Şınav vaziyeti al!', not: 'Kaç tane olacağını sen söylersin, hep birlikte sayarlar', renk: '#c79be0' },
   { k: 'siginak', ad: 'SIĞINAĞA GİR', soz: 'Herkes sığınağa, çabuk!', not: 'En yakın sığınağa merdivenden iner', renk: '#8a9fd0' },
   { k: 'serbest', ad: 'SERBEST BIRAK', soz: 'Görevinize dönün.', not: 'Birlik kendi aklıyla hattı tutar', renk: '#a0a69a' }
 ];
+const KOMUT = new Set(['hazirol', 'rahat', 'sinav']);
+/** Komutla alınan duruş biter, asker kaldığı işe döner. */
+export function komutBirak(a) { if (!a?._kd) return; a._kd = null; a._durus = a._ict && a._ictV ? { tur: 'hazirol' } : null; }
 export const emirBul = (k) => ORDU_EMIRLERI.find((e) => e.k === k);
 
 /** Düzendeki yerler: çıpaya göre [yan, ileri, bakış farkı] */
@@ -128,7 +134,7 @@ export class Ordu {
     const yer = (m) => !m.sinir || S[m.no] < m.sinir, agir = MANGALAR.find((m) => m.no === 4);
     for (const a of N) { const M = MANGALAR.filter((m) => yer(m) && !m.bos && m !== agir), m = (a.turAnahtari === 'makineli' || a.turAnahtari === 'nisanci') && agir && yer(agir) ? agir : (M.length ? M : MANGALAR.filter(yer).length ? MANGALAR.filter(yer) : MANGALAR).sort((p, q) => S[p.no] - S[q.no])[0]; a.manga = m.no; S[m.no]++; if (a._etiketDurumu) { a._etiketDurumu = null; a._etiketiTazele(); } }
   }
-  uygun(a) { return a.canli && a.durumKodu === 'gorevde' && !a._selamKalici; }
+  uygun(a) { return a.canli && a.durumKodu === 'gorevde' && !a.ceza && (!a._selamKalici || !!a._ict); }
   uyeler(no) { return (this.birlik?.askerler ?? []).filter((a) => a.manga === no && a.durumKodu !== 'sehit'); }
   yakindakiler(m = SES_MENZILI) { const o = this.c.oyuncu.konum; return (this.birlik?.askerler ?? []).filter((a) => this.uygun(a) && (this.yalniz && this.kisiler.size ? this.kisiler.has(a) : this.secili.has(a.manga)) && a.konum.distanceTo(o) < m); }
   mevcut(nolar) { return (this.birlik?.askerler ?? []).filter((a) => this.uygun(a) && nolar.includes(a.manga)); }
@@ -141,7 +147,9 @@ export class Ordu {
   emir(L, tur, t = {}) {
     L = L.filter((a) => this.uygun(a)); if (!L.length) return null; const b = this.birlik;
     if (tur === 'ateskes' || tur === 'serbestates') { for (const a of L) { a.atesKes = tur === 'ateskes'; if (a.atesKes) a.hedefDusman = null; } return { uyeler: L }; }
-    if (tur === 'selam') { const boz = L.every((a) => a.selamDuruyor); for (const a of L) { if (boz) a.selamiBoz(); else { this.birak(a); b.emirVer(a, 'selam'); } } return { uyeler: L }; }
+    if (KOMUT.has(tur)) { const o = this.c.oyuncu.konum; for (const a of L) { if (a._selamAktif) a.selamiBoz(); this._komut(a, tur, t.sayi ?? 20, a._ict ? undefined : Math.atan2(o.x - a.konum.x, o.z - a.konum.z)); } return { uyeler: L }; }
+    if (tur === 'selam') { const boz = L.every((a) => a.selamDuruyor); for (const a of L) { komutBirak(a); if (a._ict) { if (boz) { a.selamiBoz(); a._durus = { tur: 'hazirol' }; } else if (a._ictV) { a._durus = null; a.selamDur(true); } } else if (boz) a.selamiBoz(); else { this.birak(a); b.emirVer(a, 'selam'); } } return { uyeler: L }; }
+    for (const a of L) { komutBirak(a); if (a._ict) { const I = a._ict; I.L = I.L.filter((q) => q !== a); a._ict = null; a._durus = null; a.selamiBoz(); } }
     if (tur === 'serbest') { for (const a of L) { this.birak(a); b.emriKaldir(a); } return { uyeler: L }; }
     if (tur === 'siginak') { /* her sığınağa en çok dokuz kişi; fazlası bir sonrakine */
       const say = {}; for (const a of b.askerler) if (a.emir === 'siginak' && !L.includes(a) && a._siginakNo) say[a._siginakNo] = (say[a._siginakNo] ?? 0) + 1;
@@ -162,8 +170,13 @@ export class Ordu {
     L = L.filter((a) => this.uygun(a)); if (!t.nokta || tur === 'ates' || tur === 'takip') return [this.emir(L, tur, t)]; const kay = (n, y, c) => new THREE.Vector3(n.x + Math.cos(y) * c.yan - Math.sin(y) * c.ileri, 0, n.z - Math.sin(y) * c.yan - Math.cos(y) * c.ileri);
     return this.dagilim(L, t.yon ?? 0, t.ayri !== false).map(([g, c], i) => this.emir(g, tur, { ...t, nokta: kay(t.nokta, t.yon ?? 0, c), kuyruk: (t.kuyruk ?? []).map((q) => ({ ...q, nokta: kay(q.nokta, q.yon ?? t.yon ?? 0, c) })), tesis: i ? null : t.tesis }));
   }
+  /** Hazır ol, rahat, şınav: asker olduğu yerde emri yapar, asıl görevi unutulmaz. */
+  _komut(a, tur, n, yon) {
+    a._kd = { tur, n, bek: 0 }; const S = { tur, yon, t: 0 }; if (a._yanK || a.arac) { a._kd = null; return; } a.rotayiTemizle?.(); siperiBirak(a); a.comelHedef = 0;
+    if (tur === 'sinav') S.sayildi = (k) => { const c = this.c; if (a === this._sayan && (k % 5 === 0 || k === n || n <= 10) && c.oyuncu.konum.distanceTo(a.konum) < 60) c.hud.birlikSesi?.(a.ad, `${k}!`); if (k < n || a._durus !== S) return; a._durus = { tur: 'hazirol', yon }; if (a._kd) a._kd = { tur: 'hazirol', bek: a._ict ? 0 : 7 }; a.yorgunluk = Math.min(100, (a.yorgunluk ?? 0) + Math.min(30, n * 0.3)); if (a === this._sayan) setTimeout(() => a.canli && c.hud.birlikSesi?.(a.ad, 'Sayı tamam paşam!'), 900); }; a._durus = S;
+  }
   birak(a) { a.orduG = null; a.orduHiz = 1; }
-  guncelle(dt) { if ((this._ms = (this._ms ?? 0) - dt) <= 0) { this._ms = 1; this.mangala(); } for (let i = this.harekatlar.length - 1; i >= 0; i--) if (!this.harekatlar[i].guncelle(dt)) this.harekatlar.splice(i, 1); }
+  guncelle(dt) { if ((this._ms = (this._ms ?? 0) - dt) <= 0) { this._ms = 1; this.mangala(); const B = this.c.dalgalar?.aktifDusmanlar?.length || this.c.isgal?.surer; for (const a of this.birlik?.askerler ?? []) { const K = a._kd; if (K && (B || a.hedefDusman || (K.bek > 0 && --K.bek <= 0))) komutBirak(a); } } for (let i = this.harekatlar.length - 1; i >= 0; i--) if (!this.harekatlar[i].guncelle(dt)) this.harekatlar.splice(i, 1); }
   /** Emir verildiğini askerin ağzından duyur. */
-  cevap(L, tur) { const a = L[(Math.random() * L.length) | 0]; if (!a) return; const S = { git: ['Anlaşıldı, ilerliyoruz!', 'Düzen al, yürü!'], taarruz: ['Taarruz! Bas!', 'Üzerlerine gidiyoruz!'], ates: ['Baskı ateşi başlıyor!', 'Gördüm, basıyorum!'], savun: ['Mevzi alıyoruz!', 'Burası bizde!'], takip: ['Arkandayız paşam!', 'Seninleyiz!'], cekil: ['Çekiliyoruz, ört!', 'Geri! Geri!'], selam: ['Emredersiniz paşam!', 'Sağ ol!'], ateskes: ['Ateş kesildi.', 'Tetikten elini çek!'], serbestates: ['Ateş serbest!'], siginak: ['Sığınağa, çabuk!'], serbest: ['Görevimize dönüyoruz.'] }[tur] ?? ['Anlaşıldı!']; this.c.hud.birlikSesi?.(a.ad, S[(Math.random() * S.length) | 0]); }
+  cevap(L, tur) { const a = L[(Math.random() * L.length) | 0]; if (!a) return; const S = { git: ['Anlaşıldı, ilerliyoruz!', 'Düzen al, yürü!'], taarruz: ['Taarruz! Bas!', 'Üzerlerine gidiyoruz!'], ates: ['Baskı ateşi başlıyor!', 'Gördüm, basıyorum!'], savun: ['Mevzi alıyoruz!', 'Burası bizde!'], takip: ['Arkandayız paşam!', 'Seninleyiz!'], cekil: ['Çekiliyoruz, ört!', 'Geri! Geri!'], selam: ['Emredersiniz paşam!', 'Sağ ol!'], hazirol: ['Emredersiniz paşam!'], rahat: ['Sağ ol!'], sinav: ['Emredersiniz paşam!', 'Başüstüne paşam!'], ateskes: ['Ateş kesildi.', 'Tetikten elini çek!'], serbestates: ['Ateş serbest!'], siginak: ['Sığınağa, çabuk!'], serbest: ['Görevimize dönüyoruz.'] }[tur] ?? ['Anlaşıldı!']; this.c.hud.birlikSesi?.(a.ad, S[(Math.random() * S.length) | 0]); }
 }

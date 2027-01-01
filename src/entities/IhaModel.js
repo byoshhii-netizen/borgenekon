@@ -56,6 +56,27 @@ export function muhimmatYap(tur) {
 /** Kanatçıklar gövdeye yatık (0) ya da açık (1). */
 export const kanatcikAc = (g, a) => { for (const k of g.userData.kanatcik) { k.rotation.y = (1 - a) * 1.35; k.scale.setScalar(0.55 + 0.45 * a); } };
 
+/* ---------------- askılar ---------------- */
+/** mühimmatın yarıçapı ve askı kolunun boyu */
+const OLCU = { mam: [0.080, 0.34], mikro: [0.032, 0.15], bomba: [0.140, 0.72], hava: [0.089, 0.95] };
+/** Her mühimmatın kendi askısı: [tür, x, z]. Kanat altı ise y kanadın alt yüzünden bulunur; yuva: karın yuvasının tavanı. */
+const YERLER = {
+  muhur: { takoz: 0.030, L: [['mam', -0.06, 0.60], ...[0.80, 0.97, 1.14].map((z) => ['mikro', -0.16 - (z - 0.8) * 0.35, z])] },
+  tb2: { takoz: 0.13, L: [['bomba', 0.10, 1.80], ['mam', 0.16, 2.50], ['mam', 0.14, 2.95], ['mam', 0.12, 3.40], ['mam', 0.10, 3.85], ['mikro', 0.14, 4.25], ['mikro', 0.12, 4.55], ['mikro', 0.10, 4.85]] },
+  kizilelma: { takoz: 0.16, L: [['bomba', -0.55, 1.95], ['bomba', -0.95, 2.60], ['bomba', -1.35, 3.25], ['hava', -1.70, 3.85], ['hava', -1.95, 4.40], ['mam', 1.05, 0.25, -0.425], ['mam', -0.20, 0.25, -0.425], ['mam', -1.45, 0.25, -0.425]] }
+};
+/** Yükü kanada asar. Her birinin kanada değen kendi kolu, kelepçesi ve yalpa pabucu vardır. @returns {{t,g,y}[]} */
+export function yukAs(m, k) {
+  const Y = YERLER[k], M = malzemeler(), R = new THREE.Raycaster(), K = new Kurucu(), A = [], G = 0x8b9498, yuz = []; m.ic.updateWorldMatrix(true, true); m.ic.traverse((n) => { if (n.isMesh && !n.material.transparent) yuz.push(n); }); const alt = (x, z) => { const o = m.ic.localToWorld(V(x, -3, z)), y = V(0, 1, 0).transformDirection(m.ic.matrixWorld); R.set(o, y); R.near = 0; R.far = 6; const h = R.intersectObjects(yuz, false)[0]; return h ? m.ic.worldToLocal(h.point).y : 0; };
+  for (const [t, x, z0, yuva] of Y.L) for (const s of [1, -1]) {
+    const z = z0 * s, [r, L] = OLCU[t], o = r / 0.08, tk = yuva !== undefined ? 0.02 : Y.takoz, u = yuva ?? Math.max(alt(x, z), -2), y = u - tk - r, on = yuva ?? alt(x + L * 0.4, z), ar = yuva ?? alt(x - L * 0.4, z);
+    /* kol: tepesi kanadın içine girer, dibi mühimmatın sırtına oturur */ const ust = Math.max(on, ar, u) + 0.03 * Math.min(1, o), h = ust - (y + r * 0.96), g = Math.max(0.010, r * 0.34), cy = ust - h / 2; K.loft([[x + L * 0.62, cy + h * 0.16, g * 0.10, h * 0.30, h * 0.16, 2], [x + L * 0.50, cy, g * 0.72, h * 0.5, h * 0.44, 2.6], [x + L * 0.20, cy, g, h * 0.5, h * 0.5, 3], [x - L * 0.32, cy, g, h * 0.5, h * 0.5, 3], [x - L * 0.52, cy, g * 0.6, h * 0.5, h * 0.42, 2.6], [x - L * 0.66, cy + h * 0.18, g * 0.10, h * 0.28, h * 0.12, 2]], 'boya', G, { halka: 14, ara: 3, z });
+    for (const q of [0.24, -0.24]) { /* kelepçe ve iki yandaki yalpa pabucu */ K.kutu(L * 0.10, r * 0.30, g * 2.5, x + L * q, y + r * 1.04, z, 'metal', 0x4c5254); for (const e of [-1, 1]) { K.cubuk([x + L * q, y + r * 1.16, z + e * g * 1.1], [x + L * q, y + r * 0.72, z + e * r * 0.74], r * 0.085, 'metal', 0x9aa0a2, { s: 6 }); K.kure(r * 0.13, x + L * q, y + r * 0.72, z + e * r * 0.72, 'metal', 0x3a3f41, { s: 8 }); } }
+    const q = muhimmatYap(t); kanatcikAc(q, t === 'hava' ? 1 : 0); q.rotation.y = PI / 2; q.position.set(x, y, z); A.push({ t, g: q, y: q.position.clone() });
+  }
+  const kg = new THREE.Group(); K.bitir(kg, M, { ad: 'askilar' }); kg.traverse((n) => { n.castShadow = true; }); m.ic.add(kg); for (const a of A) m.ic.add(a.g); m.askilar = kg; return A;
+}
+
 /* ============================================================
    UÇAKLAR
    ============================================================ */
@@ -69,7 +90,6 @@ const CIZ = {
     /* kanat: düz hücum kenarı, uçta kalkık küçük kanatçık */ for (const s of [-1, 1]) {
       k.kanat({ o: [0.62, 0.16, s * 0.28], c: 1.02, t: 0.135 }, { o: [0.60, 0.20, s * 1.35], c: 0.96, t: 0.125 }, 'boya', B, { n: 12 }); k.kanat({ o: [0.60, 0.20, s * 1.35], c: 0.96, t: 0.125 }, { o: [0.50, 0.40, s * 5.65], c: 0.56, t: 0.062 }, 'boya', B, { n: 12 }); k.kanat({ o: [0.50, 0.40, s * 5.65], c: 0.56, t: 0.062 }, { o: [0.36, 0.47, s * 6.0], c: 0.36, t: 0.03 }, 'boya', G, { n: 8 });
       /* flap ve kanatçık yarıkları */ for (const [a, b] of [[1.45, 3.15], [3.35, 5.35]]) { const f = (z) => { const t = (z - 1.35) / 4.3; return [0.60 - t * 0.10 - (0.96 - t * 0.40) * 0.74, 0.20 + t * 0.20, s * z]; }; const p = f(a), q = f(b); for (const y of [0.040, -0.026]) k.cubuk([p[0], p[1] + y * 0.75, p[2]], [q[0], q[1] + y * 0.45, q[2]], 0.012, 'mat', KOYU, { s: 4 }); }
-      /* askılar */ for (const z of [1.75, 2.75]) { const y = 0.20 + (z - 1.35) / 4.3 * 0.20; k.loft([[0.42, 0, 0.012, 0.09, 0.07, 2.4], [0.30, 0, 0.028, 0.10, 0.075, 2.6], [-0.22, 0, 0.028, 0.10, 0.075, 2.6], [-0.36, 0, 0.010, 0.08, 0.06, 2.4]].map((q) => [q[0], y - 0.10, ...q.slice(2)]), 'boya', G, { halka: 12, ara: 2, z: s * z }); }
       /* kuyruk kirişi: kanattan geriye */ k.torna([[0.001, 0], [0.055, 0.04], [0.078, 0.16], [0.076, 0.9], [0.066, 3.2], [0.052, 4.05], [0.001, 4.10]], 0.30, 0.17, s * 1.38, 'boya', B, { rz: PI / 2, s: 18 }); for (const x of [-0.95, -3.35]) k.silindir(0.079 - (x < -2 ? 0.012 : 0), 0.079 - (x < -2 ? 0.012 : 0), 0.05, x, 0.17, s * 1.38, 'mat', 0xb4282a, { rz: PI / 2, s: 18 });
       /* ters V kuyruk */ k.kanat({ o: [-3.02, 0.20, s * 1.38], c: 0.80, t: 0.075 }, { o: [-3.30, 1.42, s * 0.05], c: 0.56, t: 0.05, n: [0, 0.75, s * 0.66] }, 'boya', B, { n: 10 }); { const a = [-3.60, 0.27, s * 1.33], b = [-3.70, 1.38, s * 0.10]; k.cubuk(a, b, 0.012, 'mat', KOYU, { s: 4 }); }
       /* ana iniş takımı: yaylı tek kol */ k.loft([[0.10, 0, 0.018, 0.05, 0.05, 2.4], [-0.02, 0, 0.022, 0.055, 0.055, 2.4]], 'metal', 0x9aa2a4, { halka: 10, ara: 1, z: s * 0.30 }); }

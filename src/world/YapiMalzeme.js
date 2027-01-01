@@ -208,7 +208,7 @@ export function yapiMalzemeleri() {
   };
   cam.customProgramCacheKey = () => 'yapi-cam';
 
-  const yazi = kurucuMalzeme(new THREE.MeshStandardMaterial({ map: atlas.doku, roughness: 0.86 }));
+  const yazi = kurucuMalzeme(new THREE.MeshStandardMaterial({ map: atlas.doku, roughness: 0.86, alphaTest: 0.45 }));
   /* Işıyan yüzey: alfa < 0,5 ise yalnız gece yanar (sokak lambası). */
   const isik = kurucuMalzeme(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   const isikOnce = isik.onBeforeCompile;

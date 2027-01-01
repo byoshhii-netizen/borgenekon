@@ -264,7 +264,8 @@ export function kurucuOnbellegiBosalt() { for (const g of GEO.values()) g.dispos
  * Kesitlerden gövde (loft). kesit: [x, yMerkez, yarıEn, yukarı, aşağı, üs]
  * üs 2 = elips, büyüdükçe köşeli.
  */
-export function loftGeo(K, { halka = 28, ara = 5, uc = true, z = 0, acik = null } = {}) {
+/** ic: yüzler içeri bakar (boğaz, kanal). yar: [x0, x1, en] aralığında ortası açılır (kabinin geçtiği yer). */
+export function loftGeo(K, { halka = 28, ara = 5, uc = true, z = 0, acik = null, ic = false, yar = null } = {}) {
   const cr = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
   const R = [];
   for (let i = 0; i < K.length - 1; i++) for (let q = 0; q < ara; q++) {
@@ -291,7 +292,12 @@ export function loftGeo(K, { halka = 28, ara = 5, uc = true, z = 0, acik = null 
   }
   /* halka açısı +Z'den +Y'ye döner: yukarıdaki sarım içe bakıyordu,
      gövdeler tersyüz görünüyordu. Yüzler dışa çevrilir. */
-  for (let i = 0; i < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; }
+  if (!ic) for (let i = 0; i < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; }
+  if (yar) {
+    const [x0, x1, en] = yar, D = (i) => P[i * 3] > x0 && P[i * 3] < x1, S = (i) => (P[i * 3 + 2] - z < 0 ? -1 : 1), J = [];
+    for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2]; if ((D(a) || D(b) || D(c)) && (S(a) !== S(b) || S(b) !== S(c))) continue; J.push(a, b, c); }
+    I.length = 0; for (const v of J) I.push(v); for (let i = 0; i < P.length / 3; i++) if (D(i) && Math.abs(P[i * 3 + 2] - z) < en) P[i * 3 + 2] = z + S(i) * en;
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   g.setIndex(I); g.computeVertexNormals();

@@ -592,7 +592,7 @@ class Oyun {
   _ekranAcik() {
     const c = this.cephe, o = c?.online; if (!c) return true;
     return !!(this.konsol?.acik || this.harita?.buyukAcik || this.market?.acik || this.ayarMenusu?.acik || c.telsiz?.acik || c.emirCarki?.acik || c.atolye?.acik || c.canta?.acik || c.fuzeMasasi?.acik || c.aracAtis?.acik || c.aracSiparis?.acik
-      || c.komutaMasasi?.acik || c.makam?.acik || c.radar?.acik || c.siha?.menuAcik || c.hizliSecim?.acik || c.siginakOyunu?.acik || c.sicilKarti?.acik || document.querySelector('.ad-sor')
+      || c.komutaMasasi?.acik || c.makam?.acik || c.radar?.acik || c.siha?.menuAcik || c.hizliSecim?.acik || c.siginakOyunu?.acik || c.sicilKarti?.acik || c.tusluTel?.acik || document.querySelector('.ad-sor')
       || (o?.acik && (o.ui.acik || o.yarat.acik || !o.ui.olum.hidden)));
   }
   _hileKonsoluAcildi() {

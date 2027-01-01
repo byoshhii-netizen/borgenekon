@@ -11,7 +11,7 @@ const SICAK = ['Paşam!', 'Hoş geldiniz paşam.', 'Paşam, emrinizdeyim.', 'Sa�
 
 export class Selamlik {
   constructor(c) { this.c = c; this.t = 1; this.soz = 0; }
-  _bos(a) { return a.canli && a.durumKodu === 'gorevde' && a.kok.visible && !a.arac && !a.hedefDusman && !a.sohbette && !a._selamAktif && !a._sm && !a.tulum && !a._yardim && !a.ceza && (a._yuruHiz ?? 0) < 0.25 && (a.comelme ?? 0) < 0.1 && !(a.taktik?.sonVurulma < 20); }
+  _bos(a) { return a.canli && a.durumKodu === 'gorevde' && a.kok.visible && !a.arac && !a.hedefDusman && !a.sohbette && !a._selamAktif && !a._sm && !a.tulum && !a._yardim && !a.ceza && !a._ict && !a._durus && (a._yuruHiz ?? 0) < 0.25 && (a.comelme ?? 0) < 0.1 && !(a.taktik?.sonVurulma < 20); }
   guncelle(dt) {
     const c = this.c, o = c.oyuncu; this.soz -= dt; for (const a of this.L ?? []) if ((a._slT -= dt) <= 0) { if (a._selamAktif && !a._selamKalici && a._slK) a.selamiBoz(); a._slK = false; } if (this.L) this.L = this.L.filter((a) => a._slK);
     if ((this.t -= dt) > 0) return; this.t = 0.35; if (o.olu || o.arac?.binili || c.filo?.binili || c.pilot?.binili || c.online?.acik || c.dalgalar?.aktifDusmanlar?.length || c.isgal?.surer || c.siren?.acik) return; const z = c.zaman, f = o.ileriVektor; let n = 0;

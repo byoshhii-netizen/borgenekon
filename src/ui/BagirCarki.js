@@ -2,7 +2,7 @@
    BagirCarki.js — TAB: YAKINDAKİLERE BAĞIR
 
    Tab basılı tutulunca nişanın çevresinde emir halkası açılır.
-   Fareyi emre doğru it, Tab'ı bırak: 45 metre içindekiler duyar.
+   Fareyi emre doğru it, Tab'ı bırak: 160 metre içindekiler duyar.
    Yer isteyen emirlerde harita açılır, yeri oradan gösterirsin;
    Tab basılıyken sol tık ise baktığın yeri seçer, harita açılmaz.
    Oyun durmaz; yürümek serbesttir, bakış o an kilitlenir ki
@@ -15,6 +15,7 @@ import { ses } from '../core/Audio.js';
 import { MOBIL } from '../core/Donanim.js';
 import { ORDU_EMIRLERI, DUZENLER, MANGALAR, mangaNolari, SES_MENZILI, duzenYerleri } from '../entities/Ordu.js';
 import { duzenSimgesi } from './Radio.js';
+import { adSor } from './AdSor.js';
 
 const N = ORDU_EMIRLERI.length, DILIM = Math.PI * 2 / N;
 
@@ -39,10 +40,11 @@ export class BagirCarki {
     this.ordu = ordu; this.c = ordu.c; this.kok = $('#bagir-carki'); this.acik = false; this.isaret = new YerIsareti(sahne, ordu.D); this.v = new THREE.Vector2(); this.halka = el('div', { class: 'bg-halka' }); this.orta = el('div', { class: 'bg-orta' }); this.alt = el('div', { class: 'bg-alt' }); this.kok.replaceChildren(this.halka, this.orta, this.alt);
     this.ogeler = ORDU_EMIRLERI.map((e, i) => { const a = i * DILIM, o = el('div', { class: 'bg-oge', stil: { '--er': e.renk, '--x': Math.sin(a), '--y': -Math.cos(a) } }, [el('b', { metin: e.ad })]); this.halka.append(o); return o; });
   }
-  ac() { this.acik = true; this.v.set(0, 0); this.sec = -1; const n = this.c._bakilanNokta(120); this.nokta = new THREE.Vector3(n.x, 0, n.z); this.nokta.y = this.c.dunya.zemin(n.x, this.c.oyuncu.konum.y + 1, n.z); this.yaw = this.c.oyuncu.bakis.yaw; this.kok.classList.add('acik'); this._s = 0; this._son = null; ses.arayuz('gez'); }
+  ac() { this.acik = true; this.v.set(0, 0); this.sec = -1; const n = this.c._bakilanNokta(220); this.nokta = new THREE.Vector3(n.x, 0, n.z); this.nokta.y = this.c.dunya.zemin(n.x, this.c.oyuncu.konum.y + 1, n.z); this.yaw = this.c.oyuncu.bakis.yaw; this.kok.classList.add('acik'); this._s = 0; this._son = null; ses.arayuz('gez'); }
   kapat(uygula, bakarak = false) {
     if (!this.acik) return; this.bakarak = bakarak; this.acik = false; this.kok.classList.remove('acik'); const e = ORDU_EMIRLERI[this.sec]; if (!uygula || !e) { this.isaret.gizle(); return; } const O = this.ordu, L = O.yakindakiler(), c = this.c;
     c.hud.altyazi('SEN: ' + e.soz, 2200); ses.bagir?.(); if (!L.length) { this.isaret.gizle(); c.hud.bildirim('SESİNİ DUYAN YOK', 'Uzaktaki birliğe telsizle ulaş: 6, sonra sol tık', 'uyari'); return; }
+    if (e.k === 'sinav') { this.isaret.gizle(); const say = (n) => { O._sayan = L.reduce((a, b) => (b.konum.distanceToSquared(c.oyuncu.konum) < a.konum.distanceToSquared(c.oyuncu.konum) ? b : a)); O.emir(L, 'sinav', { sayi: n }); c.hud.altyazi(`SEN: ${n} şınav! Say!`, 2200); setTimeout(() => O.cevap(L, 'sinav'), 650); c.telsiz.yaz(`Bağırarak: ${n} şınav, ${L.length} asker.`); }; c.hizliSecim.ac({ baslik: `${L.length} asker kaç şınav çeksin?`, secenekler: [...[10, 20, 50, 100, 300].map((n) => ({ ad: `${n} şınav`, is: () => say(n) })), { ad: 'Kendim yazayım', is: async () => { const m = await adSor(c, { baslik: 'Kaç şınav?', ornek: '40', enCok: 4 }); if (c.aktif && !c.bitti) c.girdi.kilitle(); const n = Math.round(Number(String(m ?? '').replace(/\D/g, ''))); if (n > 0) say(n); } }] }); return; }
     if (e.isaret && !this.bakarak) { this.isaret.gizle(); c.telsizYer(L, e.k); return; }
     O.topluEmir(L, e.k, { nokta: e.isaret ? this.nokta.clone() : null, yon: this.yaw, ayri: L.length > 7 }); setTimeout(() => O.cevap(L, e.k), 650); if (e.isaret) this.isaret.birak(); else this.isaret.gizle(); c.telsiz.yaz(`Bağırarak: ${e.ad.toLocaleLowerCase('tr-TR')}, ${L.length} asker.`);
   }
@@ -55,7 +57,7 @@ export class BagirCarki {
   }
   _ciz() {
     const O = this.ordu, L = O.yakindakiler(), e = ORDU_EMIRLERI[this.sec], d = DUZENLER.find((x) => x.k === O.duzen), o = this.c.oyuncu.konum, m = Math.round(Math.hypot(this.nokta.x - o.x, this.nokta.z - o.z)); this.ogeler.forEach((x, i) => x.classList.toggle('aktif', i === this.sec));
-    this.orta.replaceChildren(el('b', { metin: e ? e.ad : 'Emrini seç' }), el('p', { metin: e ? e.not : MOBIL ? 'Parmağını emre doğru kaydır, sonra düğmeye yine bas' : 'Fareyi emre doğru it, Tab tuşunu bırak' }), e?.isaret && L.length && !MOBIL ? el('p', { class: 'bg-ipucu', metin: 'Bırak: haritadan göster. Sol tık: baktığın yer' }) : null, el('span', { class: L.length ? '' : 'yok', metin: L.length ? `${L.length} asker duyuyor` + (e?.isaret ? `, hedef ${m} m` : '') : `${SES_MENZILI} m içinde asker yok, telsizi kullan` }));
+    this.orta.replaceChildren(...[el('b', { metin: e ? e.ad : 'Emrini seç' }), el('p', { metin: e ? e.not : MOBIL ? 'Parmağını emre doğru kaydır, sonra düğmeye yine bas' : 'Fareyi emre doğru it, Tab tuşunu bırak' }), e?.isaret && L.length && !MOBIL ? el('p', { class: 'bg-ipucu', metin: 'Bırak: haritadan göster. Sol tık: baktığın yer' }) : null, el('span', { class: L.length ? '' : 'yok', metin: L.length ? `${L.length} asker duyuyor` + (e?.isaret ? `, hedef ${m} m` : '') : `${SES_MENZILI} m içinde asker yok, telsizi kullan` })].filter(Boolean));
     this.alt.replaceChildren(el('div', { class: 'bg-duzen' }, [duzenSimgesi(d.k, 7, 40), el('b', { metin: d.ad }), el('small', { metin: 'Tekerlek: düzen' })]), el('div', { class: 'bg-manga' }, [...MANGALAR.map((q, k) => el('span', { class: O.secili.has(q.no) && !(O.yalniz && O.kisiler.size) ? 'aktif' : '', stil: { '--mr': q.renk } }, [el('kbd', { metin: String(k + 1) }), q.ad])), O.kisiler.size ? el('span', { class: O.yalniz ? 'aktif' : '', stil: { '--mr': '#fff' } }, [el('kbd', { metin: '9' }), `Seçtiklerim (${O.kisiler.size})`]) : null]));
     if (e?.isaret && L.length) this.isaret.goster(this.nokta, this.yaw, O.dagilim(L, this.yaw, L.length > 7), O.duzen, O.aralik, e.renk, e.k === 'ates'); else this.isaret.gizle();
   }

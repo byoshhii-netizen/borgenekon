@@ -29,7 +29,7 @@ import { JetEkran } from './JetEkran.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, YUK = V(0, 1, 0);
 const A = V(), B = V(), C = V(), D = V(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4();
 /** Uçuş alanı: dağların görünen ucundan önce uçak kendisi döner. */
-export const JET_SINIR = { x: 1050, z0: -1650, z1: 1280, y: 1500 };
+export const JET_SINIR = { x0: -2250, x1: 1050, z0: -2250, z1: 1280, y: 1500 };
 
 /** Askıdaki yük. ara: iki atış arası, R/H: etki yarıçapı ve hasarı */
 export const YUKLER = [
@@ -100,7 +100,7 @@ export class JetUcus {
 
   _havada(a, u, v, dt) {
     const pl = this.p, f = this.f, ust = this.ust, S = JET_SINIR, yer = pl.yer(a.p.x, a.p.y, a.p.z), agl = a.p.y - yer, pistte = pl._pist(a.p.x, a.p.z, 60) && a.v < 95, h = this._h ??= V(); h.copy(this.hedefYon);
-    { const x = Math.abs(a.p.x) > S.x ? -Math.sign(a.p.x) : 0, z = a.p.z < S.z0 ? 1 : a.p.z > S.z1 ? -1 : 0; if (x || z) h.set(x, a.p.y < 120 ? 0.1 : -0.05, z).normalize(); if (a.p.y > S.y && h.y > -0.1) { h.y = -0.15; h.normalize(); } }
+    { const x = a.p.x < S.x0 ? 1 : a.p.x > S.x1 ? -1 : 0, z = a.p.z < S.z0 ? 1 : a.p.z > S.z1 ? -1 : 0; if (x || z) h.set(x, a.p.y < 120 ? 0.1 : -0.05, z).normalize(); if (a.p.y > S.y && h.y > -0.1) { h.y = -0.15; h.normalize(); } }
     if (this.kalkis > 0) { this.kalkis -= dt; if (h.y < 0.22) { h.y = 0.22; h.normalize(); } }
     /* hıza göre dönüş kabiliyeti: en çevik olduğu aralık 300-450 km/sa */
     const enH = Math.min(2.15 * kistir(a.v / 82, 0.28, 1), 172 / a.v + 0.06); this.kac = 0;

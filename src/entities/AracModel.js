@@ -17,7 +17,7 @@ import { KATMAN, yapiMalzemeleri, atlasCiz } from '../world/YapiMalzeme.js';
 import * as A from '../world/Araclar.js';
 import { aracCami } from '../world/AracCami.js';
 import { AYRINTI, camliCiz, Kabuk, pahli, farYuvarlak, farKutu, izgara, silecek, camurluk, katli } from '../world/Kaporta.js';
-import { KOKPITLER, kokpitKur } from './Kokpit.js';
+import { KOKPITLER, kokpitKur, oturusu } from './Kokpit.js';
 import { agMalzemesi, boranGovde, boranKule, boranNamlu, kalkanGovde, kalkanKule, kalkanNamlu } from './Tanklar.js';
 import { FUZE_ARACLARI, fuzeAraciKur } from './FuzeAraci.js';
 import { COL_ARACLARI, TULGAR_RENK, pikapCiz, ikizKaideCiz, ikizNamluCiz, tulgarCiz, tulgarKuleCiz, tulgarNamluCiz } from './ColAraclari.js';
@@ -86,11 +86,6 @@ function dorse(K, R, no) {
   kpk(2.5, 0.72, 0, 1.85, 0.58, 0, 3); kpk(2.5, 0.6, 0, 1.8, -9.78, PI, 3);
   K.yaprak(0.7, 0.26, 0, 1.45, -9.86, 'atlas', 0xffffff, { ry: PI, uv: kapiNo(no, R === RENK.volk) }); for (const s of [-1, 1]) K.yaprak(0.6, 0.6, s * 1.345, 1.85, -5.15, 'atlas', 0xffffff, { ry: s * PI / 2, uv: nisan(R === RENK.volk) });
 }
-/** Cipin içi: direkler, tavan astarı, kapı üstleri, kalın cam çerçeveleri (yalnız içeriden bakarken). */
-function cipIci(K, R) {
-  const I = 0x3a4030, D = 0x24271f; for (const s of [-1, 1]) { K.cubuk([s * 0.735, 1.17, 0.80], [s * 0.640, 1.89, 0.33], 0.034, 'saten', R.k, { s: 8 }); K.cubuk([s * 0.645, 1.88, 0.35], [s * 0.645, 1.88, -1.90], 0.040, 'kumas', D, { s: 8 }); for (const z of [-0.38, -1.25, -1.88]) K.cubuk([s * 0.755, 1.17, z], [s * 0.650, 1.88, z], 0.036, 'saten', I, { s: 8 }); pahli(K, 0.075, 0.07, 2.6, s * 0.745, 1.165, -0.52, 'saten', I, { pah: 0.02 }); pahli(K, 0.05, 0.42, 0.92, s * 0.735, 0.92, 0.10, 'saten', I, { pah: 0.02 }); pahli(K, 0.05, 0.05, 0.30, s * 0.70, 1.02, 0.06, 'duz', KA, { pah: 0.015 }); /* güneşlik, tutamak */ K.it(s * 0.32, 1.845, 0.30, 0, 0.35); pahli(K, 0.46, 0.012, 0.15, 0, 0, 0, 'kumas', D, { pah: 0.005 }); K.cek(); K.boru([[s * 0.60, 1.855, -0.02], [s * 0.585, 1.80, -0.04], [s * 0.585, 1.80, -0.20], [s * 0.60, 1.855, -0.22]], 0.010, 'duz', KA); }
-  K.cubuk([0, 1.17, 0.815], [0, 1.89, 0.335], 0.026, 'saten', R.k, { s: 8 }); K.cubuk([-0.64, 1.885, 0.33], [0.64, 1.885, 0.33], 0.042, 'saten', R.k, { s: 8 }); pahli(K, 1.50, 0.05, 0.16, 0, 1.155, 0.80, 'duz', D, { pah: 0.016 }); K.kutu(1.30, 0.02, 2.24, 0, 1.915, -0.79, 'kumas', 0x4a4f3c); for (const z of [-0.25, -0.95, -1.6]) K.kutu(1.28, 0.028, 0.05, 0, 1.898, z, 'saten', I); pahli(K, 0.20, 0.055, 0.03, 0, 1.79, 0.33, 'duz', KA, { pah: 0.012 }); K.kutu(0.18, 0.042, 0.004, 0, 1.79, 0.313, 'parlak', 0x8d9ba2);
-}
 /** Cipin arkasındaki makineli: kule ve namlu birlikte döner. */
 function cipSilah(K, R) { K.torna([[0.30, -0.02], [0.30, 0.03], [0.24, 0.05], [0.16, 0.06], [0.12, 0.12], [0.001, 0.12]], 0, 0, 0, 'metal', R.d, { s: 22 }); K.torna([[0.055, 0], [0.055, 0.28], [0.07, 0.30], [0.07, 0.34]], 0, 0.08, 0, 'metal', R.d, { s: 14 }); for (const s of [-1, 1]) pahli(K, 0.022, 0.16, 0.12, s * 0.10, 0.42, 0, 'metal', R.d, { pah: 0.006 }); K.kutu(0.2, 0.03, 0.12, 0, 0.35, 0, 'metal', R.d); }
 /* ağır makineli: kaburgalı namlu, ağız freni, kapak, şeritli sandık, kürek kabza, iki kanat kalkan */
@@ -121,6 +116,9 @@ export const ARACLAR = {
 
 { const p = ARACLAR.pikap, y = ARACLAR.yagmur; y.goz = p.goz; y.surucu = p.surucu; y.yolcu = p.yolcu; y.arka = p.arka; y.kapali = true; }
 
+/* Ön koltuklar: oturan, çizilen koltuğun tam üstündedir (AracIci.oturusKur). */
+for (const [k, T] of Object.entries(ARACLAR)) { const o = T.surucu && oturusu(k); if (!o) continue; T.surucu = [o.ex, o.kal + 0.13, o.z]; if (T.yolcu) T.yolcu = [-o.ex, o.kal + 0.13, o.z]; T.otur = o; }
+
 /* Baskında yola çıkan tank o karede yontulmaz: birkaçı yükleme
    ekranında ya da hat sakinken önceden kurulup burada bekler. */
 const STOK = new Map(), STOK_SAYI = { kalkan: 2, los: 2, rys: 2, medved: 1 };
@@ -142,7 +140,7 @@ function aracYont(tip, { volk = false, no = '07', renk = null, plaka = null, yuk
       if (tip === 'cip') { cik.kule = parca((K) => cipSilah(K, R), 'arac-kule'); cik.kule.position.set(0, 1.92, -0.35); cik.namlu = parca((K) => cipNamlu(K, R), 'arac-namlu'); cik.namlu.position.set(0, 0.42, 0); cik.kule.add(cik.namlu); cik.agiz = new THREE.Vector3(0, 0.05, 1.4); sal.add(cik.kule); }
       if (T.palet) paletKur(cik, R, sal);
       if (T.kuleYer) { const tg = tip === 'tulgar', KU = Z?.kule ?? (tg ? tulgarKuleCiz : ikizKaideCiz), NA = Z?.namlu ?? (tg ? tulgarNamluCiz : ikizNamluCiz), rn = Z || tg ? R : undefined; cik.kule = parca((K) => KU(K, rn), 'arac-kule'); cik.kule.position.set(...T.kuleYer); cik.namlu = parca((K) => NA(K, rn), 'arac-namlu'); cik.namlu.position.set(...T.namluYer); cik.kule.add(cik.namlu); cik.agiz = new THREE.Vector3(...T.agizYer); sal.add(cik.kule); }
-      const kk = kokpitKur(tip, tip === 'kamyonet' ? renk ?? 0x3f6a7a : tip === 'araba' ? renk ?? 0x2f4a6a : R.a); if (kk) { cik.kokpit = kk.kokpit; cik.ic = kk; sal.add(kk.kokpit); if (kk.disIc) { cik.disIc = kk.disIc; sal.add(kk.disIc); } if (tip === 'cip') kk.kokpit.add(parca((K) => cipIci(K, R), 'cip-ici', false)); }
+      const kk = kokpitKur(tip); if (kk) { cik.kokpit = kk.kokpit; cik.ic = kk; sal.add(kk.kokpit); if (kk.disIc) { cik.disIc = kk.disIc; sal.add(kk.disIc); } }
       if (T.fuze) fuzeAraciKur(cik, R, parca);
     }
   } finally { A.TEKER.liste = null; }

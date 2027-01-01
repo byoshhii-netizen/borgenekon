@@ -28,7 +28,7 @@ import { PARK_YERLERI } from '../world/AracParki.js';
 import { STATIK } from '../world/Araclar.js';
 import { ARACLAR } from './AracModel.js';
 import { Garaj } from './Garaj.js';
-import { SurucuElleri } from './Kokpit.js';
+import { kokpitHazirla, SurucuElleri } from './Kokpit.js';
 import { Kapilar } from './Kapilar.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, A = V(), B = V(), YUK = V(0, 1, 0);
@@ -195,7 +195,7 @@ export class AracFilosu {
     o.bakis.pitch = kistir(o.bakis.pitch, -0.95, 0.75); const yon = this._yon ??= V(); yon.set(-Math.sin(o.bakis.yaw) * Math.cos(o.bakis.pitch), Math.sin(o.bakis.pitch), -Math.cos(o.bakis.yaw) * Math.cos(o.bakis.pitch));
     if (this.rol === 'surucu') { const v = kapali ? { x: 0, z: 0 } : g.hareketVektoru(), k = a.kum; k.gaz = this._gaz ?? -v.z; k.don = this.sigara && this.c.tecizhat.aktif?.cakmak?.aktif ? 0 : this._don ?? -v.x; k.el = !kapali && g.eylem('zipla'); if (T.tur !== 'tank' && this.kamTip === 'dis' && this._bosta > 1.4 && Math.abs(a.v) > 2) { const f = aciFark(a.yaw + (a.v < 0 ? 0 : PI), o.bakis.yaw); if (a.v > 0) o.bakis.yaw += f * Math.min(1, dt * 1.8); o.bakis.pitch += (-0.14 - o.bakis.pitch) * Math.min(1, dt * 1.2); } }
     /* göz */
-    const ic = this.kamTip === 'ic'; if (a.m.kokpit) { /* kasada oturan kabini değil kasayı görür */ const kab = ic && !(this.rol === 'yolcu' && this.c.online?.acik && this.c.online.koltugum(a)?.tur === 'kasa'); a.m.kokpit.visible = kab; a.m.govde.visible = !kab; if (!kab || !a.m.ic) this.eller.kapat(); } document.body.classList.toggle('arac-durbun', ic && T.tur === 'tank'); a.m.kule && (a.m.kule.visible = !(ic && T.tur === 'tank')); a.nesne.updateWorldMatrix(true, true); o.konum.copy(a.p);
+    const ic = this.kamTip === 'ic'; if (a.m.kokpit) { /* kasada oturan kabini değil kasayı görür */ const kab = ic && !(this.rol === 'yolcu' && this.c.online?.acik && this.c.online.koltugum(a)?.tur === 'kasa'); if (kab && a.m.ic) kokpitHazirla(a.m.ic, a.m.govde); a.m.kokpit.visible = kab; a.m.govde.visible = !kab; if (!kab || !a.m.ic) this.eller.kapat(); } document.body.classList.toggle('arac-durbun', ic && T.tur === 'tank'); a.m.kule && (a.m.kule.visible = !(ic && T.tur === 'tank')); a.nesne.updateWorldMatrix(true, true); o.konum.copy(a.p);
     /* Dış kamera burada değil, araç bu karede yürüdükten sonra konur (_disKamera). Önce konunca kare süresi her oynadığında araç ekranda ileri geri titriyordu. */
     if (ic) this._icKamera(a, o, kam);
     else this._disKamera(a, o, kam, 0);

@@ -23,7 +23,7 @@
 import { durusPozu } from './Duruslar.js';
 import { yolla, kurtar, yurumeZemini, siginaktanCikar } from './Yuruyus.js';
 import { siginakYolu, siginakAlani } from '../world/YolAgi.js';
-import { mangaBul } from './Ordu.js';
+import { mangaBul, komutBirak } from './Ordu.js';
 import * as THREE from 'three';
 import { Dusme, dusmeSifirla } from './Dusme.js';
 import { HILE } from '../core/HileDurumu.js';
@@ -576,7 +576,7 @@ export class Asker extends Dusman {
     /* sigara molasında: olduğu yerde durur, yalnız etrafa bakar (SigaraMolasi.js) */
     if (this._sm && !this.hedefDusman) { this.hiz.set(0, 0, 0); this.taktik.sonVurulma += dt; this.yorgunluk = Math.max(0, (this.yorgunluk ?? 0) - dt * 2); this._etiketGorunurluk(baglam); this.kok.position.copy(this.konum); this.kok.rotation.set(0, this.yaw, 0); this._animasyonLOD(dt, baglam.zaman ?? 0, baglam.kamera ? this.konum.distanceTo(baglam.kamera.position) : 20); return; }
     /* ceza ve içtima duruşu: yerinden oynamaz (Duruslar.js) */
-    if (this._durus && !this.hedefDusman && !this._selamAktif) { this.hiz.set(0, 0, 0); this.taktik.sonVurulma += dt; this._etiketGorunurluk(baglam); this.kok.position.copy(this.konum); this.kok.rotation.set(0, this.yaw, 0); const u = baglam.kamera ? this.konum.distanceTo(baglam.kamera.position) : 20; if (u < 130 || (this._durK = (this._durK ?? 0) + 1) % 6 === 0) { this._animasyonLOD(dt, baglam.zaman ?? 0, u); durusPozu(this, this._durus, u < 130 ? dt : dt * 6); } return; }
+    if (this._durus && !this.hedefDusman && !this._selamAktif) { this.hiz.set(0, 0, 0); { const y = this._durus.yon; if (y !== undefined) { const f = Math.atan2(Math.sin(y - this.yaw), Math.cos(y - this.yaw)); this.yaw += kistir(f, -dt * 3.2, dt * 3.2); } } this.taktik.sonVurulma += dt; this._etiketGorunurluk(baglam); this.kok.position.copy(this.konum); this.kok.rotation.set(0, this.yaw, 0); const u = baglam.kamera ? this.konum.distanceTo(baglam.kamera.position) : 20; if (u < 130 || (this._durK = (this._durK ?? 0) + 1) % 6 === 0) { this._animasyonLOD(dt, baglam.zaman ?? 0, u); durusPozu(this, this._durus, u < 130 ? dt : dt * 6); } return; }
     /* sakin geçen her saniye yarasını toparlar, yorgunluğunu alır */
     this.taktik.sonVurulma += this.hedefDusman ? 0 : dt;
     if (this.taktik.sonVurulma > 7 && this.can < this.enFazlaCan) this.can = Math.min(this.enFazlaCan, this.can + dt * (this.hedefDusman ? 1.6 : 4.5));
@@ -664,7 +664,7 @@ export class Asker extends Dusman {
 
     this._takilmayiCoz(dt, baglam);
 
-    { const o = baglam?.oyuncu?.konum; this.dostIsareti.visible = this.canli && this.durumKodu === 'gorevde' && (!o || ((m) => m > 100 && m < 10000)(o.distanceToSquared(this.konum))); }
+    { const o = baglam?.oyuncu?.konum; const m = o ? o.distanceToSquared(this.konum) : 400, g = this.canli && this.durumKodu === 'gorevde' && m > 100 && m < 10000; /* duvarın, tepenin arkasındaki asker işaretlenmez */ if (g) { const an = performance.now(), kam = baglam?.kamera ?? this.dunya.motor?.kamera; if (kam && !(an < (this._diT ?? 0))) { this._diT = an + 260 + Math.random() * 160; this._diA = this.dunya.gorusAcikMi(kam.position, ETIKET_YON.set(this.konum.x, this.konum.y + 1.55, this.konum.z)); } } this.dostIsareti.visible = g && this._diA === true; }
     this._etiketGorunurluk(baglam);
 
     /* --- bakış --- */
@@ -1760,7 +1760,7 @@ export class Birlik {
    */
   emirVer(asker, anahtar, nokta = null, bakis = null) {
     if (!asker || asker.durumKodu !== 'gorevde') return false;
-    if (!asker.canli) return false;
+    if (!asker.canli) return false; komutBirak(asker);
 
     if (anahtar === 'selamBoz') return asker.selamiBoz();
 
@@ -1815,7 +1815,7 @@ export class Birlik {
 
   /** Emri kaldır, askeri günlük düzenine döndür. */
   emriKaldir(asker) {
-    if (!asker) return;
+    if (!asker) return; komutBirak(asker);
     asker.rotayiTemizle(); asker.orduG = null; asker.atesKes = false;
     asker.selamiBoz();
     asker.emir = null;

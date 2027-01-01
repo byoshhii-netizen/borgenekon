@@ -12,6 +12,7 @@ import { varliklar } from '../core/Assets.js';
 import { ucakYap, fuzeYap } from './HavaAraclari.js';
 import { murettebatKur, nakliyeHeliYap } from './NakliyeHeli.js';
 import { kabinIsigi } from './HeliKabin.js';
+import { icIsik } from './AracIci.js';
 import { jetPilotu } from './HeliMurettebat.js';
 import { Ucus } from './Ucus.js';
 import { kistir, rastgele, isaretliRastgele, karistir as karistirSayi } from '../core/Utils.js';
@@ -261,7 +262,7 @@ export class HavaDestegi {
   }
 
   guncelle(dt, baglam) {
-    kabinIsigi(1 - (this.dunya.zaman?.geceOrani ?? 0));
+    { const g = 1 - (this.dunya.zaman?.geceOrani ?? 0); kabinIsigi(g); icIsik(g); }
     if (this.patlamaIsigi.intensity > 0) {
       this.patlamaIsigi.intensity *= Math.pow(0.0004, dt);
       if (this.patlamaIsigi.intensity < 0.5) this.patlamaIsigi.intensity = 0;

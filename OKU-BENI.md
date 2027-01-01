@@ -303,7 +303,7 @@ Borgenekon/
 Birlik dört mangadır: 1., 2., 3. Manga ve Ağır Silah. Yeni gelen asker en küçük
 mangaya yazılır, telsizden başka mangaya geçirilebilir.
 
-- **Bağırarak (`Tab`)**: 45 metre içindekiler duyar. Emrin yeri haritadan gösterilir; sol tık baktığın yeri seçer.
+- **Bağırarak (`Tab`)**: 160 metre içindekiler duyar. Emrin yeri haritadan gösterilir; sol tık baktığın yeri seçer.
 - **Telsizle (`6`, sol tık)**: mesafe sınırı yok. Üç adım: kim, ne yapsın, nereye.
   - **Kim**: haritada askere bas ya da çevresine kutu çiz; listeden tek tek, manga
     manga (`1`-`4`, hepsi `5`, hiçbiri `0`) da seçilir. Seçimi "Takım yap" ile
@@ -480,6 +480,15 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s3.9.2** — Araçların içi, emirler, uçuş alanı.
+- **Tab emirleri:** hazır ol, rahat, şınav (sayısını sen seçersin). Ses 160 metreye ulaşır. Askerler verilen duruşu sonraki emre kadar bozmaz, çatışma çıkarsa bırakır.
+- **İçtima:** basınca çıkan hata giderildi; içtimada, cezada ve emir altında kimse sigara içmez.
+- **Araç içleri** baştan yapıldı (`entities/AracIci.js`): tek parça ön panel, çalışan göstergeler, direksiyon, koltuklar, kapılar, aynalar. Askerler koltuğa tam oturur, şoför simidi tutar. Çamurluk ve aynalar yenilendi.
+- **Uçaklar:** F-16 ve Volkarya jetinin kabini (`entities/JetKabin.js`), hava alığı, füzeleri, askıları ve iniş takımı yenilendi; KUZGUN'un ön kabini de.
+- **Uçuş alanı** haritanın yeni bölgelerini de kapsar; uçak ve SİHA oralarda geri döndürülmez.
+- SİHA mühimmatı kanada kendi askısıyla bağlanır. Yeşil asker işaretleri duvar arkasından görünmez.
+- **Tuşlu telefon** yüzden daha uzakta durur; tuşlarına ve ekranına imleçle basılır.
 
 **s3.9.1** — Uçakta film gibi gökyüzü.
 - **Bulut denizi** (`world/BulutDenizi.js`): uçakla yükselince içinden geçilen, üstünde uçulan hacimli bulutlar. Günbatımında gül rengi, öğlen beyaz, gece ay ışığında. Katman 430-760 metre arasında, F-16'nın tavanı 1500 metre oldu. Yalnız uçarken çalışır; Ayarlar, Görüntü, "Uçuşta gerçek bulutlar" ile kapanır.
