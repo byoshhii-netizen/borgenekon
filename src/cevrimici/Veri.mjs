@@ -5,7 +5,8 @@
    ülkeler, rütbeler, silahlar, eşyalar, yetki bölgeleri, ikili
    ileti biçimi. Bir kural değişecekse yalnız burada değişir.
    ============================================================ */
-export const SURUM = 2;
+export const SURUM = 3;
+export { BOLGELER, BOLGE_KOMSU, EV_AGZI, NOBET, BOLGE_YOL, NPC_NO, NPC_ULKE, npcUlke, npcGorunum, NPC_SILAH } from './Bolgeler.mjs';
 export const ULKELER = {
   korhartu: { ad: 'Korhartu', kisa: 'KRH', renk: '#a51820', renk2: '#e9c46a', not: 'Köy, kasaba ve hudut hattı. Düzenli ordu, sağlam sığınaklar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, 60], telsiz: 'ASKERÎ EL TELSİZİ PRC-K', dil: 'tr' },
   volkarya: { ad: 'Volkarya', kisa: 'VLK', renk: '#1b3a4b', renk2: '#d9691e', not: 'Drenova şehri. Zırhlı birlikler, ağır topçu, taş binalar.', dogus: [[0, 14], [-1.5, 16], [1.5, 16], [0, 18]], merkez: [0, -1090], telsiz: 'VK-R3 BLOK TELSİZ', dil: 'tr' },
@@ -26,13 +27,13 @@ export const rutbe = (ulke, no) => { const L = RUTBELER[ulke] ?? RUTBELER.bagims
 
 /** Silahlar: hasar, dakikada atış, menzil, fiyat (0 = bedava verilir), rütbe */
 export const SILAH = {
-  el: { d: 14, h: 100, m: 2.4 }, bicak: { d: 60, h: 90, m: 2.8, f: 0 }, glock19: { d: 24, h: 420, m: 60, f: 600, r: 0 }, magnum: { d: 58, h: 150, m: 80, f: 2200, r: 1 },
-  m416: { d: 29, h: 760, m: 260, f: 4800, r: 1 }, mpt76: { d: 40, h: 620, m: 320, f: 5600, r: 2 }, akm: { d: 36, h: 600, m: 240, f: 0, r: 0 }, aug: { d: 30, h: 700, m: 260, f: 5200, r: 2 }, g3a7: { d: 42, h: 560, m: 320, f: 5400, r: 2 }, scarH: { d: 43, h: 560, m: 320, f: 7200, r: 3 },
-  sar109t: { d: 22, h: 860, m: 110, f: 2600, r: 0 }, mp5: { d: 21, h: 820, m: 120, f: 2900, r: 0 }, vektor: { d: 21, h: 1100, m: 110, f: 4200, r: 2 }, pompali: { d: 88, h: 75, m: 34, f: 2400, r: 0 },
-  m249: { d: 29, h: 820, m: 320, f: 11000, r: 4 }, pkm: { d: 38, h: 700, m: 360, f: 11500, r: 4 }, knt76: { d: 72, h: 260, m: 560, f: 12500, r: 4 }, m24: { d: 98, h: 50, m: 700, f: 9800, r: 3 }, barrett: { d: 145, h: 60, m: 900, f: 26000, r: 6 },
-  revolver: { d: 62, h: 160, m: 90, f: 0, r: 1 }, rpg7: { d: 0, h: 20, m: 420, f: 9500, r: 3 }, sapan: { d: 0, h: 12, m: 420, f: 26000, r: 5 },
-  vk9: { d: 31, h: 720, m: 260, f: 4800, r: 1, u: 'volkarya' }, vks: { d: 68, h: 260, m: 560, f: 9600, r: 3, u: 'volkarya' }, kas47: { d: 36, h: 580, m: 240, f: 0, r: 0, u: 'kasraq' }, kasr: { d: 35, h: 650, m: 300, f: 7800, r: 2, u: 'kasraq' },
-  vk3: { d: 28, h: 760, m: 150, f: 5200, r: 2, u: 'volkarya' }, vk60: { d: 38, h: 600, m: 340, f: 11200, r: 4, u: 'volkarya' }, kasdrg: { d: 66, h: 240, m: 520, f: 9200, r: 3, u: 'kasraq' }
+  el: { d: 14, h: 100, m: 2.4 }, bicak: { d: 60, h: 90, m: 2.8, f: 0 }, glock19: { d: 24, h: 420, m: 60, f: 600 }, magnum: { d: 58, h: 150, m: 80, f: 2200 },
+  m416: { d: 29, h: 760, m: 260, f: 4800 }, mpt76: { d: 40, h: 620, m: 320, f: 5600 }, akm: { d: 36, h: 600, m: 240, f: 0 }, aug: { d: 30, h: 700, m: 260, f: 5200 }, g3a7: { d: 42, h: 560, m: 320, f: 5400 }, scarH: { d: 43, h: 560, m: 320, f: 7200 },
+  sar109t: { d: 22, h: 860, m: 110, f: 2600 }, mp5: { d: 21, h: 820, m: 120, f: 2900 }, vektor: { d: 21, h: 1100, m: 110, f: 4200 }, pompali: { d: 88, h: 75, m: 34, f: 2400 },
+  m249: { d: 29, h: 820, m: 320, f: 11000 }, pkm: { d: 38, h: 700, m: 360, f: 11500 }, knt76: { d: 72, h: 260, m: 560, f: 12500 }, m24: { d: 98, h: 50, m: 700, f: 9800 }, barrett: { d: 145, h: 60, m: 900, f: 26000 },
+  revolver: { d: 62, h: 160, m: 90, f: 0 }, rpg7: { d: 0, h: 20, m: 420, f: 9500 }, sapan: { d: 0, h: 12, m: 420, f: 26000 },
+  vk9: { d: 31, h: 720, m: 260, f: 4800, u: 'volkarya' }, vks: { d: 68, h: 260, m: 560, f: 9600, u: 'volkarya' }, kas47: { d: 36, h: 580, m: 240, f: 0, u: 'kasraq' }, kasr: { d: 35, h: 650, m: 300, f: 7800, u: 'kasraq' },
+  vk3: { d: 28, h: 760, m: 150, f: 5200, u: 'volkarya' }, vk60: { d: 38, h: 600, m: 340, f: 11200, u: 'volkarya' }, kasdrg: { d: 66, h: 240, m: 520, f: 9200, u: 'kasraq' }
 };
 export const SILAH_NO = Object.keys(SILAH);
 export const BOLGE_CARPAN = { kafa: 2.6, govde: 1, kol: 0.75, bacak: 0.7 };
@@ -41,7 +42,7 @@ export const ILK_TAKIM = {
   korhartu: { silah: ['mpt76', 'glock19', 'bicak'], esya: { telsiz: 1, sigara: 6, sargi: 2, su: 1, ekmek: 2 } }, volkarya: { silah: ['vk9', 'glock19', 'bicak'], esya: { telsiz: 1, sigara: 4, sargi: 2, su: 1, ekmek: 2 } }, kasraq: { silah: ['kas47', 'bicak'], esya: { telsiz: 1, sigara: 8, sargi: 2, su: 1, ekmek: 2 } }, bagimsiz: { silah: ['akm', 'bicak'], esya: { telefon: 1, sigara: 4, su: 1, ekmek: 1 } }
 };
 export const ESYA = {
-  ekmek: { ad: 'Ekmek', f: 40, tok: 28, sure: 3 }, konserve: { ad: 'Konserve', f: 90, tok: 48, sure: 4 }, su: { ad: 'Su', f: 25, su: 40, sure: 2 }, cay: { ad: 'Çay', f: 15, su: 18, tok: 2, sure: 4 }, sigara: { ad: 'Sigara', f: 12, sure: 0 }, sargi: { ad: 'Sargı bezi', f: 120, can: 35, sure: 4 }, telsiz: { ad: 'Telsiz', f: 900 }, telefon: { ad: 'Tuşlu telefon', f: 300 }, mayin: { ad: 'Tanksavar mayın', f: 700, r: 2 }, mayinp: { ad: 'Piyade mayını', f: 320, r: 2 }, c4: { ad: 'C4', f: 1600, r: 4 }, anahtar: { ad: 'Araba anahtarı', f: 0 }
+  ekmek: { ad: 'Ekmek', f: 40, tok: 28, sure: 3 }, konserve: { ad: 'Konserve', f: 90, tok: 48, sure: 4 }, su: { ad: 'Su', f: 25, su: 40, sure: 2 }, cay: { ad: 'Çay', f: 15, su: 18, tok: 2, sure: 4 }, sigara: { ad: 'Sigara', f: 12, sure: 0 }, sargi: { ad: 'Sargı bezi', f: 120, can: 35, sure: 4 }, telsiz: { ad: 'Telsiz', f: 900 }, telefon: { ad: 'Tuşlu telefon', f: 300 }, mayin: { ad: 'Tanksavar mayın', f: 700 }, mayinp: { ad: 'Piyade mayını', f: 320 }, c4: { ad: 'C4', f: 1600 }, anahtar: { ad: 'Araba anahtarı', f: 0 }
 };
 
 /* ------------------------------------------------------------
@@ -49,24 +50,23 @@ export const ESYA = {
    ------------------------------------------------------------ */
 export const KAPILAR = [
   { id: 'krh-kapi', ulke: 'korhartu', ad: 'Korhartu Hudut Kapısı', x: 0, z: 0, aci: 0, g: 13, r: 0, tur: 'sinir', can: 6000 },
-  { id: 'krh-bati', ulke: 'korhartu', ad: 'Batı Kapısı', x: -58, z: 0, aci: 0, g: 8, r: 1, tur: 'sinir', can: 6000 },
-  { id: 'krh-dogu', ulke: 'korhartu', ad: 'Doğu Kapısı', x: 58, z: 0, aci: 0, g: 8, r: 1, tur: 'sinir', can: 6000 },
-  { id: 'krh-ucbati', ulke: 'korhartu', ad: 'Uç Batı Kapısı', x: -124, z: 0, aci: 0, g: 9, r: 1, tur: 'sinir', can: 6000 },
-  { id: 'krh-ucdogu', ulke: 'korhartu', ad: 'Uç Doğu Kapısı', x: 124, z: 0, aci: 0, g: 9, r: 1, tur: 'sinir', can: 6000 },
+  { id: 'krh-bati', ulke: 'korhartu', ad: 'Batı Kapısı', x: -58, z: 0, aci: 0, g: 8, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'krh-dogu', ulke: 'korhartu', ad: 'Doğu Kapısı', x: 58, z: 0, aci: 0, g: 8, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'krh-ucbati', ulke: 'korhartu', ad: 'Uç Batı Kapısı', x: -124, z: 0, aci: 0, g: 9, r: 0, tur: 'sinir', can: 6000 },
+  { id: 'krh-ucdogu', ulke: 'korhartu', ad: 'Uç Doğu Kapısı', x: 124, z: 0, aci: 0, g: 9, r: 0, tur: 'sinir', can: 6000 },
   { id: 'vlk-kapi', ulke: 'volkarya', ad: 'Volkarya Sınır Kapısı', x: -2, z: -928, aci: 0, g: 13, r: 0, tur: 'sinir', can: 6000 },
   { id: 'ksr-kapi', ulke: 'kasraq', ad: 'Kasraq Sınır Kapısı', x: -930, z: -1091, aci: 1.5708, g: 11, r: 0, tur: 'sinir', can: 6000 },
-  { id: 'krh-harekat', ulke: 'korhartu', ad: 'Harekât Karargâhı', x: -110, z: 145, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
-  { id: 'vlk-harekat', ulke: 'volkarya', ad: 'Volkarya Genelkurmayı', x: 94, z: -1165, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 },
-  { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -1180, z: -1114, aci: 0, g: 4.4, r: 4, tur: 'tesis', can: 9000 }
+  { id: 'krh-harekat', ulke: 'korhartu', ad: 'Harekât Karargâhı', x: -110, z: 145, aci: 0, g: 4.4, r: 0, tur: 'tesis', can: 9000 },
+  { id: 'vlk-harekat', ulke: 'volkarya', ad: 'Volkarya Genelkurmayı', x: 94, z: -1165, aci: 0, g: 4.4, r: 0, tur: 'tesis', can: 9000 },
+  { id: 'ksr-harekat', ulke: 'kasraq', ad: 'Konsey Kalesi', x: -1180, z: -1114, aci: 0, g: 4.4, r: 0, tur: 'tesis', can: 9000 }
 ];
-/** Normal oyundaki her kuvvet burada bir rütbenin emrindedir: [en düşük rütbe no]. Bağımsızda sırası iki kat işler. */
-export const YETKI = { cip: 0, siha: 3, tb2: 5, zirhli: 4, heli: 4, ucak: 5, fuzearac: 6, pilot: 5, kizilelma: 7, dolu: 6, gokboru: 6, sahbaz: 7, alaz: 7, kesisleme: 8, zelzele: 8, tulpar: 9, tufan: 10, emir: 2, fuze: 6, samyeli: 7, poyraz: 9, tesisUret: 3, tesisKur: 7, tesisUzak: 9 };
+/** Araç, uçak, helikopter, silah: herkese açık. Rütbe yalnız bir şehri yerle bir eden füzelerde aranır. */
+export const YETKI = { cip: 0, siha: 0, tb2: 0, zirhli: 0, heli: 0, ucak: 0, fuzearac: 0, pilot: 0, kizilelma: 0, dolu: 0, gokboru: 0, sahbaz: 0, alaz: 0, kesisleme: 0, zelzele: 4, tulpar: 6, tufan: 9, emir: 0, fuze: 0, samyeli: 0, poyraz: 7, tesisUret: 0, tesisKur: 0, tesisUzak: 4 };
 export const yetkiVar = (k, ulke, r) => (YETKI[k] ?? 0) <= (ulke === 'bagimsiz' ? r * 2 : r);
 /** Telsizden istenen destek: bekleme (sn) */
 export const DESTEK = { fuze: { ad: 'Füze', bek: 90 }, heli: { ad: 'Helikopter', bek: 120 }, ucak: { ad: 'Uçak', bek: 150 } };
 export const EMIR = { gel: 'Yanıma gelin', git: 'Buraya gidin', savun: 'Burayı savunun', saldir: 'Buraya saldırın', cekil: 'Buraya çekilin' };
-/** Üç ülkenin parkları: araçlar baştan oradadır, binen sürer. Yetki: aracın kendisi */
-export const ARAC_YETKI = { kalkan: 4, tulgar: 3, gokperde: 6, yildiran: 6, saganak: 6, pikap: 2, diken: 2, rys: 2, samum: 2, bozok: 4, medved: 4, bizon: 3, akrep: 3, balyoz: 5, molot: 5, yagmur: 3 };
+/** Üç ülkenin parkları: araçlar baştan oradadır, binen sürer; rütbe sorulmaz. */
 /** Sürücüden başka kaç kişi biner */
 export const ARAC_KAP = { araba: 3, kamyonet: 4, cip: 5, pikapbos: 5, pikap: 2, kamyon: 9, tir: 17, tulgar: 9, kalkan: 4, gokperde: 2, yildiran: 2, saganak: 2, diken: 9, rys: 7, samum: 5, bozok: 7, medved: 7, bizon: 9, akrep: 9, balyoz: 5, molot: 5, yagmur: 2, los: 9, deve: 9 };
 export const ARAC_CAN = { araba: 300, kamyonet: 340, cip: 420, pikapbos: 360, pikap: 420, kamyon: 700, tir: 900, tulgar: 1700, kalkan: 2600, gokperde: 900, yildiran: 900, saganak: 900, diken: 1100, rys: 900, samum: 640, bozok: 1900, medved: 1800, bizon: 1500, akrep: 1050, balyoz: 1900, molot: 1800, yagmur: 380, los: 720, deve: 600 };
@@ -81,7 +81,7 @@ export const PARK = [
 export const UCUS_NO = 60000;
 /** Araçların çıktığı garajlar. */
 export const ARACLAR = {
-  araba: { ad: 'Hurda araba', f: 0, r: 0 }, cip: { ad: 'Cip', f: 6000, r: 2 }, pikapbos: { ad: 'Kamyonet', f: 4500, r: 1 }, pikap: { ad: 'Uçaksavarlı kamyonet', f: 14000, r: 3 }, kamyon: { ad: 'Askerî kamyon', f: 9000, r: 2 }, tulgar: { ad: 'Tulgar 8x8', f: 34000, r: 5 }, kalkan: { ad: 'Tank', f: 60000, r: 6 }
+  araba: { ad: 'Hurda araba', f: 0 }, cip: { ad: 'Cip', f: 6000 }, pikapbos: { ad: 'Kamyonet', f: 4500 }, pikap: { ad: 'Uçaksavarlı kamyonet', f: 14000 }, kamyon: { ad: 'Askerî kamyon', f: 9000 }, tulgar: { ad: 'Tulgar 8x8', f: 34000 }, kalkan: { ad: 'Tank', f: 60000 }
 };
 
 /* ------------------------------------------------------------
@@ -95,7 +95,7 @@ export const GORUNUM = {
 /** Kıyafetler: sivil herkese, askerî ülkesine ve rütbesine göre. */
 export const KIYAFET = {
   sivil: { ad: 'Mont', kalip: 'sivil' }, yelekli: { ad: 'Yelek', kalip: 'sivilYelek' }, entari: { ad: 'Entari', kalip: 'sivilEntari' }, pardosu: { ad: 'Pardösü', kalip: 'sivilKadin' },
-  gunluk: { ad: 'Günlük üniforma', kalip: 'hafif', asker: 1, r: 0 }, hucum: { ad: 'Hücum yeleği', kalip: 'hucum', asker: 1, r: 0 }, zirh: { ad: 'Plaka taşıyıcı', kalip: 'zirh', asker: 1, r: 1 }, agir: { ad: 'Ağır zırh', kalip: 'agir', asker: 1, r: 4 }
+  gunluk: { ad: 'Günlük üniforma', kalip: 'hafif', asker: 1, r: 0 }, hucum: { ad: 'Hücum yeleği', kalip: 'hucum', asker: 1, r: 0 }, zirh: { ad: 'Plaka taşıyıcı', kalip: 'zirh', asker: 1, r: 0 }, agir: { ad: 'Ağır zırh', kalip: 'agir', asker: 1, r: 0 }
 };
 export const BASLIK = { yok: { ad: 'Yok' }, kasket: { ad: 'Kasket' }, bere: { ad: 'Yün bere' }, 'poşu': { ad: 'Poşu' }, takke: { ad: 'Takke' }, basortu: { ad: 'Örtü' }, askerBere: { ad: 'Bere', asker: 1, r: 0 }, bonnie: { ad: 'Arazi şapkası', asker: 1, r: 0 }, kask: { ad: 'Miğfer', asker: 1, r: 0 } };
 export const AKSESUAR = { gozluk: 'Gözlük', maske: 'Kar maskesi', atki: 'Atkı' };
@@ -120,7 +120,10 @@ export const DURUM_BOY = 12;
 
 /** Telsiz: altı haneli frekans. */
 export const frekansGecerli = (f) => /^\d{6}$/.test(String(f));
-export const YAKIN_SES = 28, YAZI_MENZIL = 40;
+/** Mikrofon en çok bu kadar uzaktan duyulur (m); yaklaştıkça açılır. */
+export const YAKIN_SES = 72, YAZI_MENZIL = 45;
+/** Konuşanın u metre öteden sesi: [kazanç, üst kesim Hz]. İki metreye kadar tam, sonra hava tizini yer. */
+export const sesUzakligi = (u) => { const k = Math.max(0, 1 - u / YAKIN_SES), g = (u < 2 ? 1 : 1 / (1 + ((u - 2) / 7) ** 1.25)) * Math.min(1, k * 2.4); return [g, 700 + 15300 * Math.exp(-u / 17)]; };
 export const FREKANS_ILK = { korhartu: '100100', volkarya: '200200', kasraq: '300300', bagimsiz: '000000' };
 
 /** Araç durumu: 15 bayt */

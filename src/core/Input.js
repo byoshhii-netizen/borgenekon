@@ -28,7 +28,7 @@ export function tusAdi(kod) {
     Mouse0: 'SOL TIK', Mouse1: 'ORTA TIK', Mouse2: 'SAĞ TIK',
     Mouse3: 'FARE 4', Mouse4: 'FARE 5',
     WheelUp: 'TEKERLEK ↑', WheelDown: 'TEKERLEK ↓',
-    /* Türkçe Q klavye */ Semicolon: 'Ş', Quote: 'İ', BracketLeft: 'Ğ', BracketRight: 'Ü', Comma: 'Ö', Period: 'Ç', Slash: '.', Backquote: '"'
+    /* Türkçe Q klavye */ Semicolon: 'Ş', Quote: 'İ', BracketLeft: 'Ğ', BracketRight: 'Ü', Comma: 'Ö', Period: 'Ç', Slash: '.', Backquote: '"', IntlBackslash: '<'
   };
   if (ozel[kod]) return ozel[kod];
   if (kod.startsWith('Key')) return kod.slice(3);
@@ -66,7 +66,7 @@ export class Girdi extends OlayYayici {
       /* yazı kutusunda kopyala/yapıştır/geri al serbest, gerisi kapalı */
       if (metinAlanindaMi(e)) { if ((e.ctrlKey || e.metaKey) && !e.altKey && /^Key[WTNRSPDFGHJKLOUEQ]$/.test(e.code) && !e.shiftKey || /^F[1-9]$/.test(e.code)) e.preventDefault(); return; }
       if (e.code === 'F12' || (e.ctrlKey && e.shiftKey && ['KeyI', 'KeyJ', 'KeyC'].includes(e.code))) return;
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Alt|Control|Meta|Tab|Space|Backspace|Slash|Quote|Arrow|Page|Home|End|ContextMenu)/.test(e.code)) e.preventDefault();
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Alt|Control|Meta|Tab|Space|Backspace|Slash|Quote|IntlBackslash|Arrow|Page|Home|End|ContextMenu)/.test(e.code)) e.preventDefault();
     };
     window.addEventListener('keydown', this._kisayol, true);
     window.addEventListener('keyup', this._kisayol, true);

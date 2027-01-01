@@ -5,6 +5,8 @@
    ============================================================ */
 
 import { delmeGucu } from './Ballistics.js';
+import { SilahHissi } from './SilahHissi.js';
+import { Yay } from '../entities/GovdeHissi.js';
 import { ATIS_SURE, atisKoluAl, atisKoluYaz } from './AtisKolu.js';
 import { sapanEkrani } from './RoketModel.js';
 import { RevolverOyunu, revolverPozu } from './Revolver.js';
@@ -664,8 +666,7 @@ export class Silah {
     const nisanAzalt = HILE.tepmesiz ? 0 : karistir(1, 0.68, this.nisanOrani);
     this.geriTepmeDikey += gt.dikey * nisanAzalt * rastgele(0.85, 1.15);
     this.geriTepmeYatay += gt.yatay * nisanAzalt * isaretliRastgele(1);
-    this.gorselGeri += gt.kick;
-    this.gorselDonus += gt.kick * rastgele(-1.4, 1.4);
+    (this.his ??= new SilahHissi(this)).atis(HILE.tepmesiz ? gt.kick * 0.4 : gt.kick, this.nisanOrani);
 
     /* ---- ses ---- */
     /* her silahın kendi sesi var (bkz. SesBankasi.SILAH) */
@@ -920,7 +921,7 @@ export class Silah {
     const nisanIstek = this.nisanda && !this.sarjorDegistiriyor && !this.savuruyor
       && !baglam.kosuyor && this.tanim.nisanAlabilir;
     const hiz = 1 / Math.max(0.05, this.tanim.nisanSuresi ?? 0.2);
-    this.nisanOrani = yaklas(this.nisanOrani, nisanIstek ? 1 : 0, hiz * 2.4, dt);
+    /* omuza alış: yavaş kalkar, yavaş oturur */ const NY = (this._nisanY ??= new Yay(1, 1)); NY.w = hiz * 3.7; if (Math.abs(NY.x - this.nisanOrani) > 0.02) { NY.x = this.nisanOrani; NY.v = 0; } this.nisanOrani = kistir(NY.adim(dt, nisanIstek ? 1 : 0), 0, 1); if (Math.abs(this.nisanOrani - (nisanIstek ? 1 : 0)) < 0.0015) { NY.x = this.nisanOrani = nisanIstek ? 1 : 0; NY.v = 0; }
 
     /* ---- şarjör ---- */
     if (this.sarjorDegistiriyor) {
@@ -982,7 +983,7 @@ export class Silah {
 
     /* ---- yürüme salınımı (bob) ---- */
     const hareketSiddeti = kistir(baglam.hareketHizi / 4.6, 0, 1.2);
-    this.yurumeFazi += dt * (baglam.kosuyor ? 13 : 9) * hareketSiddeti;
+    this.yurumeFazi = baglam.govde ? baglam.govde.f : this.yurumeFazi + dt * (baglam.kosuyor ? 13 : 9) * hareketSiddeti;
     const bobX = Math.sin(this.yurumeFazi) * 0.014 * hareketSiddeti * (1 - this.nisanOrani * 0.78);
     const bobY = Math.abs(Math.cos(this.yurumeFazi)) * 0.011 * hareketSiddeti * (1 - this.nisanOrani * 0.78);
 
@@ -1160,11 +1161,7 @@ export class Silah {
     hedefAci.z += this.gorselDonus * 0.6;
 
     // sallanma, bob, nefes
-    hedefKonum.x += this.sallanma.x * (1 - this.nisanOrani * 0.72) + bobX + nefesX;
-    hedefKonum.y += this.sallanma.y * (1 - this.nisanOrani * 0.72) + bobY + nefesY;
-    hedefAci.y += this.sallanma.x * 0.9 * (1 - this.nisanOrani * 0.72);
-    hedefAci.x += this.sallanma.y * 0.9 * (1 - this.nisanOrani * 0.72);
-    hedefAci.z += this.sallanma.x * 1.1 * (1 - this.nisanOrani * 0.72);
+    /* silahın kütlesi, adımı, nefesi yumuşatmanın üstüne biner: SilahHissi.js */ void bobX; void bobY; void nefesX; void nefesY;
 
     /* sigara: nefes çekerken el ağza gelir */
     if (this.model.sigara) { const n = this._sg?.dalVar && this._sg.nefes > 0 ? 1 : 0; this._agz = yaklas(this._agz ?? 0, n, 5.5, dt); const k = this._agz; if (k > 0.004) this._agzaGotur(k * k * (3 - 2 * k), hedefKonum, hedefAci);
@@ -1172,20 +1169,18 @@ export class Silah {
       /* fiske: bilek içeri kurulur, sonra dışarı ve yukarı savrulur */ const at = this._sg?.at ?? 0; if (at) { const [y, f] = fiske(at); hedefKonum.x += -0.050 * y + 0.060 * f; hedefKonum.y += 0.030 * y + 0.050 * f; hedefKonum.z += 0.035 * y - 0.050 * f; hedefAci.z += 0.42 * y - 0.55 * f; hedefAci.y += 0.38 * y - 0.42 * f; hedefAci.x += -0.10 * y + 0.24 * f; } }
 
     // zıplama / düşme tepkisi
-    if (baglam.dikeyHiz !== undefined) {
-      hedefKonum.y -= kistir(baglam.dikeyHiz * 0.012, -0.06, 0.06);
-    }
 
     /* dal dudaktayken koşu ve dönüş onu ağızdan çıkarmaz */
     if (this.paketOyunu?.aktif) { const k = 0.9; hedefKonum.lerp(this.belKonum, k); hedefAci.x += (this.belAci.x - hedefAci.x) * k; hedefAci.y += (this.belAci.y - hedefAci.y) * k; hedefAci.z += (this.belAci.z - hedefAci.z) * k; }
 
-    const yumusakHiz = this.savuruyor ? 34 : 18; atisKoluAl(this.tasiyici);
+    const yumusakHiz = this.savuruyor ? 34 : 18; const his = (this.his ??= new SilahHissi(this)); his.al(this.tasiyici); atisKoluAl(this.tasiyici);
     this.tasiyici.position.lerp(hedefKonum, 1 - Math.exp(-yumusakHiz * dt));
     this.tasiyici.rotation.x = yaklas(this.tasiyici.rotation.x, hedefAci.x, yumusakHiz, dt);
     this.tasiyici.rotation.y = yaklas(this.tasiyici.rotation.y, hedefAci.y, yumusakHiz, dt);
     this.tasiyici.rotation.z = yaklas(this.tasiyici.rotation.z, hedefAci.z, yumusakHiz, dt);
     /* elle atış: savuruş yumuşatmanın üstüne biner; bırakınca parmaklar açılır */
     this._atisD = null; if (this.model.patlayici && this.atis && this.anahtar !== 'c4') { const P = this.atis; this._atisD = atisKoluYaz(this.tasiyici, P, baglam.zaman ?? 0); const tt = this.model.elTutuslari?.sag, ac = P.firlatti && P.at > 0.40 ? Math.min(1, (0.83 - P.at) / 0.10) : 0; if (this.eller?.sag && tt?.parmakBukumu && (ac > 0 || this._atAc > 0)) { this._atAc = Math.max(0, ac); this.eller.sag.parmaklariAyarla(tt.parmakBukumu.map((b) => b.map((q, i) => (i < 3 ? q * (1 - 0.72 * this._atAc) : q))), (tt.basparmakBukumu ?? [0.2, 0, 0.3, 0.3]).map((q) => q * (1 - 0.8 * this._atAc))); } }
+    if (!this.atolyede) his.yaz(this.tasiyici, dt, baglam, this.nisanOrani);
   }
 
   /**

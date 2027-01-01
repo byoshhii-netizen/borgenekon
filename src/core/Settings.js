@@ -293,7 +293,7 @@ export const SEMA = {
           efektSesi: { etiket: 'Efektler', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.9, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Silah, patlama, adım ve çevre sesleri.' },
           muzikSesi: { etiket: 'Müzik', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.45, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü ve harekât müziği.' },
           arayuzSesi: { etiket: 'Arayüz', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 0.7, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'Menü tıklama, geçiş ve bildirim sesleri.' },
-          cvOku: { etiket: 'Çevrimiçi: yazıları seslendir', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Telsize yazılanı ve yakınındaki yazışmayı Türkçe ses okur. En doğal ses Edge tarayıcısındadır.' },
+          cvOku: { etiket: 'Çevrimiçi: yazıları seslendir', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Telsize yazılanı ve yakınındaki yazışmayı Türkçe ses okur. Yalnız doğal bir Türkçe ses varsa okur (Edge tarayıcısında vardır); yoksa telsiz cızırtısı duyulur, yazı ekranda kalır.' },
           diyalogSesi: { etiket: 'Diyalog', tur: 'kaydirici', min: 0, max: 1, adim: 0.01, varsayilan: 1, birim: '%', yuzde: true, perf: 'dusuk', aciklama: 'General ve telsiz konuşmaları.' }
         }
       },
@@ -415,6 +415,7 @@ export const SEMA = {
         ad: 'Ekran düzeni',
         ayarlar: {
           hudOlcegi: { etiket: 'Arayüz ölçeği', tur: 'kaydirici', min: 0.7, max: 1.4, adim: 0.05, varsayilan: 1, birim: 'x', perf: 'dusuk', aciklama: 'Tüm oyun içi arayüzün boyutu.' },
+          ekranBilgisi: { etiket: 'Ekran bilgisi', tur: 'secim', secenekler: [['sade', 'GEREKİNCE'], ['tam', 'HER ZAMAN']], varsayilan: 'sade', perf: 'dusuk', aciklama: 'Gerekince: can yaralanınca, cephane ateş edince, tuş ipuçları oyuna girince ve Tab basılıyken görünür. Her zaman: hepsi hep durur.' },
           minimapGoster: { etiket: 'Küçük haritayı göster', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Sağ alttaki küçük harita.' },
           minimapDonsun: { etiket: 'Küçük harita seninle dönsün', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Açık: harita bakış yönüne göre döner. Kapalı: kuzey hep yukarıdadır.' },
           killAkisi: { etiket: 'Öldürme akışı', tur: 'anahtar', varsayilan: true, perf: 'dusuk', aciklama: 'Sağ üstte etkisiz hâle getirdiklerin ve kazandığın para listelenir.' },
@@ -492,9 +493,9 @@ export const SEMA = {
         ad: 'Çevrimiçi',
         ayarlar: {
           cvKonus: { etiket: 'Telsizden konuş (basılı tut)', tur: 'tus', varsayilan: 'KeyV' },
-          cvYakin: { etiket: 'Yakın konuşmayı aç / kapa', tur: 'tus', varsayilan: 'Slash' },
+          cvYakin: { etiket: 'Mikrofonu aç / kapa (yakındakiler duyar)', tur: 'tus', varsayilan: 'IntlBackslash' },
           cvYazi: { etiket: 'Yazışma', tur: 'tus', varsayilan: 'KeyT' },
-          cvListe: { etiket: 'Oyuncu listesi', tur: 'tus', varsayilan: 'KeyI' }
+          cvListe: { etiket: 'Oyuncu listesi (basılı tut)', tur: 'tus', varsayilan: 'KeyI' }
         }
       },
       {
@@ -720,6 +721,7 @@ export class Ayarlar extends OlayYayici {
       }
       /* s3.9.1: çanta " tuşuna geçti, oyuncu listesi I'ya; elle değiştirene dokunulmaz */
       if (localStorage.getItem('borgenekon.ayar.tus') !== '1') { if (this.deger.canta === 'KeyI') this.deger.canta = 'Backquote'; if (this.deger.cvListe === 'Backquote') this.deger.cvListe = 'KeyI'; localStorage.setItem('borgenekon.ayar.tus', '1'); this.kaydet(); }
+      /* s3.10: mikrofon < tuşunda */ if (localStorage.getItem('borgenekon.ayar.mik') !== '1') { if (this.deger.cvYakin === 'Slash') this.deger.cvYakin = 'IntlBackslash'; localStorage.setItem('borgenekon.ayar.mik', '1'); this.kaydet(); }
       if (localStorage.getItem(KARE_SINIRI_GECIS_ANAHTARI) !== '1') {
         if (kayit.kareSiniri === 0) {
           this.deger.kareSiniri = 60;

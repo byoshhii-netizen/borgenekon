@@ -7,6 +7,7 @@
    ============================================================ */
 import { ses } from '../core/Audio.js';
 import { oyun } from '../core/GameState.js';
+import { SERBEST } from '../core/Utils.js';
 import { rastgeleSec } from '../core/Utils.js';
 import { Sehirli } from '../entities/Civilian.js';
 import { SILAHLAR } from '../weapons/WeaponRegistry.js';
@@ -40,14 +41,14 @@ const SELAM = { volk: ['Ne lazım? Çabuk ol, devriye geçer.', 'Para paradır, 
 export class YabanciPazar {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.N = []; }
   /** Ülke bizimse ucuz, aramız kötüyse pahalı. */
-  kat(u) { const c = this.c, b = u === 'volk' ? c.devlet.yonetimde : c.kasraq.fetih, i = u === 'volk' ? c.devlet.iliski : c.kasraq.iliski; return b ? 0.8 : i > 30 ? 0.95 : i > -20 ? 1.15 : 1.5; }
+  kat(u) { const c = this.c; if (c.online?.acik) return c.online.sen?.ulke === { volk: 'volkarya', kas: 'kasraq' }[u] ? 0.8 : 1.15; const b = u === 'volk' ? c.devlet.yonetimde : c.kasraq.fetih, i = u === 'volk' ? c.devlet.iliski : c.kasraq.iliski; return b ? 0.8 : i > 30 ? 0.95 : i > -20 ? 1.15 : 1.5; }
   ac(e) {
     const u = e.carsi, c = this.c; this.kim = u === 'kas' ? 'Yasir' : e.raf ? 'Pavel' : 'Galina'; if (e.raf) return this._raf(u, e.raf); c.hud.altyazi(`${u === 'volk' ? 'Tezgâhtar Galina' : 'Bakkal Yasir'}: ${rastgeleSec(SELAM[u])}`, 2800);
     c.hizliSecim.ac({ baslik: () => `${u === 'volk' ? 'DRENOVA HALK MARKETİ' : 'RİMAL BAKKALI'}  ·  ${oyun.kunye.para.toLocaleString('tr-TR')} ₺`, vazgec: 'Çık', secenekler: () => [{ ad: 'Yiyecek ve içecek', not: u === 'volk' ? 'Borş, votka, kvas' : 'Hurma, pide, naneli çay', is: () => this._raf(u, 'yemek', true) }, { ad: 'Silahlar', not: 'Bu ülkenin kendi yapımı', is: () => this._raf(u, 'silah', true) }, { ad: 'Cephane, sigara, sargı', not: 'Tezgâhın altından', is: () => this._raf(u, 'sarf', true) }] });
   }
   _raf(u, r, geri = false) {
     const c = this.c, k = this.kat(u), F = (f) => Math.round(f * k), para = () => oyun.kunye.para, tl = (n) => `${n.toLocaleString('tr-TR')} ₺`;
-    const L = () => (r === 'yemek' ? YEMEK[u].map((y) => ({ ad: y.ad, not: `${tl(F(y.f))} · ${y.not}`, kapali: para() < F(y.f), ayar: !y.e.ic, is: () => this._al(F(y.f), () => this._ye(y), u, y.soz) })) : r === 'silah' ? SILAH[u].map((a) => { const t = SILAHLAR[a], f = F(a === 'rpg7' ? 7200 : t.fiyat * 0.75), v = !!c.tecizhat.nerede(a); return { ad: t.tamAd ?? t.ad, not: v ? 'Sende var' : tl(f), kapali: v || para() < f, ayar: true, is: () => this._al(f, () => { const y = c.tecizhat.ver(a, {}); return y ? t.ad : null; }, u, u === 'volk' ? 'Kayıt yok, fiş yok. Görmedin beni.' : 'Babamınkiydi. Herkese öyle derim.') }; }) : SARF.map((q) => ({ ad: q.ad, not: `${tl(F(q.f))} · ${q.not}`, kapali: para() < F(q.f), ayar: true, is: () => this._al(F(q.f), () => this._sarf(q.k), u) })));
+    const L = () => (r === 'yemek' ? YEMEK[u].map((y) => ({ ad: y.ad, not: `${tl(F(y.f))} · ${y.not}`, kapali: para() < F(y.f), ayar: !y.e.ic, is: () => this._al(F(y.f), () => this._ye(y), u, y.soz) })) : r === 'silah' ? SILAH[u].map((a) => { const t = SILAHLAR[a], f = F(a === 'rpg7' ? 7200 : t.fiyat * 0.75), v = !!c.tecizhat.nerede(a); return { ad: t.tamAd ?? t.ad, not: v ? 'Sende var' : tl(f), kapali: v || para() < f, ayar: true, is: () => this._al(f, () => { const y = c.tecizhat.ver(a, {}); if (y) SERBEST.ag?.silah?.(a); return y ? t.ad : null; }, u, u === 'volk' ? 'Kayıt yok, fiş yok. Görmedin beni.' : 'Babamınkiydi. Herkese öyle derim.') }; }) : SARF.map((q) => ({ ad: q.ad, not: `${tl(F(q.f))} · ${q.not}`, kapali: para() < F(q.f), ayar: true, is: () => this._al(F(q.f), () => this._sarf(q.k), u) })));
     c.hizliSecim.ac({ baslik: () => `${{ yemek: 'YİYECEK VE İÇECEK', silah: 'SİLAHLAR', sarf: 'CEPHANE VE SARF' }[r]}  ·  ${tl(para())}`, vazgec: 'Çık', secenekler: () => [...L(), ...(geri ? [{ ad: 'Öbür raflar', is: () => this.ac({ carsi: u }) }] : [])] });
   }
   _al(f, ver, u, soz = null) { if (!oyun.paraHarca(f)) { ses.arayuz('hata'); return; } const c = this.c, ad = ver(); if (ad === null) { oyun.paraEkle(f, 'iade'); ses.arayuz('hata'); c.hud.altyazi('Bunu taşıyacak yerin yok.', 2200); return; } ses.arayuz('satinAlma'); c.hud.bildirim(ad.toLocaleUpperCase('tr-TR'), 'Alındı', 'basari', 2400, 'yabanci'); if (soz) c.hud.altyazi(`${this.kim}: ${soz}`, 3000); c.hud.envanteriGuncelle(c.tecizhat.seritVerisi()); if (u === 'kas' && Math.random() < 0.3) c.kasraq.degis?.(0.6); }
@@ -58,7 +59,7 @@ export class YabanciPazar {
   _kur() { const D = this.D; for (const [u, S] of [['volk', D.ulke], ['kas', D.kasraq]]) for (const y of S.saticilar ?? []) this.N.push({ u, y, h: null }); this._kuruldu = true; }
   _dogur(q) { const v = q.u === 'volk', kisi = v ? (q.y.kantin ? { k: 'galina2', ad: 'KANTİNCİ PAVEL', gor: { ust: '#5f6c70', baslik: 'onlukkep' } } : { k: 'galina', ad: 'TEZGÂHTAR GALİNA', gor: { kadin: true, sac: '#b8925a', ust: '#35586a' } }) : null, h = v ? new Sehirli(q.y.kantin ? 'esnaf' : 'kadin', this.D, { kisi, yer: { konum: q.y.konum, yaw: q.y.yaw, dukkan: 'yabanci' } }) : new Sehirli('kasEsnaf', this.D, { yer: { konum: q.y.konum, yaw: q.y.yaw, dukkan: 'yabanci' } }); h.dogur(q.y.konum.clone()); h[v ? 'volk' : 'kas'] = true; this.D.kok.add(h.kok); q.h = h; }
   guncelle(dt) {
-    const c = this.c; if (c.modAdi !== 'cephe' || c.online?.acik) return; if (!this._kuruldu) this._kur();
+    const c = this.c; if (c.modAdi !== 'cephe' && !c.online?.acik) return; if (!this._kuruldu) this._kur();
     if (this._sh > 0 || (this._sg ?? 0) > 0.001) { const o = c.oyuncu, t = c.zaman; this._sh = Math.max(0, (this._sh ?? 0) - dt); const h = Math.min(1, this._sh / 25) * Math.min(1, (this._n ?? 1) / 4); this._sg = (this._sg ?? 0) + (h - (this._sg ?? 0)) * Math.min(1, dt * 0.8); const g = this._sg, a = Math.sin(t * 0.9) * 0.05 * g, b = Math.sin(t * 0.63 + 1) * 0.03 * g; o.bakis.yaw += (a - (this._ea ?? 0)) * 0.55; o.bakis.pitch += (b - (this._eb ?? 0)) * 0.5; this._ea = a; this._eb = b; o.sarhosRoll = Math.sin(t * 0.7) * 0.075 * g; if (this._sh <= 0 && g < 0.002) { this._n = 0; o.sarhosRoll = 0; } }
     if ((this._s = (this._s ?? 0) - dt) <= 0) { this._s = 0.7; for (const q of this.N) { const u = q.y.konum.distanceTo(c.oyuncu.konum); if (!q.h && u < 70) { this._dogur(q); break; } if (q.h) q.h.kok.visible = u < 90; } } for (const q of this.N) if (q.h?.kok.visible) q.h.guncelle(dt, { zaman: c.zaman, oyuncu: c.oyuncu });
   }

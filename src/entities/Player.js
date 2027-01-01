@@ -4,6 +4,7 @@
    silah bağlamının kurulması.
    ============================================================ */
 
+import { GovdeHissi } from './GovdeHissi.js';
 import { HILE } from '../core/HileDurumu.js';
 import * as THREE from 'three';
 import { ayarlar } from '../core/Settings.js';
@@ -19,6 +20,7 @@ const YARICAP = 0.4;
 
 export class Oyuncu {
   constructor(motor, dunya, girdi) {
+    this.govde = new GovdeHissi(this);
     this.motor = motor;
     this.dunya = dunya;
     this.girdi = girdi;
@@ -65,7 +67,7 @@ export class Oyuncu {
   dogur(konum, yaw = 0) {
     this.konum.copy(konum);
     this.konum.y = this.dunya.yukseklik(konum.x, konum.z);
-    this.hiz.set(0, 0, 0);
+    this.hiz.set(0, 0, 0); this.govde.sifirla();
     this.bakis.yaw = yaw;
     this.bakis.pitch = 0;
     this.can = this.enFazlaCan;
@@ -206,12 +208,13 @@ export class Oyuncu {
     const zorluk = ayarlar.zorluk;
     const silahCarpan = this.aktifSilah?.tanim.hareketCarpan ?? 1;
     const zirhCarpan = this.zirhHareketCarpani ?? 1;
-    let temelHiz = 4.35;
-    if (this.kosuyor) temelHiz = 7.1;
+    let temelHiz = 3.95;
+    if (this.kosuyor) temelHiz = 6.75;
     if (this.egilmekIstiyor) temelHiz = 2.05;
     if (this.yatiyor) temelHiz = 1.25;
     const nisanYavas = karistir(1, 0.58, this.aktifSilah?.nisanOrani ?? 0);
-    const hedefHiz = temelHiz * nisanYavas * silahCarpan * zirhCarpan * HILE.hiz;
+    /* yan ve geri yürüyüş ağırdır */ const yonCarpan = girdiVek.z > 0.1 ? 0.76 : Math.abs(girdiVek.x) > 0.6 && !this.kosuyor ? 0.88 : 1;
+    const hedefHiz = this.govde.hiz(temelHiz, 3.95, dt) * yonCarpan * nisanYavas * silahCarpan * zirhCarpan * HILE.hiz;
 
     /* --- yön dünyaya çevir ---
        Kamera yaw = 0 iken -Z yönüne bakar. Buna göre:
@@ -227,7 +230,7 @@ export class Oyuncu {
     const hedefVx = istekX * hedefHiz;
     const hedefVz = istekZ * hedefHiz;
 
-    const ivme = this.yerde ? 13 : 3.2;
+    const ivme = this.govde.ivme(Math.abs(girdiVek.x) + Math.abs(girdiVek.z) < 0.1);
     this.hiz.x = yaklas(this.hiz.x, hedefVx, ivme, dt);
     this.hiz.z = yaklas(this.hiz.z, hedefVz, ivme, dt);
 
@@ -264,6 +267,7 @@ export class Oyuncu {
         if (hasar > 1 && HILE.zipla === 1) this.hasarAl(hasar, null, 'dusme');
         this.sarsintiEkle(kistir(hasar / 30, 0.1, 1));
       }
+      if (!this.yerde && this.hiz.y < -2.4) this.govde.indi(-this.hiz.y);
       this.konum.y = zemin;
       this.hiz.y = 0;
       this.yerde = true;
@@ -299,17 +303,8 @@ export class Oyuncu {
     const ayaktaYukseklik = karistir(GOZ_YUKSEKLIK, EGILMIS_YUKSEKLIK, this.egilmeOrani);
     this.gozYuksekligi = karistir(ayaktaYukseklik, YATIK_YUKSEKLIK, this.yatmaOrani);
 
-    /* --- adım sesleri --- */
-    if (this.yerde && this.yatayHiz > 0.6) {
-      const adimAraligi = this.kosuyor ? 0.33 : (this.egilmekIstiyor ? 0.72 : 0.47);
-      this._adimBirikim += dt * (this.yatayHiz / 4.35);
-      if (this._adimBirikim >= adimAraligi) {
-        this._adimBirikim = 0;
-        ses.adim(this.kosuyor, this.kameraKonumu);
-      }
-    } else {
-      this._adimBirikim = Math.min(this._adimBirikim, 0.3);
-    }
+    /* --- adım: kamera, silah ve ayak sesi aynı sayacı izler --- */
+    this.govde.adimla(dt);
   }
 
   /* ------------------------------------------------------------
@@ -346,13 +341,9 @@ export class Oyuncu {
     const sy = Math.cos(this.sarsintiFaz * 2.3) * sarsintiSiddeti * 0.03;
     const sz = Math.sin(this.sarsintiFaz * 0.9) * sarsintiSiddeti * 0.02;
 
-    /* yürüme salınımı */
-    const hareketSiddeti = kistir(this.yatayHiz / 4.35, 0, 1.6);
-    this._bobFaz = (this._bobFaz ?? 0) + dt * (this.kosuyor ? 12.5 : 8.6) * hareketSiddeti;
-    const nisanAzalt = 1 - (silah?.nisanOrani ?? 0) * 0.82;
-    const bobY = Math.abs(Math.sin(this._bobFaz)) * 0.028 * hareketSiddeti * nisanAzalt;
-    const bobX = Math.sin(this._bobFaz * 0.5) * 0.022 * hareketSiddeti * nisanAzalt;
-    const bobRoll = Math.sin(this._bobFaz * 0.5) * 0.012 * hareketSiddeti * nisanAzalt;
+    /* gövde: adım, iniş, nefes, elin gezinmesi (GovdeHissi.js) */
+    if (silah?.sonAtes !== undefined && silah.tanim?.geriTepme) { if (this._atesS === silah && silah.sonAtes > this._atesZ && !HILE.tepmesiz) this.govde.atis(silah.tanim, silah.nisanOrani ?? 0); this._atesS = silah; this._atesZ = silah.sonAtes; }
+    const G = this.govde.kamera(dt, zaman, silah?.nisanOrani ?? 0);
 
     const k = this.kameraKonumu;
     // yana yaslanma: kamera gövdenin yanına kayar
@@ -360,14 +351,14 @@ export class Oyuncu {
     const c = Math.cos(this.bakis.yaw), sn = Math.sin(this.bakis.yaw);
     const yanX = c * ye * 0.56, yanZ = -sn * ye * 0.56;
     kam.position.set(
-      k.x + sx + bobX * 0.4 + yanX,
-      k.y + sy + bobY + (this.basamakOfset ?? 0) - Math.abs(ye) * 0.1,
-      k.z + sz + yanZ
+      k.x + sx + G.x * c + yanX,
+      k.y + sy + G.y + (this.basamakOfset ?? 0) - Math.abs(ye) * 0.1,
+      k.z + sz - G.x * sn + yanZ
     );
     kam.rotation.set(
-      this.bakis.pitch + gtDikey + sy * 0.4,
-      this.bakis.yaw + gtYatay + sx * 0.4,
-      bobRoll + sz * 0.5 + this._egimYatirma(dt) - (this.yanEgim ?? 0) * 0.3 + (this.cokmeRoll ?? 0) + (this.sarhosRoll ?? 0)
+      this.bakis.pitch + gtDikey + sy * 0.4 + G.p,
+      this.bakis.yaw + gtYatay + sx * 0.4 + G.w,
+      G.r + sz * 0.5 + this._egimYatirma(dt) - (this.yanEgim ?? 0) * 0.3 + (this.cokmeRoll ?? 0) + (this.sarhosRoll ?? 0)
     );
 
     this.fovKare(silah, dt);
@@ -378,7 +369,7 @@ export class Oyuncu {
     const kam = this.motor.kamera;
     const temelFov = ayarlar.al('gorusAlani');
     const nisanFov = silah?.etkinNisanFov ?? silah?.tanim.nisanFov ?? temelFov;
-    const kosuFov = this.kosuyor ? 3.5 : 0;
+    const kosuFov = 2.6 * (this.govde.kosuH ?? 0);
     let hedefFov = karistir(temelFov + kosuFov, Math.min(nisanFov, temelFov), silah?.nisanOrani ?? 0);
     if (this.sohbetBakisi) hedefFov = Math.min(hedefFov, 46);
     if (Math.abs(kam.fov - hedefFov) > 0.01) {
@@ -417,8 +408,8 @@ export class Oyuncu {
   _egimYatirma(dt) {
     // yana hareket ederken hafif kamera yatması
     const g = this.girdi.hareketVektoru();
-    const hedef = -g.x * 0.016 * (1 - (this.aktifSilah?.nisanOrani ?? 0) * 0.7);
-    this._yatma = yaklas(this._yatma ?? 0, hedef, 7, dt);
+    const hedef = -g.x * 0.011 * (1 - (this.aktifSilah?.nisanOrani ?? 0) * 0.7);
+    this._yatma = yaklas(this._yatma ?? 0, hedef, 4.5, dt);
     return this._yatma;
   }
 
@@ -529,7 +520,7 @@ export class Oyuncu {
       yanEgim: this.yanEgim ?? 0,
       egilmeOrani: this.egilmeOrani ?? 0,
       havada: !this.yerde,
-      dikeyHiz: this.hiz.y,
+      dikeyHiz: this.hiz.y, govde: this.govde,
       nefesTutuyor: this.nefesTutuyor,
       sakinlik: this.sakinlik ?? 0,
       fareDx: this.girdi.fare.dx,

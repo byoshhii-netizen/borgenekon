@@ -13,6 +13,9 @@ function cihaz() { try { let a = localStorage.getItem(ANAHTAR); if (!/^[a-f0-9]{
 
 export async function sunucuDurumu() { try { const c = await fetch('/cevrimici/durum', { cache: 'no-store' }); if (!c.ok || !/json/.test(c.headers.get('content-type') ?? '')) return { acik: false, neden: 'Bu sunucuda çevrimiçi mod kurulu değil.' }; return await c.json(); } catch { return { acik: false, neden: 'Sunucuya ulaşılamadı.' }; } }
 
+/** Hile paneli bu kişide açık mı? Yalnız yönetim panelinden açılır; sunucu yoksa kapalıdır. */
+export async function hileSor() { try { const c = await fetch('/cevrimici/hile?c=' + cihaz(), { cache: 'no-store', credentials: 'same-origin' }); return c.ok && /json/.test(c.headers.get('content-type') ?? '') ? (await c.json()).izin === true : false; } catch { return false; } }
+
 export class Baglanti extends OlayYayici {
   constructor() { super(); this.ws = null; this.istenen = false; this.deneme = 0; this.ping = 0; this._db = new ArrayBuffer(1 + DURUM_BOY); this._dv = new DataView(this._db); this._ab = new ArrayBuffer(1 + ARAC_BOY); this._av = new DataView(this._ab); this._pb = new ArrayBuffer(9); this._pv = new DataView(this._pb); this.fark = null; }
   get acik() { return this.ws?.readyState === 1; }

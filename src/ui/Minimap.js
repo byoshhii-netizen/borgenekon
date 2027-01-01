@@ -8,6 +8,7 @@
    duraklatma ekranında ve komuta masasında kullanılır.
    ============================================================ */
 
+import { mevkiCiz } from '../cevrimici/HaritaKatmani.js';
 import * as THREE from 'three';
 import { HILE } from '../core/HileDurumu.js';
 import { ayarlar } from '../core/Settings.js';
@@ -28,6 +29,9 @@ import { Etiketler, etiketCiz, ETIKET_RENK } from './HaritaEtiket.js';
 const YAZI = '"Saira Condensed","Bahnschrift","Arial Narrow",sans-serif';
 const DOST = '#8fd0f5', DUSMAN = '#ff6a55', VURGU = '#d6e39a', KOYU = 'rgba(8,11,9,.86)';
 const HUCRE = 50, KATMAN_AD = { birlik: 'Birlik', yer: 'Yer adları', egri: 'Eş yükselti', izgara: 'Izgara', hat: 'Savunma hattı' };
+
+/** A…Z, sonra AA, AB… */
+const harfi = (i) => (i > 25 ? 'A' + String.fromCharCode(65 + i - 26) : String.fromCharCode(65 + i));
 
 export class Harita {
   constructor(dunya, oyuncu) {
@@ -242,7 +246,7 @@ export class Harita {
 
   /** Dünya koordinatını kare referansına çevirir: "G7" gibi. */
   _izgaraReferansi(x, z) {
-    return String.fromCharCode(65 + kistir(Math.floor((x - this.xSol) / HUCRE), 0, 25)) + (kistir(Math.floor((z - this.zUst) / HUCRE), 0, 98) + 1);
+    return harfi(kistir(Math.floor((x - this.xSol) / HUCRE), 0, 98)) + (kistir(Math.floor((z - this.zUst) / HUCRE), 0, 98) + 1);
   }
 
   /* ------------------------------------------------------------
@@ -313,7 +317,8 @@ export class Harita {
   /* ---------------- ortak çizim ----------------
      Komuta masası ve duraklatma ekranı da bunu çağırır.
      s: {x, z, olcek (piksel/m), dpr, etiket, secili, dusman} */
-  tabloCiz(g, W, H, s) {
+  tabloCiz(g, W, H, s) { if (!s.katman) { this._tabloCiz(g, W, H, s); return; } const K = this.katman; this.katman = { ...K, ...s.katman }; this._tabloCiz(g, W, H, s); this.katman = K; }
+  _tabloCiz(g, W, H, s) {
     const o = s.olcek, k = s.dpr ?? 1, T = this.katman; g.save(); g.fillStyle = '#0d110e'; g.fillRect(0, 0, W, H); this._duraniBas(g, W, H, s, o, k); g.translate(W / 2 - s.x * o, H / 2 - s.z * o); g.lineJoin = g.lineCap = 'round';
     if (T.hat) this._hatCiz(g, o, k, true, s.sade || s.dusmanGoster);
     if (T.yer) for (const y of this.yerler) if (!(this.arsasiz && y.ad === 'Senin arsan')) this._yerCiz(g, y, o, k, 0, o > (y.oncelik === 2 ? 5.2 : y.oncelik ? 2.6 : 1.1) * k);
@@ -328,7 +333,7 @@ export class Harita {
   _kenarHarfleri(g, W, H, s) {
     const o = s.olcek, k = s.dpr ?? 1, r = -this.xSol, EN = this.xSag - this.xSol, ust = (s.kenar ?? 0) * k; g.font = `600 ${15 * k}px ${YAZI}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const yaz = (t, x, y) => { g.lineWidth = 4 * k; g.strokeStyle = 'rgba(6,9,7,.75)'; g.strokeText(t, x, y); g.fillStyle = 'rgba(255,255,255,.86)'; g.fillText(t, x, y); };
-    for (let i = 0; this.zUst + i * HUCRE < this.zAlt; i++) { const x = W / 2 + (-r + (i + 0.5) * HUCRE - s.x) * o, y = H / 2 + (this.zUst + (i + 0.5) * HUCRE - s.z) * o; if (i * HUCRE < EN && x > 20 * k && x < W - 20 * k) yaz(String.fromCharCode(65 + i), x, ust + 13 * k); if (y > ust + 30 * k && y < H - 14 * k) yaz(String(i + 1), 13 * k, y); }
+    for (let i = 0; this.zUst + i * HUCRE < this.zAlt; i++) { const x = W / 2 + (-r + (i + 0.5) * HUCRE - s.x) * o, y = H / 2 + (this.zUst + (i + 0.5) * HUCRE - s.z) * o; if (i * HUCRE < EN && x > 20 * k && x < W - 20 * k) yaz(harfi(i), x, ust + 13 * k); if (y > ust + 30 * k && y < H - 14 * k) yaz(String(i + 1), 13 * k, y); }
   }
 
   /** Sınır, geçitler, savunma bölgesi ve sızma çizgisi. */
@@ -381,7 +386,8 @@ export class Harita {
 
   /** Araçlar: paletli dolu, tekerlekli çentikli; içinde olduğun parlak. Karşı tarafınki ancak yakındaysa bilinir. */
   _aracCiz(g, o, k, don) {
-    const F = this.filo; if (!F) return; for (const a of F.liste) {
+    const F = this.filo, U = this.cvAg?.sen?.ulke; if (!F) return; for (const a of F.liste) {
+      /* çevrimiçinde yalnız kendi aracın ve kendi askerinin bindiği görünür */ if (U && F.binili !== a && !(a.cvA && (a.cvA.ulke === U || this.cvAg.oyuncular.get(a.cvA.surucu)?.kimlik.ulke === U))) continue;
       if (!a.canli || (a.volk && !a.bilinir && !HILE.rontgen)) continue; const w = (a.T.tur === 'tank' ? 6 : 4.6) * k, h = (a.T.d > 6 ? 9.5 : 7) * k, r = a.volk ? DUSMAN : F.binili === a ? '#fff' : DOST; g.save(); g.translate(a.p.x * o, a.p.z * o); g.rotate(-a.yaw); void don;
       g.beginPath(); g.moveTo(-w, -h); g.lineTo(w, -h); g.lineTo(w, h * 0.55); g.lineTo(0, h * 1.15); g.lineTo(-w, h * 0.55); g.closePath(); g.lineWidth = 3.4 * k; g.strokeStyle = 'rgba(6,9,7,.8)'; g.stroke(); g.fillStyle = a.volk ? '#6b1d12' : '#1b4a66'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = r; g.stroke(); if (a.T.tur === 'tank') { g.beginPath(); g.arc(0, -h * 0.1, w * 0.5, 0, 7); g.moveTo(0, 0); g.lineTo(0, h * 0.8); g.stroke(); } g.restore();
       if (a.gorev?.yol && !a.volk) { const Y = a.gorev.yol; g.save(); g.setLineDash([5 * k, 4 * k]); g.lineWidth = 2 * k; g.strokeStyle = VURGU; g.beginPath(); g.moveTo(a.p.x * o, a.p.z * o); for (let i = a.gorev.i; i < Y.length; i += 3) g.lineTo(Y[i].x * o, Y[i].z * o); g.lineTo(Y.at(-1).x * o, Y.at(-1).z * o); g.stroke(); g.restore(); }
@@ -402,6 +408,7 @@ export class Harita {
   }
 
   _isaretCiz(g, o, k, yazi, don = 0) {
+    if (this.cvAg) mevkiCiz(g, o, k, yazi, don, this.cvAg, this);
     /* çevrimiçi: kendi yerlerin, kapılar */ for (const n of this.cvNoktalar ?? []) { const p = this.oyuncu.konum; if (!yazi && Math.hypot(n.x - p.x, n.z - p.z) > 130) continue; const r = (n.kapi ? 4 : 5.5) * k; g.save(); g.translate(n.x * o, n.z * o); if (don) g.rotate(don); g.lineWidth = 2.6 * k; g.strokeStyle = 'rgba(6,9,7,.85)'; g.fillStyle = n.renk; g.beginPath(); if (n.kapi) g.rect(-r, -r * 0.6, r * 2, r * 1.2); else { g.moveTo(-r, r * 0.8); g.lineTo(-r, -r * 0.2); g.lineTo(0, -r); g.lineTo(r, -r * 0.2); g.lineTo(r, r * 0.8); g.closePath(); } g.stroke(); g.fill(); if (yazi) this._yaz(g, n.ad, 0, 15 * k, k, '#f1ecd8', 'center', 12); g.restore(); }
     /* gelen füzeler: düşeceği yer yanıp söner, yolu kesik çizgidir */
     for (const m of this.filo?.c.dusmanFuze?.ucan ?? []) { const y = 0.55 + 0.45 * Math.sin(performance.now() * 0.012); g.save(); g.strokeStyle = '#ff4a34'; g.globalAlpha = 0.75; g.lineWidth = 1.8 * k; g.setLineDash([7 * k, 6 * k]); g.beginPath(); g.moveTo(m.p.x * o, m.p.z * o); g.lineTo(m.h.x * o, m.h.z * o); g.stroke(); g.setLineDash([]); g.globalAlpha = y; g.lineWidth = 3 * k; g.beginPath(); g.arc(m.h.x * o, m.h.z * o, Math.max(11 * o, 9 * k), 0, 7); g.stroke(); g.globalAlpha = 1; g.fillStyle = '#ff4a34'; g.beginPath(); g.arc(m.p.x * o, m.p.z * o, 4.5 * k, 0, 7); g.fill(); g.restore(); }

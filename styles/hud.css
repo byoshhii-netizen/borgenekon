@@ -797,3 +797,10 @@ body.temiz-cekim #hud{visibility:hidden!important;}
 #gozluk-cam i{mix-blend-mode:multiply;background:radial-gradient(120% 105% at 50% 46%,transparent 60%,rgba(24,13,5,.55) 100%),linear-gradient(#a87a48,#c69a66 40%,#dcbb8e);} #gozluk-cam b{mix-blend-mode:screen;background:radial-gradient(100% 90% at 50% 42%,#fff3dc,#e8d2a8);}
 /* ---- sigara ciğere oturunca göz kararması ---- */
 #goz-kararma{position:absolute;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse 100% 92% at 50% 52%,rgba(0,0,0,.10) 0,rgba(4,3,3,.22) var(--r,60%),rgba(3,2,2,.93) calc(var(--r,60%) + 30%),#020101 calc(var(--r,60%) + 52%));}
+
+/* ---- gerekince görünen ekran bilgisi (ui/SakinHud.js) ---- */
+body.hs .hud-sol-alt>:is(.telsiz-kisayol,.bagir-kisayol):not(#maske-kisayol){max-height:26px;transition:opacity .35s,max-height .45s .1s,margin .45s .1s,padding .45s .1s;}
+body.hs:not(.hs-tus) .hud-sol-alt>:is(.telsiz-kisayol,.bagir-kisayol):not(#maske-kisayol){opacity:0;max-height:0;min-height:0;margin-top:-9px;margin-bottom:0;padding-top:0;padding-bottom:0;overflow:hidden;pointer-events:none;}
+body.hs :is(.can-kutu,.silah-kutu,.envanter-seridi,.hava-sayac){transition:opacity .4s;}
+body.hs:not(.hs-can) .can-kutu,body.hs:not(.hs-silah) :is(.silah-kutu,.envanter-seridi),body.hs:not(.hs-destek) .hava-sayac{opacity:0!important;}
+@media (prefers-reduced-motion:reduce){body.hs .hud-sol-alt>*{transition:none!important;}}

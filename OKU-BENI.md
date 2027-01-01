@@ -101,17 +101,18 @@ Pistte durunca bütün mühimmat yenilenir. Işıldak uçaksavarı 4,5 saniye ş
 
 ### Çevrimiçi
 
-Normal oyunun aynısı; farkı karşında gerçek oyuncuların olması ve kuvvetlerin rütbeyle açılması.
-Yapay asker ve kendiliğinden baskın yoktur.
+Normal oyunun aynısı; farkı karşında gerçek oyuncuların ve ülkelerin arasında tutulan on dört mevkinin olması.
+Mevkileri askerler tutar; baskın haber vermeden gelir (yönetim panelinde Savaş sayfasından kapatılır).
 
 | Tuş | İşlev |
 |---|---|
-| `Tab` ya da `I` | Oyuncu listesi |
+| `Tab` ya da `I` basılı | Oyuncu tablosu; bırakınca kapanır, tıklarsan imleç çıkar |
 | `G` araçtayken | Direksiyon ile yan koltuk arasında geçiş |
 | `6` | Telsiz: frekans, emir, füze / helikopter / uçak desteği |
 | `J` | Masa: rütben, kuvvetler, para |
 | `V` basılı | Telsizden konuş |
-| `.` | Yakın konuşmayı aç / kapa |
+| `<` | Mikrofonu aç / kapat: 72 metreye kadar yakındakiler duyar |
+| `-` | Hile paneli: yalnız yönetici izin verdiyse |
 | `T` | Yazışma: defter, kanallar, yazı kutusu. `Esc` ya da × kapatır |
 | Oyuncuya bakarken `Sağ tık` | Kartı: rütbe çubuğu, terfi, para ver |
 
@@ -480,6 +481,17 @@ açıklama paneli var.
   *Bitki yoğunluğu* ayarlarını düşür.
 
 ## Sürüm
+
+**s3.10.0** — Çevrimiçinde savaş, ağırlığı olan hareket.
+- **Askerler** (`server/cevrimici/npc.js`, `cevrimici/Npcler.js`): on dört mevki, onları tutan mangalar, nöbetçiler ve haber vermeden çıkan baskınlar. Karar sunucudadır; siper alır, yandan dolanır, el bombası ve roket atar, duvarın arkasını göremez.
+- **Harita kaydı** (`server/cevrimici/harita.bin`, `arazi.js`): sunucunun bildiği yükseklik ve engeller. Dünyanın yapıları değişirse yeniden çıkarılmalıdır.
+- **Mevkiler** (`cevrimici/Bolgeler.mjs`, `world/BolgeYapi.js`): köy, ocak, petrol sahası, radar, vaha... aralarında toprak yollar. Alınan yerde doğulur, on dakikada bir pay yatar.
+- **Rütbe**: araçta ve uçakta sınır yok; yalnız Zelzele, Tulpar, Poyraz, Tufan ve tesisin uzaktan ateşi rütbe ister (`Veri.mjs`, YETKI).
+- **Hile paneli**: `-` tuşu yalnız yönetim panelinde "Hile izni" verilen kişide açılır. Sunucu izni kendisi denetler.
+- **Ses** (`cevrimici/SesHatti.js`): `<` mikrofonu açıp kapatır; yakın ses 72 metreye kadar uzaklığa, yöne ve duvara göre kısılır.
+- **Arayüz**: Tab basılı tutunca oyuncu tablosu, mevki çubuğu, haritadan doğuş yeri seçme, haritada mevkiler ve kendi tarafın.
+- **His** (`entities/GovdeHissi.js`, `weapons/SilahHissi.js`): tek adım sayacı kamerayı, silahı ve ayak sesini birleştirir; koşu adım adım açılır, silah yayla taşınır, geri tepme bir parça yukarıda kalır, yorulunca namlu gezinir.
+- **Ekran bilgisi** (`ui/SakinHud.js`): can, cephane, tuş ipuçları gerekince görünür. Ayarlar'dan eski hâline döner.
 
 **s3.9.2** — Araçların içi, emirler, uçuş alanı.
 - **Tab emirleri:** hazır ol, rahat, şınav (sayısını sen seçersin). Ses 160 metreye ulaşır. Askerler verilen duruşu sonraki emre kadar bozmaz, çatışma çıkarsa bırakır.

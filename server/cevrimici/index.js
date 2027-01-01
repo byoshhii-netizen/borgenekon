@@ -28,8 +28,8 @@ class Cevrimici {
     this.depo = d; this.M = await import('../../src/market/MarketVeri.mjs'); this.muzik = new Muzik(d, this.kok); this.yonetim = new Yonetim(null, d, null, this.M, this.muzik);
   }
   /** Bağlanan kim: hesabı varsa hesabı; hesap sistemi olmayan yerel sunucuda cihaz anahtarı. */
-  async _kim(istek) {
-    if (!this.hazir) return null; const ip = ipAl(istek), h = await this._hesap(istek.headers.cookie ?? ''); if (h?.kullanici) return { id: 'h' + (h.kullanici.id ?? String(h.kullanici.kullaniciAdi).toLocaleLowerCase('tr')), ad: h.kullanici.kullaniciAdi, ip };
+  async _kim(istek, kapaliyken = false) {
+    if (!this.hazir && !kapaliyken) return null; const ip = ipAl(istek), h = await this._hesap(istek.headers.cookie ?? ''); if (h?.kullanici) return { id: 'h' + (h.kullanici.id ?? String(h.kullanici.kullaniciAdi).toLocaleLowerCase('tr')), ad: h.kullanici.kullaniciAdi, ip };
     if (h?.hesapAcik) return null; const a = new URL(istek.url, 'http://x').searchParams.get('c'); if (!a || !/^[a-f0-9]{32}$/.test(a)) return null; return { id: 'c' + crypto.createHash('sha256').update(a).digest('hex').slice(0, 24), ad: 'misafir', ip };
   }
   /** Oyunun kendi hesap ucuna, oyuncunun çereziyle sorulur. Ulaşılamazsa kapı açılmaz. */
@@ -39,6 +39,7 @@ class Cevrimici {
   /** http isteği: bizimse true döner. */
   isle(istek, cevap) {
     const yol = (istek.originalUrl ?? istek.url).split('?')[0]; if (yol === YOL + '/durum') { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); cevap.end(JSON.stringify(this.hazir ? { acik: true, oyuncu: [...this.oyun.L.values()].filter((p) => p.hazir).length, enCok: this.oyun.ayar.enCok, ad: this.oyun.ayar.ad } : { acik: false, neden: this.neden })); return true; }
+    /* hile paneli: yalnız yöneticinin açtığı kişide çıkar */ if (yol === YOL + '/hile') { const v = (o) => { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); cevap.end(JSON.stringify(o)); }; this._kim(istek, true).then((k) => { if (!k || !this.depo) { v({ izin: false }); return; } const a = 'kisi:' + k.id, e = this.depo.al(a), t = Date.now(); if (!e || t - e.son > 600000 || e.ad !== k.ad) this.depo.yaz(a, { ad: k.ad, son: t }); v({ izin: !!this.depo.al('hile:' + k.id) }); }).catch(() => v({ izin: false })); return true; }
     if (yol === YOL + '/market') { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); cevap.end(JSON.stringify(this.M ? this.M.marketDuzelt(this.depo?.al('market')) : {})); return true; }
     if (yol === YOL + '/muzik') { cevap.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); cevap.end(JSON.stringify(this.muzik?.acik() ?? {})); return true; } if (yol.startsWith(YOL + '/muzik/')) { if (!this.muzik) { cevap.writeHead(503); cevap.end(); } else this.muzik.ver(istek, cevap, yol.slice((YOL + '/muzik/').length)); return true; }
     if (yol !== '/lulubadumdum' && !yol.startsWith('/lulubadumdum/')) return false; if (!this.yonetim) { cevap.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' }); cevap.end(this.neden); return true; } this.yonetim.isle(istek, cevap, yol, ipAl(istek)); return true;

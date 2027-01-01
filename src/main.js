@@ -11,6 +11,7 @@ import { Hacim, hacimVar } from './core/Hacim.js';
 import { saydamlariTekle } from './core/Dugum.js';
 import { Hileler } from './core/Hileler.js';
 import { HILE } from './core/HileDurumu.js';
+import { hileSor } from './cevrimici/Baglanti.js';
 import * as THREE from 'three';
 
 import { ayarlar } from './core/Settings.js';
@@ -153,7 +154,7 @@ class Oyun {
       this.hileler = new Hileler(this); this.cephe.takil.hileler = this.hileler;
       this.konsol = new OyunKonsolu({
         kullanilabilir: () => this.cephe?.aktif && !this.cephe.bitti
-          && [DURUM.OYUN, DURUM.DURAKLATILDI].includes(oyun.durum),
+          && [DURUM.OYUN, DURUM.DURAKLATILDI].includes(oyun.durum) && this._hileIzni(),
         komut: (komut) => this._hileKomutu(komut),
         acildi: () => this._hileKonsoluAcildi(),
         kapandi: () => this._hileKonsoluKapandi()
@@ -595,6 +596,13 @@ class Oyun {
       || c.komutaMasasi?.acik || c.makam?.acik || c.radar?.acik || c.siha?.menuAcik || c.hizliSecim?.acik || c.siginakOyunu?.acik || c.sicilKarti?.acik || c.tusluTel?.acik || document.querySelector('.ad-sor')
       || (o?.acik && (o.ui.acik || o.yarat.acik || !o.ui.olum.hidden)));
   }
+  /** Tire tuşu: panel yalnız yöneticinin izin verdiği kişide açılır. Her basışta sunucuya sorulur; izin kalkarsa açık hileler de düşer. */
+  _hileIzni() {
+    const O = this.cephe?.online; if (O?.acik) return !!O.sen?.hile;
+    const t = performance.now(); if (t - (this._hiT ?? -1e9) > 700) { this._hiT = t; const eski = !!this._hileVar; hileSor().then((v) => { this._hileVar = v; if (v && !eski && !this.konsol.acik && this.cephe?.aktif && oyun.durum === DURUM.OYUN && !this.cephe.online?.acik && performance.now() - t < 4000) this.konsol.ac(); else if (!v && eski) this.hileIzniKalkti(); }); }
+    return !!this._hileVar;
+  }
+  hileIzniKalkti() { this.konsol?.kapat(); for (const k of Object.keys(HILE)) if (k !== 'dalgaYok' || !this.cephe?.online?.acik) HILE[k] = typeof HILE[k] === 'number' ? 1 : false; if (this.cephe && !this.cephe.serbestMod) this.cephe.oyuncu.dokunulmaz = false; }
   _hileKonsoluAcildi() {
     this.girdi.basili.clear();
     this.girdi.bubasildi.clear();

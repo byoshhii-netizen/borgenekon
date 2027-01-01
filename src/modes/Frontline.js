@@ -4,6 +4,7 @@
    Hedef dayatılmaz; bayrak inse de oyun sürer (bkz. Isgal.js).
    ============================================================ */
 
+import { SakinHud } from '../ui/SakinHud.js';
 import { Benlik } from './Benlik.js';
 import { Kuruma } from './Kuruma.js';
 import { eskiKaydiTasi } from './KayitTasi.js';
@@ -2608,6 +2609,7 @@ export class CepheModu {
     /* Kışla ve hastane bölgesi uyarı alanı dışındadır: asker
        almaya ya da yaralı ziyaretine gidince sürekli "hatta dön"
        uyarısı çıkmasın. */
+    (this.sakinHud ??= new SakinHud(this)).guncelle(dt);
     this.hud.guncelle(dt, {
       oyuncu: this.oyuncu,
       silah: this.tecizhat.aktif,

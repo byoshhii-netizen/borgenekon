@@ -1,15 +1,17 @@
 /* ============================================================
    Arayuz.js — ÇEVRİMİÇİ EKRANLAR
 
-   Durum köşesi, yazışma, oyuncu listesi (tablet), telsiz tuş
-   takımı, depo, garaj, general, sıhhiye çağrısı, ölüm ekranı.
-   Açılan her pencere fareyi serbest bırakır, kapanınca geri verir.
+   Durum köşesi, mevki çubuğu, yazışma, basılı tutunca görünen
+   oyuncu tablosu, general, kişi kartı, doğuş haritası. Açılan her
+   pencere fareyi serbest bırakır, kapanınca geri verir; oyuncu
+   tablosu bırakmaz, tuşu salınca kaybolur.
    ============================================================ */
 import { el, kistir, sayiBicim } from '../core/Utils.js';
 import { ses } from '../core/Audio.js';
 import { ayarlar } from '../core/Settings.js';
 import { ULKELER, MESLEK, rutbe } from './Veri.mjs';
 import { KONUSMA } from './GeneralSozu.js';
+import { UR, mevkiOzeti } from './HaritaKatmani.js';
 
 const P = (n) => sayiBicim(Math.round(n)) + ' ₺', SURE = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} dk` : `${(s / 3600).toFixed(s < 36000 ? 1 : 0).replace('.', ',')} saat`);
 const KN = { yakin: 'Yakın', telsiz: 'Telsiz', ulke: 'Ülke', genel: 'Genel' };
@@ -17,20 +19,29 @@ const KN = { yakin: 'Yakın', telsiz: 'Telsiz', ulke: 'Ülke', genel: 'Genel' };
 export class Arayuz {
   constructor(mod) {
     this.m = mod; this.pencere = null; this.kanal = 'yakin'; this.cagrilar = new Map(); const D = (o, ...c) => el('div', o, ...c); this.kok = D({ id: 'cv-ui' }); document.body.append(this.kok);
-    this.durum = D({ id: 'cv-durum' }, this.ruY = D({ class: 'cv-rutbe' }, this.ruA = el('b'), this.ruC = el('span', { class: 'cv-cubuk' }, el('i'))), this.telY = D({ class: 'cv-tel' }, el('kbd'), this.telF = el('b'), this.telA = el('span'))); this.kok.append(this.durum);
+    this.durum = D({ id: 'cv-durum' }, this.ruY = D({ class: 'cv-rutbe' }, this.ruA = el('b'), this.ruC = el('span', { class: 'cv-cubuk' }, el('i'))), this.telY = D({ class: 'cv-tel' }, el('kbd'), this.telF = el('b'), this.telA = el('span')), this.mikY = D({ class: 'cv-mik' }, el('kbd'), this.mikD = el('i', {}, el('u')), this.mikA = el('span'))); this.kok.append(this.durum);
     this.konusan = D({ id: 'cv-konusan' }); this.kok.append(this.konusan); this.sohbet = D({ id: 'cv-sohbet' }, this.akis = D({ class: 'cs-akis', role: 'log', 'aria-live': 'polite' })); this.kok.append(this.sohbet); this._yazismaKur();
-    this.olum = D({ id: 'cv-olum', hidden: true }, el('span', { metin: 'Öldün' }), this.olN = el('small'), D({}, this.olD = el('button', { type: 'button', metin: 'Sığınakta doğ', onClick: () => { this.m.hat.yolla('dog'); } }), this.olM = el('button', { type: 'button', metin: 'Sıhhiye çağır', onClick: () => { this.m.hat.yolla('medik'); this.olM.disabled = true; setTimeout(() => { this.olM.disabled = false; }, 15000); } }))); this.kok.append(this.olum); this.duyuruY = D({ id: 'cv-duyuru', role: 'status' }); this.kok.append(this.duyuruY); this.akinY = D({ id: 'cv-akin', hidden: true }); this.kok.append(this.akinY); this.ilY = D({ id: 'cv-iletken', hidden: true }); this.kok.append(this.ilY); this._yazT = setInterval(() => this._solan(), 1000);
+    this.olum = D({ id: 'cv-olum', hidden: true }, el('header', {}, el('h2', { metin: 'Vuruldun' }), this.olN = el('p')), D({ class: 'do-govde' }, this.olL = el('div', { class: 'do-liste', role: 'listbox', 'aria-label': 'Nerede doğacaksın' }), this.olT = el('canvas', { class: 'do-harita', 'aria-hidden': 'true' })), el('footer', {}, this.olM = el('button', { type: 'button', metin: 'Sıhhiye çağır', onClick: () => { this.m.hat.yolla('medik'); this.olM.disabled = true; setTimeout(() => { this.olM.disabled = false; }, 15000); } }), this.olD = el('button', { type: 'button', class: 'cv-ana', onClick: () => this._dog() }))); this.olT.addEventListener('click', (e) => this._dogusTikla(e)); this.kok.append(this.olum);
+    this.bolY = D({ id: 'cv-mevki', hidden: true }, el('b'), el('i', {}, el('u')), el('span')); this.kok.append(this.bolY); this.tabY = el('section', { id: 'cv-tablo', hidden: true, 'aria-label': 'Oyuncular' }); this.kok.append(this.tabY); window.addEventListener('mousedown', this._tabTik = () => { if (!this.tabY.hidden && !this.tabF) { this.tabF = true; this.tabY.classList.add('fareli'); this.m.fareBirak(); } }, true);
+    this.harY = D({ id: 'bh-mevki' }); this.duyuruY = D({ id: 'cv-duyuru', role: 'status' }); this.kok.append(this.duyuruY); this.akinY = D({ id: 'cv-akin', hidden: true }); this.kok.append(this.akinY); this.ilY = D({ id: 'cv-iletken', hidden: true }); this.kok.append(this.ilY); this._yazT = setInterval(() => this._solan(), 1000);
   }
-  goster(v) { this.kok.classList.toggle('acik', v); const q = document.querySelector('.hud-sag-ust'), t = [...document.querySelectorAll('.hud-sol-alt .bagir-kisayol')].find((n) => n.querySelector('kbd')?.textContent === 'Tab')?.lastChild; if (v) q?.append(this.durum); else this.kok.append(this.durum); if (t) t.textContent = v ? ' OYUNCULAR' : ' BAĞIR'; if (!v) { this.kapat(); this.yazKapat(); } }
+  goster(v) { this.kok.classList.toggle('acik', v); const q = document.querySelector('.hud-sag-ust'), t = [...document.querySelectorAll('.hud-sol-alt .bagir-kisayol')].find((n) => n.querySelector('kbd')?.textContent === 'Tab')?.lastChild; if (v) q?.append(this.durum); else this.kok.append(this.durum); if (t) t.textContent = v ? ' OYUNCULAR' : ' BAĞIR'; if (!v) { this.kapat(); this.yazKapat(); this.tablo(false); this.bolgeYaz(null); this.olum.hidden = true; clearInterval(this._dT); } }
   get acik() { return !!this.pencere || !this.yz.hidden; }
   /** Esc: açık olan kapanır. @returns {boolean} */
   esc() { if (!this.yz.hidden) this.yazKapat(); else if (this.pencere) this.kapat(); else return false; return true; }
 
   /* ---------------- durum köşesi ---------------- */
   durumYaz() {
-    const s = this.m.sen, R = rutbe(s.ulke, s.rutbe); this.ruA.textContent = R.ad; this.ruC.firstChild.style.transform = `scaleX(${R.xp > 0 ? kistir(s.xp / R.xp, 0, 1) : 1})`; this.ruC.classList.toggle('dolu', R.xp > 0 && s.xp >= R.xp); this.telY.firstChild.textContent = this.m.tusAd('telsiz'); this.telF.textContent = s.telsizYasak ? 'Telsiz yasak' : s.frekans ? s.frekans.replace(/(\d{3})/, '$1.') : 'Telsiz kapalı'; this.telA.textContent = s.frekans && this.m.telsiz?.f === s.frekans ? `${this.m.telsiz.ad ? this.m.telsiz.ad + ', ' : ''}${this.m.telsiz.L.length} kişi` : '';
+    const s = this.m.sen, R = rutbe(s.ulke, s.rutbe); this.ruA.textContent = R.ad; this.ruC.firstChild.style.transform = `scaleX(${R.xp > 0 ? kistir(s.xp / R.xp, 0, 1) : 1})`; this.ruC.classList.toggle('dolu', R.xp > 0 && s.xp >= R.xp); this.mikY.firstChild.textContent = this.m.tusAd('cvYakin'); this.telY.firstChild.textContent = this.m.tusAd('telsiz'); this.telF.textContent = s.telsizYasak ? 'Telsiz yasak' : s.frekans ? s.frekans.replace(/(\d{3})/, '$1.') : 'Telsiz kapalı'; this.telA.textContent = s.frekans && this.m.telsiz?.f === s.frekans ? `${this.m.telsiz.ad ? this.m.telsiz.ad + ', ' : ''}${this.m.telsiz.L.length} kişi` : '';
   }
-  sesDurum() { const S = this.m.ses, d = S.tel ? 'tel' : S.yakin ? (S.konusuyor ? 'kon' : 'acik') : ''; if (d !== this._sd) { this._sd = d; this.telY.dataset.ses = d; } }
+  sesDurum() {
+    const S = this.m.ses, d = `${S.tel ? 't' : ''}${S.yakin ? (S.konusuyor ? 'k' : 'a') : ''}`; if (d !== this._sd) { this._sd = d; this.telY.classList.toggle('canli', S.tel); this.mikY.dataset.ses = S.yakin ? 'acik' : 'kapali'; this.mikA.textContent = S.yakin ? 'Mikrofon açık' : 'Mikrofon kapalı'; } if (S.yakin || S.tel) this.mikD.firstChild.style.transform = `scaleX(${kistir(S.duzey * 9, 0, 1).toFixed(2)})`;
+  }
+  /* ---------------- mevki çubuğu: içindeyken üstte ---------------- */
+  bolgeYaz(b) {
+    const y = this.bolY, im = b ? `${b.id}|${b.sahip}|${b.kim}|${Math.round(b.g)}|${b.cek}` : ''; if (im === this._bi) return; this._bi = im; y.hidden = !b; if (!b) return; const biz = this.m.sen.ulke, c = UR[b.sahip] ?? UR[b.kim] ?? '#cfd3ca', A = (u) => ULKELER[u]?.ad ?? ''; y.style.setProperty('--u', c); y.classList.toggle('cekisme', b.cek); const [ad, i, s] = y.children; ad.textContent = b.ad; i.firstChild.style.transform = `scaleX(${b.g / 100})`;
+    s.textContent = b.sahip === biz ? (b.cek ? 'Bizde, düşman içeride' : b.g < 99 ? 'Bizde, toparlanıyor' : 'Bizde') : b.sahip ? (b.g < 99 ? `${A(b.sahip)} elinde, kırılıyor` : `${A(b.sahip)} elinde`) : b.kim ? (b.kim === biz ? 'Alıyoruz' : `${A(b.kim)} alıyor`) : biz === 'bagimsiz' ? 'Sahipsiz' : 'Sahipsiz, içinde durursan alırsın';
+  }
   konusanlar(L) { const im = L.map((k) => k.id + (k.tel ? 't' : 'y')).join(); if (im === this._km) return; this._km = im; this.konusan.replaceChildren(...L.slice(0, 5).map((k) => el('div', { class: k.tel ? 'tel' : 'yakin' }, el('i'), el('b', { metin: k.ad }), el('span', { metin: k.tel ? 'telsiz' : 'yakında' })))); }
 
   /* ---------------- yazışma ---------------- */
@@ -57,19 +68,36 @@ export class Arayuz {
   /* ---------------- bildirimler ---------------- */
   duyuru(m, k = '') { this.duyuruY.textContent = m; this.duyuruY.className = 'gor ' + k; clearTimeout(this._dt); this._dt = setTimeout(() => { this.duyuruY.className = ''; }, 7000); ses.arayuz(k === 'tehlike' ? 'hata' : 'bildirim'); }
   akin(m, sn, dost) { this.akinY.hidden = !m; if (m) { this.akinY.className = dost ? 'dost' : ''; this.akinY.replaceChildren(el('b', { metin: m }), el('span', { metin: sn })); } }
-  olumAc(o) { this.olum.hidden = false; this.olN.textContent = o.metin ?? ''; this.medikYaz(o.medik ?? 0); this.olD.textContent = this.m.sen.ulke === 'bagimsiz' ? 'Kulübende doğ' : 'Sığınakta doğ'; this.kapat(); this.m.fareBirak(); }
+  /* ---------------- doğuş: haritadan yer seç ---------------- */
+  olumAc(o) { this.olum.hidden = false; this.olN.textContent = o.metin ?? ''; this.medikYaz(o.medik ?? 0); this.kapat(); this.m.fareBirak(); this._dyer = null; this._dz = performance.now(); this.dogusTazele(); clearInterval(this._dT); this._dT = setInterval(() => this._dogusCiz(), 120); this._dogusCiz(); }
+  _dogulur() { const s = this.m.sen, ev = s.konum ? null : null; void ev; return [{ id: null, ad: s.ulke === 'bagimsiz' ? 'Kulüben' : 'Ana sığınak', not: s.ulke === 'bagimsiz' ? 'Güvenli' : 'Her zaman açık', acik: true }, ...(s.ulke === 'bagimsiz' ? [] : [...this.m.bolge.values()].filter((b) => b.sahip === s.ulke).map((b) => ({ id: b.id, ad: b.ad, not: b.cek ? 'Çatışma var' : 'Bizde', acik: !b.cek, b })))]; }
+  dogusTazele() { this._harYaz(); if (!this.olum || this.olum.hidden) return; const L = this._dogulur(); if (!L.some((q) => q.id === this._dyer && q.acik)) this._dyer = null; this.olL.replaceChildren(...L.map((q) => el('button', { type: 'button', role: 'option', 'aria-selected': String(q.id === this._dyer), class: q.id === this._dyer ? 'secili' : '', disabled: !q.acik, onClick: () => { this._dyer = q.id; ses.arayuz('gez'); this.dogusTazele(); } }, el('b', { metin: q.ad }), el('span', { metin: q.not })))); }
+  _dogusOlcek() { const T = this.olT; return Math.min(T.clientWidth / 1900, T.clientHeight / 2150); }
+  _dogusCiz() {
+    if (this.olum.hidden) { clearInterval(this._dT); return; } const k = this._dyer === null ? 0 : Math.ceil((5000 - (performance.now() - this._dz)) / 1000), ad = this._dogulur().find((q) => q.id === this._dyer)?.ad ?? ''; this.olD.disabled = k > 0; this.olD.textContent = k > 0 ? `${ad}, ${k} sn` : `${ad} noktasında doğ`.replace('Kulüben noktasında', 'Kulübende').replace('Ana sığınak noktasında', 'Ana sığınakta');
+    const T = this.olT, d = Math.min(devicePixelRatio || 1, 2), W = Math.round(T.clientWidth * d), H = Math.round(T.clientHeight * d); if (!W) return; if (T.width !== W || T.height !== H) { T.width = W; T.height = H; } const g = T.getContext('2d'), o = this._dogusOlcek() * d, mx = -620, mz = -520; this.m.c.harita.tabloCiz(g, W, H, { x: mx, z: mz, olcek: o, dpr: d, dusman: [], sade: true, katman: { yer: false, hat: false, izgara: false, egri: false, birlik: true } }); const b = this._dyer && this.m.bolge.get(this._dyer), e = b ?? this.m.evNokta?.(); if (e) { const t = performance.now() * 0.004; g.strokeStyle = '#f2ffb8'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(W / 2 + (e.x - mx) * o, H / 2 + (e.z - mz) * o, (13 + 3 * Math.sin(t)) * d, 0, 7); g.stroke(); }
+  }
+  _dogusTikla(e) { const r = this.olT.getBoundingClientRect(), o = this._dogusOlcek(), x = (e.clientX - r.left - r.width / 2) / o - 620, z = (e.clientY - r.top - r.height / 2) / o - 520; let en, u = 90; for (const q of this._dogulur()) { const p = q.b ?? this.m.evNokta?.(); if (!p || !q.acik) continue; const d = Math.hypot(p.x - x, p.z - z); if (d < u) { u = d; en = q; } } if (en) { this._dyer = en.id; ses.arayuz('gez'); this.dogusTazele(); } }
+  _dog() { this.m.hat.yolla('dog', this._dyer ? { yer: this._dyer } : {}); }
+  /** Büyük haritanın yanı: kim kaç mevki tutuyor. */
+  _harYaz() { const H = document.getElementById('buyuk-harita'); if (!H || !this.harY) return; if (!this.harY.isConnected) H.append(this.harY); this.harY.replaceChildren(...mevkiOzeti(this.m).map((q) => el('div', { stil: { '--u': q.renk } }, el('b', { metin: q.ad }), el('span', { metin: `${q.n} mevki` })))); }
   medikYaz(n) { this.olM.hidden = !(n > 0); }
-  olumKapat() { this.olum.hidden = true; this.m.fareAl(); }
+  olumKapat() { this.olum.hidden = true; clearInterval(this._dT); this.m.fareAl(); }
 
   /* ---------------- pencereler ---------------- */
   _ac(ad, icerik, sinif = '') { this.kapat(true); const k = this.pencere = el('section', { class: 'cv-pencere ' + sinif, role: 'dialog', 'aria-label': ad }, icerik); k.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); this.kapat(); } e.stopPropagation(); }); k.addEventListener('keyup', (e) => e.stopPropagation()); this.kok.append(k); this.m.fareBirak(); ses.arayuz('ac'); k.tabIndex = -1; k.focus({ preventScroll: true }); return k; }
-  kapat(sessiz = false) { if (!this.pencere) return; this.kapS = performance.now(); const p = this.pencere; this.pencere = null; this._listeT && clearInterval(this._listeT); this._listeT = null; p.kapandi?.(); p.remove(); if (!sessiz) { ses.arayuz('geri'); this.m.fareAl(); } }
+  kapat(sessiz = false) { if (!this.pencere) return; this.kapS = performance.now(); const p = this.pencere; this.pencere = null; p.kapandi?.(); p.remove(); if (!sessiz) { ses.arayuz('geri'); this.m.fareAl(); } }
   _bas(ad, alt = '') { return el('header', {}, el('h2', { metin: ad }), alt ? el('p', { metin: alt }) : null, el('button', { type: 'button', class: 'cv-kapa', 'aria-label': 'Kapat', metin: '×', onClick: () => this.kapat() })); }
 
-  /** Tablette oyuncu listesi */
-  liste() { const g = el('div', { class: 'cl-govde' }), k = this._ac('Oyuncular', el('div', { class: 'cl-tablet' }, this._bas('Oyuncular'), g), 'liste'); this._lg = g; this._lb = k.querySelector('header'); this.m.hat.yolla('liste'); this._listeT = setInterval(() => this.m.hat.yolla('liste'), 3000); }
-  listeYaz(o) {
-    if (!this._lg?.isConnected) return; const G = this._lg, U = Object.keys(ULKELER), top = G.scrollTop; this._lb.querySelector('p')?.remove(); this._lb.querySelector('h2').after(el('p', { metin: `${o.L.length} / ${o.en} kişi` })); const N = []; for (const u of U) { const L = o.L.filter((q) => q.ulke === u).sort((a, b) => b.rutbe - a.rutbe || a.ad.localeCompare(b.ad, 'tr')); if (!L.length) continue; N.push(el('h3', { stil: { '--u': ULKELER[u].renk2 } }, ULKELER[u].ad, el('span', { metin: String(L.length) }))); for (const q of L) { const im = el('img', { alt: '', class: 'cl-yuz' }); im.src = this.m.yuzler.al(q, im); N.push(el('div', { class: 'cl-kisi' + (q.id === this.m.sen.id ? ' ben' : '') + (q.olu ? ' olu' : '') }, im, el('div', {}, el('b', { metin: `${q.ad} ${q.soyad}` }), el('span', { metin: `${rutbe(q.ulke, q.rutbe).ad} · ${MESLEK[q.meslek]?.ad ?? ''}` })), el('span', { class: 'cl-sure', metin: SURE(q.sure) }), el('span', { class: 'cl-ping' + (q.ping > 150 ? ' kotu' : q.ping > 80 ? ' orta' : ''), metin: `${q.ping} ms` }), q.id === this.m.sen.id ? el('span', { class: 'cl-sus' }) : el('button', { type: 'button', class: 'cl-sus', metin: this.m.ses.sessizler?.has(q.id) ? 'Sesi aç' : 'Sustur', onClick: (e) => { const S = (this.m.ses.sessizler ??= new Set()); S.has(q.id) ? S.delete(q.id) : S.add(q.id); e.target.textContent = S.has(q.id) ? 'Sesi aç' : 'Sustur'; } }))); } } G.replaceChildren(...N); G.scrollTop = top;
+  /* ---------------- oyuncu tablosu: Tab basılıyken ---------------- */
+  /** Fareyi bırakmaz, yürümen sürer. Basılıyken bir kez tıklarsan imleç çıkar, birini susturabilirsin. */
+  tablo(v) { if (v === !this.tabY.hidden) return; this.tabY.hidden = !v; document.body.classList.toggle('cv-tablolu', v); clearInterval(this._tabT); if (v) { this._tabloCiz(this._son ?? { L: [], en: 0 }); this.m.hat.yolla('liste'); this._tabT = setInterval(() => this.m.hat.yolla('liste'), 2500); } else if (this.tabF) { this.tabF = false; this.tabY.classList.remove('fareli'); this.m.fareAl(); } }
+  listeYaz(o) { this._son = o; if (!this.tabY.hidden) this._tabloCiz(o); }
+  _tabloCiz(o) {
+    const s = this.m.sen, S = (this.m.ses.sessizler ??= new Set()), B = Object.fromEntries(mevkiOzeti(this.m).map((q) => [q.u, q.n])), kol = (u) => {
+      const L = o.L.filter((q) => q.ulke === u).sort((a, b) => b.rutbe - a.rutbe || b.les - a.les || a.ad.localeCompare(b.ad, 'tr')); return el('div', { class: 'tb-kol' + (u === s.ulke ? ' biz' : ''), stil: { '--u': UR[u] ?? '#cfd3ca' } }, el('header', {}, el('h3', { metin: ULKELER[u].ad }), el('span', { metin: u === 'bagimsiz' ? `${L.length} kişi` : `${B[u]} mevki, ${L.length} kişi` })),
+        el('table', {}, el('thead', {}, el('tr', {}, el('th', { scope: 'col', metin: 'Oyuncu' }), el('th', { scope: 'col', title: 'Vurduğu oyuncu / asker', metin: 'Vurdu' }), el('th', { scope: 'col', metin: 'Öldü' }), el('th', { scope: 'col', metin: 'Ping' }))), el('tbody', {}, ...(L.length ? L.map((q) => { const im = el('img', { alt: '' }); im.src = this.m.yuzler.al(q, im); return el('tr', { class: (q.id === s.id ? 'ben' : '') + (q.olu ? ' olu' : '') }, el('td', {}, im, el('div', {}, el('b', { metin: `${q.ad} ${q.soyad}` }), el('span', { metin: `${rutbe(q.ulke, q.rutbe).ad}, ${MESLEK[q.meslek]?.ad ?? 'er'}` })), q.id === s.id ? null : el('button', { type: 'button', metin: S.has(q.id) ? 'Sesi aç' : 'Sustur', onClick: (e) => { S.has(q.id) ? S.delete(q.id) : S.add(q.id); e.target.textContent = S.has(q.id) ? 'Sesi aç' : 'Sustur'; } })), el('td', { metin: `${q.les ?? 0} / ${q.npcLes ?? 0}` }), el('td', { metin: String(q.olum ?? 0) }), el('td', { class: q.ping > 150 ? 'kotu' : q.ping > 80 ? 'orta' : '', metin: String(q.ping) })); }) : [el('tr', {}, el('td', { colspan: '4', class: 'bos', metin: 'Kimse yok' }))])))); };
+    const U = Object.keys(UR).sort((a, b) => (b === s.ulke) - (a === s.ulke)), bag = o.L.some((q) => q.ulke === 'bagimsiz'); this.tabY.replaceChildren(el('div', { class: 'tb-ust' }, el('b', { metin: `${o.L.length} / ${o.en || 90} oyuncu` }), el('span', { metin: `${this.m.gun ?? 1}. gün` }), el('small', { metin: 'Tıklarsan imleç çıkar' })), el('div', { class: 'tb-kollar' + (bag ? ' dort' : '') }, ...U.map(kol), bag ? kol('bagimsiz') : null));
   }
   telsizGeldi() { this.durumYaz(); }
 
@@ -87,6 +115,6 @@ export class Arayuz {
   /** Sıhhiyeciye gelen çağrı */
   cagri(o) { this.cagrilar.set(o.id, { ...o, t: performance.now() }); this.m.bilgi(`${o.ad} yaralı, ${o.u} metre ötede`, 'kotu'); }
   iletken(ic) { this.ilY.hidden = !ic; if (ic && this._il !== ic) this.ilY.textContent = ic; this._il = ic; }
-  yikim() { clearInterval(this._yazT); this.kok.remove(); }
+  yikim() { clearInterval(this._yazT); clearInterval(this._tabT); clearInterval(this._dT); window.removeEventListener('mousedown', this._tabTik, true); this.harY.remove(); this.kok.remove(); }
 }
 void ayarlar;
