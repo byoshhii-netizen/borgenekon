@@ -20,6 +20,12 @@ import { BizimBatarya } from './BizimBatarya.js';
 import { KorhartuSanayi } from './SanayiAlani.js';
 import { KULELER } from './Kuleler.js';
 import { Fabrikalar } from './Fabrikalar.js';
+import { AracTesisi } from './AracTesisi.js';
+import { CezaAlanlari } from './CezaAlanlari.js';
+import { yabanciCarsi } from './YabanciCarsi.js';
+import { SurgunYeri } from './SurgunYeri.js';
+import { katiEk } from './KatiEk.js';
+import { HAFIF_CIT } from './Dolgu.js';
 import { AskeriOkul } from './AskeriOkul.js';
 import { EsyaEtki } from './EsyaEtki.js';
 import { Arazi, DUNYA, gecitX } from './Terrain.js';
@@ -230,13 +236,14 @@ export class Dunya {
     /* Hattın iki uçaksavarı */
     { const S = { arazi: this.arazi, nesne: new THREE.Group(), carpisanlar: [], siperler: [], icZeminler: [], etkilesimler: [] }; this.ucaksavarlar = [ucaksavarKur(S, { x: -84, z: 24 }), ucaksavarKur(S, { x: 88, z: 30 })]; donatimBitir(S, { ad: 'usavar' }); this.savunmaS = S; }
     /* Devlet yapıları: garnizon caddesi, füze üssü, atom tesisi */
-    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.fabrikalar = new Fabrikalar(this.arazi); this.okul = new AskeriOkul(this.arazi); this.devlet = [this.fabrikalar, this.okul, this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
+    this.fuzeUssu = new FuzeUssu(this.arazi); this.atom = new AtomTesisi(this.arazi); this.garnizon = new Garnizon(this.arazi); this.aracParki = new AracParki(this.arazi); this.ozBatarya = new BizimBatarya(this.arazi); this.sanayi = new KorhartuSanayi(this.arazi); this.fabrikalar = new Fabrikalar(this.arazi); this.aracTesisi = new AracTesisi(this.arazi); this.cezaAlani = new CezaAlanlari(this.arazi); this.okul = new AskeriOkul(this.arazi); this.devlet = [this.fabrikalar, this.aracTesisi, this.cezaAlani, this.okul, this.fuzeUssu, this.atom, this.garnizon, this.aracParki, this.ozBatarya, this.sanayi];
     /* Sıradağın ardındaki karşı ülke */
     this.ulke = new DusmanUlke(this.arazi);
     /* çevrimiçindeki füze tesislerinin yeri: düz tutulur, üstüne dolgu ve ot gelmez */
     for (const u of ['volkarya', 'kasraq']) { const T = TESIS[u]; T.y = Math.round(this.arazi.yukseklik(T.x, T.z) * 10) / 10 + 0.1; this.arazi.duzleToplu([{ x: T.x, z: T.z, yarimG: TESIS_BOY.g / 2 + 2, yarimD: TESIS_BOY.d / 2 + 2, gecis: 14, y: T.y }]); (u === 'volkarya' ? this.ulke : (this._kasYer = { yolAlanlari: [] })).yolAlanlari.push(zeminKaydi(T.x, T.z, T.aci, TESIS_BOY.g / 2 + 2, TESIS_BOY.d / 2 + 2, 0, 0), zeminKaydi(...tesisYer(u, -30, -7.5), T.aci, 9, 6, 0, 0)); /* kapının önü */ }
     /* Batıdaki çöl devleti */
     this.kasraq = new KasraqUlke(this.arazi, this._kasYer.yolAlanlari); this.devlet.push(this.kasraq);
+    this.surgunYeri = new SurgunYeri(this.arazi); this.devlet.push(this.surgunYeri); this.hucreler = { ...SurgunYeri.hucreler(this.ulke), ...SurgunYeri.hucreler(this.kasraq) }; yabanciCarsi(this.ulke); this.kasraq.kasraqMi = true; yabanciCarsi(this.kasraq);
     /* Yarım kalan bütün yolları birbirine bağlayan ağ */
     this.egitimAlani = new EgitimAlani(this.arazi); this.devlet.push(this.egitimAlani);
     this.akgol = new Akgol(this.arazi); this.devlet.push(this.akgol); this.arsa = new Arsa(this.arazi); this.devlet.push(this.arsa);
@@ -321,7 +328,7 @@ export class Dunya {
     ];
     temasHaritasi(this._sabitCarpisanlar, (x, z) => this.arazi.kabaKot(x, z), MOBIL);
     for (const k of this.sinir.carpisanlar) k.sert = true;      // sınır duvarını tank da aşamaz
-    this.carpisanlar = [...this._sabitCarpisanlar];
+    this.carpisanlar = [...this._sabitCarpisanlar, ...katiEk((x, y, z) => new THREE.Vector3(x, y, z))];      // elle kutusu yazılmamış her katı şey
     this._icZeminKur();
     this.siperler = [...this.dekor.siperler, ...this.yapilar.siperler,
       ...this.karakollar.siperler, ...this.tesisler.siperler, ...this.kasaba.siperler, ...this.havalimani.siperler, ...this.ulke.siperler, ...this.devlet.flatMap((s) => s.siperler), ...this.savunmaS.siperler, ...this.yolKenari.siperler];
@@ -617,7 +624,7 @@ export class Dunya {
   carpisanlariYenile() {
     // görüş hattını gerçekten kesen (yeterince yüksek ve geniş) kutular
     this._gorusKutulari = this.carpisanlar.filter(
-      (k) => !k.cam && !k.korkuluk && !k.temel && !k.mermiGecer /* tel örgünün arkası görünür, mermi de geçer */ && (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
+      (k) => !k.cam && !(k.ek && k.max.y - k.min.y < 1.7) && !k.korkuluk && !k.temel && !k.mermiGecer /* tel örgünün arkası görünür, mermi de geçer */ && (k.max.y - k.min.y) > 0.9 && (k.max.x - k.min.x) * (k.max.z - k.min.z) > 0.35
     );
     /* çarpışma ve görüş hattı ayrı tamponlar kullanır, böylece
        bir sorgu diğerinin sonucunu bozmaz */
@@ -752,6 +759,15 @@ export class Dunya {
   makineCoz(konum, yaricap, boy = 1.75) {
     let ust = -Infinity; const bak = (kok) => { const u = kok.position, w = kok.matrixWorld.elements, dx = konum.x - w[12], dz = konum.z - w[14]; void u; if (dx * dx + dz * dz > 170) return; const K = (kok.userData.kabuk ??= new KatiKabuk(kok, { atla: (n) => n.userData.kabukDisi || n.name === 'alev' || n.visible === false && n !== kok })); K.coz(konum, yaricap, boy); if (K.ust > ust) ust = K.ust; };
     for (const n of this.makineler?.() ?? []) bak(n); for (const a of this.araclar ?? []) if (a.T.tur === 'tank' && !a.yok && a.m.kule?.visible && Math.abs(konum.x - a.p.x) + Math.abs(konum.z - a.p.z) < 14) { bak(a.m.kule); } return ust;
+  }
+
+  /** Alçak tel çit: yürüyeni durdurur, zıplayan aşar. */
+  citCoz(konum, r = 0.3) {
+    let G = this._citG; if (!G) { G = this._citG = new Map(); for (const k of HAFIF_CIT) { const a = Math.floor((k.min.x + k.max.x) / 12) * 4096 + Math.floor((k.min.z + k.max.z) / 12); (G.get(a) ?? G.set(a, []).get(a)).push(k); } }
+    const cx = Math.floor(konum.x / 6), cz = Math.floor(konum.z / 6); let oldu = false; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const k of G.get((cx + i) * 4096 + cz + j) ?? []) {
+      if (k.pasif || konum.y > k.max.y - 0.62 || konum.y < k.min.y - 0.9) continue; const a = k.aciY ?? 0, c = Math.cos(a), s = Math.sin(a), px = konum.x - (k.mx ?? (k.min.x + k.max.x) / 2), pz = konum.z - (k.mz ?? (k.min.z + k.max.z) / 2), lx = c * px - s * pz, lz = s * px + c * pz, yx = k.yx ?? (k.max.x - k.min.x) / 2, yz = k.yz ?? (k.max.z - k.min.z) / 2, qx = kistir(lx, -yx, yx), qz = kistir(lz, -yz, yz), ex = lx - qx, ez = lz - qz, e = Math.hypot(ex, ez); if (e >= r) continue;
+      let ix = 0, iz = 0; if (e > 1e-4) { ix = ex / e * (r - e); iz = ez / e * (r - e); } else if (yx < yz) ix = (lx < 0 ? -1 : 1) * (yx - Math.abs(lx) + r); else iz = (lz < 0 ? -1 : 1) * (yz - Math.abs(lz) + r); konum.x += c * ix + s * iz; konum.z += -s * ix + c * iz; oldu = true;
+    } return oldu;
   }
 
   carpismaCoz(konum, yaricap = 0.42, yukseklik = 1.75, basamak = 0) {

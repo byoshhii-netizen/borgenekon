@@ -9,6 +9,7 @@
    Ölçüler sürücü gözüne göredir (E). Burun +Z, sürücü +X'te.
    ============================================================ */
 import { COL_KOKPIT } from './ColAraclari.js';
+import { ZIRHLI_KOKPIT } from './ZirhliAraclar.js';
 import * as THREE from 'three';
 import { elYap } from '../weapons/El.js';
 import { Kurucu } from '../core/Kurucu.js';
@@ -32,7 +33,7 @@ export const KOKPITLER = {
   tir: { E: [0.55, 2.62, 1.92], w: 2.26, on: 0.62, cam: 1.30, alt: 0.46, ust: [2.78, 3.0], dir: [0.46, 0.50, 0.235, 0.92], kaput: null, yer: 1.4, kol: 'asker', ordu: true },
   cip: { E: [0.33, 1.60, -0.16], w: 1.30, on: 0.60, cam: 0.80, alt: 0.40, ust: [0.36, 1.90], dir: [0.43, 0.40, 0.19, 0.60], kaput: [0.70, 1.16, 1.98, 1.03, 1.36], yer: 0.62, kol: 'asker', ordu: true }
 };
-Object.assign(KOKPITLER, COL_KOKPIT);
+Object.assign(KOKPITLER, COL_KOKPIT, ZIRHLI_KOKPIT); KOKPITLER.yagmur = KOKPITLER.pikap;
 /* füze araçları tırın kabinini 1,9 m ileride taşır */
 for (const [k, z] of [['gokperde', 1.9], ['yildiran', 1.9], ['saganak', 1.0]]) { const t = KOKPITLER.tir; KOKPITLER[k] = { ...t, E: [t.E[0], t.E[1], t.E[2] + z], ust: [t.ust[0] + z, t.ust[1]], komuta: true }; }
 
@@ -49,7 +50,7 @@ const harita = () => atlasCiz('kharita', 128, 96, (c, w, h) => { c.fillStyle = '
 
 /* ---------------- gövde ---------------- */
 function ic(K, t, renk) {
-  const [ex, ey, ez] = t.E, w = t.w, D = ez + t.on, C = ez + t.cam, Y = ey - t.alt, h2 = w / 2, sac = t.ordu ? 0x4b5539 : PL;
+  const [ex, ey, ez] = t.E, w = t.w, D = ez + t.on, C = ez + t.cam, Y = ey - t.alt, h2 = w / 2, sac = t.sac ?? (t.ordu ? 0x4b5539 : PL);
   /* göğüslük: yumuşak üst, içeri kaçan alın, diz boşluğu */
   kesit(K, [[D + 0.02, Y - 0.05], [D + 0.05, Y - 0.008], [D + 0.10, Y], [C + 0.02, Y + 0.012], [C + 0.02, Y - 0.46], [D + 0.24, Y - 0.46], [D + 0.20, Y - 0.30], [D + 0.06, Y - 0.23], [D + 0.02, Y - 0.16]], w, 0, 'saten', PL);
   kesit(K, [[D + 0.012, Y - 0.095], [D + 0.022, Y - 0.085], [D + 0.022, Y - 0.115], [D + 0.012, Y - 0.12]], w - 0.02, 0, 'metal', 0x565c5b); K.kutu(w - 0.04, 0.006, 0.01, 0, Y + 0.002, D + 0.085, 'kumas', DIK);

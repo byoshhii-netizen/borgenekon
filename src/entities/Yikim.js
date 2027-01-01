@@ -22,8 +22,8 @@ import { kistir, rastgele, isaretliRastgele } from '../core/Utils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Yıkılabilen yapılar ve metrekare başına dayanımı. */
-const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, saray: 30 };
-const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', saray: 'Mareşallik', anit: 'Dikilitaş' };
+const DAYANIM = { yikik: 2, ev: 4.4, karakol: 5.5, ambar: 3.4, apartman: 6, belediye: 7, hangar: 1.6, kule: 9, panelblok: 4.6, volkev: 4, volkkisla: 2.4, karskev: 4, kerpicev: 3.2, kasmarket: 4, volkmarket: 4.6, saray: 30 };
+const AD = { yikik: 'Yıkık ev', ev: 'Ev', karakol: 'Karakol', ambar: 'Ambar', apartman: 'Apartman', belediye: 'Belediye', hangar: 'Hangar', kule: 'Kule', panelblok: 'Blok', volkev: 'Ev', volkkisla: 'Kışla', karskev: 'Ev', kerpicev: 'Kerpiç ev', kasmarket: 'Bakkal', volkmarket: 'Market', saray: 'Mareşallik', anit: 'Dikilitaş' };
 
 /* Köşe sonuçları için ortak tampon: her sökmede yüz binlik dizi ayrılıp çöpe gitmez. S[i] === t ise D[i] bu sökmenindir. */
 const TMP = { n: 0, t: 0, D: null, S: null, W: null };
@@ -113,8 +113,8 @@ export class Yikim {
     if (!b.yikik) return; for (const k of b.molozKutu ?? []) k.pasif = true; b.molozKutu = null; if (this.D.isinHedefleri) b.moloz?.traverse((n) => { const j = n.isMesh ? this.D.isinHedefleri.indexOf(n) : -1; if (j >= 0) this.D.isinHedefleri.splice(j, 1); }); b.yikik = false; this.c.kule?.yikildi(b, false); b.can = b.enCan; const i = this.cokenler.findIndex((q) => q.b === b); if (i >= 0) this._cokBit(i); this._geriYaz(b.kayit); for (const k of b.kutular) k.pasif = undefined; for (const o of b.odalar) o.pasif = false; for (const q of b.icler) icMekanlar.liste.push(q); for (const k of b.kapilar) { k.yikik = false; k.kok.visible = true; k.kutu.pasif = k.acik; } b.moloz.removeFromParent(); b.moloz.traverse((n) => n.geometry?.dispose?.()); b.moloz = b.kayit = null; if (this.ezik) this.ezik = this.ezik.filter((e) => { if (e.b !== b) return true; Ezme.geri(e, this); return false; }); this.D.motor?.golge?.tazele(); this.D.zaman?.yagmur?.tazele(b.x, b.z, Math.hypot(b.g, b.d) / 2 + 2); if (this.D.motor?.golge) this.D.motor.golge.uzakKirli = true;
   }
   /** Yeni gün: dünden beri yıkık duranlar toparlanır. */
-  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && b.ad !== 'anit' && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
-  hepsiniOnar() { for (const [b] of this.sira.splice(0)) b._sira = false; for (const b of this.liste) this.onar(b); if (this.ezik) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; } }
+  yeniGun(gun) { this.gun = gun; const enk = this.c.enkaz?.etkin, rs = this.c.nukleer?.serpinti; const o = this.c.oyuncu.konum; for (const b of this.liste) if (b.yikik && !b.kalici && b.ad !== 'anit' && !(enk && b.z > -200) && !rs?.tehlikeli(b, 0.2) && gun - (b.gun ?? gun) >= 1 && Math.hypot(b.x - o.x, b.z - o.z) > 55) this.onar(b); else if (!b.yikik) b.can = b.enCan; if (this.ezik?.length) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; this.D.motor?.golge?.tazele(); } }
+  hepsiniOnar() { for (const [b] of this.sira.splice(0)) b._sira = false; for (const b of this.liste) { b.kalici = false; this.onar(b); } if (this.ezik) { for (const e of this.ezik) Ezme.geri(e, this); this.ezik.length = 0; } }
   _cokBit(i) { const q = this.cokenler[i]; this.cokenler.splice(i, 1); q.grup.removeFromParent(); q.grup.traverse((n) => n.geometry?.dispose?.()); q.b.moloz && (q.b.moloz.position.y = q.y0); }
   guncelle(dt) {
     if (this.sira.length) { const [b, p] = this.sira.shift(); b._sira = false; this.yik(b, p); }

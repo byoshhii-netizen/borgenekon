@@ -48,7 +48,7 @@ export function dukkanKur(S, t, ic) {
   if (t.tente !== null) b.tente(K, 0, h - 0.82, 0.03, g - 0.5, { derin: 1.25, dus: 0.38, renk: t.tente ?? 0xa83a30, renk2: t.tente2 ?? 0xe9dfc8 });
   K.cek(); K.it(ay * -g / 2, 0, 0, -ay * PI / 2); if (no % 2 === 0) b.klima(K, 0.6, 2.5, 0); b.sayac(K, -d * 0.3, 0); K.cek();
   /* "AÇIK" levhası */
-  K.yaprak(0.34, 0.16, dk + ay * 0.0, 1.62, d / 2 - k0 / 2 + 0.04, 'atlas', 0xffffff, { uv: atlasCiz('acik', 96, 44, (c, w, hh) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, hh); c.strokeStyle = '#1f7a3a'; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, hh - 6); c.fillStyle = '#1f7a3a'; c.font = '900 25px Arial'; c.textAlign = 'center'; c.fillText('AÇIK', w / 2, 31); }) });
+  K.yaprak(0.34, 0.16, dk + ay * 0.0, 1.62, d / 2 - k0 / 2 + 0.04, 'atlas', 0xffffff, { uv: atlasCiz('acik' + (t.acikYazi ?? ''), 96, 44, (c, w, hh) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, hh); c.strokeStyle = '#1f7a3a'; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, hh - 6); c.fillStyle = '#1f7a3a'; c.font = `900 ${t.acikYazi?.length > 5 ? 17 : 25}px Arial`; c.textAlign = 'center'; c.fillText(t.acikYazi ?? 'AÇIK', w / 2, 30); }) });
   t.ek?.(b, K); b.bitir();
   return { b, dk };
 }

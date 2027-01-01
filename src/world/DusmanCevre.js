@@ -30,7 +30,7 @@ export const ZIRHLI_PARK = { x: -34, z: -1270, yaw: 0 };
 /** Sevkiyat alanı: asker tırları kışlanın doğusunda, yola bakar. */
 export const SEVK_ALANI = { x: -135.5, z: -1164, g: 20, d: 60 };
 /** Volkarya'nın araçlarının durduğu yerler (bkz. entities/UlkeFilosu.js). */
-export const VOLK_PARK = [...['kamyon', 'kalkan', 'kalkan', 'tulgar', 'kalkan', 'kalkan', 'tulgar', 'cip', 'cip'].map((tip, i) => ({ tip, x: ZIRHLI_PARK.x + (i - 4) * 5.66, z: ZIRHLI_PARK.z - 9, yaw: 0 })), ...[0, 1, 2, 3].map((i) => ({ tip: 'tir', x: SEVK_ALANI.x - 7.2 + i * 4.6, z: SEVK_ALANI.z - 14, yaw: 0 })), ...[0, 1, 2].map((i) => ({ tip: 'kamyon', x: SEVK_ALANI.x - 6 + i * 5, z: SEVK_ALANI.z + 22, yaw: 0 }))];
+export const VOLK_PARK = [...['medved', 'kalkan', 'kalkan', 'bizon', 'kalkan', 'molot', 'bizon', 'rys', 'rys'].map((tip, i) => ({ tip, x: ZIRHLI_PARK.x + (i - 4) * 5.66, z: ZIRHLI_PARK.z - 9, yaw: 0 })), ...[0, 1, 2, 3].map((i) => ({ tip: 'tir', x: SEVK_ALANI.x - 7.2 + i * 4.6, z: SEVK_ALANI.z - 14, yaw: 0 })), ...[0, 1, 2].map((i) => ({ tip: 'los', x: SEVK_ALANI.x - 6 + i * 5, z: SEVK_ALANI.z + 22, yaw: 0 }))];
 const rnd = (() => { let s = 7741; return () => (s = (s * 16807) % 2147483647) / 2147483647; });
 
 /** Karşı ülkenin çevresinde yer düzlükleri: arazi bitmeden çağrılır. */

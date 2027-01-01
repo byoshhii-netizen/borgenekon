@@ -275,7 +275,7 @@ export class Oyuncu {
     const oncekiY = this.konum.y;
     // küçük engelleri (kum torbası, sandık, duvar dibi) aşma
     const basamak = this.yerde && !this.egilmekIstiyor ? 0.68 : 0.22;
-    const ustu = this.dunya.makineCoz?.(this.konum, YARICAP, this.gozYuksekligi + 0.12) ?? -Infinity; this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
+    const ustu = this.dunya.makineCoz?.(this.konum, YARICAP, this.gozYuksekligi + 0.12) ?? -Infinity; this.dunya.citCoz?.(this.konum); this.dunya.carpismaCoz(this.konum, YARICAP, this.gozYuksekligi, basamak);
     if (this.konum.y < oncekiY - 0.001 && this.hiz.y > 0) this.hiz.y = 0;   // tavana çarptı
     if (this.konum.y > oncekiY + 0.02) {
       // ani sıçramayı görsel olarak yumuşat
@@ -367,7 +367,7 @@ export class Oyuncu {
     kam.rotation.set(
       this.bakis.pitch + gtDikey + sy * 0.4,
       this.bakis.yaw + gtYatay + sx * 0.4,
-      bobRoll + sz * 0.5 + this._egimYatirma(dt) - (this.yanEgim ?? 0) * 0.3 + (this.cokmeRoll ?? 0)
+      bobRoll + sz * 0.5 + this._egimYatirma(dt) - (this.yanEgim ?? 0) * 0.3 + (this.cokmeRoll ?? 0) + (this.sarhosRoll ?? 0)
     );
 
     this.fovKare(silah, dt);

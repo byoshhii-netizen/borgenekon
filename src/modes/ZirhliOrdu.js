@@ -27,7 +27,8 @@ import { erOturt } from '../entities/OturanEr.js';
 import { PARK_YERLERI } from '../world/AracParki.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, MEYDAN = [-4, 215];
-const ODUL = { kalkan: 2600, tir: 1400, kamyon: 900, cip: 700, araba: 200 };
+const HAFIF = (a) => ['rys', 'cip', 'samum'].includes(a.tip);
+const ODUL = { medved: 2100, molot: 2800, bizon: 1700, rys: 900, los: 900, akrep: 1500, samum: 800, yagmur: 1000, deve: 800, kalkan: 2600, tir: 1400, kamyon: 900, cip: 700, araba: 200 };
 
 export class ZirhliOrdu {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.F = cephe.filo; this.F.zirhliVuruldu = (a) => this._vuruldu(a); this.sifirla(); }
@@ -45,16 +46,16 @@ export class ZirhliOrdu {
     this.kolKur({ tank: Math.round(tank * guc), kamyon: Math.max(sehir ? 2 : 0, Math.round(kam * guc)), cip: Math.round(cip * guc), sehir, x: plan?.baskin?.asil ?? 0 }); M.yakit -= 6 + tank * 4 + kam * 2;
   }
   kolKur({ tank = 1, kamyon = 1, cip = 1, sehir = false, x = 0 } = {}) {
-    this.sehir = sehir; this.asil = x; this.ts = 0; const L = []; for (let i = 0; i < cip; i++) L.push('cip'); for (let i = 0; i < tank; i++) L.push('kalkan'); for (let i = 0; i < kamyon; i++) L.push(sehir && i === 0 ? 'tir' : 'kamyon'); L.forEach((tip, i) => this.sira.push({ tip, t: 2 + i * 5.5, no: i })); if (!L.length) return 0;
+    this.sehir = sehir; this.asil = x; this.ts = 0; const L = []; for (let i = 0; i < cip; i++) L.push('rys'); for (let i = 0; i < tank; i++) L.push(i % 3 === 1 ? 'medved' : 'kalkan'); for (let i = 0; i < kamyon; i++) L.push(sehir && i === 0 ? 'tir' : i % 2 ? 'bizon' : 'los'); if (tank > 2 && !sehir && Math.random() < 0.5) L.push('molot'); L.forEach((tip, i) => this.sira.push({ tip, t: 2 + i * 5.5, no: i })); if (!L.length) return 0;
     const c = this.c, n = this._no; setTimeout(() => { if (!c.aktif || n !== this._no) return; c.hud.bildirim(sehir ? 'MEKANİZE HÜCUM' : 'ZIRHLI KOL GELİYOR', sehir ? 'Tanklar yol açıyor, kamyonlar kasabaya iniyor' : tank ? `Geçitte ${tank} tank görüldü` : 'Geçitten araç sesi geliyor', 'tehlike', 4600, 'zirhli'); ses.siren(V(0, 4, 20), sehir ? 9 : 4); if (sehir) c.isgal._telsiz(['Bu sefer hattı dert etmiyorlar. Kol doğruca kasabaya gidiyor!', 'Tankları durdur. Kamyonlar yola dizilirse kasaba elden gider.']); }, 6500); return L.length;
   }
   _dogur(q) {
-    /* yoktan belirmez: Volkarya parkındaki sağlam araçlardan biri yola çıkar; park boşsa o araç gelmez */ const a = this.c.volkFilo?.al(q.tip); if (!a) return (q.den = (q.den ?? 0) + 1) > 30 ? null : false;
-    const kap = { tir: 11, kamyon: 7, cip: 0, kalkan: 0 }[q.tip] ?? 0; a.z = { hal: 'yol', no: q.no, yuk: kap, t: 0, ates: rastgele(2, 5), hb: 0 }; if (kap) a.oturan = erOturt(a, kap, 'piyade', this.D); this.kol.push(a); this._yer(a); return true;
+    /* yoktan belirmez: Volkarya parkındaki sağlam araçlardan biri yola çıkar; park boşsa o araç gelmez */ const a = this.c.volkFilo?.al(q.tip) ?? this.c.volkFilo?.al({ medved: 'kalkan', kalkan: 'medved', bizon: 'los', los: 'bizon' }[q.tip]); if (!a) return (q.den = (q.den ?? 0) + 1) > 30 ? null : false;
+    const kap = { tir: 11, los: 7, bizon: 6 }[a.tip] ?? 0; a.z = { hal: 'yol', no: q.no, yuk: kap, t: 0, ates: rastgele(2, 5), hb: 0 }; if (kap && a.T.arka) a.oturan = erOturt(a, kap, 'piyade', this.D); this.kol.push(a); this._yer(a); return true;
   }
   /** Aracın hattaki yeri. */
   _yer(a) {
-    const n = a.z.no, x = this.asil * 0.55; if (a.T.tur === 'tank') { const k = this.ayakta.filter((q) => q.T.tur === 'tank').indexOf(a), y = [[0, -74], [-20, -66], [21, -70], [-40, -80], [42, -82]][Math.max(0, k) % 5]; this._git(a, x + y[0], y[1], 0.85); } else if (a.tip === 'cip') this._git(a, x + (n % 2 ? 30 : -30), -58, 1); else if (this.sehir) this._git(a, 6 - n * 4, -96, 0.9); else this._git(a, x + (n % 2 ? 17 : -15), -88 - (n % 3) * 6, 0.9);
+    const n = a.z.no, x = this.asil * 0.55; if (a.T.tur === 'tank') { const k = this.ayakta.filter((q) => q.T.tur === 'tank').indexOf(a), y = [[0, -74], [-20, -66], [21, -70], [-40, -80], [42, -82]][Math.max(0, k) % 5]; this._git(a, x + y[0], y[1], 0.85); } else if (HAFIF(a)) this._git(a, x + (n % 2 ? 30 : -30), -58, 1); else if (this.sehir) this._git(a, 6 - n * 4, -96, 0.9); else this._git(a, x + (n % 2 ? 17 : -15), -88 - (n % 3) * 6, 0.9);
   }
   _git(a, x, z, hiz = 1, hal = 'yol', bitti = null) { a.z.hal = hal; a.z.vardi = false; this.F.git(a, x, z, { hiz, bitti: (ok) => { if (!a.canli) return; a.z.vardi = true; a.z.ok = ok; bitti?.(ok); } }); }
 
@@ -71,8 +72,8 @@ export class ZirhliOrdu {
   _ates(a, dt, volk) {
     const z = a.z; if (!a.m.kule) return; if ((z.hb -= dt) <= 0 || !this._canlimi(z.h)) { z.hb = rastgele(1.4, 2.4); const e = z.h; z.h = this._hedef(a, volk); if (z.h && (z.h.arac ?? z.h.s ?? z.h.o ?? z.h.d ?? z.h.b) !== (e?.arac ?? e?.s ?? e?.o ?? e?.d ?? e?.b)) { z.ates = Math.max(z.ates, volk ? rastgele(1.6, 3.2) : 1); z.sap = V(isaretliRastgele(1), isaretliRastgele(0.4), isaretliRastgele(1)); } }
     const h = z.h; a.mgHedef = null; if (!h) { a.hedefYaw = null; return; } const p = h.arac ? V(h.arac.p.x, h.arac.p.y + 1.1, h.arac.p.z) : h.b ? h.p : V((h.s ?? h.o ?? h.d).konum.x, (h.s ?? h.o ?? h.d).konum.y + 0.8, (h.s ?? h.o ?? h.d).konum.z), k = a.m.namlu.getWorldPosition(V()), u = p.distanceTo(k); h.u = u; const q = (volk ? 0.017 : 0.010) * u; z.sap ??= V(); const e = V(p.x + z.sap.x * q, p.y + z.sap.y * q * 0.5, p.z + z.sap.z * q).sub(k); a.nisan(Math.atan2(e.x, e.z), Math.atan2(e.y + u * u * 0.00002, Math.hypot(e.x, e.z)));
-    const tank = a.T.tur === 'tank'; if (tank && (z.ates -= dt) <= 0 && a.hazirNisan && a.dolum <= 0 && Math.abs(a.v) < 5 && !(volk && h.yaya && u < 14)) { if (h.b || this.D.gorusAcikMi(k, p)) { if (a.topAt()) { z.ates = volk ? rastgele(6.5, 10) : rastgele(5, 7.5); z.sap = V(isaretliRastgele(1), isaretliRastgele(0.4), isaretliRastgele(1)); } } else z.hb = 0; }
-    /* makineli: kısa seriler */ if (h.yaya && u < 120 && a.hazirNisan) { z.mg = (z.mg ?? 0) - dt; if (z.mg <= -1.0) z.mg = rastgele(1.2, 2.6); if (z.mg <= 0 && (tank || u < 105)) { a.mgHedef = volk ? { p, u, s: h.s, o: h.o } : null; a.mgAt(); } }
+    const tank = a.T.tur === 'tank' && !a.T.oto, uzunMg = !!(a.T.mg?.patlar || a.T.roket); if (tank && (z.ates -= dt) <= 0 && a.hazirNisan && a.dolum <= 0 && Math.abs(a.v) < 5 && !(volk && h.yaya && u < 14)) { if (h.b || this.D.gorusAcikMi(k, p)) { if (a.topAt()) { z.ates = volk ? rastgele(6.5, 10) : rastgele(5, 7.5); z.sap = V(isaretliRastgele(1), isaretliRastgele(0.4), isaretliRastgele(1)); } } else z.hb = 0; }
+    /* makineli: kısa seriler */ if ((h.yaya || uzunMg) && u < (uzunMg ? 210 : 120) && a.hazirNisan && !(a.T.top && !a.T.mg)) { z.mg = (z.mg ?? 0) - dt; if (z.mg <= -1.0) z.mg = rastgele(1.2, 2.6); if (z.mg <= 0 && (tank || uzunMg || u < 105) && (!uzunMg || h.b || this.D.gorusAcikMi(k, p))) { a.mgHedef = volk ? { p, u, s: h.s, o: h.o, a: h.arac } : null; a.mgAt(); } }
   }
 
   /* ---------------- her kare ---------------- */
@@ -90,7 +91,7 @@ export class ZirhliOrdu {
     const on = (c.birlik?.askerler ?? []).filter((s) => s.canli && s.durumKodu === 'gorevde' && s.konum.z < 62).length + (this.F.binili && !this.F.binili.volk ? 2 : 0); if (!this.girdi && (this.sehir && this.ts > 62 || on <= 2 && this.ts > 45 || I.bayrakYok || I.surer)) { this.girdi = true; for (const a of this.kol) if (a.z.hal !== 'don') this._ileri(a); if (this.kol.length && !I.surer) c.hud.bildirim('ZIRHLILAR KAPIDAN GİRİYOR', 'Tanklar hattı aştı, kasabaya yöneldi', 'tehlike', 4600, 'zirhli'); } if (!this.kol.length) this.girdi = false;
   }
   _ileri(a) {
-    const n = a.z.no; if (a.T.tur === 'tank') { const k = Math.max(0, this.ayakta.filter((q) => q.T.tur === 'tank').indexOf(a)), y = [[22, 215], [-46, 215], [-12, 176]][k % 3]; this._git(a, y[0], y[1], 0.8, 'sehir', () => this._gozdagi(a)); } else if (a.z.yuk > 0) this._git(a, [-14, 12, 34][n % 3], 215, 1, 'sehir', () => { this._indir(a, true); }); else if (a.tip === 'cip') this._git(a, n % 2 ? 60 : -66, 215, 1, 'sehir'); else this._don(a);
+    const n = a.z.no; if (a.T.tur === 'tank') { const k = Math.max(0, this.ayakta.filter((q) => q.T.tur === 'tank').indexOf(a)), y = [[22, 215], [-46, 215], [-12, 176]][k % 3]; this._git(a, y[0], y[1], 0.8, 'sehir', () => this._gozdagi(a)); } else if (a.z.yuk > 0) this._git(a, [-14, 12, 34][n % 3], 215, 1, 'sehir', () => { this._indir(a, true); }); else if (HAFIF(a)) this._git(a, n % 2 ? 60 : -66, 215, 1, 'sehir'); else this._don(a);
   }
   /** Tank kasabaya girince bir evi yıkar: teslim olun demenin yolu. */
   _gozdagi(a) { const b = this.c.yikim.liste.filter((q) => !q.yikik && ['ev', 'apartman'].includes(q.ad) && q.z > 180).sort((x, y) => Math.hypot(x.x - a.p.x, x.z - a.p.z) - Math.hypot(y.x - a.p.x, y.z - a.p.z))[0]; if (b && Math.hypot(b.x - a.p.x, b.z - a.p.z) < 60) { a.z.h = { b, p: V(b.x, b.y + 2, b.z), u: 40 }; a.z.hb = 9; a.z.ates = 1.4; } }
@@ -101,7 +102,7 @@ export class ZirhliOrdu {
     if (z.vardi && z.hal === 'yol') { z.hal = 'mevzi'; z.t = 0; if (z.yuk > 0 && !this.sehir) this._indir(a, false); } else if (z.vardi && z.ok === false && z.hal === 'sehir') { z.hal = 'mevzi'; }
     if (z.inen > 0 && (z.ara = (z.ara ?? 0) - dt) <= 0) { z.ara = 0.7; z.inen--; a.oturan?.say(z.inen); this._erIndir(a, z.sehirde); if (!z.inen) { if (z.sehirde) z.hal = 'sehirde'; else setTimeout(() => a.canli && this._don(a), 1800); } }
     /* tank mevzide kıpırdar: aynı yerde beklemez, isabet alınca geri çekilir */ if (z.hal === 'mevzi' && a.T.tur === 'tank' && !a.gorev && z.t > (z.sab ??= rastgele(14, 24))) { z.t = 0; z.sab = rastgele(14, 26); const o = z.ev ??= { x: a.p.x, z: a.p.z }, zor = a.can < a.enCan * 0.45; this.F.git(a, o.x + isaretliRastgele(13), zor ? o.z - 26 : kistir(o.z + isaretliRastgele(9), -92, -52), { hiz: 0.6 }); }
-    if (z.hal === 'mevzi' && a.tip === 'cip' && !a.gorev && z.t > (z.sab ??= rastgele(5, 9))) { z.t = 0; z.sab = rastgele(6, 12); const o = z.ev ??= { x: a.p.x, z: a.p.z }; this.F.git(a, kistir(o.x + isaretliRastgele(34), -95, 95), kistir(o.z + isaretliRastgele(16), -84, -46), { hiz: 0.9 }); }
+    if (z.hal === 'mevzi' && (HAFIF(a) || a.tip === 'bizon') && !a.gorev && z.t > (z.sab ??= rastgele(5, 9))) { z.t = 0; z.sab = rastgele(6, 12); const o = z.ev ??= { x: a.p.x, z: a.p.z }; this.F.git(a, kistir(o.x + isaretliRastgele(34), -95, 95), kistir(o.z + isaretliRastgele(16), -84, -46), { hiz: 0.9 }); }
   }
   _indir(a, sehirde) { a.z.inen = a.z.yuk; a.z.yuk = 0; a.z.sehirde = sehirde; a.kum.el = true; const I = this.c.isgal; if (sehirde && !I.surer && this.c.modAdi === 'cephe') { I.basla(); } }
   _erIndir(a, sehirde) {
@@ -115,7 +116,7 @@ export class ZirhliOrdu {
   /** Parktaki birinci tank, mürettebatıyla hatta çıkar. */
   _bizim(dt) {
     if (!this.c.kuvvet?.acik('zirhli')) return;
-    const F = this.F; let a = this.biz; if (!a) { if (!this.ayakta.some((q) => q.T.tur === 'tank' || q.tip === 'cip') || this.c.isgal.asama === 'rehine') return; a = F.liste.find((q) => !q.volk && q.canli && q.T.tur === 'tank' && q.parkNo === 0 && !q.koltuk.surucu && q !== F.binili && !F.binecek.some((w) => w.a === q)); if (!a || Math.hypot(a.p.x - PARK_YERLERI[0].x, a.p.z - PARK_YERLERI[0].z) > 9) { this.biz = null; return; } this.biz = a; a.koltuk.surucu = 'npc'; a.z = { hal: 'yol', t: 0, ates: 2, hb: 0, no: 0 }; F.git(a, 3, 34, { hiz: 0.9, bitti: () => { a.z.hal = 'mevzi'; } }); this.c.hud.birlikSesi('Kalkan 11', 'Motor çalıştı, hatta çıkıyoruz paşam.'); }
+    const F = this.F; let a = this.biz; if (!a) { if (!this.ayakta.some((q) => q.T.tur === 'tank' || HAFIF(q)) || this.c.isgal.asama === 'rehine') return; a = F.liste.find((q) => !q.volk && q.canli && q.T.tur === 'tank' && q.parkNo === 0 && !q.koltuk.surucu && q !== F.binili && !F.binecek.some((w) => w.a === q)); if (!a || Math.hypot(a.p.x - PARK_YERLERI[0].x, a.p.z - PARK_YERLERI[0].z) > 9) { this.biz = null; return; } this.biz = a; a.koltuk.surucu = 'npc'; a.z = { hal: 'yol', t: 0, ates: 2, hb: 0, no: 0 }; F.git(a, 3, 34, { hiz: 0.9, bitti: () => { a.z.hal = 'mevzi'; } }); this.c.hud.birlikSesi('Kalkan 11', 'Motor çalıştı, hatta çıkıyoruz paşam.'); }
     if (!a.canli || a === F.binili || a.koltuk.surucu !== 'npc') { this.biz = null; return; } this._ates(a, dt, false); a.z.t += dt; const H = this.ayakta; if (H.length && a.z.hal === 'mevzi' && !a.gorev && !a.z.h && a.z.t > 7) { a.z.t = 0; const h = H.reduce((x, y) => (x.p.distanceTo(a.p) < y.p.distanceTo(a.p) ? x : y)), s = h.p.z > 40; F.git(a, s ? h.p.x * 0.6 : kistir(h.p.x * 0.4, -14, 14), s ? h.p.z - 55 : -12, { hiz: 0.75 }); } if (!H.length && !this.sira.length && a.z.hal !== 'don') { a.z.hal = 'don'; a.hedefYaw = null; const y = PARK_YERLERI[0]; F.git(a, y.x, y.z - 6, { yakin: 6, bitti: () => { if (a !== F.binili) { a.koltuk.surucu = null; a.kum.el = true; if (F.uzaklik(a.p) > 45) { a.p.x = y.x; a.p.z = y.z; a.yaw = y.yaw; a._zemin(1, true); } } this.biz = null; } }); }
   }
   _vuruldu(a) { const p = Math.round((ODUL[a.tip] ?? 500)); this.imha++; oyun.paraEkle?.(p, 'zirhli'); this.c.maresal.moral -= a.T.tur === 'tank' ? 5 : 2; this.c.hud.bildirim(a.T.tur === 'tank' ? 'TANK İMHA' : 'ARAÇ İMHA', `${a.ad} · +${p.toLocaleString('tr-TR')} ₺`, 'basari', 2600, 'imha'); if (a.z?.yuk > 0 || a.z?.inen > 0) a.z.yuk = a.z.inen = 0; }

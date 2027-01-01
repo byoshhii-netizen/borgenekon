@@ -56,7 +56,7 @@ export class Direnis {
   /** Bir gün boyunca toparlanırlar: tesis, ev, ordu, anıt. */
   _kurulus(sa) {
     const c = this.c, M = this.M, once = this.kur; this.kur += sa; M.er = Math.min(150, M.er + sa * 4.2); M.muhimmat = Math.min(120, M.muhimmat + sa * 3); M.yakit = Math.min(120, M.yakit + sa * 3); M.moral = Math.min(95, M.moral + sa * 1.2); const o = c.oyuncu.konum;
-    if ((this._on = (this._on ?? 0) - sa) <= 0) { this._on = 1.3; const t = M.u.tesisler.find((q) => q.enCan && q.can <= 0); if (t) { t.can = t.enCan; t.onarim = 0; M.u.yaraKapat(t); } const b = c.yikim.liste.find((q) => q.yikik && q.z < -920 && q.ad !== 'anit' && Math.hypot(q.x - o.x, q.z - o.z) > 60); if (b) c.yikim.onar(b); }
+    if ((this._on = (this._on ?? 0) - sa) <= 0) { this._on = 1.3; const t = M.u.tesisler.find((q) => q.enCan && q.can <= 0); if (t) { t.can = t.enCan; t.onarim = 0; M.u.yaraKapat(t); } const b = c.yikim.liste.find((q) => q.yikik && !q.kalici && q.z < -920 && q.ad !== 'anit' && Math.hypot(q.x - o.x, q.z - o.z) > 60); if (b) c.yikim.onar(b); }
     if (!this._anit && this.kur > 6 && Math.hypot(o.x, o.z + 1090) > 130) { this._anit = true; const vardi = c.anit.volkKur(); this._soyle('İstihbarat', vardi ? 'Meydandaki anıtımızı yıktılar Başkanım. Yerine kendi dikilitaşlarını diktiler.' : 'Meydana dikilitaşlarını yeniden diktiler Başkanım.'); }
     if (once < KURULUS && this.kur >= KURULUS) { this.kur = 0; this._soyle('İstihbarat', rastgeleSec(['Kışlaları dolu, fabrikaları çalışıyor. Eskisi gibi oldular Başkanım.', 'Volkarya toparlandı Başkanım. Hattı sıkı tutalım.'])); }
   }

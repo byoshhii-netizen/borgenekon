@@ -26,7 +26,7 @@ export class Sevkiyat {
   /** Baskın yaklaşınca kol kalkar. */
   _hazirla(n) {
     const M = this.c.maresal, yakit = M.ayakta('yakit') && M.yakit > 5; let kalan = n, no = this.K.length;
-    while (kalan > 0 && yakit && this.K.length < 7) { const a = (kalan > 9 ? this.P.al('tir') ?? this.P.al('kamyon') : this.P.al('kamyon') ?? this.P.al('tir')); if (!a) break; const yuk = Math.min(a.T.kap, kalan); kalan -= yuk; M.yakit -= 1.5; const s = { a, yuk, ilk: yuk, no: no++, hal: 'toplan', t: 0, er: erOturt(a, yuk, 'piyade', this.D) }; a.sevk = s; a.z = { hal: 'sevk', no: s.no, t: 0, yuk: 0, ates: 9, hb: 9 }; this.K.push(s); this._toplan(s); }
+    while (kalan > 0 && yakit && this.K.length < 7) { const a = (kalan > 9 ? this.P.al('tir') ?? this.P.al('los') : this.P.al('los') ?? this.P.al('tir')); if (!a) break; const yuk = Math.min(a.T.kap, kalan); kalan -= yuk; M.yakit -= 1.5; const s = { a, yuk, ilk: yuk, no: no++, hal: 'toplan', t: 0, er: erOturt(a, yuk, 'piyade', this.D) }; a.sevk = s; a.z = { hal: 'sevk', no: s.no, t: 0, yuk: 0, ates: 9, hb: 9 }; this.K.push(s); this._toplan(s); }
     this.yaya += kalan;
   }
   _toplan(s) { const z = -236 - s.no * 21, zz = Math.max(z, -992); setTimeout(() => s.a.canli && s.hal === 'toplan' && this.F.git(s.a, gecitX(zz), zz, { hiz: 0.95, yakin: 6, bitti: () => { s.vardi = true; } }), s.no * 2600); }

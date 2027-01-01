@@ -18,6 +18,7 @@
    asker, say, sans, yer
    ============================================================ */
 
+import { SENARYOLAR_YENI } from './SenaryolarYeni.js';
 /** Yerler: [x, z, yalın, -de, -e, -den] */
 export const YER = {
   hat: [0, 12, 'orta mevzi', 'orta mevzide', 'orta mevziye', 'orta mevziden'], batimevzi: [-58, 8, 'batı mevzisi', 'batı mevzisinde', 'batı mevzisine', 'batı mevzisinden'], dogumevzi: [58, 8, 'doğu mevzisi', 'doğu mevzisinde', 'doğu mevzisine', 'doğu mevzisinden'],
@@ -127,6 +128,8 @@ export const SENARYOLAR = [
   { k: 'hayaletmanga', ad: 'Hayalet mangayı bul', kim: 'Gözcü', gun: 4, yer: ILERI, m: ['Üç nöbetçi aynı şeyi görmüş: {yerde}, siyah giyinmiş, iz bırakmayan adamlar.'], A: [['git', 22], ['bekle', 5], ['dusman', { komando: 6, keskinNisanci: 1 }, 'hucum'], ['temiz'], ['al', 'belge', 'İsimsiz künyeler']], odul: 6400, e: { moral: -6 }, son: 'Hayalet değillermiş. Botları kırk dört numara.' }
 ];
 function rampa(c) { return Object.keys(c.fuzeler.rampa).some((k) => k !== 'gokboru' && c.kuvvet.acik(k)); }
+
+SENARYOLAR.push(...SENARYOLAR_YENI);
 
 /* ================= BARIŞTA VE DRENOVA BİZDEYKEN ================= */
 export const BARIS = [

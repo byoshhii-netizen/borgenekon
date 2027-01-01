@@ -13,13 +13,13 @@ import { glockKur, magnumKur } from './Tabancalar.js';
 import { silahYuzeyi } from '../core/Yuzey.js';
 import { varliklar } from '../core/Assets.js';
 import { sargiYap, sigaraYap } from './ElEsyalari.js';
-import { cayYap, kahveYap } from './Icecek.js';
+import { cayYap, kahveYap, votkaYap } from './Icecek.js';
 import { bicakYap } from './Bicak.js';
 import { patlayiciYap } from './PatlayiciModel.js';
 import { roketatarYap } from './RoketModel.js';
 
 export { elYap } from './El.js';
-export { cayYap, kahveYap, sargiYap, sigaraYap };
+export { cayYap, kahveYap, votkaYap, sargiYap, sigaraYap };
 
 /* ------------------------------------------------------------
    Paylaşılan malzemeler
@@ -149,6 +149,7 @@ export function modelYap(silahAnahtari, takviyeler = []) {
     case 'glock19': return glock19Yap(takviyeler);
     case 'cay': return cayYap();
     case 'kahve': return kahveYap();
+    case 'votka': return votkaYap();
     case 'sargi': return sargiYap();
     case 'sigara': return sigaraYap();
     case 'vk9': case 'vks': case 'kas47': case 'kasr': case 'vk3': case 'vk60': case 'kasdrg':

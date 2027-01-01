@@ -184,7 +184,7 @@ export class Cevrimici {
   fareBirak(yazi = false) { this._yazi = yazi; document.body.classList.add('cv-pencereli'); this.c.girdi.kilidiBirak(); }
   fareAl() { document.body.classList.remove('cv-pencereli'); if (this.acik && !this.ui.acik && !this.yarat.acik && this.ui.olum.hidden && oyun.durum === DURUM.OYUN) this.c.girdi.kilitle(); }
   /** Bir pencere açıkken yürünmez; dünya durmaz. */
-  get mesgul() { const c = this.c; return this.ui.acik || this.yarat.acik || !!c.oyuncu.olu || !!c.duraklatildi || oyun.durum !== DURUM.OYUN || c.canta.acik || c.market.acik || c.makam.acik || c.radar?.acik || c.telsiz.acik || !!c.atolye?.acik || c.fuzeMasasi.acik || !!c.siha.menuAcik || !!c.komutaMasasi?.acik || c.aracAtis.acik || c.harita.buyukAcik && !c.filo.binili && !c.pilot.binili; }
+  get mesgul() { const c = this.c; return this.ui.acik || this.yarat.acik || !!c.oyuncu.olu || !!c.duraklatildi || oyun.durum !== DURUM.OYUN || c.canta.acik || c.market.acik || c.makam.acik || c.radar?.acik || c.telsiz.acik || !!c.atolye?.acik || c.fuzeMasasi.acik || !!c.aracSiparis?.acik || !!c.siha.menuAcik || !!c.komutaMasasi?.acik || c.aracAtis.acik || c.harita.buyukAcik && !c.filo.binili && !c.pilot.binili; }
   /** Döngünün başında: normal girdiden önce ağın tuşları. */
   once(dt) {
     const g = this.c.girdi, c = this.c, o = c.oyuncu, K = (k) => ayarlar.al(k), B = (k) => g.bubasildi.has(K(k)), oynanir = oyun.durum === DURUM.OYUN && !c.duraklatildi, yaziyor = document.activeElement?.tagName === 'INPUT', serbest = oynanir && !yaziyor && !this.ui.acik && !this.yarat.acik;

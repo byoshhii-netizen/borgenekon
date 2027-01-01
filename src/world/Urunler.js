@@ -61,6 +61,24 @@ export const URUNLER = {
   /* kırtasiye */
   defter: U('ÇİZGİLİ DEFTER', 'HECE', '#2a6db0', '#ffffff', 'kutu', [0.16, 0.22, 0.012], 'dalga'),
   boya: U('KURU BOYA', 'GÖKKUŞAĞI', '#e2492f', '#fff59a', 'kutu', [0.18, 0.09, 0.02], 'dalga'),
+  /* Volkarya */
+  votka: U('ВОДКА', 'ДРЕНОВА', '#eef2f2', '#1d4a86', 'sise', [0.078, 0.29, 0.078], 'simsek'),
+  kvas: U('ХЛЕБНЫЙ КВАС', 'БОЧКА', '#6a3a14', '#f4d48a', 'sise', [0.085, 0.27, 0.085], 'kabarcik'),
+  bors: U('БОРЩ', 'СТОЛОВАЯ', '#8a1526', '#ffe9d8', 'kavanoz', [0.1, 0.16, 0.1], 'daire'),
+  karaekmek: U('ЧЁРНЫЙ ХЛЕБ', 'КОЛОС', '#4a2c18', '#e9c98a', 'kutu', [0.2, 0.11, 0.1], 'basak'),
+  lahana: U('КАПУСТА', 'ПОГРЕБ', '#c9d08a', '#3b5a1e', 'kavanoz', [0.1, 0.17, 0.1], 'yaprak'),
+  balik: U('ШПРОТЫ', 'СЕВЕР', '#1d3a4a', '#e9c25a', 'konserve', [0.11, 0.045, 0.11], 'balik'),
+  volkcay: U('ЧАЙ', 'САМОВАР', '#1f4a3a', '#f0d48a', 'paket', [0.11, 0.18, 0.07], 'fincan'),
+  karabugday: U('ГРЕЧКА', 'КОЛОС', '#b98a4a', '#3b2110', 'paket', [0.14, 0.2, 0.08], 'nokta'),
+  /* Kasraq */
+  hurma: U('تمر', 'الواحة', '#5a2c14', '#ecc98a', 'kutu', [0.2, 0.07, 0.14], 'yaprak'),
+  nar: U('عصير رمان', 'البستان', '#9a1a2c', '#ffe2d2', 'sise', [0.075, 0.25, 0.075], 'daire'),
+  zahter: U('زعتر', 'الجبل', '#55662c', '#f2e8c2', 'paket', [0.11, 0.17, 0.06], 'yaprak'),
+  susam: U('سمسم', 'الطاحونة', '#d9b87a', '#4a2c12', 'paket', [0.13, 0.19, 0.08], 'nokta'),
+  nohut: U('حمص', 'السوق', '#c98a2b', '#fff3d2', 'konserve', [0.095, 0.12, 0.095], 'nokta'),
+  kasyag: U('زيت زيتون', 'الجبل', '#6a7a2a', '#f4ecc0', 'teneke', [0.14, 0.24, 0.1], 'yaprak'),
+  kascay: U('شاي بالنعناع', 'القافلة', '#1f5a55', '#e9d9a8', 'kutu', [0.12, 0.15, 0.07], 'fincan'),
+  kasbal: U('عسل', 'الواحة', '#d99a24', '#4a2606', 'kavanoz', [0.085, 0.12, 0.085], 'petek'),
   kitap: U('MASAL KİTABI', 'HECE', '#3a8f62', '#ffeaa8', 'kutu', [0.15, 0.21, 0.025], 'gunes')
 };
 
@@ -104,7 +122,7 @@ export function urunKoy(K, ad, x, y, z, ry = 0) {
   const [g, h, d] = u.o, uv = etiket(ad), r = hex(u.z);
   K.it(x, y, z, ry);
   if (u.s === 'sise') {
-    const cam = ad === 'su' ? 0x9fc9dd : ad === 'yag' ? 0xe5b93a : ad === 'kola' ? 0x24100c : ad === 'gazoz' ? 0x3a8a68 : ad === 'tentur' ? 0x3a1a0c : r;
+    const cam = ad === 'su' ? 0x9fc9dd : ad === 'yag' ? 0xe5b93a : ad === 'kola' ? 0x24100c : ad === 'votka' ? 0xcfe0e2 : ad === 'nar' ? 0x6a0e1c : ad === 'kvas' ? 0x4a260c : ad === 'gazoz' ? 0x3a8a68 : ad === 'tentur' ? 0x3a1a0c : r;
     K.torna([[0.001, 0], [g / 2, 0.004], [g / 2, h * 0.62], [g * 0.44, h * 0.7], [g * 0.17, h * 0.84], [g * 0.17, h * 0.93], [0.001, h * 0.93]], 0, 0, 0, 'parlak', cam, { s: 7 });
     K.silindir(g * 0.2, g * 0.2, h * 0.07, 0, h * 0.965, 0, 'saten', hex(u.y), { s: 8 });
     K.yaprak(g * 0.98, h * 0.36, 0, h * 0.34, g / 2 + 0.002, 'atlas', 0xffffff, { uv });

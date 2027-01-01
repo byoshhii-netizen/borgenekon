@@ -15,6 +15,15 @@ const EN_FAZLA_IZ = 48;
 const EN_FAZLA_DELIK = 90;
 const EN_FAZLA_PARCACIK = 420;
 
+/* ---- mermi geçirgenliği ----
+   Tüfek mermisinin delebildiği kalınlık (m), malzeme katmanına göre
+   (YapiMalzeme sırası). Silahın gücüyle çarpılır: tabanca tahtada
+   kalır, keskin nişancı tuğlayı geçer. */
+const DELER = { 0: 0.13, 1: 0.13, 2: 0.06, 3: 0.08, 4: 0.34, 5: 0.10, 6: 0.09, 7: 0.07, 8: 0.05, 9: 0.13, 10: 0.38, 11: 1.0, 12: 0.34, 13: 0.10, 14: 1.0 };
+const GUC = { tabanca: 0.5, taarruz: 1, makineli: 1.15, keskin: 2.1, nisanci: 1.6, pompali: 0.32, hafif: 0.6 };
+/** Silahın delme gücü. */
+export const delmeGucu = (t) => { if (!t) return 1; const s = t.sinif ?? ''; let g = 1; for (const k in GUC) if (s.includes(k)) { g = GUC[k]; break; } return g * (1 + (t.zirhDelme ?? 0)); };
+
 const _yon = new THREE.Vector3(), _ileri = new THREE.Vector3(0, 0, -1);
 
 export class Balistik {
@@ -143,7 +152,25 @@ export class Balistik {
    * @param {Object} secenek {menzil, dusmanlar, silah, atici}
    * @returns {Object|null} isabet bilgisi
    */
-  atesEt(baslangic, yon, { menzil = 600, dusmanlar = [], silah = null } = {}) {
+  atesEt(baslangic, yon, o = {}) {
+    let v = this._tekIsin(baslangic, yon, o), g = o.guc ?? 1, k = 1, yol = 0, bas = baslangic; const menzil = o.menzil ?? 600;
+    for (let i = 0; i < 4 && v?.tur === 'dunya' && !v.hava && v.nesne; i++) {
+      const D = this._deldi(v, yon, g); if (!D) break; yol += v.mesafe + D.k; k *= D.kalan; g *= D.kalan; if (k < 0.12 || yol > menzil) break; if (!o.sessiz && v.mesafe + yol < 260) { this.isabetEfekti(v.nokta, v.normal, v.yuzey); this.isabetEfekti(D.cikis, yon, v.yuzey); }
+      bas = D.cikis.clone().addScaledVector(yon, 0.012); const s = this._tekIsin(bas, yon, { ...o, menzil: menzil - yol }); if (!s) { v = null; break; } v = s; v.mesafe += yol; v.carpan = k;
+    }
+    return v;
+  }
+  /** Mermi bu yüzeyi geçer mi? @returns {{k, kalan, cikis}|null} */
+  _deldi(v, yon, guc) {
+    const n = v.nesne; if (/arazi|zemin|kaya|su-|siginak-tepesi/.test(n.name || '')) return null; const c = n.geometry?.attributes.color, m = Array.isArray(n.material) ? n.material[0] : n.material; let kat = (m?.metalness ?? 0) > 0.5 ? 13 : 0, par = 0; if (c?.itemSize === 4 && v.kose !== undefined) { const b = Math.round(c.getW(v.kose) * 255); kat = b & 15; par = b >> 4; }
+    let T = DELER[kat] ?? 0.1; if (par === 2 && kat === 0) T = 0.045;      /* çelik profil */ T *= guc; const R = this._tersI ??= new THREE.Raycaster(); R.layers.enableAll(); R.ray.origin.copy(v.nokta).addScaledVector(yon, T + 0.004); R.ray.direction.copy(yon).negate(); R.near = 0; R.far = T; const h = R.intersectObjects(this.dunya.isinHedefleri, false)[0]; if (!h) return null;
+    const k = Math.max(0.005, T - h.distance); return { k, kalan: 1 - 0.1 - 0.72 * (k / T), cikis: h.point.clone() };
+  }
+  /** Siperin arkasındaki noktaya ulaşan merminin kalan gücü (0: geçmez). */
+  deler(a, b, guc = 1) {
+    const y = b.clone().sub(a), u = y.length(); y.divideScalar(u || 1); let k = 1, p = a, kalan = u; for (let i = 0; i < 4; i++) { this.isin.set(p, y); this.isin.far = kalan; const h = this.isin.intersectObjects(this.dunya.isinHedefleri, false)[0]; if (!h) return k; const D = this._deldi({ nesne: h.object, kose: h.face?.a, nokta: h.point }, y, guc); if (!D) return 0; k *= D.kalan; guc *= D.kalan; kalan -= h.distance + D.k; if (k < 0.12) return 0; if (kalan <= 0) return k; p = D.cikis.addScaledVector(y, 0.012); } return 0;
+  }
+  _tekIsin(baslangic, yon, { menzil = 600, dusmanlar = [], silah = null } = {}) {
     this.isin.set(baslangic, yon);
     this.isin.far = menzil;
 
@@ -172,7 +199,7 @@ export class Balistik {
           normal: h.face
             ? h.face.normal.clone().transformDirection(h.object.matrixWorld)
             : new THREE.Vector3(0, 1, 0),
-          mesafe: h.distance,
+          mesafe: h.distance, nesne: h.object, kose: h.face?.a,
           yuzey: h.object.userData.yuzey ?? this._yuzeyTahmin(h.object)
         };
       }

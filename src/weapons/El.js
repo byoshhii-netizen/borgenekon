@@ -69,7 +69,7 @@ function dinlenmeMatrisleri() {
    Renk ve doku gölgelendiricide, dinlenme duruşundaki konumdan
    piksel piksel kurulur (bkz. elYuzeyi); burada yalnız hangi
    parçanın hangi malzemeden olduğu yazılır. */
-const B = { orme: 0, deri: 1, ped: 2, kayis: 3, yen: 4, manset: 5, saat: 6, ekran: 7, kadran: 8, cirt: 9, cam: 10, kaucuk: 11, tulum: 12, bant: 13, akrep: 14, yelkovan: 15, saniye: 16 };
+const B = { orme: 0, deri: 1, ped: 2, kayis: 3, yen: 4, manset: 5, saat: 6, ekran: 7, kadran: 8, cirt: 9, cam: 10, kaucuk: 11, tulum: 12, bant: 13, ten: 14, akrep: 15, yelkovan: 16, saniye: 17 };
 
 /* ---------------- yontma ---------------- */
 function avucParcalari() {
@@ -157,10 +157,14 @@ function giysiKolParcalari() {
 /** Kumaş eldivenin parçalarından lastik eldiven: ped, kayış, cırt yok; her yer kauçuk. */
 const kaucukYap = (L) => L.filter((p) => ![B.ped, B.kayis, B.cirt].includes(p.b)).map((p) => ({ ...p, b: B.kaucuk, on: 0 }));
 
+/** Çıplak el: eldivenin kalınlığı, yastığı, kayışı gider; tırnaklar gelir. Yıpranmış ten gölgelendiricidedir. */
+const ciplakYap = (L) => L.filter((p) => ![B.ped, B.kayis, B.cirt, B.deri].includes(p.b)).map((p) => ({ ...p, b: B.ten, on: 0, f: (x, y, z) => p.f(x, y, z) + 0.00085 + (x < -0.05 ? 0.0008 : 0) }));
+function tirnak(i) { if (i === 'bas') { const [, , c, d] = BAS, y = V(0, 0, 0).subVectors(d, c).normalize(), u = V(0, 0, 0).lerpVectors(c, d, 0.80); return { f: S.elips(u.x - y.z * 0.0 - 0.0010, u.y + 0.0062, u.z - 0.0056, 0.0066, 0.0026, 0.0052), k: 0.0008, b: B.ten, on: 0.0010 }; } const f = PARMAK[i], T = f.b[0] + f.b[1] + f.b[2] - 0.0075, c = Math.cos(f.a), s = -Math.sin(f.a); return { f: S.elips(f.k.x + c * T, f.k.y + f.r * 0.66, f.k.z + s * T, 0.0066, 0.0022, f.r * 0.60), k: 0.0008, b: B.ten, on: 0.0010 }; }
+
 /* ---------------- birleştirme ve kemik ağırlığı ---------------- */
 /* ağ gözü: bundan incesi ekranda bir pikselin altında kalır, karta boşuna yüktür */ const IRI = ayarlar.sade ? 1.45 : 1.2;
 let ORTAK = {};         // normal | giysi -> {sag, sol} geometriler
-let GIYSI = false; const AGLAR = new Set();
+let GIYSI = false, CIPLAK = false; const AGLAR = new Set();
 let MALZEME = null;
 
 function agirlikVer(m, tur, i) {
@@ -237,18 +241,18 @@ function topla(L, ayna) {
   return g;
 }
 
-function geometriler(giysi = GIYSI) {
-  const ad = giysi ? 'giysi' : 'normal'; if (ORTAK[ad]) return ORTAK[ad]; const C = giysi ? kaucukYap : (L) => L;
+function geometriler(giysi = GIYSI, ciplak = CIPLAK && !giysi) {
+  const ad = giysi ? 'giysi' : ciplak ? 'ciplak' : 'normal'; if (ORTAK[ad]) return ORTAK[ad]; const C = giysi ? kaucukYap : ciplak ? ciplakYap : (L) => L, tr = (L, i) => (ciplak ? [...L, tirnak(i)] : L);
   const L = [], ekle = (m, tur, i, boy) => L.push(agirlikVer(isaretle(m, boy), tur, i));
   ekle(yont(C(avucParcalari()), [-0.128, -0.031, -0.060, 0.052, 0.029, 0.043], 0.0025 * IRI), 'avuc');
   PARMAK.forEach((f, i) => {
     const u = f.b[0] + f.b[1] + f.b[2] + 0.004, z1 = f.k.z - Math.sin(f.a) * u, e = f.r * 1.5 + 0.002, [a, b] = f.b;
-    ekle(yont(C(parmakParcalari(i)), [f.k.x - 0.024, f.k.y - e, Math.min(f.k.z, z1) - e, f.k.x + u, f.k.y + e, Math.max(f.k.z, z1) + e], 0.00185 * IRI), 'parmak', i,
+    ekle(yont(tr(C(parmakParcalari(i)), i), [f.k.x - 0.024, f.k.y - e, Math.min(f.k.z, z1) - e, f.k.x + u, f.k.y + e, Math.max(f.k.z, z1) + e], 0.00185 * IRI), 'parmak', i,
       /* 0 kök, 1 birinci eklem, 2 ikinci eklem, 3 uç */ (x, y, z) => { const t = (x - f.k.x) * Math.cos(f.a) - (z - f.k.z) * Math.sin(f.a); return t < a ? Math.max(0, t / a) : t < a + b ? 1 + (t - a) / b : 2 + Math.min(1, (t - a - b) / f.b[2]); });
   });
-  { const o = V(0, 0, 0), q = [0, 1, 2].map((k) => V(0, 0, 0).subVectors(BAS[k + 1], BAS[k])); ekle(yont(C(basParcalari()), [-0.024, -0.030, -0.082, 0.066, 0.011, -0.016], 0.0021 * IRI), 'bas', 0, (x, y, z) => { let t = 0; for (let k = 0; k < 3; k++) { const u = sik(o.set(x, y, z).sub(BAS[k]).dot(q[k]) / q[k].lengthSq(), 0, 1); if (u > 0) t = k + u; } return t; }); }
+  { const o = V(0, 0, 0), q = [0, 1, 2].map((k) => V(0, 0, 0).subVectors(BAS[k + 1], BAS[k])); ekle(yont(tr(C(basParcalari()), 'bas'), [-0.024, -0.030, -0.082, 0.066, 0.011, -0.016], 0.0021 * IRI), 'bas', 0, (x, y, z) => { let t = 0; for (let k = 0; k < 3; k++) { const u = sik(o.set(x, y, z).sub(BAS[k]).dot(q[k]) / q[k].lengthSq(), 0, 1); if (u > 0) t = k + u; } return t; }); }
   ekle(giysi ? yont(giysiKolParcalari(), [-0.52, -0.080, -0.080, -0.058, 0.080, 0.080], 0.0046 * IRI, 0.3) : yont(kolParcalari(), [-0.50, -0.066, -0.066, -0.072, 0.066, 0.066], 0.0044 * IRI, 0.3), 'kol');
-  const sag = topla(L, false); if (giysi) return (ORTAK.giysi = { sag, sol: topla(L, true) });      // saat giysinin altında kalır
+  const sag = topla(L, false); if (giysi || ciplak) return (ORTAK[ad] = { sag, sol: topla(L, true) });      // saat giysinin altında kalır
   /* Kol saati yalnız solda ve İÇE DÖNÜK: kadran bileğin iç yüzünde
      durur, güneşte parlayıp yer belli etmez; tüfek omuzdayken de
      kolu çevirmeden okunur. Bütün parçalar kol ekseni (X)
@@ -312,6 +316,12 @@ float ey(vec3 p, int b, float ny, float t){ b = eKol(p, b);
     else { float d = ePanel(p); if (ny > .1 && d < .0016) { vec2 q = vec2(p.x, p.z) * 390.; q.x += step(.5, fract(q.y * .5)) * .5; vec2 g = fract(q) - .5; float dl = smoothstep(.24, .38, length(g * vec2(1., .92))); float ic = smoothstep(.0004, -.0006, d); h = mix(h, dl * .00040 + en3(p * 1600.) * .00005 - .00032, ic); h += dikis(d - .0009, p.x + p.z) * .00026 + smoothstep(.0016, .0004, abs(d - .0009)) * .00018; }
       if (avuc > .5) h -= smoothstep(.0016, .0, abs(p.z - p.x * .55 + .004)) * .00044 + smoothstep(.0014, .0, abs(p.z * .8 + p.x * .9 - .020)) * .00038; }
     /* biyeli yan dikiş */ h -= smoothstep(.045, .0, abs(ny + .17)) * .00044; h += dikis((ny + .27) * .0062, p.x) * .00024 + dikis((ny + .07) * .0062, p.x) * .00024; return h; }
+  if (b == ${B.ten}) {
+    float ic = smoothstep(-.10, -.35, ny), h = hc(p * 1500.) * .000030 + hc(p * 620.) * .000045 + en3(p * 300.) * .00010;
+    /* el sırtı: kirişler, damarlar */ if (t < 0. && ny > .1) { h += smoothstep(.0042, .0, abs(fract((p.z + .0375) / .0188) - .5) * .0188) * .00085 * smoothstep(-.045, .012, p.x); float dm = abs(en3(vec3(p.x * 62., 2., p.z * 88.)) * 2. - 1.); h += smoothstep(.16, .0, dm) * .00062 * (1. - ic); }
+    /* eklem kırışıkları */ if (t >= 0.) { float e = min(abs(t - 1.), abs(t - 2.)); float c = abs(sin((t + en3(p * 260.) * .05) * 62.)); h -= (1. - sqrt(c)) * .00046 * smoothstep(.30, .04, e) * (1. - ic); h -= (1. - sqrt(c)) * .00018 * (1. - ic); h -= smoothstep(.045, .0, e) * .00055 * ic; h += sin((p.x + p.z * .6) * 5200.) * .000020 * ic * smoothstep(2.2, 2.5, t); }
+    else if (ic > .2) { h -= smoothstep(.0013, .0, abs(p.z - p.x * .55 + .004)) * .00055 + smoothstep(.0012, .0, abs(p.z * .8 + p.x * .9 - .020)) * .00050 + smoothstep(.0010, .0, abs(p.z * .95 - p.x * .2 - .006)) * .00036; }
+    /* iz ve nasır */ h += smoothstep(.0011, .0, abs(p.x * .8 + p.z * 1.1 + .012 + sin(p.z * 300.) * .0006)) * .00042 * step(t, 0.) * step(.2, ny) * smoothstep(.020, .008, abs(p.z + .004)); return h; }
   if (b == ${B.deri}) { vec2 q = vec2(p.x, p.z) * 420.; vec2 g = abs(fract(vec2(q.x + q.y, q.x - q.y) * .5) - .5); return smoothstep(.10, .20, min(g.x, g.y)) * .00020 + hc(p * 1500.) * .00004; }
   if (b == ${B.ped}) { /* boğum yastığı: kapitone kaburgalar */ float r = abs(sin(p.x * 760. + p.z * 60.)); return sqrt(r) * .00062 + hc(p * 1400.) * .00005 + en3(p * 300.) * .00012; }
   if (b == ${B.kayis}) { vec2 q = vec2(p.x * 900., atan(p.z, p.y) * 34.); return (step(.5, fract(q.x * .5 + floor(q.y) * .5)) * .6 + abs(sin(q.y * 3.14))) * .00009; }
@@ -337,6 +347,12 @@ void eBoya(vec3 p, int b, float ny, float t){ b = eKol(p, b);
     else { float d = ePanel(p); if (ny > .1 && d < .0018) { vec2 q = vec2(p.x, p.z) * 390.; q.x += step(.5, fract(q.y * .5)) * .5; float dl = smoothstep(.24, .38, length((fract(q) - .5) * vec2(1., .92))), ic = smoothstep(.0004, -.0006, d); r = mix(r, vec3(.036, .037, .039) * (.10 + dl * (.80 + n3 * .5)), ic); eP = mix(eP, .93, ic); r = mix(r, vec3(.090, .087, .082), dikis(d - .0009, p.x + p.z) * .85); } }
     float bi = smoothstep(.045, .010, abs(ny + .17)); r *= 1. - bi * .5; r = mix(r, vec3(.090, .087, .082), max(dikis((ny + .27) * .0062, p.x), dikis((ny + .07) * .0062, p.x)) * .8);
     /* toz, kuru çamur */ eR = mix(r, vec3(.120, .098, .072), smoothstep(.62, .88, n1 * .7 + n3 * .3) * .20); return; }
+  if (b == ${B.ten}) {
+    float ic = smoothstep(-.10, -.35, ny); vec3 r = mix(vec3(.300, .158, .092), vec3(.215, .108, .062), smoothstep(.35, .75, n1)); r = mix(r, vec3(.420, .232, .158), ic * .75); r *= .88 + hc(p * 620.) * .16 + n3 * .08;
+    if (t >= 0.) { float e = min(abs(t - 1.), abs(t - 2.)); r = mix(r, vec3(.285, .102, .066), smoothstep(.28, .02, e) * .55 * (1. - ic)); float c = abs(sin((t + en3(p * 260.) * .05) * 62.)); r *= 1. - (1. - sqrt(c)) * .50 * smoothstep(.30, .04, e) * (1. - ic); r = mix(r, vec3(.385, .165, .118), smoothstep(2.25, 2.9, t) * .45); }
+    else { float bg = smoothstep(.012, .0, abs(p.x - .034)) * (1. - ic); r = mix(r, vec3(.270, .088, .058), bg * .5); float dm = abs(en3(vec3(p.x * 62., 2., p.z * 88.)) * 2. - 1.); r = mix(r, vec3(.190, .125, .105), smoothstep(.14, .0, dm) * .28 * (1. - ic)); r = mix(r, vec3(.430, .250, .190), smoothstep(.0011, .0, abs(p.x * .8 + p.z * 1.1 + .012 + sin(p.z * 300.) * .0006)) * .6 * step(.2, ny) * smoothstep(.020, .008, abs(p.z + .004))); }
+    /* sıyrık: kabuk bağlamış */ float sy = smoothstep(.66, .74, en3(p * vec3(170., 120., 210.) + 31.)) * smoothstep(.56, .70, n1); r = mix(r, vec3(.120, .022, .014), sy * .75 * (1. - ic)); /* kir: çatlaklarda ve parmak uçlarında */ r = mix(r, vec3(.075, .055, .038), smoothstep(.52, .84, n2 * .55 + n1 * .45) * .55 + smoothstep(2.6, 3., t) * .18); eP = .62 + n2 * .14 - ic * .06;
+    /* tırnak */ if (t > 2.40 && ny > .50) { float k = smoothstep(.50, .66, ny) * smoothstep(2.42, 2.50, t); vec3 tk = mix(vec3(.420, .235, .180), vec3(.50, .40, .31), smoothstep(2.84, 2.90, t)); tk = mix(tk, vec3(.050, .036, .026), smoothstep(2.90, 2.96, t) * .85); r = mix(r, tk * (.88 + n3 * .14), k); eP = mix(eP, .34, k); } eR = r; return; }
   if (b == ${B.deri}) { eR = vec3(.036, .034, .033) * (.60 + n2 * .42 + n3 * .30); eR = mix(eR, vec3(.080, .072, .064), smoothstep(.5, .8, n1) * .3); eP = .56; return; }
   if (b == ${B.ped}) { float r = sqrt(abs(sin(p.x * 760. + p.z * 60.))); eR = vec3(.0225, .0220, .0220) * (.45 + r * .80 + n3 * .2) + smoothstep(.62, .9, n2) * r * .030; eP = .40 + n2 * .14; return; }
   if (b == ${B.kaucuk}) { eR = vec3(.0165, .0170, .0165) * (.75 + n3 * .4) + smoothstep(.60, .85, n1 * .5 + n2 * .5) * vec3(.030, .028, .022); eP = .36 + n2 * .20 + smoothstep(.6, .85, n1) * .22; return; }
@@ -375,14 +391,17 @@ function elYuzeyi() {
       .replace('#include <opaque_fragment>', /* glsl */`{ /* kumaşın kenarında tüy parlaması */ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), tuy = eP > .8 ? pow(1. - nv, 3.) : 0.; outgoingLight += diffuseColor.rgb * tuy * reflectedLight.indirectDiffuse * 2.2; if (eB == ${B.ekran}) outgoingLight += vec3(.05, .16, .09); outgoingLight += vec3(.05, .16, .09) * eRk; }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'el-yuzey6'; return m;
+  m.customProgramCacheKey = () => 'el-yuzey7'; return m;
 }
 function malzeme() { return (MALZEME ??= elYuzeyi()); }
 
 /** Yükleme ekranında çağrılır: ilk silah çekişinde donma olmasın. */
 export function elleriHazirla() { geometriler(false); geometriler(true); }
 /** Koruyucu giysi giyildi mi? Bütün eller (silah, telsiz, direksiyon) aynı anda değişir. */
-export function elGiysisi(acik) { if (GIYSI === acik) return; GIYSI = acik; const G = geometriler(acik); for (const r of AGLAR) { const ag = r.deref(); if (!ag) AGLAR.delete(r); else ag.geometry = G[ag.userData.taraf]; } }
+const tazele = () => { const G = geometriler(); for (const r of AGLAR) { const ag = r.deref(); if (!ag) AGLAR.delete(r); else ag.geometry = G[ag.userData.taraf]; } };
+export function elGiysisi(acik) { if (GIYSI === acik) return; GIYSI = acik; tazele(); }
+/** Eldivenler alındı mı? (esirlik ve sürgün) */
+export function elCiplak(acik) { if (CIPLAK === !!acik) return; CIPLAK = !!acik; tazele(); }
 
 /* ---------------- dirsekler (kamera uzayı) ---------------- */
 const DIRSEK = { sag: V(0.33, -0.47, 0.06), sol: V(-0.27, -0.50, 0.00) };

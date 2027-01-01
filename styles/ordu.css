@@ -48,3 +48,5 @@ body.mobil #telsiz-panel.katman.aktif{grid-template-columns:236px minmax(0,1fr) 
 .hk-oge.simdi i{box-shadow:inset 0 0 0 3px var(--er);} .hk-oge.aktif{transform:translate(-50%,-50%) translate(calc(var(--x)*min(29vh,310px)),calc(var(--y)*min(27vh,290px))) scale(1.14);} .hk-oge.aktif i{background:var(--er);color:#0b0e0c;} #hareket-carki .bg-orta{transform:translate(-50%,-50%);width:min(26vh,250px);}
 #sinav-sayac{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:40;display:none;align-items:baseline;gap:10px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8);} #sinav-sayac.acik{display:flex;} #sinav-sayac b{font:700 64px/1 var(--f-baslik);} #sinav-sayac span{font:600 22px/1 var(--f-baslik);} #sinav-sayac small{font:500 16px/1 var(--f-govde);color:#d4dad0;}
 body.dis-kamera #nisangah,body.dis-kamera .nisangah{display:none;}
+/* şoförü olan araçlar */
+.ot-araclar{flex:0 1 auto;max-height:38%;} .ot-araclar:empty{display:none;} .ot-araclar h3{margin:0 0 2px;} #telsiz-panel .ot-araclar .ot-kisa button{display:block;padding:8px 12px;} .ot-kol{margin-top:2px;} .ot-kol:empty{display:none;}

@@ -482,6 +482,18 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.9.0** — Ajanlar, esirlik, yönetim.
+- **Siper ve mermi:** İçinden geçilen duvar, kaya, sandık, enkaz kalmasın diye haritanın tamamı tarandı, yaklaşık 4.500 engel eklendi. Mermi türüne göre deler: ince tahta ve sac geçer, tuğla tüfeği durdurur. Roket ve bomba siperi türüne göre parçalar. Kerpiç evler de yıkılır. Bozuk yollar ve eğimler düzeltildi.
+- **Asker işleri:** Üç içtima alanı (telsiz, İçtima). Her gün üç terfi zorunlu. Askere sağ tık: şınav, tek ayak, ağaca selam (sayısını sen belirlersin), astır, kurşuna dizdir. Alana gidince `F` uygula, `C` vazgeç. İnfaz anı gösterilmez, ekran kararır. Suçsuzu öldürtürsen itibar düşer. General telsizden çağrılır: yakınsa yürür, uzaksa helikopter bırakır, sen uzaklaşınca döner.
+- **Ajanlar:** Kasraq ve Volkarya orduya adam sızdırır; küçük açıklarından anlaşılır, istihbarat servisi izleri birleştirir. Çoğalırlarsa yönetimi ele geçirebilirler.
+- **Esirlik ve sürgün:** Düşman topraklarında, yanında asker yokken düşersen esir olursun: hücre, generalle uzun konuşma, birkaç gece, sonra Kasraq'taki kulübe. Eşyaların sandıkta. Elinde tuşlu telefon (kendi ekranından kullanılır) ve kâğıt harita (`H`). Kalan vatansever askerlerle buluş, karargâhı temizle, masadan telsizi ve tableti al: yönetim yeniden sende.
+- **Mektup ve olaylar:** 67 yeni mektup (14 dallanan hikâye) ve 15 yeni olay. Verdiğin cevap sonrasını değiştirir.
+- **Alınan ülkeyi yönetmek:** Tablette Drenova ve Rimal sayfaları. 14 yapı (beşi fabrika) iskelesiyle gerçekten dikilir; beş alanda yatırım, yedi yasa, göç politikası, eski mahalleyi yıkıp yeniden kurma.
+- **Yabancı çarşılar:** Drenova'da market ve halk sığınağı kantini (borş, votka, kvas), Rimal'de bakkal ve çarşı tezgâhları (hurma, pide, naneli çay). Silah, mermi ve sigara da satarlar.
+- **Düşman:** Daha uzaktan görür ve vurur, ince siperin arkasına da sıkar. Baskınlar dördüncü beşinci dalgadan sonra yardımsız tutulamaz.
+
+**s3.8.0** — Araçlar. Her ülkenin kendi araçları: Korhartu'da DİKEN 4x4, BOZOK paletli, BALYOZ obüs; Volkarya'da RYS, BİZON 8x8, MEDVED, MOLOT obüs, LOS kamyon (üstleri Kiril); Kasraq'ta SAMUM, AKREP 6x6, YAĞMUR roketli kamyonet, DEVE kamyon (kendi yazısıyla). Komşuların füzeleri de kendi biçiminde ve kendi harfinde. Kızılova Araç Tesisi (kasabanın batısı, maden yolu): garajda yer boşalınca kendiliğinden araç yapar; garajdaki masadan F ile sipariş verilir, araç tesisten kendi gelir. Şoförü olan araçlar telsizden yönetilir: yanıma gel, takip et, şuraya git, dur; birden çoğu konvoy, yan yana ya da kama gider. Şoförün başında F: asker bindir, haritadan yer göster, takip et. Araçta K korna: öndeki askerler kenara çekilip selam durur, sonra yerine döner. Yürüyen askerler dizilişini bozmaz.
+
 **s3.7.0** — Uçaklar ve AZİZ. F-16 baştan yapıldı: gerçek kokpit, çalışan ekranlar, ağırlığı olan uçuş (art yakıcı, G, tutunma kaybı). Volkarya'nın kendi uçağı, helikopteri ve İHA'ları var; üstleri Kiril yazılı. AZİZ: atom tesisinde yapılır (parçalar Kasraq'tan, ilişkiye göre bedava ya da paralı), F-16'ya yüklenir, bırakınca paraşütle iner, 60 saniye sonra patlar. T ile koruma uçağı alınır. İlişkiler çok bozulursa Volkarya da nükleer atar: 4 dakika sayım, 5 saniye kala patlar, füze yolda düşürülebilir. SİHA'da V ile dış bakışa geçince uçağı kendin sürersin, bombalar arttı. Telsizde helikoptere "beni takip et", "şuraya in", "üsse dön".
 
 **s3.6.0** — Büyük liste, birinci bölüm.

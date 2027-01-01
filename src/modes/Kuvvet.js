@@ -28,7 +28,7 @@ export class Kuvvet {
   engel(k) { return this.acik(k) ? null : `${BUL[k].ad} için en az ${this.c.online.gerek(k)} olmalısın.`; }
   /** Engel varsa söyler ve true döner. */
   yok(k) { const m = this.engel(k); if (!m) return false; ses.arayuz('hata'); this.c.hud.altyazi(m, 3800); return true; }
-  aracTuru(a) { if (!a || a.volk) return null; const T = a.T ?? a; const tip = a.tip ?? T.tip; return T.fuze ? 'fuzearac' : tip === 'kalkan' || tip === 'tir' || T.tur === 'tank' ? 'zirhli' : tip === 'cip' ? 'cip' : null; }
+  aracTuru(a) { if (!a || a.volk) return null; const T = a.T ?? a; const tip = a.tip ?? T.tip; return T.fuze ? 'fuzearac' : tip === 'kalkan' || tip === 'tir' || T.tur === 'tank' ? 'zirhli' : tip === 'cip' || T.mg ? 'cip' : null; }
   ucusTuru(tip) { return (this.c.online?.acik ? { heli: 'heli', kuzgun: 'heli', jet: 'pilot', vj: 'pilot' } : { heli: 'heli', jet: 'pilot' })[tip] ?? null; }
   /** Verilen rampaların deposunda en az iki füze olur, boş rampa dolmaya başlar. */
   _doldur(L) { const F = this.c.fuzeler; for (const k of L) { F.stok[k] = Math.max(2, F.stok[k] ?? 0); if (F.rampa[k].durum === 'bos') F.yukle(k); } }

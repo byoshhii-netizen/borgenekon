@@ -19,18 +19,19 @@ export const ARAC_PARKI = { x: -38, z: 82, g: 46, d: 21 };
 export const PARK_YERLERI = [
   { tip: 'kalkan', x: -57, z: 84 }, { tip: 'kalkan', x: -51.6, z: 84 }, { tip: 'tir', x: -45.6, z: 79 }, { tip: 'kamyon', x: -39.4, z: 84.5 }, { tip: 'kamyon', x: -35, z: 84.5 }, { tip: 'cip', x: -30.8, z: 85.5 }, { tip: 'cip', x: -27.6, z: 85.5 }, { tip: 'araba', x: -21.6, z: 84.8 },
   { tip: 'gokperde', x: -82, z: 90 }, { tip: 'yildiran', x: -76, z: 90 }, { tip: 'saganak', x: -70, z: 90.6 },
-  { tip: 'tulgar', x: -63.6, z: 90.4 }, { tip: 'tulgar', x: -63.6, z: 79.6 }
-].map((y) => ({ yaw: PI, ...y }));
+  { tip: 'tulgar', x: -63.6, z: 90.4 }, { tip: 'tulgar', x: -63.6, z: 79.6 },
+  /* batarya ile kışla arasındaki yeni gözler: ikisi dolu, ikisi siparişe boş */ { tip: 'diken', x: -90.6, z: 106.4, serit: 98.8, uzun: true }, { tip: 'bozok', x: -95.8, z: 106.4, serit: 98.8, uzun: true }, { tip: null, x: -101, z: 106.4, serit: 98.8, uzun: true }, { tip: null, x: -106.2, z: 106.4, serit: 98.8, uzun: true }
+].map((y, i) => ({ yaw: PI, en: [5.4, 5.4, 6, 4.3, 4.3, 3.2, 3.2, 5.2, 6, 6, 6, 5, 5, 5.2, 5.2, 5.2, 5.2][i], ...(i > 7 && i < 11 ? { uzun: true } : null), ...y }));
 
 /** Saha ve yanındaki kışla kamyonlarının yeri: hiçbir yapı kurulmadan önce düzlenir (bkz. World.js). */
 /** Batıdaki ek saha: füze araçları ve araç deposu. */
 export const EK_SAHA = { x: -74, z: 82.5, g: 26, d: 31 }, DEPO = { x: -94.8, z: 74, g: 9.8, d: 15.6, kapiG: 5.4, kapiH: 4.8 };
-export const PARK_DUZLUK = [{ x: -83, z: 82.5, yarimG: 23, yarimD: 17, gecis: 7, y: -1.55 }, { x: ARAC_PARKI.x, z: ARAC_PARKI.z, yarimG: ARAC_PARKI.g / 2 + 1, yarimD: ARAC_PARKI.d / 2 + 1, gecis: 9, y: -1.55 }, { x: -16.4, z: 104, yarimG: 8, yarimD: 5, gecis: 5.5, y: 0.35 }];
+export const PARK_DUZLUK = [{ x: -98.8, z: 104.6, yarimG: 13.5, yarimD: 8.4, gecis: 5, y: -1.55 }, { x: -83, z: 82.5, yarimG: 23, yarimD: 17, gecis: 7, y: -1.55 }, { x: ARAC_PARKI.x, z: ARAC_PARKI.z, yarimG: ARAC_PARKI.g / 2 + 1, yarimD: ARAC_PARKI.d / 2 + 1, gecis: 9, y: -1.55 }, { x: -16.4, z: 104, yarimG: 8, yarimD: 5, gecis: 5.5, y: 0.35 }];
 
 export class AracParki {
   constructor(arazi) {
     const { x: X, z: Z, g, d } = ARAC_PARKI; this.arazi = arazi; this.nesne = new THREE.Group(); this.nesne.name = 'arac-parki'; this.carpisanlar = []; this.siperler = []; this.icZeminler = []; this.etkilesimler = []; this.yolAlanlari = []; this.kapilar = []; this.yetkiliYerleri = [];
-    arazi.duzleToplu(PARK_DUZLUK); const Y = this.y = PARK_DUZLUK[1].y; this.merkez = new THREE.Vector3(X, Y, Z);
+    arazi.duzleToplu(PARK_DUZLUK); const Y = this.y = PARK_DUZLUK[2].y; this.merkez = new THREE.Vector3(X, Y, Z);
     for (let i = -1; i <= 1; i++) donatim(this, X + i * g / 3, Z, (b, K) => { K.kutu(g / 3 + 0.02, 0.5, d, 0, -0.19, 0, 'beton', 0x9b978a, { atla: 'alt' }); }, { y: Y, ad: 'park' });
     donatim(this, X, Z, (b, K) => {
       const sar = 0xd9b23a, cz = (x, z, u) => K.kutu(0.13, 0.006, u, x - X, 0.064, z - Z, 'saten', sar); for (const x of [-59.6, -54.3, -49, -42.2, -37.2, -33, -29.2, -26, -19]) cz(x, 85.5, 9); K.kutu(40.6, 0.006, 0.13, -39.3 - X, 0.064, 90 - Z, 'saten', sar);
@@ -44,13 +45,20 @@ export class AracParki {
     /* tamir takımı: lastik yığını, varil, kasa, kriko */
     donatim(this, -24.4, 90.2, (b, K) => { for (let i = 0; i < 5; i++) K.simit(0.42, 0.16, -1.6, 0.24 + i * 0.3, 0, 'duz', 0x1b1d1c, { rx: PI / 2, s: 18 }); for (let i = 0; i < 3; i++) { K.silindir(0.3, 0.3, 0.88, 0.1 + i * 0.68, 0.5, 0, 'boyaSac', [0x3f5a4a, 0x7a3a2a, 0x3f5a4a][i], { s: 16 }); for (const y of [0.3, 0.7]) K.simit(0.305, 0.012, 0.1 + i * 0.68, y, 0, 'metal', 0x4b504a, { rx: PI / 2, s: 16, k: 4 }); } b.carp(0, 0.6, 0, 4.2, 1.3, 1); }, { y: Y, ad: 'takim' });
     donatim(this, -16.2, 86.5, (b, K) => { for (const s of [-1, 1]) K.cubuk([s * 1.7, -0.2, 0], [s * 1.7, 3.0, 0], 0.07, 'metal', 0x4b504a); for (const r of [0, PI]) { K.it(0, 2.55, 0, r); b.tabela(K, 0, 0, 0.05, 3.8, 0.8, 'ARAÇ PARKI', { zemin: '#2f3a28', yazi: '#f1e8c8', kenar: '#c9b86a', lamba: false }); K.cek(); } b.carp(0, 1.2, 0, 3.5, 2.6, 0.16, { mermiGecer: true }); }, { aci: -PI / 2, y: Y, ad: 'levha' });
-    projektor(this, -61.4, 68.2, 8, 0.7); this._ekSaha(Y); this._depo(Y);
+    projektor(this, -61.4, 68.2, 8, 0.7); this._ekSaha(Y); this._yeniGozler(Y); this._depo(Y);
     donatimBitir(this, { ad: 'park-donatim', gorus: 60 });
   }
   /** Füze araçlarının beton sahası. */
   _ekSaha(Y) {
     const { x: X, z: Z, g, d } = EK_SAHA; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) donatim(this, X + (i - 0.5) * g / 2, Z + (j - 0.5) * d / 2, (b, K) => { K.kutu(g / 2 + 0.02, 0.5, d / 2 + 0.02, 0, -0.192, 0, 'beton', (i + j) % 2 ? 0x9b978a : 0x969286, { atla: 'alt' }); }, { y: Y, ad: 'park' });
     donatim(this, X, Z, (b, K) => { const sar = 0xd9b23a; for (const x of [-85, -79, -73, -67]) K.kutu(0.14, 0.006, 13, x - X, 0.062, 90.6 - Z, 'saten', sar); K.kutu(18.2, 0.006, 0.14, -76 - X, 0.062, 97 - Z, 'saten', sar); for (let i = 0; i < 16; i++) K.kutu(0.9, 0.006, 0.5, -86 + i * 1.7 - X, 0.062, 77.6 - Z, 'saten', i % 2 ? 0xe6e3d6 : 0xb3261c); for (let i = 0; i < 8; i++) K.kutu(0.5, 0.18, 0.16, -g / 2 + 1.6 + i * 3.2, 0.13, d / 2 - 0.5, 'beton', i % 2 ? 0xd9b23a : 0x2a2b28); this.icZeminler.push(zeminKaydi(X, Z, 0, g / 2, d / 2, Y + 0.058, Y + 6, { acik: true })); }, { y: Y, ad: 'park-cizgi' });
+  }
+  /** Bataryanın güneyinde dört yeni göz ve sipariş masası. */
+  _yeniGozler(Y) {
+    donatim(this, -98.4, 104.6, (b, K) => { K.kutu(24.4, 0.5, 15.6, 0, -0.19, 0, 'beton', 0x98948a, { atla: 'alt' }); for (let i = 0; i <= 4; i++) K.kutu(0.13, 0.006, 9.4, 10.4 - i * 5.2, 0.064, 2.2, 'saten', 0xd9b23a); K.kutu(20.9, 0.006, 0.13, 0, 0.064, 6.9, 'saten', 0xd9b23a); for (let i = 0; i < 7; i++) K.kutu(0.5, 0.18, 0.16, -9.6 + i * 3.2, 0.13, 7.4, 'beton', i % 2 ? 0xd9b23a : 0x2a2b28); this.icZeminler.push(zeminKaydi(-98.4, 104.6, 0, 12.2, 7.8, Y + 0.06, Y + 6, { acik: true })); }, { y: Y, ad: 'park' });
+    /* sipariş masası: sundurmalı kürsü, ekran, telefon, araç katalogları */ donatim(this, -85.2, 82.6, (b, K) => { const YS = 0x59633f; K.kutu(2.6, 0.14, 1.9, 0, 0.07, 0, 'beton', 0x8f8b7f); for (const [x, z] of [[-1.15, -0.8], [1.15, -0.8], [-1.15, 0.8], [1.15, 0.8]]) K.kutu(0.09, 2.5, 0.09, x, 1.35, z, 'metal', 0x4b504a); K.kutu(2.9, 0.08, 2.3, 0, 2.66, 0, 'boyaSac', YS, { rx: 0.05 }); K.kutu(2.3, 1.5, 0.06, 0, 1.55, -0.8, 'boyaSac', 0x4c5341); for (const s of [-1, 1]) K.kutu(0.05, 0.9, 1.5, s * 1.13, 1.25, 0, 'boyaSac', 0x4c5341);
+      K.kutu(2.0, 0.07, 0.72, 0, 1.0, -0.34, 'tahta', 0x8a6a42); for (const s of [-0.9, 0.9]) K.kutu(0.07, 0.86, 0.6, s, 0.57, -0.34, 'metal', 0x4b504a); K.it(-0.35, 1.36, -0.5, 0, -0.14); K.kutu(0.78, 0.52, 0.07, 0, 0, 0, 'saten', 0x1c201d); K.kutu(0.70, 0.44, 0.01, 0, 0, 0.04, 'isik', 0x5fae86); for (let i = 0; i < 5; i++) K.kutu(0.4 - (i % 2) * 0.12, 0.022, 0.004, -0.1, 0.14 - i * 0.07, 0.047, 'isik', 0xd6ffe6); K.cek(); K.kutu(0.52, 0.03, 0.18, -0.35, 1.05, -0.18, 'saten', 0x20241f); for (let i = 0; i < 4; i++) K.kutu(0.24, 0.03, 0.32, 0.45 + (i % 2) * 0.02, 1.05 + i * 0.032, -0.34, 'saten', [0xa8261c, 0xe9e2c8, 0x2f4a6a, 0xe9e2c8][i]); K.kutu(0.16, 0.09, 0.22, 0.82, 1.08, -0.3, 'saten', 0x1c201d); K.boru([[0.76, 1.15, -0.40], [0.76, 1.19, -0.3], [0.76, 1.15, -0.2]], 0.022, 'duz', 0x0f1110); b.tabela(K, 0, 2.32, 0.86, 2.3, 0.40, 'ARAÇ SİPARİŞİ', { zemin: '#2f3a28', yazi: '#f1e8c8', kenar: '#c9b86a', lamba: false }); b.isik(0, 2.4, 0, { guc: 9, menzil: 7, dis: true, renk: 0xffe2b0 });
+      b.carp(0, 1.2, -0.7, 2.5, 2.4, 0.3); b.carp(0, 0.6, -0.34, 2.0, 1.1, 0.7, { esya: true }); for (const s of [-1, 1]) b.carp(s * 1.13, 1.2, 0, 0.12, 2.4, 1.6); b.etkilesim('aracSiparis', 0, 0.9, 0.2, 2.3, 'ARAÇ SİPARİŞ ET'); }, { aci: PI / 2, y: Y, ad: 'siparis' });
   }
   /** Araç deposu: kapısı doğuya bakar, yaklaşınca açılır; içi tamirhanedir (bkz. entities/Garaj.js). */
   _depo(Y) {
@@ -89,5 +97,5 @@ export class AracParki {
     /* sağ ön: lastikler, sandıklar */ for (let i = 0; i < 4; i++) K.simit(0.4, 0.16, X2 - 0.62, y + 0.16 + i * 0.31, 1.2, 'saten', 0x1d1e1f, { rx: PI / 2, s: 22, k: 10 }); cr(X2 - 0.62, 1.2, 1.1, 1.3, 1.1); for (const [z, k] of [[2.8, 3], [4.1, 2]]) E.cephaneSandigi(b, X2 - 0.45, z, -PI / 2, { K, y, kat: k });
   }
   guncelle() {}
-  etkilesimBul() { return null; }
+  etkilesimBul(k) { let en = null, u = 1e9; for (const e of this.etkilesimler) { const m = e.konum.distanceToSquared(k); if (m < e.yaricap ** 2 && m < u && Math.abs(e.konum.y - k.y) < 2.2) { u = m; en = e; } } return en; }
 }

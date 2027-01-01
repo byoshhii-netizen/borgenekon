@@ -114,6 +114,14 @@ export const EMIRLER = [
     gorunur: (a) => !!a.sicil
   },
   {
+    anahtar: 'ceza',
+    ad: 'CEZALANDIR',
+    ipucu: 'Şınav, tek ayak, ağaca selam, infaz · yakından sağ tık da açar',
+    soz: '',
+    renk: '#c8553d',
+    gorunur: () => true
+  },
+  {
     anahtar: 'aracSur',
     ad: 'ARAÇ SÜR',
     ipucu: 'İmleçle bir araç seç, sağ tıkla; işini kendi bilir',

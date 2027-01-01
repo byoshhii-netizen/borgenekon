@@ -165,7 +165,22 @@ export class Arazi {
     const k = yumusat(z / 96), d = yumusat((-310 - x) / 92); if (k < 1) { const n = (a, b, c, e, o) => fbm(g, x * a + b, c, e, 0.5, o) - 0.5; y = karistir(this._colHam(x, 0, n(0.0032, 11, 7, 4, 2.05), n(0.012, 60, 23, 3, 2.1), n(0.06, 120, 90, 2, 2)), y, k); }
     if (d < 1) { const n = (a, b, c, e, o) => fbm(g, -310 * a + b, z * a + c, e, 0.5, o) - 0.5; y = karistir(this._bozkirHam(-310, z, n(0.0032, 11, 7, 4, 2.05), n(0.012, 60, 23, 3, 2.1), n(0.06, 120, 90, 2, 2)), y, d); } return y;
   }
+  /**
+   * Yolun altını tesviye eder: boyuna eğim sınırlanır, enine düz olur, yanlar yamaca yumuşakça bağlanır.
+   * Uçurumdan dimdik inen çöl yolu böyle yürünür ve sürülür hâle gelir.
+   */
+  yolTesviye(P, yarim, { egim = 0.15, yan = 16 } = {}) {
+    const N = []; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 4)); for (let k = i ? 1 : 0; k <= n; k++) N.push({ x: ax + (bx - ax) * k / n, z: az + (bz - az) * k / n }); }
+    for (const q of N) q.h = this.yukseklikHam(q.x, q.z); const H = N.map((q) => q.h); let Y = H.slice(); for (let t = 0; t < 60; t++) { const E = Y.slice(); for (let i = 1; i + 1 < E.length; i++) Y[i] = (E[i - 1] + E[i] * 2 + E[i + 1]) / 4; }
+    for (let t = 0; t < 400; t++) { let d = false; for (let i = 0; i + 1 < Y.length; i++) { const m = 4 * egim, f = Y[i + 1] - Y[i]; if (Math.abs(f) <= m) continue; const a = (Math.abs(f) - m) / 2 * Math.sign(f); if (i > 0) Y[i] += a; else Y[i + 1] -= a; if (i + 2 < Y.length) Y[i + 1] -= a; else Y[i] += a; d = true; } if (!d) break; }
+    N.forEach((q, i) => { q.y = Y[i]; }); const G = this._yolP ??= new Map(), R = yarim + yan + 14; let a = 1e9, b = -1e9, c = 1e9, e = -1e9; N.forEach((q, i) => { const s = N[i + 1]; if (!s) return; const o = { p: q, s, yarim, yan: yan + Math.min(14, Math.abs(q.y - q.h) * 1.2) }; for (let cx = Math.floor((Math.min(q.x, s.x) - R) / 32); cx <= Math.floor((Math.max(q.x, s.x) + R) / 32); cx++) for (let cz = Math.floor((Math.min(q.z, s.z) - R) / 32); cz <= Math.floor((Math.max(q.z, s.z) + R) / 32); cz++) { const k = cx * 4096 + cz; (G.get(k) ?? G.set(k, []).get(k)).push(o); } a = Math.min(a, q.x - R); b = Math.max(b, q.x + R); c = Math.min(c, q.z - R); e = Math.max(e, q.z + R); }); this._agiTazele(a, b, c, e);
+  }
+  _yolKot(x, z, y) {
+    const L = this._yolP.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)); if (!L) return y; let en = 1e9, k = 0, h = 0;
+    for (const { p, s, yarim, yan } of L) { const dx = s.x - p.x, dz = s.z - p.z, t = kistir(((x - p.x) * dx + (z - p.z) * dz) / (dx * dx + dz * dz), 0, 1), u = Math.hypot(x - p.x - dx * t, z - p.z - dz * t); if (u >= en) continue; en = u; h = p.y + (s.y - p.y) * t; k = u <= yarim ? 1 : yumusat(1 - (u - yarim) / yan); } return k > 0 ? karistir(y, h, k) : y;
+  }
   _duzle(x, z, y) {
+    if (this._yolP) y = this._yolKot(x, z, y);
     const L = this._duzHucre?.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
     if (L) for (let i = 0; i < L.length; i++) {
       const alan = L[i];

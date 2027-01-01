@@ -31,7 +31,7 @@ export class DusmanNukleer {
     const G = c.siginma; if (G) { if (G.halk === 'yok' && !c.isgal?.kapali) G.halkGir(); if (G.asker === 'yok') G.askerGir(); }
   }
   _fuze(S) {
-    const c = this.c, F = c.dusmanFuze; F._kaldir({ h: () => S.h }); const m = F.ucan.at(-1); if (!m) return; m.h.copy(S.h); m.nuk = true; m.T = GORUNUR - ERKEN; m.t = 0; m.nesne.scale.setScalar(1.25); m.can = 5; const vur = m.hasarAl; m.hasarAl = () => { if (--m.can > 0 || !m.canli) return; vur(); this._onlendi(); }; S.m = m; c.hud.altyazi('TELSİZ: Radarda! Başlık tepede, vurabilen vursun!', 4200); ses.siren?.(c.oyuncu.konum, 14);
+    const c = this.c, F = c.dusmanFuze; F._kaldir({ h: () => S.h, nuk: true }); const m = F.ucan.at(-1); if (!m) return; m.h.copy(S.h); m.nuk = true; m.T = GORUNUR - ERKEN; m.t = 0; m.nesne.scale.setScalar(1.25); m.can = 5; const vur = m.hasarAl; m.hasarAl = () => { if (--m.can > 0 || !m.canli) return; vur(); this._onlendi(); }; S.m = m; c.hud.altyazi('TELSİZ: Radarda! Başlık tepede, vurabilen vursun!', 4200); ses.siren?.(c.oyuncu.konum, 14);
   }
   _onlendi() { if (!this.is) return; this.is = null; this.yazi.classList.remove('acik'); const c = this.c; c.hud.bildirim('BAŞLIK HAVADA VURULDU', 'Patlamadan parçalandı', 'basari', 9000, 'nuk'); c.itibar?.degis?.(8, 'nükleer önlendi'); setTimeout(() => c.hud.generalMesaji?.('Vuruldu Başkanım! Vuruldu… Bir sigara yakacağım, müsaadenizle.', { sure: 5200 }), 1800); }
   guncelle(dt) {

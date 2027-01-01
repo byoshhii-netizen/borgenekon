@@ -66,15 +66,15 @@ export const yetkiVar = (k, ulke, r) => (YETKI[k] ?? 0) <= (ulke === 'bagimsiz' 
 export const DESTEK = { fuze: { ad: 'Füze', bek: 90 }, heli: { ad: 'Helikopter', bek: 120 }, ucak: { ad: 'Uçak', bek: 150 } };
 export const EMIR = { gel: 'Yanıma gelin', git: 'Buraya gidin', savun: 'Burayı savunun', saldir: 'Buraya saldırın', cekil: 'Buraya çekilin' };
 /** Üç ülkenin parkları: araçlar baştan oradadır, binen sürer. Yetki: aracın kendisi */
-export const ARAC_YETKI = { kalkan: 4, tulgar: 3, gokperde: 6, yildiran: 6, saganak: 6, pikap: 2 };
+export const ARAC_YETKI = { kalkan: 4, tulgar: 3, gokperde: 6, yildiran: 6, saganak: 6, pikap: 2, diken: 2, rys: 2, samum: 2, bozok: 4, medved: 4, bizon: 3, akrep: 3, balyoz: 5, molot: 5, yagmur: 3 };
 /** Sürücüden başka kaç kişi biner */
-export const ARAC_KAP = { araba: 3, kamyonet: 4, cip: 5, pikapbos: 5, pikap: 2, kamyon: 9, tir: 17, tulgar: 9, kalkan: 4, gokperde: 2, yildiran: 2, saganak: 2 };
-export const ARAC_CAN = { araba: 300, kamyonet: 340, cip: 420, pikapbos: 360, pikap: 420, kamyon: 700, tir: 900, tulgar: 1700, kalkan: 2600, gokperde: 900, yildiran: 900, saganak: 900 };
+export const ARAC_KAP = { araba: 3, kamyonet: 4, cip: 5, pikapbos: 5, pikap: 2, kamyon: 9, tir: 17, tulgar: 9, kalkan: 4, gokperde: 2, yildiran: 2, saganak: 2, diken: 9, rys: 7, samum: 5, bozok: 7, medved: 7, bizon: 9, akrep: 9, balyoz: 5, molot: 5, yagmur: 2, los: 9, deve: 9 };
+export const ARAC_CAN = { araba: 300, kamyonet: 340, cip: 420, pikapbos: 360, pikap: 420, kamyon: 700, tir: 900, tulgar: 1700, kalkan: 2600, gokperde: 900, yildiran: 900, saganak: 900, diken: 1100, rys: 900, samum: 640, bozok: 1900, medved: 1800, bizon: 1500, akrep: 1050, balyoz: 1900, molot: 1800, yagmur: 380, los: 720, deve: 600 };
 const P_ = (ulke, L) => L.map(([k, x, z, yaw = 0]) => ({ k, x, z, yaw, ulke }));
 export const PARK = [
   ...P_('korhartu', [['kalkan', -57, 84], ['kalkan', -51.6, 84], ['tir', -45.6, 79], ['kamyon', -39.4, 84.5], ['kamyon', -35, 84.5], ['cip', -30.8, 85.5], ['cip', -27.6, 85.5], ['araba', -21.6, 84.8], ['gokperde', -82, 90], ['yildiran', -76, 90], ['saganak', -70, 90.6], ['tulgar', -63.6, 90.4], ['tulgar', -63.6, 79.6]].map(([k, x, z]) => [k, x, z, 3.1416])),
-  ...P_('volkarya', [...['kamyon', 'kalkan', 'kalkan', 'tulgar', 'kalkan', 'araba', 'tulgar', 'cip', 'cip'].map((k, i) => [k, -34 + (i - 4) * 5.66, -1279]), ...[0, 1].map((i) => ['tir', -142.7 + i * 4.6, -1178]), ...[0, 1, 2].map((i) => ['kamyon', -141.5 + i * 5, -1142])]),
-  ...P_('kasraq', [...[0, 1, 2, 3, 4, 5].map((i) => ['pikap', -1390 + (i % 3) * 5.2, -1196 + (i > 2 ? 9 : 0)]), ...[0, 1, 2].map((i) => ['pikapbos', -1390 + i * 5.2, -1176]), ['tulgar', -1372, -1194], ['tulgar', -1372, -1180]]),
+  ...P_('volkarya', [...['medved', 'kalkan', 'kalkan', 'bizon', 'molot', 'araba', 'bizon', 'rys', 'rys'].map((k, i) => [k, -34 + (i - 4) * 5.66, -1279]), ...[0, 1].map((i) => ['tir', -142.7 + i * 4.6, -1178]), ...[0, 1, 2].map((i) => ['los', -141.5 + i * 5, -1142])]),
+  ...P_('kasraq', [...[0, 1, 2, 3, 4, 5].map((i) => [['pikap', 'samum', 'yagmur', 'pikap', 'samum', 'pikap'][i], -1390 + (i % 3) * 5.2, -1196 + (i > 2 ? 9 : 0)]), ...[0, 1, 2].map((i) => [i === 1 ? 'deve' : 'pikapbos', -1390 + i * 5.2, -1176]), ['akrep', -1372, -1194], ['akrep', -1372, -1180]]),
   ...P_('bagimsiz', [['araba', -202, 308, 1.57], ['kamyonet', -202, 313, 1.57]])
 ];
 /** Başkasının uçurduğu hava aracı: ARAC iletisinde kimlik = bu + oyuncu no */

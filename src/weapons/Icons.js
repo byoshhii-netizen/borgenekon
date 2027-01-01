@@ -229,7 +229,7 @@ export const KUCUK = {
   sigara: IKON_SIGARA
 };
 /* çay ve kahve simgeleri aşağıda tanımlanır */
-queueMicrotask(() => { KUCUK.cay = IKON_CAY; KUCUK.kahve = IKON_KAHVE; });
+queueMicrotask(() => { KUCUK.cay = IKON_CAY; KUCUK.kahve = IKON_KAHVE; KUCUK.votka = IKON_VOTKA; });
 
 /* ---------------- market eşya ikonları ---------------- */
 export const IKON_CEPHANE = `
@@ -314,6 +314,12 @@ export const IKON_CAY = `
 </svg>`;
 
 /* Türk kahvesi fincanı */
+export const IKON_VOTKA = `
+<svg viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="${CIZ}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M20 6 H40 L37 38 H23 Z" fill="${GOV}"/><path d="M21 16 H39"/><path d="M26.5 17 L27.6 37 M33.5 17 L32.4 37"/>
+  </g>
+</svg>`;
 export const IKON_KAHVE = `
 <svg viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg">
   <g fill="none" stroke="${CIZ}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
@@ -326,6 +332,7 @@ export const IKON_KAHVE = `
 export const ESYA_IKONLARI = {
   cay: IKON_CAY,
   kahve: IKON_KAHVE,
+  votka: IKON_VOTKA,
   cephane: IKON_CEPHANE,
   sigara: IKON_SIGARA,
   zirh: IKON_ZIRH,

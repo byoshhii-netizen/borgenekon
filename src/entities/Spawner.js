@@ -117,7 +117,7 @@ export class DalgaYoneticisi {
 
   sonrakiDalgayaGec(gecikme = null, zorla = false) {
     /* Ateşkeste ve kasaba işgal altındayken yeni baskın kurulmaz. */
-    if ((this.takvim?.ateskes || this.isgalde) && !zorla) { this.dalgaDurumu = 'gunSonu'; this.dogacakKalan = 0; return; }
+    if (this.rejim || (this.takvim?.ateskes || this.isgalde) && !zorla) { this.dalgaDurumu = 'gunSonu'; this.dogacakKalan = 0; return; }
     this.dalga++;
     this.plan = this.dalgaPlani(this.dalga);
     /* Komşuyla aramız iyiyse baskın seyrek ve küçük, kötüyse sık ve kalabalık (modes/Itibar.js). */

@@ -31,7 +31,7 @@ const TB = { zemin: '#3a1512', yazi: '#e9d9b0', kenar: '#c8a263' };
 export const KASRAQ = { ad: 'Kasraq', baskent: 'Rimal', x: -1240, z: -1220 };
 export const RIMAL = { x: -1230, z: -1220 }, CAMI = { x: -1242, z: -1268 }, KASR = { x: -1324, z: -1222 }, UMRAN = { x: -1410, z: -1220 }, MAGARA = { x: -1362, z: -972 };
 /** Pikapların, füze araçlarının ve zırhlıların durduğu yerler. */
-export const KAS_PARK = [...[0, 1, 2, 3, 4, 5].map((i) => ({ tip: 'pikap', x: -1390 + (i % 3) * 5.2, z: -1196 + (i > 2 ? 9 : 0), yaw: PI / 2 * 0 })), ...[0, 1, 2].map((i) => ({ tip: 'pikapbos', x: -1390 + i * 5.2, z: -1176, yaw: 0 })), { tip: 'tulgar', x: -1372, z: -1194, yaw: 0 }, { tip: 'tulgar', x: -1372, z: -1180, yaw: 0 }];
+export const KAS_PARK = [...[0, 1, 2, 3, 4, 5].map((i) => ({ tip: ['pikap', 'samum', 'yagmur', 'pikap', 'samum', 'pikap'][i], x: -1390 + (i % 3) * 5.2, z: -1196 + (i > 2 ? 9 : 0), yaw: PI / 2 * 0 })), ...[0, 1, 2].map((i) => ({ tip: i === 1 ? 'deve' : 'pikapbos', x: -1390 + i * 5.2, z: -1176, yaw: 0 })), { tip: 'akrep', x: -1372, z: -1194, yaw: 0 }, { tip: 'akrep', x: -1372, z: -1180, yaw: 0 }];
 const pen = (m, g = 0.7, ek = {}) => ({ tur: 'pencere', m, g, alt: 1.25, ust: 2.15, cerceve: AHS, sove: 0xa88a5e, isikli: true, alfa: 0.4, ...ek });
 const kapi = (m, g = 1.1, ek = {}) => ({ tur: 'kapi', m, g, ust: 2.2, kanat: 'ahsap', renk: 0x4f6f6a, kasaRenk: AHS, ...ek });
 
@@ -61,6 +61,7 @@ export class KasraqUlke {
   /* ---------------- yollar ---------------- */
   _yollar() {
     const t = { renk: 0xa88a5c, cizgi: false, mal: 'duz', dy: 0.05 };
+    this.arazi.yolTesviye([[-1016, -152], [-1024, -252], [-1072, -960], [-1096, -1070], [-1100, -1176]], 5); this.arazi.yolTesviye([[-992, -1090], [-1050, -1120], [-1100, -1176], [-1134, -1220]], 6); this.arazi.yolTesviye([[-1410, -1168], [-1406, -1090], [-1372, -992], [-1362, -976]], 4, { yan: 10 });
     this.anaYol = [[-190, -1090], [-250, -1090], [-310, -1090], [-992, -1090], [-1050, -1120], [-1100, -1176], [-1134, -1220]]; yolSerit(this, this.anaYol, 7, t);
     this.kacakYol = [[gecitX(-150) - 5, -150], [-120, -151], [-230, -150], [-310, -150], [-1016, -152], [-1024, -252], [-1072, -960], [-1096, -1070], [-1100, -1176]]; yolSerit(this, this.kacakYol, 5.5, t);
     yolSerit(this, [[-1134, -1220], [-1214, -1220]], 8, { ...t, renk: 0xb39768 }); yolSerit(this, [[-1246, -1220], [-1310, -1220]], 8, { ...t, renk: 0xb39768 }); yolSerit(this, [[-1338, -1244], [-1342, -1260], [-1362, -1260], [-1368, -1220], [-1390, -1210]], 6, t);

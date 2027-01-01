@@ -1,0 +1,15 @@
+/* sürgün: kâğıt harita, hücre ve esirlik perdesi */
+#kagit-harita{position:fixed;inset:0;z-index:44;display:flex;align-items:center;justify-content:center;gap:22px;background:rgba(12,9,6,.46);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;}
+#kagit-harita.acik{opacity:1;visibility:visible;}
+.kh-kagit{position:relative;width:min(74vw,1180px);aspect-ratio:3/2;max-height:86vh;transform:perspective(1400px) rotateX(58deg) scale(.5);transform-origin:50% 100%;transition:transform .46s cubic-bezier(.2,.8,.25,1);filter:drop-shadow(0 22px 34px rgba(0,0,0,.55));}
+#kagit-harita.acik .kh-kagit{transform:perspective(1400px) rotateX(4deg) rotateZ(-.5deg) scale(1);}
+.kh-tuval{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;clip-path:polygon(0 1%,3% 0,22% .7%,41% 0,63% .8%,82% .1%,98% .6%,100% 3%,99.4% 24%,100% 47%,99.3% 71%,100% 96%,97% 100%,74% 99.3%,52% 100%,31% 99.2%,9% 100%,.3% 98%,.8% 66%,0 38%);}
+.kh-kat{position:absolute;top:0;bottom:0;width:7%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(60,38,16,.13) 48%,rgba(255,244,214,.16) 52%,transparent);} .kh-kat.k0{left:21.5%;} .kh-kat.k1{left:46.5%;} .kh-kat.k2{left:71.5%;}
+.kh-yan{width:212px;padding:16px 15px;background:#d9c79c;color:#2f2419;box-shadow:0 12px 24px rgba(0,0,0,.42);transform:rotate(.7deg);font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;max-height:80vh;overflow:auto;}
+.kh-yan h3{margin:12px 0 5px;font-size:15px;font-weight:700;} .kh-yan h3:first-child{margin-top:0;} .kh-yan button{display:block;width:100%;margin:0 0 3px;padding:6px 7px;text-align:left;font:inherit;font-size:15px;color:inherit;background:none;border:0;border-bottom:1px solid rgba(60,40,20,.32);cursor:pointer;} .kh-yan button:hover,.kh-yan button:focus-visible{background:rgba(90,60,28,.16);outline:none;} .kh-yan button.acik{background:#5a3f26;color:#f1e4c4;}
+.kh-not{margin:14px 0 0;font-size:13.5px;line-height:1.45;}
+body.surgunde #hud-harita,body.surgunde #telsiz-kisayol{display:none!important;}
+@media (max-width:900px){#kagit-harita{flex-direction:column;gap:10px;}.kh-kagit{width:96vw;max-height:64vh;}.kh-yan{width:90vw;max-height:24vh;}}
+/* telsiz yokken: destek sayaçları ve masa kısayolu görünmez; telefona bakarken ekran boş */
+body.surgunde :is(#hava-sayac,#ucak-sayac,#sihhiye-sayac,#hava-destek){display:none!important;} body.surgunde .bagir-kisayol.masa{display:none;}
+body.telefonda #hud{opacity:0;} body.telefonda .altyazi{opacity:0;}

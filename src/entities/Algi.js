@@ -22,7 +22,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), G = V(), H = V(),
 export class Algi {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.im = 1; this.parlama = -9; this.son = { yer: V(), t: 999 }; this._ad = this._pay = 0; }
 
-  get gizli() { const o = this.c.oyuncu; return o.olu || o.siginakta || HILE.gorunmez || this.c.uyuyor || o.can <= 0; }
+  get gizli() { const o = this.c.oyuncu; return o.olu || o.siginakta || HILE.gorunmez || this.c.surgun?.hal === 'esir' || this.c.surgun?.mesgul || this.c.uyuyor || o.can <= 0; }
   /** Oyuncu ne kadar göze çarpıyor? 1 = gündüz, açıkta, yürüyor. */
   _imza() {
     const c = this.c, o = c.oyuncu, Z = this.D.zaman, ha = Z?.aktifHava ?? {}, gece = Z?.geceOrani ?? 0, ar = c.filo?.binili; let k = 1 - 0.58 * gece - 0.3 * Math.min(1, ha.yagmur ?? 0) - 0.42 * kistir(((ha.sisCarpan ?? 1) - 1) / 3.4, 0, 1);

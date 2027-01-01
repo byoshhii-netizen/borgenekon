@@ -24,6 +24,8 @@ const cocukMu = (s) => s.turAnahtari === 'cocuk' || s.kisi?.tur === 'cocuk', SIV
 /** Patlamanın dağıtabileceği sahte "araç": Ezme aynı kırma işini yapar. */
 const DALGA = (p) => ({ p, v: 9, yaw: 0, T: { tur: 'tank', g: 1, d: 1, h: 4 }, f: { uzaklik: () => 0 } });
 
+/** Siperin malzemesi patlamaya dayanımını belirler (YapiMalzeme katman sırası). */
+const SERTLIK = { 2: 1.5, 3: 1.7, 9: 1.2, 4: 0.7, 10: 0.7, 12: 0.7, 6: 0.85 };
 export class Canlar {
   constructor(cephe) { this.c = cephe; this.D = cephe.dunya; this.dalga = []; this.bekleyen = []; this.yanan = []; }
 
@@ -95,7 +97,7 @@ export class Canlar {
     const E = this.c.yikim?.ezme ?? this.c.filo?.ezme; if (!E || p.y > this.D.yukseklik(p.x, p.z) + 4) return; let n = 0; const r = R * 0.55, a = DALGA(p);
     for (const k of [...(this.D._izgara?.yakindakiler(p.x, p.z, r) ?? [])]) {
       if (n >= 7 || k.pasif || !k.min) continue; const x = k.mx ?? (k.min.x + k.max.x) / 2, z = k.mz ?? (k.min.z + k.max.z) / 2, yx = k.yx ?? (k.max.x - k.min.x) / 2, yz = k.yz ?? (k.max.z - k.min.z) / 2, u = Math.hypot(x - p.x, z - p.z); if (u - Math.min(yx, yz) > r) continue;
-      const t = E._tur(k, a); if (!['devril', 'duvar', 'ez', 'araba', 'torba'].includes(t)) continue; const w = Math.min(yx, yz) * 2, U = Math.max(yx, yz) * 2, m = u || 1, zor = t === 'devril' ? 5 + w * 5 : t === 'araba' ? 5 : t === 'torba' ? 6 : 4 + w * 8; if (R * (1.15 - u / (r * 1.8)) < zor) continue;
+      const t = E._tur(k, a); if (!['devril', 'duvar', 'ez', 'araba', 'torba'].includes(t)) continue; const w = Math.min(yx, yz) * 2, U = Math.max(yx, yz) * 2, m = u || 1, zor = t === 'devril' ? 5 + w * 5 : t === 'araba' ? 5 : t === 'torba' ? 6 : (4 + w * 8) * (SERTLIK[k.mal] ?? 1); if (R * (1.15 - u / (r * 1.8)) < zor) continue;
       n++; this.dalga.push(() => { if (k.pasif) return; E._uygula(a, k, t, { x, z, yx, yz, w, U, hz: 9, g: 3, dx: (x - p.x) / m, dz: (z - p.z) / m }); a.v = 9;
       if (t === 'araba') { const q = V(x, this.D.yukseklik(x, z) + 0.6, z); setTimeout(() => { this.c.patlama?.yanma?.(q.x, q.y, q.z, 1.6, true); }, 120); } });
     }

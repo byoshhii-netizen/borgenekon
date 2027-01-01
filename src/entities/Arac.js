@@ -123,8 +123,10 @@ export class Arac {
   }
   agiz(o = V()) { o.copy(this.m.agiz); if (this.T.ikiz) o.x += (this._yan = !this._yan) ? this.T.ikiz : -this.T.ikiz; return this.m.namlu.localToWorld(o); }
   namluYon(o = V()) { return o.set(0, 0, 1).transformDirection(this.m.namlu.matrixWorld); }
-  topAt() { if (this.T.tur !== 'tank' || this.dolum > 0 || this.mermi <= 0 || !this.canli) return false; this.dolum = 4.2; if (!this.f.sinirsiz) this.mermi--; this.tepme = 1; this.sars = 1; this.nesne.updateWorldMatrix(true, true); this.f.topAt(this, this.agiz(), this.namluYon()); return true; }
-  mgAt() { if (!this.m.kule || this.mgBekle > 0 || !this.canli) return false; this.mgBekle = this.T.mg?.ara ?? 0.095; if (this.T.mg?.patlar) this.tepme = 0.35; this.nesne.updateWorldMatrix(true, true); this.f.mgAt(this); return true; }
+  topAt() { if (this.T.oto) return this.mgAt(); if (this.T.roket) return this.roketAt(); if (this.T.tur !== 'tank' || this.dolum > 0 || this.mermi <= 0 || !this.canli) return false; this.dolum = this.T.top?.dolum ?? 4.2; if (!this.f.sinirsiz) this.mermi--; this.tepme = 1; this.sars = 1; this.nesne.updateWorldMatrix(true, true); this.f.topAt(this, this.agiz(), this.namluYon()); return true; }
+  /** Çok namlulu: borular sırayla boşalır, hepsi bitince yeniden doldurulur. */
+  roketAt() { const R = this.T.roket; if (this.dolum > 0 || this.mgBekle > 0 || !this.canli || this.mermi <= 0) return false; this.boru ??= R.n; this.mgBekle = R.ara; this.boru--; if (!this.f.sinirsiz && this.boru % 3 === 0) this.mermi--; if (this.boru <= 0) { this.boru = R.n; this.dolum = R.dolum; } this.tepme = 0.12; this.nesne.updateWorldMatrix(true, true); const p = this.agiz(), q = this.boru; p.y += ((q % 3) - 1) * 0.16; p.x += Math.cos(this.yaw + this.kuleYaw) * (((q / 3) | 0) - 1.5) * 0.19; p.z -= Math.sin(this.yaw + this.kuleYaw) * (((q / 3) | 0) - 1.5) * 0.19; this.f.topAt(this, p, this.namluYon()); return true; }
+  mgAt() { if (this.T.roket) return this.roketAt(); if (!this.m.kule || (this.T.top && !this.T.mg) || this.mgBekle > 0 || !this.canli) return false; this.mgBekle = this.T.mg?.ara ?? 0.095; if (this.T.mg?.patlar) this.tepme = 0.35; this.nesne.updateWorldMatrix(true, true); this.f.mgAt(this); return true; }
 
   /* ---------------- görüntü, ses ---------------- */
   /** Park etmiş araç tek ağ olur (16 çağrı yerine 2-3); kıpırdayınca, vurulunca, rampası oynayınca açılır. */
@@ -135,7 +137,7 @@ export class Arac {
   }
   _yaz(uzak = 0) {
     const n = this.nesne, m = this.m, T = this.T; n.visible = uzak < 640; if (!n.visible) return; n.position.copy(this.p); if (this.ezik) n.scale.set(1 + this.ezik * 0.10, 1 - this.ezik * 0.62, 1 + this.ezik * 0.06); this.kirU.uYr.value = this.p.y; this.sars *= 0.9; n.rotation.set(-this.egim + (this.tepme ?? 0) * -0.018 * Math.cos(this.kuleYaw), this.yaw, 0); m.sal.rotation.z = -this.yatis + Math.sin(this.kare * 1.9) * this.sars * 0.006;
-    if (m.kule) { m.kule.rotation.y = this.kuleYaw; m.namlu.rotation.x = -this.namluEgim; m.namlu.position.z = (T.tur === 'tank' ? 1.28 : T.namluYer?.[2] ?? 0) - (this.tepme ?? 0) * 0.34; }
+    if (m.kule) { m.kule.rotation.y = this.kuleYaw; m.namlu.rotation.x = -this.namluEgim; m.namlu.position.z = (T.namluYer?.[2] ?? (T.tur === 'tank' ? 1.28 : 0)) - (this.tepme ?? 0) * (T.obus ? 0.8 : 0.34); }
     const yol = this.v * (this._kdt ?? 1 / 60); if (m.palet) { const f = this.donus * 1.42 * (this._kdt ?? 1 / 60); m.palet.s[0] += yol + f; m.palet.s[1] += yol - f; if (uzak < 130) paletCiz(m); } else if (uzak < 160) for (const t of m.tekerler) { t.d = (t.d ?? 0) + yol / t.r; t.m.rotation.x = t.d; if (t.k !== undefined) t.n.position.y = t.y + t.k; if (t.yon) t.n.rotation.y = this.donus; }
     if (m.dorse) { const i = this.ileri; m.dorse.position.set(0, 0, T.perno); m.dorse.rotation.y = fark(this.dorseYaw, this.yaw); const a = this.dorseYaw, px = this.p.x + i.x * T.perno, pz = this.p.z + i.z * T.perno, y0 = this._h(px, pz), y1 = this.kare % 3 === 0 || this._dy1 === undefined ? (this._dy1 = this._h(px - Math.sin(a) * 8, pz - Math.cos(a) * 8)) : this._dy1; m.dorse.rotation.x = -(Math.atan2(y0 - y1, 8) - this.egim); }
     if (m.disIc) m.disIc.visible = uzak < 95 && m.govde.visible && this.canli; koltuklariCiz(this, uzak, this.f.kamTip !== 'ic' || this.f.binili !== this);

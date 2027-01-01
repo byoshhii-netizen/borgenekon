@@ -22,6 +22,8 @@ import { agMalzemesi, boranGovde, boranKule, boranNamlu, kalkanGovde, kalkanKule
 import { FUZE_ARACLARI, fuzeAraciKur } from './FuzeAraci.js';
 import { COL_ARACLARI, TULGAR_RENK, pikapCiz, ikizKaideCiz, ikizNamluCiz, tulgarCiz, tulgarKuleCiz, tulgarNamluCiz } from './ColAraclari.js';
 
+import { ZIRHLI_ARACLAR, ZIRHLI_CIZ, ZRENK } from './ZirhliAraclar.js';
+
 const PI = Math.PI, KA = 0x1b1d1c, CM = 0x6f8a96;
 const RENK = { biz: { a: 0x59633f, k: 0x464f32, c: 0x6b6f49, d: 0x2d3028 }, volk: { a: 0x55646a, k: 0x3e4b51, c: 0x6d7b80, d: 0x2a3135 }, boran: { a: 0x46523a, k: 0x353f2d, c: 0x505d43, d: 0x242822 }, kalkan: { a: 0x474f36, k: 0x3a422e, c: 0x525a3e, d: 0x2a2d25 } };
 
@@ -113,36 +115,44 @@ export const ARACLAR = {
   minibus: { ad: 'MİNİBÜS', volkAd: 'MİNİBÜS', tur: 'teker', g: 1.85, d: 4.7, h: 2.2, can: 280, hiz: 24, geri: 8, ivme: 5.6, don: 0.58, ding: 3.0, tirman: 0.45, kap: 8, zirh: 0.15, goz: KOKPITLER.minibus.E, yari: 1.0, daire: [-1.4, 0, 1.4], kamera: [7.8, 3.3], ses: 1.1, surucu: [0.48, 1.0, 1.1], yolcu: [-0.48, 1.0, 1.1], arka: null, kapali: true },
   traktor: { ad: 'TRAKTÖR', volkAd: 'TRAKTÖR', tur: 'teker', g: 1.8, d: 3.4, h: 2.2, can: 240, hiz: 9.5, geri: 4, ivme: 3.4, don: 0.72, ding: 1.8, tirman: 0.75, kap: 1, zirh: 0.2, goz: [0, 2.12, -0.62], yari: 0.95, daire: [-0.7, 0.8], kamera: [6.4, 2.8], ses: 0.75, surucu: [0, 1.36, -0.55], yolcu: [-0.55, 1.5, -0.6], arka: [[0.55, 1.5, -0.6]] },
   ...COL_ARACLARI,
+  ...ZIRHLI_ARACLAR,
   ...FUZE_ARACLARI
 };
 
+{ const p = ARACLAR.pikap, y = ARACLAR.yagmur; y.goz = p.goz; y.surucu = p.surucu; y.yolcu = p.yolcu; y.arka = p.arka; y.kapali = true; }
+
 /* Baskında yola çıkan tank o karede yontulmaz: birkaçı yükleme
    ekranında ya da hat sakinken önceden kurulup burada bekler. */
-const STOK = new Map(), STOK_SAYI = { kalkan: 3, kamyon: 2, cip: 2 };
+const STOK = new Map(), STOK_SAYI = { kalkan: 2, los: 2, rys: 2, medved: 1 };
 export function aracKur(tip, o = {}) { const L = o.volk && !o.plaka && !o.yuk && (o.ulke ?? 'volk') === 'volk' ? STOK.get(tip) : null; return L?.length ? L.pop() : aracYont(tip, o); }
 /** Eksik olan bir modeli kurar. @returns {boolean} iş yapıldı mı */
 export function aracStokla() { for (const [tip, n] of Object.entries(STOK_SAYI)) { const L = STOK.get(tip) ?? STOK.set(tip, []).get(tip); if (L.length < n) { L.push(aracYont(tip, { volk: true, no: String(40 + ((Math.random() * 50) | 0)) })); return true; } } return false; }
 
 /** @returns {{kok, govde, kule, namlu, dorse, tekerler, palet, kokpit, T}} */
 function aracYont(tip, { volk = false, no = '07', renk = null, plaka = null, yuk = null, ulke = null } = {}) {
-  const T = ARACLAR[tip], uk = ulke ?? (volk ? 'volk' : 'biz'), R = tip === 'tulgar' ? TULGAR_RENK[uk] : volk ? (tip === 'kalkan' ? RENK.boran : RENK.volk) : tip === 'kalkan' ? RENK.kalkan : RENK.biz, kok = new THREE.Group(), sal = new THREE.Group(); kok.name = 'arac'; AYRINTI.sade = false; kok.add(sal); const cik = { tip, T, kok, sal, tekerler: [], volk }; let L = A.TEKER.liste = [];
+  const T = ARACLAR[tip], uk = ulke ?? (volk ? 'volk' : 'biz'), Z = ZIRHLI_CIZ[tip], R = Z ? ZRENK[T.ulke] : tip === 'tulgar' ? TULGAR_RENK[uk] : volk ? (tip === 'kalkan' ? RENK.boran : RENK.volk) : tip === 'kalkan' ? RENK.kalkan : RENK.biz, kok = new THREE.Group(), sal = new THREE.Group(); kok.name = 'arac'; AYRINTI.sade = false; kok.add(sal); const cik = { tip, T, kok, sal, tekerler: [], volk }; let L = A.TEKER.liste = [];
   try {
     if (tip === 'kalkan') {
       cik.govde = tozla(parca((K) => (volk ? boranGovde : kalkanGovde)(K, R, no), 'arac-govde'), 0.35, 1.3, 0.5); cik.kule = parca((K) => (volk ? boranKule : kalkanKule)(K, R, no), 'arac-kule'); cik.kule.position.set(0, 1.42, 0.25); cik.namlu = parca((K) => (volk ? boranNamlu : kalkanNamlu)(K, R), 'arac-namlu'); cik.namlu.position.set(0, 0.42, 1.28); cik.kule.add(cik.namlu); cik.agiz = new THREE.Vector3(0, 0, 5.3); sal.add(cik.govde, cik.kule);
-      const bk = parca((K) => { K.kutu(PALET.g, 0.07, 0.125, 0, 0, 0, 'saten', 0x2b2c2a); K.kutu(PALET.g * 0.36, 0.05, 0.07, 0, -0.05, 0, 'metal', 0x4a4b47); for (const s of [-1, 1]) K.kutu(0.09, 0.09, 0.05, s * PALET.g * 0.3, 0.05, 0, 'metal', 0x4a4b47); }, 'bakla', false).children[0], mk = parca((K) => { K.silindir(0.31, 0.31, 0.42, 0, 0, 0, 'duz', KA, { rz: PI / 2, s: 18 }); K.silindir(0.23, 0.23, 0.45, 0, 0, 0, 'saten', R.a, { rz: PI / 2, s: 16 }); K.silindir(0.08, 0.08, 0.5, 0, 0, 0, 'metal', R.d, { rz: PI / 2, s: 10 }); for (let i = 0; i < 6; i++) K.kutu(0.46, 0.05, 0.05, 0, Math.sin(i * PI / 3) * 0.16, Math.cos(i * PI / 3) * 0.16, 'metal', R.d); }, 'makara', false).children[0];
-      const n = Math.round(paletYolu.uzun / 0.15); cik.palet = { n, bakla: new THREE.InstancedMesh(bk.geometry, bk.material, n * 2), makara: new THREE.InstancedMesh(mk.geometry, mk.material, 18), s: [0, 0], son: [9, 9] }; for (const m of [cik.palet.bakla, cik.palet.makara]) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.raycast = () => {}; sal.add(m); }
-      sal.traverse((q) => { if (q.isInstancedMesh) q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 4); }); cik.palet.bakla.frustumCulled = cik.palet.makara.frustumCulled = true; paletCiz(cik, true);
+      paletKur(cik, R, sal);
     } else {
-      const ciz = { tir: (K) => cekici(K, R, no), kamyon: (K) => A.askeriKamyon(K, (volk ? 'VK ' : 'ORD ') + no, true), cip: (K) => A.cip(K, (volk ? 'VK ' : 'ORD ') + no), araba: (K) => A.binek(K, renk ?? 0x2f4a6a, plaka ?? (volk ? 'VK ' : '63 K ') + no), kamyonet: (K) => A.kamyonet(K, renk ?? 0x3f6a7a, yuk ?? 'bos', plaka ?? '63 KT ' + no), minibus: (K) => A.minibus(K, renk ?? 0xe8e4d6, yuk ?? 0x2f6a9a, plaka ?? '63 M ' + no), traktor: (K) => A.traktor(K, renk ?? 0xb0342a), pikap: (K) => pikapCiz(K, renk ?? 0xd8d2c2, no, true), pikapbos: (K) => pikapCiz(K, renk ?? 0xcbbf9e, no, false), tulgar: (K) => tulgarCiz(K, R, no, uk) }[tip] ?? ((K) => { K.it(0, 0, T.kabinZ); agirKabin(K, R, no); K.cek(); T.sasi(K, R, A.teker); }); cik.govde = parca(tip === 'traktor' ? ciz : (K0) => camliCiz(tip, K0, (K, bos) => { const L0 = A.TEKER.liste; if (bos) A.TEKER.liste = null; try { ciz(K); } finally { A.TEKER.liste = L0; } }), 'arac-govde'); sal.add(cik.govde); tozla(cik.govde, 0.2, T.d > 6 ? 1.7 : 0.95, tip === 'araba' || tip === 'minibus' ? 0.18 : 0.38);
-      if (volk && !T.fuze && !COL_ARACLARI[tip] && tip !== 'tir') cik.govde.traverse((m) => { if (m.isMesh && m.geometry.attributes.color && tip !== 'araba') { const c = m.geometry.attributes.color; for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i); if (g > r && g > b * 1.15) c.setXYZ(i, b * 1.25, g * 0.95, r * 1.25); } } });
+      const ciz = Z?.govde ? (K) => Z.govde(K, R, no) : { yagmur: (K) => pikapCiz(K, 0xb39d72, no, true), tir: (K) => cekici(K, R, no), kamyon: (K) => A.askeriKamyon(K, (volk ? 'VK ' : 'ORD ') + no, true), cip: (K) => A.cip(K, (volk ? 'VK ' : 'ORD ') + no), araba: (K) => A.binek(K, renk ?? 0x2f4a6a, plaka ?? (volk ? 'VK ' : '63 K ') + no), kamyonet: (K) => A.kamyonet(K, renk ?? 0x3f6a7a, yuk ?? 'bos', plaka ?? '63 KT ' + no), minibus: (K) => A.minibus(K, renk ?? 0xe8e4d6, yuk ?? 0x2f6a9a, plaka ?? '63 M ' + no), traktor: (K) => A.traktor(K, renk ?? 0xb0342a), pikap: (K) => pikapCiz(K, renk ?? 0xd8d2c2, no, true), pikapbos: (K) => pikapCiz(K, renk ?? 0xcbbf9e, no, false), tulgar: (K) => tulgarCiz(K, R, no, uk) }[tip] ?? ((K) => { K.it(0, 0, T.kabinZ); agirKabin(K, R, no); K.cek(); T.sasi(K, R, A.teker); }); cik.govde = parca(tip === 'traktor' ? ciz : (K0) => camliCiz(tip, K0, (K, bos) => { const L0 = A.TEKER.liste; if (bos) A.TEKER.liste = null; try { ciz(K); } finally { A.TEKER.liste = L0; } }), 'arac-govde'); sal.add(cik.govde); tozla(cik.govde, 0.2, T.d > 6 ? 1.7 : 0.95, tip === 'araba' || tip === 'minibus' ? 0.18 : 0.38);
+      if (volk && !Z && !T.fuze && !COL_ARACLARI[tip] && tip !== 'tir') cik.govde.traverse((m) => { if (m.isMesh && m.geometry.attributes.color && tip !== 'araba') { const c = m.geometry.attributes.color; for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i); if (g > r && g > b * 1.15) c.setXYZ(i, b * 1.25, g * 0.95, r * 1.25); } } });
       tekerKur(cik, L, sal); if (tip === 'tir') { L = A.TEKER.liste = []; cik.dorse = new THREE.Group(); cik.dorse.name = 'arac-dorse'; const g = tozla(parca((K) => dorse(K, R, no), 'arac-govde'), 0.3, 1.7, 0.4); cik.dorse.add(g); tekerKur(cik, L, cik.dorse, true); kok.add(cik.dorse); }
       if (tip === 'cip') { cik.kule = parca((K) => cipSilah(K, R), 'arac-kule'); cik.kule.position.set(0, 1.92, -0.35); cik.namlu = parca((K) => cipNamlu(K, R), 'arac-namlu'); cik.namlu.position.set(0, 0.42, 0); cik.kule.add(cik.namlu); cik.agiz = new THREE.Vector3(0, 0.05, 1.4); sal.add(cik.kule); }
-      if (T.kuleYer) { const tg = tip === 'tulgar'; cik.kule = parca((K) => (tg ? tulgarKuleCiz : ikizKaideCiz)(K, tg ? R : undefined), 'arac-kule'); cik.kule.position.set(...T.kuleYer); cik.namlu = parca((K) => (tg ? tulgarNamluCiz : ikizNamluCiz)(K, tg ? R : undefined), 'arac-namlu'); cik.namlu.position.set(...T.namluYer); cik.kule.add(cik.namlu); cik.agiz = new THREE.Vector3(...T.agizYer); sal.add(cik.kule); }
+      if (T.palet) paletKur(cik, R, sal);
+      if (T.kuleYer) { const tg = tip === 'tulgar', KU = Z?.kule ?? (tg ? tulgarKuleCiz : ikizKaideCiz), NA = Z?.namlu ?? (tg ? tulgarNamluCiz : ikizNamluCiz), rn = Z || tg ? R : undefined; cik.kule = parca((K) => KU(K, rn), 'arac-kule'); cik.kule.position.set(...T.kuleYer); cik.namlu = parca((K) => NA(K, rn), 'arac-namlu'); cik.namlu.position.set(...T.namluYer); cik.kule.add(cik.namlu); cik.agiz = new THREE.Vector3(...T.agizYer); sal.add(cik.kule); }
       const kk = kokpitKur(tip, tip === 'kamyonet' ? renk ?? 0x3f6a7a : tip === 'araba' ? renk ?? 0x2f4a6a : R.a); if (kk) { cik.kokpit = kk.kokpit; cik.ic = kk; sal.add(kk.kokpit); if (kk.disIc) { cik.disIc = kk.disIc; sal.add(kk.disIc); } if (tip === 'cip') kk.kokpit.add(parca((K) => cipIci(K, R), 'cip-ici', false)); }
       if (T.fuze) fuzeAraciKur(cik, R, parca);
     }
   } finally { A.TEKER.liste = null; }
   return cik;
+}
+/** Baklalar, makaralar: tank ve paletli zırhlılar aynı yürüyen takımı kullanır. */
+function paletKur(cik, R, sal) {
+  const bk = parca((K) => { K.kutu(PALET.g, 0.07, 0.125, 0, 0, 0, 'saten', 0x2b2c2a); K.kutu(PALET.g * 0.36, 0.05, 0.07, 0, -0.05, 0, 'metal', 0x4a4b47); for (const s of [-1, 1]) K.kutu(0.09, 0.09, 0.05, s * PALET.g * 0.3, 0.05, 0, 'metal', 0x4a4b47); }, 'bakla', false).children[0], mk = parca((K) => { K.silindir(0.31, 0.31, 0.42, 0, 0, 0, 'duz', KA, { rz: PI / 2, s: 18 }); K.silindir(0.23, 0.23, 0.45, 0, 0, 0, 'saten', R.a, { rz: PI / 2, s: 16 }); K.silindir(0.08, 0.08, 0.5, 0, 0, 0, 'metal', R.d, { rz: PI / 2, s: 10 }); for (let i = 0; i < 6; i++) K.kutu(0.46, 0.05, 0.05, 0, Math.sin(i * PI / 3) * 0.16, Math.cos(i * PI / 3) * 0.16, 'metal', R.d); }, 'makara', false).children[0];
+  const n = Math.round(paletYolu.uzun / 0.15); cik.palet = { n, bakla: new THREE.InstancedMesh(bk.geometry, bk.material, n * 2), makara: new THREE.InstancedMesh(mk.geometry, mk.material, 18), s: [0, 0], son: [9, 9] }; for (const m of [cik.palet.bakla, cik.palet.makara]) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.raycast = () => {}; sal.add(m); }
+  sal.traverse((q) => { if (q.isInstancedMesh) q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 4); }); cik.palet.bakla.frustumCulled = cik.palet.makara.frustumCulled = true; paletCiz(cik, true);
 }
 function tekerKur(cik, L, ust, dorse = false) {
   const on = L.length ? Math.max(...L.map((t) => t.z)) : 0, G = new Map();

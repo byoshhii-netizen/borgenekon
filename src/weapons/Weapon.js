@@ -4,6 +4,7 @@
    saçılma, sallanma, çekme/kaldırma ve yakın dövüş animasyonu.
    ============================================================ */
 
+import { delmeGucu } from './Ballistics.js';
 import { ATIS_SURE, atisKoluAl, atisKoluYaz } from './AtisKolu.js';
 import { sapanEkrani } from './RoketModel.js';
 import { RevolverOyunu, revolverPozu } from './Revolver.js';
@@ -711,13 +712,13 @@ export class Silah {
           .addScaledVector(ustY, Math.sin(a) * r)
           .normalize();
         const v = baglam.balistik?.atesEt(baglam.konum, sy, {
-          menzil: 120, dusmanlar: baglam.dusmanlar ?? [], izSiz: i > 0
+          menzil: 120, dusmanlar: baglam.dusmanlar ?? [], izSiz: i > 0, guc: 0.3, sessiz: i > 2
         });
         if (v && !vurus) vurus = v;
       }
     } else {
       vurus = baglam.balistik?.atesEt(baglam.konum, yon, {
-        menzil: 700,
+        menzil: 700, guc: delmeGucu(this.tanim),
         dusmanlar: baglam.dusmanlar ?? []
       });
     }

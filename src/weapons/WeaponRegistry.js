@@ -637,6 +637,26 @@ export const SILAHLAR = {
     ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 0.93 }
   },
 
+  votka: {
+    ad: 'VOTKA', tamAd: 'VOTKA · KESME BARDAK', ikon: 'votka',
+    sinif: 'icecek', tur: 'kullanilir', yuva: 5, fiyat: 0,
+    hasar: 0, atisHizi: 1, sarjor: 1, yedekSarjor: 0, enFazlaYedek: 6,
+    reloadSure: { dolu: 0.6, bos: 0.6 },
+    menzil: { tam: 0, dusus: 0, enAz: 0 },
+    atisModlari: ['TEKLİ'], nisanAlabilir: false,
+    geriTepme: { dikey: 0, yatay: 0, toparlanma: 8, kick: 0 },
+    sacilma: { bel: 0, nisan: 0, hareket: 0, atesBuyume: 0, enFazla: 0, soguma: 1 },
+    ses: 'yok',
+    hareketCarpan: 0.93,
+    yudumSure: 0.9,
+    yudumSayisi: 3,
+    yudumCan: 3,
+    alkol: 1,
+    sakinlik: 0,
+    aciklama: 'Volkarya usulü: kara ekmek, turşu, kesme bardak. İçini ısıtır, sonra dünyayı hafifçe sallar.',
+    ozellikler: { hasar: 0, atisHizi: 0.2, isabet: 0, geriTepme: 1, hareket: 0.93 }
+  },
+
   /* ---- sıhhiye paketi ----
      Sağ tık BASILI tutulunca sarılır, can yavaş yavaş gelir.
      Sigara gibi 5. yuvada durur; 5'e tekrar basınca sigarayla

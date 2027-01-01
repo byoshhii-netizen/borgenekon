@@ -23,7 +23,7 @@ export class Tahliye {
   sifirla() { this.aktif = false; this._sus(); this.T = null; if (this.H.helikopterDurum === 'tahliye') this.H.helikopterDurum = 'park'; }
   _sus() { this._ses?.(); this._ses = null; }
 
-  get durum() { const H = this.H, P = this.P; if (P.heliYok > 0 || H.helikopterDurum === 'yok') return 'yedeği hazırlanıyor'; if (this.aktif) return this.T.is === 'bekle' ? 'indi, bekliyor' : this.T.is === 'gel' ? 'yolda' : this.T.is === 'takip' ? 'seni izliyor' : this.T.is === 'gonder' ? (this.evre === 'yerde' ? 'indi, bekliyor' : 'gönderildiği yere uçuyor') : 'hazır'; return H.aktif || !['park', 'bekle'].includes(H.helikopterDurum) || P.binili?.tip === 'heli' ? 'görevde' : 'hazır'; }
+  get durum() { const H = this.H, P = this.P; if (P.heliYok > 0 || H.helikopterDurum === 'yok') return 'yedeği hazırlanıyor'; if (this.aktif) return this.T.is === 'bekle' ? 'indi, bekliyor' : this.T.is === 'gel' ? 'yolda' : this.T.is === 'kurye' ? 'generali getiriyor' : this.T.is === 'takip' ? 'seni izliyor' : this.T.is === 'gonder' ? (this.evre === 'yerde' ? 'indi, bekliyor' : 'gönderildiği yere uçuyor') : 'hazır'; return H.aktif || !['park', 'bekle'].includes(H.helikopterDurum) || P.binili?.tip === 'heli' ? 'görevde' : 'hazır'; }
 
   /** @returns {string|null} olmadıysa nedeni */
   cagir() {
@@ -84,6 +84,7 @@ export class Tahliye {
     else if (T.is === 'tasi') { if (this.evre === 'yerde' && this.hedef && !T.vardi && T.t > 2 && this._ucti) { T.vardi = true; this._ucti = false; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Geldik paşam.', 'İndik. Dikkatli olun.', 'Buyurun, burası.'])); } }
     else if (T.is === 'takip') { if (!this.yerde && this.evre === 'yerde') this.evre = 'serbest'; if (o.konum.z < -1525 && T.t > 5) { T.t = 0; } }
     else if (T.is === 'gonder') { if (this.evre === 'yerde' && !T.vardi && T.t > 2) { T.vardi = true; this.c.hud.birlikSesi('Pilot', rastgeleSec(['Gösterdiğiniz yere indim paşam, bekliyorum.', 'Yerdeyim paşam. Emrinizi bekliyorum.'])); } }
+    else if (T.is === 'kurye') { if (this.evre === 'yerde' && !T.vardi) { T.vardi = true; T.t = 0; T.f?.(); } else if (T.vardi && T.t > 6) this._don(); }
     else if (T.is === 'don' && this.evre === 'yerde') { this.aktif = false; this._sus(); this.H.helikopterDurum = 'inis'; this.H.inisSure = 0; }
   }
   /** Peşindeki askerler de binsin; mevzidekiler yerinde kalsın. */

@@ -63,7 +63,7 @@ export const DUSMAN_TURLERI = {
   sizici: {
     ad: 'SIZICI',
     can: 100, hiz: 3.5, odul: 150,
-    atisAraligi: [1.1, 2.0], hasar: 9, menzil: 48, isabet: 1.0,
+    atisAraligi: [1.1, 2.0], hasar: 9, menzil: 74, isabet: 1.0,
     renkler: { ust: '#4a4636', alt: '#3b3a2e', yelek: '#2f2c22', bas: '#6b6352' },
     baslik: 'bere', yelek: false, olcek: 1.0,
     silah: 'tufek'
@@ -71,7 +71,7 @@ export const DUSMAN_TURLERI = {
   kesif: {
     ad: 'KEŞİF ERİ',
     can: 78, hiz: 4.6, odul: 190,
-    atisAraligi: [0.8, 1.5], hasar: 7, menzil: 38, isabet: 0.88,
+    atisAraligi: [0.8, 1.5], hasar: 7, menzil: 58, isabet: 0.88,
     renkler: { ust: '#51503c', alt: '#38402f', yelek: '#2a2f22', bas: '#5f5a49' },
     baslik: 'poşu', yelek: false, olcek: 0.95,
     silah: 'tufek'
@@ -79,7 +79,7 @@ export const DUSMAN_TURLERI = {
   agirSilah: {
     ad: 'AĞIR SİLAHÇI',
     can: 185, hiz: 2.5, odul: 320,
-    atisAraligi: [1.6, 2.6], hasar: 14, menzil: 58, isabet: 0.92,
+    atisAraligi: [1.6, 2.6], hasar: 14, menzil: 86, isabet: 0.92,
     renkler: { ust: '#3d4038', alt: '#2f332c', yelek: '#1f2420', bas: '#4e4a40' },
     baslik: 'kask', yelek: true, olcek: 1.12,
     silah: 'makineli'
@@ -103,7 +103,7 @@ export const DUSMAN_TURLERI = {
   komutan: {
     ad: 'HÜCRE SORUMLUSU',
     can: 260, hiz: 3.2, odul: 760,
-    atisAraligi: [1.0, 1.7], hasar: 13, menzil: 62, isabet: 1.18,
+    atisAraligi: [1.0, 1.7], hasar: 13, menzil: 84, isabet: 1.18,
     renkler: { ust: '#2f3a30', alt: '#272b25', yelek: '#1a1f1b', bas: '#44483c' },
     baslik: 'kask', yelek: true, olcek: 1.08,
     silah: 'tufek', elit: true
@@ -112,14 +112,14 @@ export const DUSMAN_TURLERI = {
   piyade: {
     ad: 'VOLKARYA PİYADESİ', ordu: true,
     can: 128, hiz: 3.8, odul: 210,
-    atisAraligi: [0.75, 1.35], hasar: 11, menzil: 64, isabet: 1.14,
+    atisAraligi: [0.75, 1.35], hasar: 11, menzil: 84, isabet: 1.14,
     renkler: { ust: '#4a5a64', alt: '#36444d', yelek: '#232f37', bas: '#6b6352' },
     baslik: 'kask', yelek: true, olcek: 1.0, silah: 'vk9'
   },
   komando: {
     ad: 'DAĞ KOMANDOSU', ordu: true,
     can: 138, hiz: 5.1, odul: 330,
-    atisAraligi: [0.5, 1.0], hasar: 9, menzil: 46, isabet: 1.2,
+    atisAraligi: [0.5, 1.0], hasar: 9, menzil: 66, isabet: 1.2,
     renkler: { ust: '#6d7a80', alt: '#4e5b62', yelek: '#1f2a31', bas: '#5f5a49' },
     baslik: 'bere', yelek: true, olcek: 1.0, silah: 'vk3'
   },
@@ -133,15 +133,18 @@ export const DUSMAN_TURLERI = {
   zirhli: {
     ad: 'ZIRHLI HÜCUM ERİ', ordu: true,
     can: 330, hiz: 2.5, odul: 560,
-    atisAraligi: [0.7, 1.3], hasar: 13, menzil: 60, isabet: 1.02,
+    atisAraligi: [0.7, 1.3], hasar: 13, menzil: 80, isabet: 1.02,
     renkler: { ust: '#26323a', alt: '#1f2a31', yelek: '#11181d', bas: '#44483c' },
     baslik: 'kask', yelek: true, olcek: 1.14, silah: 'vk60'
   },
   ...KAS_TURLERI,
+  /* içimizden çıkan hainler: bizim üniforma, kolunda siyah bant */
+  hain: { ad: 'HAİN MUHAFIZ', ulke: 'hain', can: 150, hiz: 3.7, odul: 380, atisAraligi: [0.6, 1.2], hasar: 12, menzil: 70, isabet: 1.1, renkler: { ust: '#565e44', alt: '#454b3b', yelek: '#1d1f1a', bas: '#9a7a5a' }, baslik: 'kask', yelek: true, olcek: 1.02, silah: 'tufek', hain: true, gorunum: (v) => ({ yuz: v % 6, kalip: 'zirh', baslik: v % 3 ? 'kask' : 'askerBere', ozellik: v % 2 ? 'atki balistik' : 'maske', desen: 'tam', ust: '#565e44', alt: '#454b3b', yelek: '#1d1f1a', bere: '#14151a', sargi: '#1a1a1c' }) },
+  hainBasi: { ad: 'HAİN KOMUTAN', ulke: 'hain', can: 260, hiz: 3.4, odul: 3200, atisAraligi: [0.7, 1.3], hasar: 14, menzil: 64, isabet: 1.2, elit: true, renkler: { ust: '#5a634b', alt: '#4a523f', yelek: '#23281f', bas: '#9a7a5a' }, baslik: 'askerBere', yelek: false, olcek: 1.03, silah: 'tufek', hain: true, gorunum: () => ({ yuz: 0, kalip: 'hafif', baslik: 'askerBere', ozellik: '', desen: 'yok', ust: '#5a634b', alt: '#4a523f', bere: '#1d2c44', sac: '#2a211a' }) },
   subay: {
     ad: 'VOLKARYA GENERALİ', ordu: true,
     can: 280, hiz: 3.2, odul: 2600,
-    atisAraligi: [0.9, 1.5], hasar: 13, menzil: 52, isabet: 1.2,
+    atisAraligi: [0.9, 1.5], hasar: 13, menzil: 76, isabet: 1.2,
     renkler: { ust: '#23414f', alt: '#1b323d', yelek: '#d9691e', bas: '#44483c' },
     baslik: 'bere', yelek: false, olcek: 1.05, silah: 'vk3', elit: true
   }
@@ -1028,6 +1031,11 @@ export class Dusman {
       }
     }
 
+    /* ince siperin arkasına saklanan hedefe birkaç saniye daha ateş edilir; mermi tahtayı, sacı deler (Ballistics.deler) */
+    if (this.oyuncuyuGoruyor) this._sonGT = 3.2; else if (this._sonGT > 0 && !this.tur.roket && this.tur.silah !== 'yok' && !(this.sarjorDegistiriyor > 0) && !this._zorlaGecis) {
+      this._sonGT -= dt; this.atesSayaci -= dt; if (this.atesSayaci <= 0) { const H = this._hedefKisi2 ?? baglam.oyuncu, a = new THREE.Vector3(this.konum.x, this.konum.y + 1.45, this.konum.z), b = H.konum.clone(); b.y += (H.gozYuksekligi ?? 1.5) * 0.6; const k = mesafe < 90 ? this.dunya.deler?.(a, b, /makineli|kasr$/.test(this.tur.silah) ? 1.2 : 1) ?? 0 : 0; if (k > 0 && k < 1) { this._kalanK = k; this._atesEt(baglam, mesafe); this._kalanK = 1; this.atesSayaci = seriArasi(this, this.tur.atisAraligi) * 1.3; } else { this.atesSayaci = 0.5; if (!k) this._sonGT -= 0.6; } }
+    }
+
     /* ---- bakış / nişan ---- */
     if (this.oyuncuyuGoruyor) {
       const d = this._bakisV ?? (this._bakisV = new THREE.Vector3());
@@ -1124,11 +1132,11 @@ export class Dusman {
     /* Ateş altındaki asker nişan alamaz. */
     const bastirmaCezasi = 1 - this.bastirilma * 0.62;
     const sans = kistir(temel * mesafeCezasi * hareketCezasi * egilmeCezasi
-      * yatmaCezasi * dalgaBonus * bastirmaCezasi * (asker ? 0.62 : 1), 0.03, 0.95);
+      * yatmaCezasi * dalgaBonus * bastirmaCezasi * (asker ? 0.94 : 1), 0.03, 0.95) * (this._kalanK < 1 ? 0.55 : 1);
 
     if (Math.random() < sans && !HILE.kor) {
       const hasar = this.tur.hasar * z.dusmanHasar * rastgele(0.85, 1.18)
-        * (1 + Math.min(0.9, (this.dalga - 1) * 0.04));
+        * (1 + Math.min(0.9, (this.dalga - 1) * 0.04)) * (this._kalanK ?? 1);
       oyuncu.hasarAl(hasar, this.konum.clone(), 'mermi');
     } else if (!asker) {
       // ıskalayan mermi sesi (yakından geçti)

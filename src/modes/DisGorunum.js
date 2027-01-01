@@ -26,6 +26,8 @@ export class DisGorunum {
   degistir() { if (!this.acik) { this.acik = true; this.on = false; this.u = 0; } else if (!this.on) this.on = true; else this.acik = false; ses.arayuz('gez'); }
   get uygun() { const c = this.c, o = c.oyuncu; return this.acik && !c.online?.acik && !c.filo.binili && !c.pilot.binili && !c.agir.basinda && !o.ozel && !o.olu && !o.uyku && !o.donuk && !o.oturma && !c.siha?.a && !(c.hareket?.mod) && !c.tecizhat.aktif?.nisanda && !c.durbun?.acik && !(c.tecizhat.aktif?.alet); }
   _kapat() { if (!this.k) return; this._dalSok(); this.k.k.kok.visible = false; this.gorunen = false; this.c.motor.silahGizle = false; document.body.classList.remove('dis-kamera'); }
+  /** Kılık değişti (eldiven): gövde yeniden kurulur. */
+  _yenile() { if (!this.k) return; this._kapat(); this.k.yikim(); this.k = null; if (this.mola) this.mola = this.sg = null; }
   _kur() {
     if (this.k) { this.k.k.kok.visible = true; return this.k; } const k = this.k = new Karakter(this.c.dunya, { ...BASKAN, id: 'dis', ad: '', soyad: '', olu: false }); k.sabit = true; baskanTak(k); k.k.kok.name = 'oyuncu-dis'; return k;
   }

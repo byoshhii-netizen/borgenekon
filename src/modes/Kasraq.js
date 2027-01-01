@@ -82,8 +82,8 @@ export class Kasraq {
   }
   /** Kamyonet kolu: uçaksavarlılar ateş eder, boşlar adam indirir. */
   _kolKur(si, bo) {
-    const L = []; for (let i = 0; i < si; i++) { const a = this.filo.al('pikap'); if (a) L.push([a, 0]); } for (let i = 0; i < bo; i++) { const a = this.filo.al('pikapbos'); if (a) L.push([a, 6]); } if (!L.length) return 0; const no = this.kol.length;
-    L.forEach(([a, n], i) => { const s = { a, no: no + i, yuk: n, hal: 'yol', i: 0, t: 0, er: n ? erOturt(a, n, 'kasMilis', this.D) : erOturt(a, 1, 'kasMakineli', this.D), D: [] }; a.kasKol = s; a.z = { hal: 'yol', no: i, t: 0, yuk: 0, ates: 3, hb: 1 }; s.bas = 0.1 + i * 2.3; this.kol.push(s); }); return L.length;
+    const L = []; for (let i = 0; i < si; i++) { const a = this.filo.al(['pikap', 'samum', 'yagmur', 'pikap', 'samum'][i % 5]) ?? this.filo.al('pikap'); if (a) L.push([a, 0]); } for (let i = 0; i < bo; i++) { const a = (i % 2 ? this.filo.al('deve') : null) ?? this.filo.al('pikapbos') ?? this.filo.al('deve'); if (a) L.push([a, 6]); } if (!L.length) return 0; const no = this.kol.length;
+    L.forEach(([a, n], i) => { const s = { a, no: no + i, yuk: n, hal: 'yol', i: 0, t: 0, er: n ? erOturt(a, n, 'kasMilis', this.D) : a.tip === 'pikap' ? erOturt(a, 1, 'kasMakineli', this.D) : null, D: [] }; a.kasKol = s; a.z = { hal: 'yol', no: i, t: 0, yuk: 0, ates: 3, hb: 1 }; s.bas = 0.1 + i * 2.3; this.kol.push(s); }); return L.length;
   }
   _rota() { return this._rt ??= [...this.u.kacakYol].reverse().map(([x, z]) => V(x, 0, z)).filter((p) => p.x < -225); }
   _sonraki(s) {
