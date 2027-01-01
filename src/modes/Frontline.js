@@ -64,7 +64,6 @@ import { ses } from '../core/Audio.js';
 import { oyun, DURUM } from '../core/GameState.js';
 import { OKSURUK } from '../weapons/Weapon.js';
 import { Selamlik } from './Selamlik.js';
-import { DisGorunum } from './DisGorunum.js';
 import { Aziz } from './Aziz.js';
 import { DusmanNukleer } from './DusmanNukleer.js';
 import { Eskort } from '../entities/Eskort.js';
@@ -227,7 +226,7 @@ export class CepheModu {
     /* Gün gece yarısı döner: ikmal ve karşı taraf ona göre işler. */
     dunya.zaman.dinle('gun', () => { if (!this.aktif || this.modAdi !== 'cephe') return; this.takvim.gunuBitir(); this.dalgalar.yeniGun(); this.ictima.gunBitti(); this.ceza.gunBitti(); this.ajanlar.gunBitti(); this.yikim.yeniGun(this.takvim.gun); });
     this.ordu = new Ordu(this);
-    this.bagirCarki = new BagirCarki(this.ordu, this.motor.sahne); this.hareket = this.oyuncu.hareket = new Hareketler(this); this.disGorunum = new DisGorunum(this); this.siha = new Siha(this); this.volkIha = new VolkIha(this); this.tycoon = new Tycoon(this);
+    this.bagirCarki = new BagirCarki(this.ordu, this.motor.sahne); this.hareket = this.oyuncu.hareket = new Hareketler(this); this.siha = new Siha(this); this.volkIha = new VolkIha(this); this.tycoon = new Tycoon(this);
     this.komutaMasasi = new KomutaMasasi(); this.elDurbun = new ElDurbunu(this); this.havaDefteri = new HavaDefteri(this); this.radar = new RadarSayfa(this); this.tablet = new Tablet(this);
     /* Biz hattan uzaktayken birlik baskını kendi başına karşılar. */
     this.uzakSavunma = new UzakSavunma(this);
@@ -902,7 +901,6 @@ export class CepheModu {
       if (this.bagirCarki.acik) { if (g.bubasildi.has('Mouse2')) this.bagirCarki.kapat(false); else if (g.bubasildi.has('Mouse0') && this.bagirCarki.sec >= 0) { this.bagirCarki.kapat(true, true); this._tabYut = true; return; } else { this.bagirCarki.isle(dt, g); return; } }
     } else if (this.bagirCarki.acik) { this.bagirCarki.kapat(true); return; }
 
-    if (g.eylemBasildi('disGorunum') && !this.online?.acik && !this.filo.binili && !this.pilot.binili && !this.agir.basinda) { this.disGorunum.degistir(); return; }
     if (this.hareket.girdiCark(g)) return; if (this.hareket.saat.girdi(g)) return; if (this.hareket.mod === 'bagdas' && this.hareket.dis && (g.bubasildi.has('Mouse0') || g.bubasildi.has('Mouse2'))) { this.hareket.sec('kamera'); return; }
     if (g.eylemBasildi('maske') && !this.harita.buyukAcik && !this.pilot.binili) { this.koruyucu.maskeTus(); return; }
     if (this.oyuncu.ozel) { this.oyuncu.ozel.girdi?.(g); return; }
@@ -2069,7 +2067,7 @@ export class CepheModu {
   }
 
   /** Elde silah ve el görünmemeli mi: direksiyonda, uçakta, ağır silahta, başka bir işin başında. */
-  silahGizliMi() { return (!!this.filo.binili && !this.filo.sigara) || (!!this.pilot.binili && !(this.pilot.arka?.no >= 0)) || !!this.agir.basinda || !!this.oyuncu.ozel || !!this.hareket._gizledi || !!this.disGorunum?.gorunen || document.body.classList.contains('temiz-cekim'); }
+  silahGizliMi() { return (!!this.filo.binili && !this.filo.sigara) || (!!this.pilot.binili && !(this.pilot.arka?.no >= 0)) || !!this.agir.basinda || !!this.oyuncu.ozel || !!this.hareket._gizledi || document.body.classList.contains('temiz-cekim'); }
   /** Seçili yuvada alet varsa ve el boşsa alet ele gelir. */
   _aletAl() { const T = this.tecizhat, a = T.aktif?.alet; if (this._aletY !== T.aktifYuva) { this._aletY = T.aktifYuva; if (a && ALETLER.includes(this._telsizElde) && this._telsizElde !== a) this._telsizEldeAyarla(false); } if (!a || this._telsizElde || this.harita.buyukAcik) return; if (a === 'durbun') this.elDurbun.al(); else this._telsizEldeAyarla(a); }
   /** 7 ve 8: ele al; elindeyse bırak, silaha dön. */
@@ -2499,7 +2497,7 @@ export class CepheModu {
     this.tecizhat.guncelle(dt, baglam); if (ag) this.online.ara(dt);
     /* telsiz de aynı bağlamla oynasın: yürüyüş sallanması, koşu
        duruşu, nefes ve yatma silahla aynı hissi versin */
-    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.hareket.gozluk.guncelle(dt); this.disGorunum.guncelle(dt); this._sigaraEtki(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
+    this.tablet.guncelle(dt); this.telsizModeli.guncelle(dt, baglam); this.olcerModeli.guncelle(dt, baglam); if ((this.filo.binili && !this.filo.sigara) || this.agir.basinda) this.motor.silahGizle = true; this.hareket.saat.guncelle(dt); this.hareket.gozluk.guncelle(dt); this._sigaraEtki(dt); this.elDurbun.guncelle(dt, baglam); this.elDurbun.perde(); this.olcerModeli.olc(dt, this.nukleer.serpinti.burada, this.zaman);
 
     /* --- düşmanlar --- */
     this.oyuncu.siginakta = ag && this.oyuncu.konum.y < -30 || (this.dunya.siginaktaMi?.(this.oyuncu.konum.x, this.oyuncu.konum.y, this.oyuncu.konum.z) ?? false);
@@ -2729,7 +2727,7 @@ export class CepheModu {
     this._isaretKipiniBitir(true);
     this.emirCarki?.kapat?.();
     this._havaRadyoKomutunuBitir();
-    this.hareket.gozluk.sifirla(); this.disGorunum.sifirla(); this._karart = 0; this._okT = null; this._okV = this._okG = 0; if (this._kr) this._kr.style.display = 'none'; this._krAc = false; this._telsizEldeAyarla(false); this.telsiz.kapat(); this.harita.buyukKapat(); this.tablet.sifirla();
+    this.hareket.gozluk.sifirla(); this._karart = 0; this._okT = null; this._okV = this._okG = 0; if (this._kr) this._kr.style.display = 'none'; this._krAc = false; this._telsizEldeAyarla(false); this.telsiz.kapat(); this.harita.buyukKapat(); this.tablet.sifirla();
     this._oturumKaydet(true); this.takil.kapat(); this.online.kapat();
     this.aktif = false;
     this.duraklatildi = false;

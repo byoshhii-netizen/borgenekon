@@ -708,7 +708,7 @@ export class Motor {
     if (this.dunyaGoster !== false) {
       this.basUstuGizle?.() ? this.kamera.layers.disable(1) : this.kamera.layers.enable(1);      // isimler, can barları
       if (!hedef) { this.kamera.updateMatrixWorld(); this.kamera.matrixWorldInverse.copy(this.kamera.matrixWorld).invert(); this.yansima?.ciz(this.kamera, this._cizDt ?? 1 / 60); R.setRenderTarget(this.hedef); this.ortme?.guncelle(this.kamera); }
-      /* radar sayfası: dünya yalnız sayfadaki pencereye çizilir (ui/RadarSayfa.js) */ const pn = !hedef && this.pencere; if (pn) this._pencereAc(pn); R.render(this.sahne, this.kamera); this.ortme?.bitir(); if (pn) this._pencereKapa();
+      /* radar sayfası: dünya yalnız sayfadaki pencereye çizilir (ui/RadarSayfa.js) */ const pn = !hedef && this.pencere; const bd = !hedef && !pn && this.bulutDenizi?.ciz(this.kamera, this.hedef) ? this.bulutDenizi : null; if (bd) bd.goster(true); if (pn) this._pencereAc(pn); R.render(this.sahne, this.kamera); if (bd) bd.goster(false); this.ortme?.bitir(); if (pn) this._pencereKapa();
       S.koseGolgesi(this.kamera); if (this.hacim && !hedef) this.hacim.ciz(this.kamera, this._cizDt ?? 1 / 60); else S.hizAyarla(null);
       R.setRenderTarget(this.hedef);
     }

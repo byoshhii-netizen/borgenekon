@@ -1,5 +1,5 @@
 /* ============================================================
-   BORGENEKON — ÇANTA  (I)
+   BORGENEKON — ÇANTA  (")
    Solda çantanın gözleri, altta elin altındaki beş yuva, sağda
    seçili eşyanın kendisi ve künyesi.
 

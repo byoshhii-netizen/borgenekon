@@ -29,7 +29,7 @@ import { JetEkran } from './JetEkran.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, YUK = V(0, 1, 0);
 const A = V(), B = V(), C = V(), D = V(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4();
 /** Uçuş alanı: dağların görünen ucundan önce uçak kendisi döner. */
-export const JET_SINIR = { x: 1050, z0: -1650, z1: 1280, y: 950 };
+export const JET_SINIR = { x: 1050, z0: -1650, z1: 1280, y: 1500 };
 
 /** Askıdaki yük. ara: iki atış arası, R/H: etki yarıçapı ve hasarı */
 export const YUKLER = [
@@ -41,8 +41,10 @@ export const YUKLER = [
   { k: 'aziz', ad: 'AZİZ', adet: 0, ara: 3, ozel: true }
 ];
 export const YUK_TAM = () => Object.fromEntries(YUKLER.map((y) => [y.k, y.adet]));
-const KAMERA = [{ d: 19, h: 4.4 }, { d: 13.5, h: 3.1 }, { kokpit: true }, { burun: true }];
+const KAMERA = [{ d: 19, h: 4.4 }, { d: 13.5, h: 3.1 }, { kokpit: true }, { burun: true }, { film: true }];
 const ISILDAK = 24;
+/** [başlangıç, bitiş, baktığı nokta]: ileri, yana, yukarı (metre) */
+const FILM = [[[3, 27, 1], [-7, 25, 3.5], -3], [[-30, -9, 3], [-22, -5, 7], 4], [[20, -13, 4.5], [13, -17, 2], -1], [[-4, 15, -5.5], [5, 18, -3], -2], [[-15, 30, 11], [-4, 34, 7], -1]];
 
 const pl_eskort = (p) => p.eskort?.degistir();
 export class JetUcus {
@@ -175,7 +177,9 @@ export class JetUcus {
     const T = KAMERA[this.p.oto ? 0 : KAMERA[this.kam].kokpit && !this.goz ? 3 : this.kam], pl = this.p, yon = A.set(0, 0, -1).applyQuaternion(this.q), ust = B.set(0, 1, 0).applyQuaternion(this.q);
     if (T.burun) { kam.position.copy(a.p).addScaledVector(this.f, 5.05).addScaledVector(this.ust, 1.02); const r = Math.atan2(C.crossVectors(ust, this.ust).dot(yon), ust.dot(this.ust)); kam.quaternion.copy(this.q).premultiply(Q.setFromAxisAngle(yon, r)); pl.kam0.copy(kam.position); return; }
     if (T.kokpit && this.goz && !this.p.oto) { const n = pl.U.nesne; n.updateMatrixWorld(true); kam.position.copy(n.localToWorld(D.set(...this.goz))); const y0 = Math.atan2(C.crossVectors(ust, this.ust).dot(yon), ust.dot(this.ust)); kam.quaternion.copy(this.q).premultiply(Q.setFromAxisAngle(yon, y0)); const s = 0.0009 + a.v * 0.000008 + (this.yakici ? 0.0014 : 0) + (this.hucum ?? 0) * 0.008; kam.position.addScaledVector(this.ust, Math.sin(pl.t * 57) * s + ((this.g ?? 1) - 1) * -0.004).addScaledVector(this.sag, Math.sin(pl.t * 43) * s * 0.7); pl.kam0.copy(kam.position); if (Math.abs(kam.near - 0.05) > 1e-4) { kam.near = 0.05; kam.updateProjectionMatrix(); } this._kokpitte(true); if (pl.U.nesne === pl.H.ucak) (this.ekran ??= new JetEkran(pl.H.ucak)).guncelle(dt, this, a, this.c); return; } this._kokpitte(false);
-    const d = T.d + kistir((a.v - 50) * 0.030, -1.5, 5) + (this._ay = (this._ay ?? 0) + ((this.yakici ? 2.6 : 0) - this.frenOr * 1.6 - (this._ay ?? 0)) * Math.min(1, dt * 3)), hd = C.copy(a.p).addScaledVector(yon, -d).addScaledVector(ust, T.h); const zy = pl.yer(hd.x, a.p.y + 3, hd.z) + 1.2; if (hd.y < zy) hd.y = zy;
+    /* film kamerası: uçağın çevresinde ağır ağır süzülen çekimler, dokuz saniyede bir açı değişir */
+    if (T.film && !a.yerde) { const n = Math.floor((this._flT = (this._flT ?? 0) + dt) / 9) % FILM.length, t = (this._flT % 9) / 9, F_ = FILM[n], ix = (i) => F_[0][i] + (F_[1][i] - F_[0][i]) * t, yv = C.set(this.f.x, 0, this.f.z); if (yv.lengthSq() < 0.02) yv.copy(this.ust); yv.normalize(); const sg = D.set(-yv.z, 0, yv.x), hd = (this._flK ??= V()).copy(a.p).addScaledVector(yv, ix(0)).addScaledVector(sg, ix(1)); hd.y += ix(2); const zy = pl.yer(hd.x, a.p.y + 3, hd.z) + 1.5; if (hd.y < zy) hd.y = zy; hd.x += Math.sin(pl.t * 0.9) * 0.10; hd.y += Math.sin(pl.t * 1.3) * 0.08; kam.position.copy(hd); pl.kam0.copy(hd); const bk = (this._flB ??= V()).copy(a.p).addScaledVector(yv, F_[2]); M4.lookAt(hd, bk, YUK); kam.quaternion.setFromRotationMatrix(M4); return; }
+    const d = (T.d ?? 19) + kistir((a.v - 50) * 0.030, -1.5, 5) + (this._ay = (this._ay ?? 0) + ((this.yakici ? 2.6 : 0) - this.frenOr * 1.6 - (this._ay ?? 0)) * Math.min(1, dt * 3)), hd = C.copy(a.p).addScaledVector(yon, -d).addScaledVector(ust, T.h ?? 4.4); const zy = pl.yer(hd.x, a.p.y + 3, hd.z) + 1.2; if (hd.y < zy) hd.y = zy;
     pl.kamIzle(a.p, hd, 7.5, dt); kam.position.copy(pl.kam0); kam.quaternion.copy(this.q); kam.rotateZ(-this.ust.dot(D.crossVectors(yon, ust)) * 0.12);
   }
 }

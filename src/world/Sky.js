@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { BOS_DOKU, GOK_IZ } from '../core/Ortam.js';
 import { GokHarita } from './GokHarita.js';
+import { BulutDenizi } from './BulutDenizi.js';
 
 const GOK_VERTEX = /* glsl */`
 varying vec3 vYon;
@@ -21,7 +22,7 @@ const GOK_FRAGMENT = /* glsl */`
 precision highp float;
 varying vec3 vYon;
 uniform vec3  uUfukRenk, uTepeRenk, uGunesRenk, uGunesYon, uAyYon, uSisRenk;
-uniform float uGunesGuc, uAyGuc, uYildiz, uBulut, uBulutKoyu, uZaman, uGecis;
+uniform float uGunesGuc, uAyGuc, uYildiz, uBulut, uBulutKoyu, uZaman, uGecis, uYuksek;
 uniform sampler2D tGokA, tGokB;
 ${GOK_IZ}
 
@@ -68,7 +69,7 @@ void main(){
     for (int i = 0; i < 3; i++){
       float k = float(i), h = sirt(a, 5.0 + k * 3.2, 4.0 + k * 13.0);
       /* çemberin iki ucu batıda birleşir */
-      float w = smoothstep(2.6, 3.14159, abs(a)); if (w > 0.0) h = mix(h, (h + sirt(a - sign(a) * 6.28318, 5.0 + k * 3.2, 4.0 + k * 13.0)) * 0.5, w); h = h * (0.150 - k * 0.030) - 0.006;
+      float w = smoothstep(2.6, 3.14159, abs(a)); if (w > 0.0) h = mix(h, (h + sirt(a - sign(a) * 6.28318, 5.0 + k * 3.2, 4.0 + k * 13.0)) * 0.5, w); h = h * (0.150 - k * 0.030) * (1.0 - uYuksek * 0.72) - 0.006 - uYuksek * 0.030;
       float m = smoothstep(h + 0.0014, h - 0.0014, yon.y);
       float yan = sirt(a + 0.012, 5.0 + k * 3.2, 4.0 + k * 13.0) - sirt(a - 0.012, 5.0 + k * 3.2, 4.0 + k * 13.0);
       vec3 dag = mix(uTepeRenk * 0.30, uSisRenk * 0.42, 0.45) * (0.75 + aydin * 0.35 + yan * 1.3);
@@ -101,7 +102,7 @@ export class Gokyuzu {
         uYildiz: { value: 0 },
         uBulut: { value: 0.7 },
         uBulutKoyu: { value: 0 },
-        uZaman: { value: 0 }, uGecis: { value: 1 }, tGokA: { value: BOS_DOKU }, tGokB: { value: BOS_DOKU },
+        uZaman: { value: 0 }, uGecis: { value: 1 }, uYuksek: { value: 0 }, tGokA: { value: BOS_DOKU }, tGokB: { value: BOS_DOKU },
         uSisRenk: { value: new THREE.Color(0xc3cfd8) }
       }
     });
@@ -112,13 +113,13 @@ export class Gokyuzu {
     /* Opak nesnelerden SONRA çizilir: ekranın yalnız gökyüzü görünen
        pikselleri bulut hesabı yapar. Eskiden ilk çiziliyor, üstü
        binayla kapanan piksellerde bile bulut hesaplanıyordu. */
-    this.nesne.renderOrder = 1000; this.harita = new GokHarita(motor, this);
+    this.nesne.renderOrder = 1000; this.harita = new GokHarita(motor, this); this.deniz = new BulutDenizi(motor, this);
   }
 
   get u() { return this.malzeme.uniforms; }
 
   guncelle(dt, zaman, kameraKonumu) {
-    this.u.uZaman.value = zaman; this.harita.guncelle(dt);
+    this.u.uZaman.value = zaman; this.harita.guncelle(dt); if (kameraKonumu) this.deniz.guncelle(dt, kameraKonumu, !!this.motor.ucusta);
     if (kameraKonumu) { const p = this.nesne.position, uzak = p.distanceToSquared(kameraKonumu) > 0.01; p.copy(kameraKonumu); /* ışınlanınca gök geride kalmasın */ if (uzak) this.nesne.traverse((n) => { n.updateMatrix(); n.matrixWorldNeedsUpdate = true; }); }
     const hedefOlcek = Math.max(80, this.motor.kamera.far * 0.88);
     if (Math.abs(this.nesne.scale.x - hedefOlcek) > 1) this.nesne.scale.setScalar(hedefOlcek);
@@ -126,6 +127,6 @@ export class Gokyuzu {
 
   yikim() {
     this.nesne.geometry.dispose();
-    this.malzeme.dispose(); this.harita.yikim();
+    this.malzeme.dispose(); this.harita.yikim(); this.deniz.yikim();
   }
 }

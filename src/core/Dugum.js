@@ -47,8 +47,8 @@ export class DugumYoneticisi {
     const L = this.L; if (!L.length) return; const p = kamera.position, k = boy / (2 * Math.tan(kamera.fov * 0.00873)) * 2 / esik; let s = Math.min(this.acele > 0 ? 1600 : 320, L.length); if (this.acele > 0) this.acele--;
     while (s-- > 0) {
       this.u = ((this.u ?? 0) + 1) % L.length; const n = L[this.u]; if (!n.isMesh || n.isInstancedMesh || !n.geometry) continue;
-      let r = n._ufak; if (r === undefined) { const g = n.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); r = n._ufak = g.boundingSphere.radius * n.matrixWorld.getMaxScaleOnAxis(); (n._mer ??= new THREE.Vector3()).copy(g.boundingSphere.center).applyMatrix4(n.matrixWorld); }
-      if (!(r < 9)) continue; const c = n._mer, sinir = r * k * (n._ufakGizli ? 1 : 1.12) + r, x = c.x - p.x, y = c.y - p.y, z = c.z - p.z;
+      let r = n._ufak; if (r === undefined) { const g = n.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); r = n._ufak = g.boundingSphere.radius * n.matrixWorld.getMaxScaleOnAxis(); }
+      if (!(r < 9)) continue; /* parça durur ama bağlı olduğu araç gider: merkez her yoklamada dünyadan okunur (fabrikadan çıkan kamyonun tekeri siliniyordu) */ (n._mer ??= new THREE.Vector3()).copy(n.geometry.boundingSphere.center).applyMatrix4(n.matrixWorld); const c = n._mer, sinir = r * k * (n._ufakGizli ? 1 : 1.12) + r, x = c.x - p.x, y = c.y - p.y, z = c.z - p.z;
       const g = x * x + y * y + z * z > sinir * sinir; if (g !== !!n._ufakGizli) { n._ufakGizli = g; katmanYaz(n); }
     }
   }

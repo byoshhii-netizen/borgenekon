@@ -94,7 +94,7 @@ export class Hacim {
     /* --- hüzme --- */
     const U = this.mH.uniforms, gl = m.golge, sg = Math.max(ATMOS[4], ATMOS[5], ATMOS[6]); let la = 0; if (ayarlar.al('isikHuzmesi') !== false && kis < 3) {
       const P = m._isikHavuzu ?? []; for (let i = 0; i < this.NL; i++) { const l = P[i]; if (l && l.intensity > 0.05 && l.userData.dis) { this.L[i].set(l.position.x, l.position.y, l.position.z, Math.min(l.distance, 11)); this.Lr[i].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity * 0.0021 * (1 + ORTAM.uIslak.value * 1.3)); la++; } else this.L[i].w = 0; }
-      const by = this.v.set(-K[8], -K[9], -K[10]).dot(U.uYon.value.set(ATMOS[0], ATMOS[1], ATMOS[2])), al = 1 - Math.min(1, ATMOS[1] * 1.6), gunes = sg > 0.03 && by > -0.35 && gl?.on && gl.Uh && gl.uzakPoz && m.render.shadowMap.enabled && gl.son; U.uYog.value = gunes ? 0.0052 * (1 + al * 1.5 + ORTAM.uIslak.value * 1.6) : 0;
+      const by = this.v.set(-K[8], -K[9], -K[10]).dot(U.uYon.value.set(ATMOS[0], ATMOS[1], ATMOS[2])), al = 1 - Math.min(1, ATMOS[1] * 1.6), gunes = sg > 0.03 && by > -0.35 && gl?.on && gl.Uh && gl.uzakPoz && m.render.shadowMap.enabled && gl.son; U.uYog.value = gunes ? 0.0052 * (1 - 0.94 * (m.bulutDenizi?.k ?? 0)) * (1 + al * 1.5 + ORTAM.uIslak.value * 1.6) : 0;
       if (gunes || la) { if (gunes) { U.tG.value = gl.son.texture; U.tU.value = gl.Uh[gl.uzakNo].texture; U.uG.value.copy(m.gunes.shadow.matrix); U.uU.value.copy(gl.U.shadow.matrix); U.uGun.value.set(ATMOS[4], ATMOS[5], ATMOS[6]).multiplyScalar(1.55); }
         S._dilim(this.hz1); S._ciz(this.mH, this.hz1); S._dilim(this.hz2); S._ciz(this.mS, this.hz2); S._ciz(this.mE, S.hedef); }
     }

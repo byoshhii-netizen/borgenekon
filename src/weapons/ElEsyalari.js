@@ -105,7 +105,7 @@ function dumanTeli() {
       const p = m.geometry.attributes.position, c = m.geometry.attributes.color, f = s * 2.3; for (let i = 0; i < TEL_N; i++) {
         const u = i / (TEL_N - 1), h = u * u * 0.35 * TEL_BOY + u * TEL_BOY * 0.65, k = u * u * (3 - 2 * u), nk = (q) => { const a = q * TEL_BOY; return [Math.sin(a * 24 - t * 1.7 + f) * 0.034 * q ** 1.6 + Math.sin(a * 71 - t * 2.9 + f * 2) * 0.009 * q * q * q, Math.cos(a * 29 - t * 1.4 + f) * 0.010 * q * q]; }, [dx, dz] = nk(u);
         W.copy(kor).addScaledVector(ust, h); W.x += dx + (gec.x - kor.x) * k * 1.6 + s * 0.0006; W.z += dz + (gec.z - kor.z) * k; W.y += (gec.y - kor.y) * k * 0.8; if (i === 0) Z.copy(ust); else { Z.subVectors(W, Y); if (Z.lengthSq() < 1e-10) Z.copy(ust); } Y.copy(W); U.crossVectors(Z, W).normalize().multiplyScalar(0.0014 + u * (0.007 + s * 0.005) + u * u * 0.012);
-        p.setXYZ(i * 2, W.x - U.x, W.y - U.y, W.z - U.z); p.setXYZ(i * 2 + 1, W.x + U.x, W.y + U.y, W.z + U.z); const a = Math.min(1, u * 9) * (1 - u) ** 1.35 * [0.55, 0.36, 0.28, 0.20][s] * guc, r = 0.34 + isik * 0.56; c.setXYZW(i * 2, r, r, r * 1.03, a); c.setXYZW(i * 2 + 1, r, r, r * 1.03, a);
+        p.setXYZ(i * 2, W.x - U.x, W.y - U.y, W.z - U.z); p.setXYZ(i * 2 + 1, W.x + U.x, W.y + U.y, W.z + U.z); const a = Math.min(1, u * 9) * (1 - u) ** 1.35 * [0.55, 0.36, 0.28, 0.20][s] * guc, r = 0.20 + isik * 0.66; c.setXYZW(i * 2, r, r, r * 1.03, a); c.setXYZW(i * 2 + 1, r, r, r * 1.03, a);
       } p.needsUpdate = c.needsUpdate = true;
     });
   };
@@ -120,7 +120,7 @@ function korYap(r) {
   const kor = new THREE.Mesh(g, m);
   /* kavruk kâğıt halkası */ const yk = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.015, r * 1.015, 0.0060, 22, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: doku('kavruk', 128, 64, (c) => { c.clearRect(0, 0, 128, 64); for (let x = 0; x < 128; x++) { const u = 10 + Math.sin(x * 0.20) * 4 + Math.sin(x * 0.53) * 3 + Math.random() * 3, q = c.createLinearGradient(0, 0, 0, u + 34); q.addColorStop(0, 'rgba(12,8,6,1)'); q.addColorStop(Math.min(0.9, u / (u + 34)), 'rgba(28,17,10,.96)'); q.addColorStop(Math.min(0.95, (u + 9) / (u + 34)), 'rgba(120,74,30,.55)'); q.addColorStop(1, 'rgba(170,120,60,0)'); c.fillStyle = q; c.fillRect(x, 0, 1, u + 34); } }) })); yk.position.y = -0.0042; kor.add(yk);
   /* ışıma */ const hl = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, map: doku('kor-hale', 64, 64, (c) => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,150,60,.9)'); q.addColorStop(0.25, 'rgba(255,96,24,.42)'); q.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) })); hl.scale.setScalar(0.030); hl.position.y = 0.0014; kor.add(hl);
-  kor.onBeforeRender = () => { const k = renk.r; m.uniforms.z.value = performance.now() / 1000; hl.material.opacity = Math.max(0, k - 0.25) * 0.42; hl.scale.setScalar(0.018 + k * 0.014); hl.visible = k > 0.26; yk.visible = k > 0.24; }; return kor;
+  kor.onBeforeRender = () => { const k = renk.r; m.uniforms.z.value = performance.now() / 1000; hl.material.opacity = Math.max(0, k - 0.3) * 0.085; hl.scale.setScalar(0.009 + k * 0.005); hl.visible = k > 0.32; yk.visible = k > 0.24; }; return kor;
 }
 export function sigaraYap() {
   const kok = new THREE.Group(); kok.name = 'sigara';

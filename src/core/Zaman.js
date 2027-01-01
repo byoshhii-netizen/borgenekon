@@ -208,16 +208,16 @@ export class ZamanSistemi extends OlayYayici {
     return { a, b, t: ty };
   }
 
-  /** Güneşin gökyüzündeki yönü (06:00 doğu, 18:00 batı). */
+  /** Güneşin gökyüzündeki yönü (05:50 doğu, 19:05 batı): ufka değdiğinde gök de kızıldır. */
   _gunesYonu(saat, hedef = new THREE.Vector3()) {
-    const aci = ((saat - 6) / 12) * Math.PI;        // 0 → doğu, PI → batı
+    const gun = (saat - 5.83) / 13.25, aci = (gun >= 0 && gun <= 1 ? gun : 1 + (((saat - 19.08 + 24) % 24) / 10.75)) * Math.PI;        // 0 → doğu, PI → batı
     const yukseklik = Math.sin(aci);
     const yatay = Math.cos(aci);
     return hedef.set(yatay * 0.82, yukseklik, 0.46).normalize();
   }
 
   _ayYonu(saat, hedef = new THREE.Vector3()) {
-    const aci = ((saat + 12 - 6) / 12) * Math.PI;
+    const gun = (saat - 5.83) / 13.25, aci = (gun >= 0 && gun <= 1 ? gun + 1 : ((saat - 19.08 + 24) % 24) / 10.75) * Math.PI;
     return hedef.set(Math.cos(aci) * 0.7, Math.sin(aci), -0.35).normalize();
   }
 
@@ -245,6 +245,8 @@ export class ZamanSistemi extends OlayYayici {
       simsek: karistir(h1.simsek, h2.simsek, tY)
     };
     this.aktifHava = hava;
+    /* uçakta: katmanın üstüne çıkınca hava açılır, yağmur ve kurşuni gök aşağıda kalır (world/BulutDenizi.js) */
+    const dz = this.motor.bulutDenizi, usteki = dz?.ustunde ?? 0; this.gokyuzu.ham = { b: hava.bulut, k: hava.bulutKoyu }; if (usteki > 0) { const ac = HAVA_DURUMLARI.acik; for (const q of ['bulutKoyu', 'isikCarpan', 'sisCarpan', 'yagmur', 'simsek']) hava[q] = karistir(hava[q], ac[q], usteki); }
 
     const m = this.motor;
     const u = this.gokyuzu.u;
@@ -268,7 +270,7 @@ export class ZamanSistemi extends OlayYayici {
     u.uGunesGuc.value = kistir(etkinGunes / 3.5, 0, 1.2);
     u.uYildiz.value = karistir(a.yildiz, b.yildiz, t) * (1 - hava.bulut * 0.8);
     u.uAyGuc.value = karistir(a.ayGuc, b.ayGuc, t) * (1 - hava.bulut * 0.85);
-    u.uBulut.value = hava.bulut;
+    u.uBulut.value = hava.bulut * (dz?.gokPayi ?? 1);
     u.uBulutKoyu.value = hava.bulutKoyu;
 
     this._gunesYonu(this.saat, u.uGunesYon.value);

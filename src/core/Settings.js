@@ -177,6 +177,10 @@ export const SEMA = {
             etiket: 'Hareket bulanıklığı', tur: 'kaydirici', min: 0, max: 1, adim: 0.1, varsayilan: 0.5, birim: 'x', perf: 'dusuk',
             aciklama: 'Hızlı dönüşte ve sürüşte çevre hafifçe izlenir; elindeki silah ve araç içi keskin kalır. 0 kapatır.'
           },
+          bulutDenizi: {
+            etiket: 'Uçuşta gerçek bulutlar', tur: 'anahtar', varsayilan: true, perf: 'orta',
+            aciklama: 'Uçakla yükselince içinden geçilen, üstünde uçulan hacimli bulutlar. Yerdeyken hiç çalışmaz.'
+          },
           isikHuzmesi: {
             etiket: 'Işık hüzmesi', tur: 'anahtar', varsayilan: true, perf: 'orta',
             aciklama: 'Ağaçların ve binaların arasından süzülen güneş, gece lambaların altındaki ışık havada görünür.'
@@ -481,8 +485,7 @@ export const SEMA = {
           olcerKose: { etiket: 'Ölçeri köşeye sabitle', tur: 'tus', varsayilan: 'KeyN' },
           maske: { etiket: 'Gaz maskesini tak / çıkar', tur: 'tus', varsayilan: 'KeyM' },
           makam: { etiket: 'Genelkurmay masası (mektuplar)', tur: 'tus', varsayilan: 'KeyJ' },
-          canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'KeyI' },
-          disGorunum: { etiket: 'Kendini dışarıdan gör', tur: 'tus', varsayilan: 'KeyK' }
+          canta: { etiket: 'Çanta', tur: 'tus', varsayilan: 'Backquote' }
         }
       },
       {
@@ -491,8 +494,7 @@ export const SEMA = {
           cvKonus: { etiket: 'Telsizden konuş (basılı tut)', tur: 'tus', varsayilan: 'KeyV' },
           cvYakin: { etiket: 'Yakın konuşmayı aç / kapa', tur: 'tus', varsayilan: 'Slash' },
           cvYazi: { etiket: 'Yazışma', tur: 'tus', varsayilan: 'KeyT' },
-          cvListe: { etiket: 'Oyuncu listesi', tur: 'tus', varsayilan: 'Backquote' },
-          cvSahis: { etiket: 'Karakterini gör', tur: 'tus', varsayilan: 'KeyK' }
+          cvListe: { etiket: 'Oyuncu listesi', tur: 'tus', varsayilan: 'KeyI' }
         }
       },
       {
@@ -716,6 +718,8 @@ export class Ayarlar extends OlayYayici {
         if (HAZIR_AYARLAR[this.deger.hazirAyar]) Object.assign(this.deger, HAZIR_AYARLAR[this.deger.hazirAyar]);
         localStorage.setItem('borgenekon.ayar.surum', '14');
       }
+      /* s3.9.1: çanta " tuşuna geçti, oyuncu listesi I'ya; elle değiştirene dokunulmaz */
+      if (localStorage.getItem('borgenekon.ayar.tus') !== '1') { if (this.deger.canta === 'KeyI') this.deger.canta = 'Backquote'; if (this.deger.cvListe === 'Backquote') this.deger.cvListe = 'KeyI'; localStorage.setItem('borgenekon.ayar.tus', '1'); this.kaydet(); }
       if (localStorage.getItem(KARE_SINIRI_GECIS_ANAHTARI) !== '1') {
         if (kayit.kareSiniri === 0) {
           this.deger.kareSiniri = 60;

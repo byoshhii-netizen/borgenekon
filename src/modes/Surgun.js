@@ -42,7 +42,7 @@ export class Surgun {
   }
   /** Telsiz ve tablet yok mu? (tuşlu telefon ve kâğıt harita devrede) */
   get tuslu() { return !this.cihaz; }
-  _uygula() { elCiplak(this.tuslu); document.body.classList.toggle('surgunde', this.tuslu); if (BASKAN.gor.eldivensiz !== this.tuslu) { BASKAN.gor.eldivensiz = this.tuslu; const c = this.c; c.disGorunum?._yenile?.(); c.benlik?.birak?.(); if (c.hareket?.k) c.hareket._kim = null; } }
+  _uygula() { elCiplak(this.tuslu); document.body.classList.toggle('surgunde', this.tuslu); if (BASKAN.gor.eldivensiz !== this.tuslu) { BASKAN.gor.eldivensiz = this.tuslu; const c = this.c; c.benlik?.birak?.(); if (c.hareket?.k) c.hareket._kim = null; } }
   get kulube() { return this.D.surgunYeri; }
   mesaj(kim, metin) { this.mesajlar.unshift({ kim, metin, okundu: false }); this.mesajlar.length = Math.min(14, this.mesajlar.length); this.c.tusluTel?.mesajGeldi(); this.c.hud.altyazi(`Telefon titredi: ${kim}`, 2600); }
   _itibar() { return this.c.itibar?.v ?? 50; }

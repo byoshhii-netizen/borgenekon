@@ -56,7 +56,7 @@ değiştirilmeden, orijinal hâliyle duruyor.
 | `Tekerlek` | Silahlar arası geçiş (aynı sırayla) |
 | `F` | Kapı aç/kapat, konuş, alışveriş yap, uyu, sandıktan al |
 | `E` | Market / etkileşim (silah deposunun yanında) |
-| `I` | Çanta: sürükleyip bırakarak ilk beş yuvayla değiştir |
+| `"` (1'in solundaki tuş) | Çanta: sürükleyip bırakarak ilk beş yuvayla değiştir |
 | `H` | Harekât haritası, elindeki tablette |
 | `G` | Bas: otomatik hava desteği · Basılı tut: haritada hedefleri işaretle |
 | `Ş` | Telsizle sıhhiye çağır: yaralıysan sana, değilsen yaralılara gider |
@@ -88,7 +88,7 @@ Tüm tuşlar **Ayarlar → Kontroller** bölümünden değiştirilebilir.
 | `X` / `Z` | yok | yok | Işıldak / takla |
 | `L` | yok | yok | Otomatik iniş |
 | `R` / `H` | Füze aracında kur, topla / hedef ekranı | yok | yok |
-| `C` / `V` / `T` | Kamera / yok / korna | yok | Etrafa bak / kamera / yok |
+| `C` / `V` / `K` | Kamera / yok / korna | Arkada: `C` dışarıdan bak | Etrafa bak / kamera / yok |
 | `F` | İn | Yerde in, havada atla | Yerde in, havada atla |
 
 Düşmanın helikopteri **Kuzgun** ve uçağı **VJ-31 Karga** da aynı tuşlarla uçar. Drenova'daki
@@ -106,14 +106,13 @@ Yapay asker ve kendiliğinden baskın yoktur.
 
 | Tuş | İşlev |
 |---|---|
-| `Tab` ya da `"` | Oyuncu listesi |
+| `Tab` ya da `I` | Oyuncu listesi |
 | `G` araçtayken | Direksiyon ile yan koltuk arasında geçiş |
 | `6` | Telsiz: frekans, emir, füze / helikopter / uçak desteği |
 | `J` | Masa: rütben, kuvvetler, para |
 | `V` basılı | Telsizden konuş |
 | `.` | Yakın konuşmayı aç / kapa |
 | `T` | Yazışma: defter, kanallar, yazı kutusu. `Esc` ya da × kapatır |
-| `K` | Karakterini dışarıdan gör |
 | Oyuncuya bakarken `Sağ tık` | Kartı: rütbe çubuğu, terfi, para ver |
 
 Kalan bütün tuşlar normal oyundaki gibidir. Çevrimiçi ve admin paneli için Node kurulu olmalı
@@ -482,6 +481,13 @@ açıklama paneli var.
 
 ## Sürüm
 
+**s3.9.1** — Uçakta film gibi gökyüzü.
+- **Bulut denizi** (`world/BulutDenizi.js`): uçakla yükselince içinden geçilen, üstünde uçulan hacimli bulutlar. Günbatımında gül rengi, öğlen beyaz, gece ay ışığında. Katman 430-760 metre arasında, F-16'nın tavanı 1500 metre oldu. Yalnız uçarken çalışır; Ayarlar, Görüntü, "Uçuşta gerçek bulutlar" ile kapanır.
+- **Art yakıcı:** uzun, boncuk boncuk parlayan alev. `V` ile gelen son kamera **film kamerası**: uçağın çevresinde süzülür.
+- **Güneş** artık göğün kızardığı saatte batar (19.05); eskiden bir saat önce kayboluyordu.
+- **K yalnız araç kornası.** Dışarıdan bakış kamerası kalktı. Çanta `"` tuşunda, çevrimiçi oyuncu listesi `I` ve `Tab`.
+- Selam dururken silah ve öbür el görünmez. Yerinden ayrılan araçların tekeri kaybolmaz. Sigaranın turuncu ışığı kısıldı.
+
 **s3.9.0** — Ajanlar, esirlik, yönetim.
 - **Siper ve mermi:** İçinden geçilen duvar, kaya, sandık, enkaz kalmasın diye haritanın tamamı tarandı, yaklaşık 4.500 engel eklendi. Mermi türüne göre deler: ince tahta ve sac geçer, tuğla tüfeği durdurur. Roket ve bomba siperi türüne göre parçalar. Kerpiç evler de yıkılır. Bozuk yollar ve eğimler düzeltildi.
 - **Asker işleri:** Üç içtima alanı (telsiz, İçtima). Her gün üç terfi zorunlu. Askere sağ tık: şınav, tek ayak, ağaca selam (sayısını sen belirlersin), astır, kurşuna dizdir. Alana gidince `F` uygula, `C` vazgeç. İnfaz anı gösterilmez, ekran kararır. Suçsuzu öldürtürsen itibar düşer. General telsizden çağrılır: yakınsa yürür, uzaksa helikopter bırakır, sen uzaklaşınca döner.
@@ -501,7 +507,6 @@ açıklama paneli var.
 - **Eller** (`entities/ElBicim.js`, `Beden.elGeometrisi`): dışarıdan görünen bedenlerde el biçimi işe göre değişir (düz selam eli, sigara, yumruk, bardak). Genelkurmay Başkanı eldivenli.
 - **Selam** (`modes/Selamlik.js`): asker yanından geçerken selam durur; selam emri itibara bakmaz. Hitap "paşam".
 - **Askerin sigarası** (`entities/SigaraMolasi.js`): anahtar duruşlarla yeniden yazıldı; baş artık eğilip kalmaz.
-- **Kendini gör** (`modes/DisGorunum.js`, K): arkadan, önden, içeriden. Sigara yakma, içme, öksürme, fiske ve çay dışarıdan da birebir görünür.
 - **Sigara** (`weapons/ElEsyalari.js`): taneli köz, kavruk kâğıt halkası, katmanlı kül, çekince parlayan ışıma, tül gibi duman.
 - **KARAKUŞ** (`entities/HeliKabin.js`, `HeliMurettebat.js`): kabin ve kokpit baştan; karşılıklı koltuklar, içeride oturulur; altı namlulu kapı makinelisi; gerçek beden pilotlar; dönüşe göre iz bırakan pervane (`HavaAraclari.rotorDisk`). Göreve giderken ve dönerken hızı yola göre, ağır.
 - **Müzik** (`server/cevrimici/muzik.js`, panelde Müzik sayfası): altı yer için dosya yükleme, bağlantıdan alma, ses düzeyi (0-300), aç/kapa. Nükleer müziği yükseltildi.

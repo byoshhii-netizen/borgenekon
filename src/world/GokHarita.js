@@ -36,7 +36,7 @@ export const hacimDokusu = () => (ortakHacim ??= hacimGurultusu(MOBIL ? 32 : 48)
 const PISIR = /* glsl */`
 precision highp float; precision highp sampler3D;
 varying vec2 vUv; uniform sampler3D uHacim; uniform sampler2D uGur;
-uniform vec3 uUfukRenk, uTepeRenk, uGunesRenk, uGunesYon, uSisRenk, uAyYon; uniform float uGunesGuc, uAyGuc, uBulut, uBulutKoyu, uAn;
+uniform vec3 uUfukRenk, uTepeRenk, uGunesRenk, uGunesYon, uSisRenk, uAyYon; uniform float uGunesGuc, uAyGuc, uBulut, uBulutKoyu, uAn, uYuksek;
 float gn(vec2 p){ return textureLod(uGur, p / 64., 0.).r; }
 const float R0 = 60000., A0 = 1050., A1 = 2500.;
 /* yer yuvarlaktır: ufka doğru bulut katmanı alçalır */
@@ -67,16 +67,16 @@ void main(){
   vec3 gy = normalize(uGunesYon); float y = max(yon.y, 0.), gd = max(dot(yon, gy), 0.);
   /* gök: Rayleigh benzeri koyulaşma, güneş çevresinde Mie halesi, ufukta toz */
   vec3 renk = mix(uUfukRenk, uTepeRenk, 1. - exp(-y * 3.4)); renk = mix(renk, uTepeRenk * .70, smoothstep(.45, 1., y) * .55); float pus = exp(-y * 9.); { /* saatin paleti tonu, fizik ise geçişi verir */ float gun = smoothstep(-.10, .06, gy.y) * (1. - uBulutKoyu * .75); if (gun > .002){ vec3 F = atmosfer(normalize(vec3(yon.x, max(yon.y, .004), yon.z)), normalize(vec3(gy.x, max(gy.y, -.03), gy.z))); F = F / (1. + dot(F, vec3(.33)) * .30); float lp = dot(uTepeRenk + uUfukRenk, vec3(.106, .357, .036)) + .001; renk = mix(renk, F * mix(1., clamp(lp * 3.2, .55, 1.25), .6), gun * .72); } } renk = mix(renk, uSisRenk, pus * .62);
-  float mie = .0085 / pow(max(1.0056 - .150 * gd * 1.0 - .85 * gd, .004), 1.15); renk += uGunesRenk * uGunesGuc * mix(1., .05, uBulutKoyu * uBulutKoyu * uBulutKoyu) * (min(mie, 1.5) * .15 + pow(gd, 6.) * .10 + pow(gd, 4.) * pus * .22);
+  float mie = .0085 / pow(max(1.0056 - .150 * gd * 1.0 - .85 * gd, .004), 1.15); renk += uGunesRenk * uGunesGuc * mix(1., .05, uBulutKoyu * uBulutKoyu * uBulutKoyu) * (1. - .62 * uYuksek) * (min(mie, 1.5) * .15 + pow(gd, 6.) * .10 + pow(gd, 4.) * pus * .22);
   float gec = 1.;
   if (uBulut > .01 && yon.y > .004){
     ortuG = mix(.762, .35, clamp(uBulut * .62 + uBulutKoyu * .50, 0., 1.)); vec3 isY = gy.y > .02 ? gy : normalize(uAyYon); float isG = gy.y > .02 ? uGunesGuc : uAyGuc * .06;
-    float t0 = kabuk(yon, A0), t1 = min(kabuk(yon, A1), t0 + 9000.), ad = (t1 - t0) / float(ADIMS), t = t0 + ad * (.25 + .5 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))))); vec3 top = vec3(0.); float orU = 0., orW = 0.;
+    float t0 = kabuk(yon, A0), t1 = min(kabuk(yon, A1), t0 + 9000.), ad = (t1 - t0) / float(ADIMS), t = t0 + ad * (.25 + .5 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))))); vec3 top = vec3(0.); float orU = 0., orW = 0., kat = smoothstep(.03, .24, uBulut);
     float hg = mix(.72, .30 / pow(1.5625 - 1.5 * .75 * dot(yon, isY) * .92, 1.5) * .9, .62) + .55 * pow(gd, 24.); hg = mix(hg, .34, uBulutKoyu * uBulutKoyu);
     vec3 gok = mix(uTepeRenk * 1.15 + uSisRenk * .42, vec3(.20, .215, .24) * (.10 + uGunesGuc), uBulutKoyu), al = uSisRenk * .34 + uUfukRenk * .10, gun = uGunesRenk * isG * mix(2.7, .55, uBulutKoyu);
     /* kapalı havanın bulutu sıcak değil, kurşunidir */ { float gr = dot(al, vec3(.30, .55, .15)); al = mix(al, vec3(.94, .98, 1.04) * gr, uBulutKoyu * .8); } gun = mix(gun, vec3(dot(gun, vec3(.3, .55, .15))), uBulutKoyu * .55);
-    for (int i = 0; i < ADIMS; i++){
-      vec3 p = yon * t; float d = yog(p, true);
+    if (kat > 0.) for (int i = 0; i < ADIMS; i++){
+      vec3 p = yon * t; float d = yog(p, true) * kat;
       if (d > .001){
         /* güneşe doğru üç örnek: bulutun kendi gölgesi */ float o = 0., ls = 48.; vec3 q = p; for (int j = 0; j < 5; j++){ q += isY * ls; o += yog(q, j < 2) * ls; ls *= 1.75; }
         float k = clamp((length(p + vec3(0., R0, 0.)) - R0 - A0) / (A1 - A0), 0., 1.), od = o * .0105, is = exp(-od) * .82 + exp(-od * .24) * .30 + exp(-od * .05) * .06, toz = 1. - exp(-d * 3.2);
@@ -98,7 +98,7 @@ export class GokHarita {
     const rt = (g, ek = {}) => new THREE.WebGLRenderTarget(g, g, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...ek });
     this.A = rt(n); this.B = rt(n); this.C = rt(n); this.kucuk = rt(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const g = gok.u, M = (fs, u, d = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, defines: d, depthTest: false, depthWrite: false, toneMapped: false });
-    this.D = {}; for (const a of ['uUfukRenk', 'uTepeRenk', 'uGunesRenk', 'uSisRenk']) this.D[a] = { value: new THREE.Color() }; for (const a of ['uGunesYon', 'uAyYon']) this.D[a] = { value: new THREE.Vector3() }; for (const a of ['uGunesGuc', 'uAyGuc', 'uBulut', 'uBulutKoyu', 'uAn']) this.D[a] = { value: 0 };
+    this.D = {}; for (const a of ['uUfukRenk', 'uTepeRenk', 'uGunesRenk', 'uSisRenk']) this.D[a] = { value: new THREE.Color() }; for (const a of ['uGunesYon', 'uAyYon']) this.D[a] = { value: new THREE.Vector3() }; for (const a of ['uGunesGuc', 'uAyGuc', 'uBulut', 'uBulutKoyu', 'uYuksek', 'uAn']) this.D[a] = { value: 0 };
     this.pis = M(PISIR, { ...this.D, uHacim: { value: hacimDokusu() }, uGur: ORTAM.uGur }, { ADIMS: MOBIL ? 14 : ayarlar.sade ? 24 : 48 }); this.kuc = M(KUCULT, { tK: { value: null }, uP: { value: 1 / 1024 } });
     this.sahne = new THREE.Scene(); this.kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.dort = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pis); this.dort.frustumCulled = false; this.sahne.add(this.dort); this.uni = g;
   }
